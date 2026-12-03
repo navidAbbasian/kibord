@@ -12,6 +12,13 @@ android {
     namespace = "com.navidabbasian.kibord"
     compileSdk = 36
 
+    // هشدارهای فعلی در baseline ثبت شده‌اند؛ هر هشدار یا خطای تازه CI را قرمز می‌کند
+    lint {
+        baseline = file("lint-baseline.xml")
+        warningsAsErrors = true
+        abortOnError = true
+    }
+
     defaultConfig {
         applicationId = "com.navidabbasian.kibord"
         minSdk = 21

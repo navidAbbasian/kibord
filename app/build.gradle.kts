@@ -99,6 +99,13 @@ android {
         compose = true
         buildConfig = true
     }
+
+    testOptions {
+        unitTests {
+            // Robolectric: Application و سرویس‌های سیستمی واقعی‌نما برای تست NetSession
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 dependencies {
@@ -123,5 +130,7 @@ dependencies {
     implementation(libs.androidx.splashscreen)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     debugImplementation(libs.compose.ui.tooling)
 }

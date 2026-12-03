@@ -1,7 +1,5 @@
 <resources>
     <color name="window_background">#FFFFFF</color>
-    <color name="brand_violet">#8B72E8</color>
-    <color name="brand_red">#E63B2E</color>
 
     <style name="Theme.KiBord" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>

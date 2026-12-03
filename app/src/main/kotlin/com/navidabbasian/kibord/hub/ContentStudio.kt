@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -265,7 +266,7 @@ private fun GgAddToExistingContent(onDismiss: () -> Unit) {
     }
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<GgCategory?>(null) }
-    var tier by remember { mutableStateOf(20) }
+    var tier by remember { mutableIntStateOf(20) }
     var questionsText by remember { mutableStateOf("") }
     // سوال ممکن است ویرگول داشته باشد؛ فقط خط جدید جداکننده است
     val questions = questionsText.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()

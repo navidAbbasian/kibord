@@ -2,17 +2,6 @@
 <issues format="6" by="lint 8.13.2" type="baseline" client="gradle" dependencies="false" name="AGP (8.13.2)" variant="all" version="8.13.2">
 
     <issue
-        id="WifiManagerPotentialLeak"
-        message="The WIFI_SERVICE must be looked up on the Application context or memory will leak on devices &lt; Android N. Try changing `appContext` to `appContext.getApplicationContext()`"
-        errorLine1="            val wifi = appContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager"
-        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/navidabbasian/kibord/core/net/HostKeepAlive.kt"
-            line="26"
-            column="24"/>
-    </issue>
-
-    <issue
         id="AndroidGradlePluginVersion"
         message="A newer version of Gradle than 8.13 is available: 8.14.8"
         errorLine1="distributionUrl=https\://services.gradle.org/distributions/gradle-8.13-bin.zip"
@@ -123,6 +112,17 @@
     </issue>
 
     <issue
+        id="GradleDependency"
+        message="A newer version of androidx.test:core than 1.6.1 is available: 1.7.0"
+        errorLine1="androidx-test-core = &quot;1.6.1&quot;"
+        errorLine2="                     ~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="15"
+            column="22"/>
+    </issue>
+
+    <issue
         id="NewerVersionAvailable"
         message="A newer version of org.jetbrains.kotlin.android than 2.2.20 is available: 2.5.0"
         errorLine1="kotlin = &quot;2.2.20&quot;"
@@ -179,12 +179,23 @@
 
     <issue
         id="NewerVersionAvailable"
+        message="A newer version of org.robolectric:robolectric than 4.16 is available: 4.18.1"
+        errorLine1="robolectric = &quot;4.16&quot;"
+        errorLine2="              ~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="14"
+            column="15"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
         message="A newer version of io.github.jan-tennert.supabase:bom than 3.1.4 is available: 3.9.0"
         errorLine1="supabase = &quot;3.1.4&quot;"
         errorLine2="           ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="14"
+            line="16"
             column="12"/>
     </issue>
 
@@ -195,7 +206,7 @@
         errorLine2="       ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="15"
+            line="17"
             column="8"/>
     </issue>
 
@@ -206,7 +217,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/navidabbasian/kibord/games/forehead/ForeheadGame.kt"
-            line="531"
+            line="54"
             column="13"/>
     </issue>
 
@@ -238,8 +249,8 @@
         errorLine1="    modifier: Modifier = Modifier,"
         errorLine2="    ~~~~~~~~">
         <location
-            file="src/main/kotlin/com/navidabbasian/kibord/games/backgammon/BgPlayScreen.kt"
-            line="763"
+            file="src/main/kotlin/com/navidabbasian/kibord/games/backgammon/BgPlayParts.kt"
+            line="177"
             column="5"/>
     </issue>
 
@@ -344,79 +355,13 @@
 
     <issue
         id="DataExtractionRules"
-        message="The attribute `android:allowBackup` is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures cloud backups and device transfers on Android 12 and higher."
-        errorLine1="        android:allowBackup=&quot;false&quot;"
-        errorLine2="                             ~~~~~">
+        message="The attribute `android:dataExtractionRules` only applies for Android 12 and higher; since `minSdkVersion` is API 21 you should also set `android:fullBackupContent`"
+        errorLine1="        android:dataExtractionRules=&quot;@xml/data_extraction_rules&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="12"
-            column="30"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var tier by remember { mutableStateOf(20) }"
-        errorLine2="                           ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/navidabbasian/kibord/hub/ContentStudio.kt"
-            line="268"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var debtor by remember(game) { mutableStateOf(debtors.minByOrNull { game.balances[it] } ?: -1) }"
-        errorLine2="                                   ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/navidabbasian/kibord/games/hokm/HokmTable.kt"
-            line="868"
-            column="36"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.brand_violet` appears to be unused"
-        errorLine1="    &lt;color name=&quot;brand_violet&quot;>#8B72E8&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/themes.xml"
-            line="3"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.brand_red` appears to be unused"
-        errorLine1="    &lt;color name=&quot;brand_red&quot;>#E63B2E&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/themes.xml"
-            line="4"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UseOfNonLambdaOffsetOverload"
-        message="State backed values should use the lambda overload of Modifier.offset"
-        errorLine1="                .offset(y = lift)"
-        errorLine2="                 ~~~~~~">
-        <location
-            file="src/main/kotlin/com/navidabbasian/kibord/core/cards/CardUi.kt"
-            line="84"
-            column="18"/>
-    </issue>
-
-    <issue
-        id="UseOfNonLambdaOffsetOverload"
-        message="State backed values should use the lambda overload of Modifier.offset"
-        errorLine1="                .offset(y = press)"
-        errorLine2="                 ~~~~~~">
-        <location
-            file="src/main/kotlin/com/navidabbasian/kibord/core/ui/components/KButton.kt"
-            line="115"
-            column="18"/>
+            line="13"
+            column="38"/>
     </issue>
 
     <issue
@@ -459,7 +404,7 @@
         errorLine2="                                                             ~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/navidabbasian/kibord/hub/ContentStudio.kt"
-            line="684"
+            line="685"
             column="62"/>
     </issue>
 

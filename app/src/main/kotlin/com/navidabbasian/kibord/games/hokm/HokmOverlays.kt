@@ -22,6 +22,7 @@ import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -153,7 +154,7 @@ internal fun CollectionSheet(state: HokmUiState, game: HokmState, me: Int, onExc
     val sound = LocalSoundManager.current
     val debtors = MordabadiRules.debtors(game)
     val suits = MordabadiRules.availableSuits(game, me)
-    var debtor by remember(game) { mutableStateOf(debtors.minByOrNull { game.balances[it] } ?: -1) }
+    var debtor by remember(game) { mutableIntStateOf(debtors.minByOrNull { game.balances[it] } ?: -1) }
     if (debtor !in debtors && debtors.isNotEmpty()) debtor = debtors.first()
     val trump = game.trump
     val canTrump = debtor >= 0 && MordabadiRules.canDemandTrump(game, me, debtor)

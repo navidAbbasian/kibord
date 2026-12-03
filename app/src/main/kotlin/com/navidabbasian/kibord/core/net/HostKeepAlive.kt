@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.net
 
+import android.annotation.SuppressLint
 import android.content.Context
 import com.navidabbasian.kibord.core.analytics.Analytics
 import android.net.wifi.WifiManager
@@ -12,6 +13,7 @@ import android.os.PowerManager
  * با شروع میزبانی [acquire] و با پایان/خروج [release] صدا زده می‌شود.
  * نیازمند مجوز WAKE_LOCK در مانیفست است.
  */
+@SuppressLint("WifiManagerPotentialLeak") // appContext همان applicationContext است؛ لینت نمی‌بیند
 class HostKeepAlive(context: Context) {
 
     private val appContext = context.applicationContext

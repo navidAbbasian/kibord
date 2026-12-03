@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
@@ -112,7 +113,7 @@ fun KButton(
             modifier = Modifier
                 .matchParentSize()
                 .padding(bottom = edgeHeight)
-                .offset(y = press)
+                .offset { IntOffset(0, press.roundToPx()) }
                 .background(bodyBrush, shape)
                 .then(
                     if (style == KButtonStyle.Outline) {

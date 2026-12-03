@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.CompositionLocalProvider
@@ -81,7 +82,7 @@ fun PlayingCard(
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
             modifier = modifier
-                .offset(y = lift)
+                .offset { IntOffset(0, lift.roundToPx()) }
                 .graphicsLayer { rotationZ = rotation }
                 .shadow(if (highlighted) 10.dp else 4.dp, shape, clip = false)
                 .size(width, height)

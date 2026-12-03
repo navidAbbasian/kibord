@@ -35,20 +35,9 @@ data class BgRoomSnapshot(
 /**
  * پیام‌های شبکه‌ی تخته‌نرد — هر پیام یک خط JSON روی سوکت است.
  * مهمان فرمان می‌فرستد و میزبان که مرجع حقیقت است، وضعیت کامل را برمی‌گرداند.
- * (در راه اینترنتی دست‌دادن Hello/Welcome را خودِ لایه‌ی اتاق انجام می‌دهد.)
  */
 @Serializable
 sealed class BgMessage {
-
-    /** اولین پیام مهمان روی سوکت: معرفی با اسم */
-    @Serializable
-    @SerialName("hello")
-    data class Hello(val name: String) : BgMessage()
-
-    /** پاسخ میزبان به معرفی */
-    @Serializable
-    @SerialName("welcome")
-    data class Welcome(val ok: Boolean, val error: String = "") : BgMessage()
 
     /** پخش وضعیت کامل از میزبان */
     @Serializable

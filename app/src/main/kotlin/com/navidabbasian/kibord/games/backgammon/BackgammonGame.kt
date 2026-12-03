@@ -1,19 +1,6 @@
 package com.navidabbasian.kibord.games.backgammon
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -21,22 +8,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.navidabbasian.kibord.core.net.lan.LanServer
+import com.navidabbasian.kibord.core.ui.net.LobbySeat
+import com.navidabbasian.kibord.core.ui.net.LobbySeatKind
+import com.navidabbasian.kibord.core.ui.net.NetConnectionOverlays
+import com.navidabbasian.kibord.core.ui.net.NetEntryScreen
+import com.navidabbasian.kibord.core.ui.net.NetJoinScreen
+import com.navidabbasian.kibord.core.ui.net.NetLobbyScreen
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
-import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
 import com.navidabbasian.kibord.core.ui.components.ExitConfirmDialog
-import com.navidabbasian.kibord.core.ui.components.KButton
-import com.navidabbasian.kibord.core.ui.components.KButtonStyle
 import com.navidabbasian.kibord.core.ui.components.KiBackground
 import com.navidabbasian.kibord.core.ui.components.PhaseTransition
-import com.navidabbasian.kibord.core.ui.components.TicketCard
-import com.navidabbasian.kibord.core.ui.theme.kiExtras
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import com.navidabbasian.kibord.games.backgammon.engine.BgGameEnd
 import com.navidabbasian.kibord.games.backgammon.engine.BgMatch
@@ -77,6 +60,7 @@ fun BackgammonGame(
     viewModel: BackgammonViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+    val net by viewModel.net.collectAsState()
     val sound = LocalSoundManager.current
 
     var pendingExit by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -151,33 +135,48 @@ fun BackgammonGame(
 
                 BgStage.NetEntry -> {
                     BackHandler { viewModel.backFromNetEntry() }
-                    BgNetEntryScreen(
-                        state = state,
+                    NetEntryScreen(
+                        net = net,
+                        emoji = "🎲",
+                        title = variantName(state.variant),
                         onNameChanged = viewModel::setMyName,
                         onToggleOnline = viewModel::setOnlineMode,
-                        onHost = {
-                            if (state.onlineMode) viewModel.startHostingOnline()
-                            else viewModel.startHosting()
-                        },
+                        onHost = viewModel::hostGame,
                         onJoin = viewModel::openJoinScreen,
                         onResume = viewModel::resumeOnline,
                         onDiscardResume = viewModel::discardResume,
+                        subtitle = "هر کدوم با گوشی خودتون — یکی میزبان می‌شه و اون یکی بهش می‌پیونده",
                     )
                 }
 
                 BgStage.NetJoin -> {
                     BackHandler { viewModel.backFromJoin() }
-                    BgNetJoinScreen(
-                        state = state,
-                        onJoin = { g -> viewModel.joinGame(g.address, g.port) },
-                        onManualJoin = { address -> viewModel.joinGame(address) },
-                        onJoinOnline = viewModel::joinOnlineRoom,
+                    NetJoinScreen(
+                        net = net,
+                        emoji = "🎲",
+                        onJoin = { g -> viewModel.joinLan(g.address, g.port) },
+                        onManualJoin = { address -> viewModel.joinLan(address, LanServer.BASE_PORT) },
+                        onJoinOnline = viewModel::joinOnline,
+                        hostLabel = { "تخته‌نردِ $it" },
                     )
                 }
 
                 BgStage.NetLobby -> {
                     BackHandler { viewModel.cancelHosting() }
-                    BgNetLobbyScreen(state = state)
+                    NetLobbyScreen(
+                        net = net,
+                        emoji = "🎲",
+                        title = variantName(state.variant),
+                        seats = listOf(
+                            LobbySeat(name = state.room.hostName.ifBlank { net.myName }, kind = LobbySeatKind.HOST, tag = "⚪"),
+                            if (state.room.guestName.isBlank()) LobbySeat(name = "", kind = LobbySeatKind.EMPTY, tag = "⚫")
+                            else LobbySeat(name = state.room.guestName, kind = LobbySeatKind.GUEST, connected = state.room.guestConnected, tag = "⚫"),
+                        ),
+                        isHost = net.isHost,
+                        canStart = false,
+                        onStart = {},
+                        autoStart = true,
+                    )
                 }
 
                 BgStage.Playing -> when {
@@ -208,87 +207,11 @@ fun BackgammonGame(
             }
         }
 
-        // ---- میزبان لحظه‌ای غایب شده (سمت مهمان اینترنتی): بنر کوچک، بازی نمی‌ایستد ----
-        if (state.hostAway && !state.lostConnection && state.stage == BgStage.Playing) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 18.dp),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                BgHostAwayBanner()
-            }
-        }
-
-        // ---- ارتباط با میزبان قطع شد (سمت مهمان) ----
-        if (state.lostConnection) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.55f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { },
-                contentAlignment = Alignment.Center,
-            ) {
-                TicketCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 28.dp),
-                    tilt = -1.5f,
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        BobbingEmoji(emoji = "📴", fontSize = 44.sp)
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = "ارتباط با میزبان قطع شد!",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = if (state.onlineMode) {
-                                "اینترنت رو چک کن؛ اتاق هنوز هست — می‌تونی با همون اسم دوباره وصل شی"
-                            } else {
-                                "وای‌فای رو چک کنید؛ اگر میزبان برگشت، دوباره با همون اسم بپیوندید"
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                        state.connectError?.let {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = kiExtras.danger,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(16.dp))
-                        if (state.onlineMode && state.roomCode.isNotBlank()) {
-                            KButton(
-                                text = if (state.reconnecting) "یه لحظه…" else "دوباره وصل شو 🔁",
-                                enabled = !state.reconnecting,
-                                onClick = viewModel::reconnectOnline,
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            KButton(text = "ترک بازی", style = KButtonStyle.Glass, onClick = leaveAndExit)
-                        } else {
-                            KButton(text = "باشه", onClick = leaveAndExit)
-                        }
-                    }
-                }
-            }
-        }
+        NetConnectionOverlays(
+            net = net,
+            showAwayBanner = state.stage == BgStage.Playing,
+            onReconnect = viewModel::reconnectOnline,
+            onLeave = leaveAndExit,
+        )
     }
 }
-

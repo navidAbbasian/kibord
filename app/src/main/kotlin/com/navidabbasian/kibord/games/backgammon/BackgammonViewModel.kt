@@ -5,15 +5,9 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.navidabbasian.kibord.core.analytics.Analytics
-import com.navidabbasian.kibord.core.cloud.Cloud
-import com.navidabbasian.kibord.core.cloud.AccountRepository
-import com.navidabbasian.kibord.core.net.ClientLink
-import com.navidabbasian.kibord.core.net.HostKeepAlive
-import com.navidabbasian.kibord.core.net.HostLink
-import com.navidabbasian.kibord.core.net.online.OnlineClient
-import com.navidabbasian.kibord.core.net.online.OnlineHost
-import com.navidabbasian.kibord.core.net.online.OnlineRooms
-import com.navidabbasian.kibord.core.net.online.OnlineSessionStore
+import com.navidabbasian.kibord.core.net.NetRole
+import com.navidabbasian.kibord.core.net.NetSession
+import com.navidabbasian.kibord.core.net.NetUiState
 import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.games.backgammon.engine.BgEngine
 import com.navidabbasian.kibord.games.backgammon.engine.BgGameEnd
@@ -27,12 +21,8 @@ import com.navidabbasian.kibord.games.backgammon.engine.BgRules
 import com.navidabbasian.kibord.games.backgammon.engine.BgState
 import com.navidabbasian.kibord.games.backgammon.engine.BgVariant
 import com.navidabbasian.kibord.games.backgammon.engine.relToAbs
-import com.navidabbasian.kibord.games.backgammon.net.BgClient
-import com.navidabbasian.kibord.games.backgammon.net.BgDiscoveredGame
 import com.navidabbasian.kibord.games.backgammon.net.BgMessage
-import com.navidabbasian.kibord.games.backgammon.net.BgNsd
 import com.navidabbasian.kibord.games.backgammon.net.BgRoomSnapshot
-import com.navidabbasian.kibord.games.backgammon.net.BgServer
 import com.navidabbasian.kibord.games.backgammon.net.decodeBgMessage
 import com.navidabbasian.kibord.games.backgammon.net.encode
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -41,6 +31,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -93,8 +84,6 @@ data class BgUiState(
     val myName: String = "",
     /** عکس اتاق شبکه‌ای — اسم‌ها و وضعیت اتصال حریف */
     val room: BgRoomSnapshot = BgRoomSnapshot(),
-    /** بازی‌های پیداشده در شبکه برای پیوستن */
-    val discovered: List<BgDiscoveredGame> = emptyList(),
     val connecting: Boolean = false,
     val connectError: String? = null,
     /** آدرس این گوشی برای اتصال دستی مهمان */
@@ -216,10 +205,18 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
     private val _soundEvents = MutableSharedFlow<BgSoundEvent>(extraBufferCapacity = 8)
     val soundEvents: SharedFlow<BgSoundEvent> = _soundEvents.asSharedFlow()
 
-    private val nsd = BgNsd(application)
-    private val keepAlive = HostKeepAlive(application)
-    private var server: HostLink<BgMessage>? = null
-    private var client: ClientLink<BgMessage>? = null
+    private val session = NetSession(
+        app = application,
+        scope = viewModelScope,
+        gameId = GAME_ID,
+        encode = { m: BgMessage -> m.encode() },
+        decode = ::decodeBgMessage,
+        host = HostSide(),
+        guest = GuestSide(),
+    )
+
+    /** وضعیت اتصال برای صفحه‌های مشترک شبکه */
+    val net: StateFlow<NetUiState> = session.state
 
     /** موتور دستِ جاری — مهمان موتور ندارد و همه‌چیز را از میزبان می‌گیرد */
     private var engine: BgEngine? = null
@@ -231,10 +228,30 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
     private var rematchCount = 0
 
     init {
-        // اتاق اینترنتیِ نیمه‌کاره‌ای مانده؟ پیشنهادِ «ادامه بده» روی صفحه‌ی ورود
-        _uiState.value = _uiState.value.copy(
-            resumable = OnlineSessionStore.load(getApplication(), GAME_ID),
-        )
+        // وضعیت اتصال NetSession روی فیلدهای شبکه‌ایِ وضعیت بازی آینه می‌شود (صفحه‌ی بازی همین‌ها را می‌خواند)
+        viewModelScope.launch {
+            session.state.collect { n ->
+                _uiState.update {
+                    it.copy(
+                        netRole = when (n.role) {
+                            NetRole.HOST -> BgNetRole.HOST
+                            NetRole.CLIENT -> BgNetRole.CLIENT
+                            NetRole.NONE -> BgNetRole.NONE
+                        },
+                        myName = n.myName.trim(),
+                        onlineMode = n.online,
+                        roomCode = n.roomCode,
+                        hostAddress = n.hostAddress,
+                        connecting = n.connecting,
+                        connectError = n.connectError,
+                        lostConnection = n.lostConnection,
+                        hostAway = n.hostAway,
+                        reconnecting = n.reconnecting,
+                        resumable = n.resumable,
+                    )
+                }
+            }
+        }
     }
 
     private fun emitSound(event: BgSoundEvent) {
@@ -301,24 +318,10 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.value = _uiState.value.copy(stage = BgStage.NetEntry, connectError = null)
     }
 
-    fun setMyName(name: String) {
-        // در حالت اینترنتی اسم قفل است: همان یوزرنیم حساب
-        if (_uiState.value.onlineMode) return
-        _uiState.value = _uiState.value.copy(myName = name.take(16))
-    }
+    fun setMyName(name: String) = session.setMyName(name)
 
     fun setOnlineMode(on: Boolean) {
-        if (!on) {
-            _uiState.value = _uiState.value.copy(onlineMode = false, connectError = null)
-            return
-        }
-        // بازی اینترنتی فقط با حساب: اسم بازیکن همان یوزرنیم است
-        val me = AccountRepository.onlineIdentity()
-        if (me == null) {
-            _uiState.value = _uiState.value.copy(onlineMode = false, connectError = AccountRepository.NEED_ACCOUNT_MESSAGE)
-            return
-        }
-        _uiState.value = _uiState.value.copy(onlineMode = true, myName = me, connectError = null)
+        session.setOnline(on)
     }
 
     fun backFromModeSelect() {
@@ -326,289 +329,59 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun backFromNetEntry() {
-        _uiState.value = _uiState.value.copy(stage = BgStage.ModeSelect, connectError = null, connecting = false)
+        session.clearError()
+        _uiState.value = _uiState.value.copy(stage = BgStage.ModeSelect)
     }
 
     fun backFromJoin() {
-        nsd.stopDiscovery()
         // اگر وصل شده بودیم ولی هنوز وضعیت نرسیده، این یعنی خروجِ خواسته از اتاق
-        if (_uiState.value.netRole == BgNetRole.CLIENT) {
-            stopNetworking()
-            clearStoredRoom()
-        }
-        _uiState.value = _uiState.value.copy(
-            stage = BgStage.NetEntry,
-            netRole = BgNetRole.NONE,
-            connectError = null,
-            connecting = false,
-            reconnecting = false,
-            hostAway = false,
-            lostConnection = false,
-        )
+        session.backFromJoin()
+        _uiState.value = _uiState.value.copy(stage = BgStage.NetEntry)
     }
 
     /** میزبان از لابی منصرف شد — سرور جمع می‌شود و اتاقِ ذخیره‌شده هم می‌رود */
     fun cancelHosting() {
-        stopNetworking()
-        clearStoredRoom()
+        session.cancelHosting()
         _uiState.value = _uiState.value.copy(
             stage = BgStage.NetEntry,
             netRole = BgNetRole.NONE,
             room = BgRoomSnapshot(),
-            roomCode = "",
-            hostAddress = "",
             game = null,
         )
     }
 
-    // ================= اتاق پایدار: ذخیره و ادامه‌ی بازی اینترنتی =================
-
-    /** وضعیت کامل میزبان به همان شکلی که روی شبکه می‌رود — برای ذخیره روی دیسک */
-    private fun encodedHostState(): String = BgMessage.State(roomSnapshot()).encode()
-
-    /** میزبان اینترنتی: اتاق با کد و وضعیت کاملش روی دیسک می‌ماند */
-    private fun storeHostRoom(code: String, name: String) {
-        OnlineSessionStore.save(
-            getApplication(),
-            StoredOnlineRoom(
-                gameId = GAME_ID,
-                role = "host",
-                code = code,
-                name = name,
-                savedAt = System.currentTimeMillis(),
-                hostState = encodedHostState(),
-            ),
-        )
-    }
-
-    /** مهمان اینترنتی: فقط کد و اسم لازم است — وضعیت را میزبان می‌دهد */
-    private fun storeGuestRoom(code: String, name: String) {
-        OnlineSessionStore.save(
-            getApplication(),
-            StoredOnlineRoom(
-                gameId = GAME_ID,
-                role = "guest",
-                code = code,
-                name = name,
-                savedAt = System.currentTimeMillis(),
-            ),
-        )
-    }
-
-    /** میزبان اینترنتی بعد از هر تغییر وضعیت — ارزان است */
-    private fun persistHostState() {
-        if (_uiState.value.netRole != BgNetRole.HOST || server !is OnlineHost<*>) return
-        OnlineSessionStore.saveHostState(getApplication(), GAME_ID, encodedHostState())
-    }
-
-    /** خروجِ خواسته‌ی بازیکن: اتاق ذخیره‌شده دیگر معنی ندارد */
-    private fun clearStoredRoom() {
-        OnlineSessionStore.clear(getApplication())
-        _uiState.value = _uiState.value.copy(resumable = null)
-    }
+    // ================= اتاق پایدار و اتصال (کارِ NetSession مشترک) =================
 
     /** «بی‌خیال» — اتاق نیمه‌کاره فراموش می‌شود */
-    fun discardResume() {
-        clearStoredRoom()
-    }
+    fun discardResume() = session.discardResume()
 
     /** «ادامه بده» — میزبان با همان کد اتاق را دوباره می‌سازد، مهمان دوباره می‌پیوندد */
-    fun resumeOnline() {
-        val stored = _uiState.value.resumable ?: return
-        if (_uiState.value.connecting) return
-        if (!Cloud.isConfigured) {
-            _uiState.value = _uiState.value.copy(connectError = "بخش آنلاین روی این نسخه فعال نیست")
-            return
-        }
-        if (stored.isHost) resumeAsHost(stored) else resumeAsGuest(stored)
-    }
-
-    /**
-     * میزبان برمی‌گردد: موقعیت، نوبت و تاس‌ها دقیقاً از وضعیت ذخیره‌شده، حریف تا
-     * برگشتنش «قطع» حساب می‌شود، و اتاق با همان کد قبلی بالا می‌آید تا مهمانِ
-     * منتظر خودکار وصل شود.
-     */
-    private fun resumeAsHost(stored: StoredOnlineRoom) {
-        val name = stored.name
-        val room = stored.hostState
-            ?.let { decodeBgMessage(it) as? BgMessage.State }
-            ?.room
-        val before = _uiState.value
-        if (room != null) {
-            // همان قواعدِ قبلی: روش بازی از خودِ وضعیت ذخیره‌شده می‌آید
-            val e = BgEngine(BgRules.of(room.variant))
-            engine = e
-            rematchCount = room.rematchCount
-            currentMoves = emptyList()
-            _uiState.value = before.copy(
-                stage = if (room.guestName.isNotBlank()) BgStage.Playing else BgStage.NetLobby,
-                variant = room.variant,
-                game = room.game ?: e.createGame(),
-                netRole = BgNetRole.HOST,
-                myName = name,
-                room = room.copy(hostName = name, guestConnected = false),
-                roomCode = stored.code,
-                hostAddress = "",
-                onlineMode = true,
-                connecting = true,
-                connectError = null,
-                skipMessage = room.skipMessage,
-                selectedSource = null,
-                sourcesAbs = emptySet(),
-                entryIsSource = false,
-                destsAbs = emptySet(),
-                offIsDest = false,
-                lostConnection = false,
-                hostAway = false,
-                match = room.match,
-                matchLength = room.match.length,
-                clockMinutes = (room.match.clockTotalMs / 60_000L).toInt(),
-                clockStampMs = SystemClock.elapsedRealtime(),
-                chatBubbles = emptyMap(),
-                chatOpen = false,
-            )
-            refreshMoves()
-            startClockTicker()
-        } else {
-            // وضعیت خوانا نبود: لابیِ تازه با همان کد
-            val variant = before.variant ?: BgVariant.STANDARD
-            _uiState.value = before.copy(onlineMode = true, myName = name)
-            becomeHost(name, variant, roomCode = stored.code, hostAddress = "")
-            _uiState.value = _uiState.value.copy(connecting = true)
-        }
-        val host = OnlineHost<BgMessage>(
-            scope = viewModelScope,
-            encode = { m: BgMessage -> m.encode() },
-            onClientJoin = ::acceptJoin,
-            onCommand = ::handleGuestCommand,
-            onClientDisconnected = ::handleGuestDisconnect,
-            latestState = { BgMessage.State(roomSnapshot()) },
-            decode = ::decodeBgMessage,
-            roomCode = stored.code,
-        )
-        host.start { ok ->
-            if (!ok) {
-                // برگرد به صفحه‌ی ورود؛ کارت «ادامه بده» می‌ماند تا دوباره امتحان کند
-                engine = null
-                currentMoves = emptyList()
-                _uiState.value = _uiState.value.copy(
-                    stage = BgStage.NetEntry,
-                    netRole = BgNetRole.NONE,
-                    room = BgRoomSnapshot(),
-                    roomCode = "",
-                    game = null,
-                    connecting = false,
-                    connectError = "اتاق دوباره ساخته نشد — اینترنت رو چک کن",
-                )
-                return@start
-            }
-            server = host
-            keepAlive.acquire(lan = false)
-            _uiState.value = _uiState.value.copy(connecting = false, connectError = null, resumable = null)
-            storeHostRoom(code = stored.code, name = name)
-        }
-    }
-
-    /** مهمان برمی‌گردد: با همان اسم و کد می‌پیوندد؛ میزبان او را «برگشته» می‌شناسد */
-    private fun resumeAsGuest(stored: StoredOnlineRoom) {
-        _uiState.value = _uiState.value.copy(onlineMode = true, myName = stored.name, connectError = null)
-        connectOnline(code = stored.code, name = stored.name) { error ->
-            if (error != null) {
-                // کارت «ادامه بده» می‌ماند تا دوباره امتحان کند یا بی‌خیال شود
-                _uiState.value = _uiState.value.copy(connecting = false, connectError = error)
-            } else {
-                _uiState.value = _uiState.value.copy(resumable = null)
-            }
-        }
-    }
+    fun resumeOnline() = session.resumeOnline()
 
     /** مهمان روی صفحه‌ی «ارتباط قطع شد»: دوباره به همان اتاق با همان اسم وصل شو */
-    fun reconnectOnline() {
-        val st = _uiState.value
-        if (!st.onlineMode || st.roomCode.isBlank() || st.myName.isBlank()) return
-        if (st.reconnecting) return
-        client?.close()
-        client = null
-        _uiState.value = st.copy(lostConnection = false, reconnecting = true, connectError = null, hostAway = false)
-        connectOnline(code = st.roomCode, name = st.myName) { error ->
-            if (error != null) {
-                // همان‌جا می‌مانیم؛ خطا را نشان بده تا دوباره بزند یا بی‌خیال شود
-                _uiState.value = _uiState.value.copy(
-                    reconnecting = false,
-                    connecting = false,
-                    lostConnection = true,
-                    connectError = error,
-                )
-            } else {
-                _uiState.value = _uiState.value.copy(reconnecting = false)
-            }
-        }
+    fun reconnectOnline() = session.reconnectOnline()
+
+    /** میزبان شو — روی وای‌فای یا اینترنت، بسته به سوییچ */
+    fun hostGame() {
+        if (_uiState.value.variant == null) return
+        if (session.current.online) session.hostOnline() else session.hostLan()
     }
 
-    // ================= میزبانی =================
-
-    /** میزبانی روی شبکه‌ی محلی: سرور سوکتی + اعلام سرویس برای کشف خودکار */
-    fun startHosting() {
-        val name = _uiState.value.myName.trim()
-        val variant = _uiState.value.variant ?: return
-        if (name.isBlank()) return
-        val srv = BgServer(
-            scope = viewModelScope,
-            onClientJoin = ::acceptJoin,
-            onCommand = ::handleGuestCommand,
-            onClientDisconnected = ::handleGuestDisconnect,
-            latestState = { BgMessage.State(roomSnapshot()) },
-        )
-        if (!srv.start()) {
-            _uiState.value = _uiState.value.copy(connectError = "سرور روی این گوشی راه نیفتاد")
-            return
-        }
-        server = srv
-        keepAlive.acquire()
-        nsd.register(name, srv.port)
-        becomeHost(name, variant, roomCode = "", hostAddress = BgNsd.localIpAddress() ?: "")
+    /** باز کردن صفحه‌ی پیوستن؛ در حالت محلی کشف خودکار شروع می‌شود */
+    fun openJoinScreen() {
+        if (session.current.myName.isBlank()) return
+        _uiState.value = _uiState.value.copy(stage = BgStage.NetJoin)
+        session.startDiscovery()
     }
 
-    /** میزبانی اینترنتی: به‌جای سوکت محلی، اتاقی با کد شش‌حرفی ساخته می‌شود */
-    fun startHostingOnline() {
-        val variant = _uiState.value.variant ?: return
-        if (!Cloud.isConfigured) {
-            _uiState.value = _uiState.value.copy(connectError = "بخش آنلاین روی این نسخه فعال نیست")
-            return
-        }
-        val name = AccountRepository.onlineIdentity() ?: run {
-            _uiState.value = _uiState.value.copy(connectError = AccountRepository.NEED_ACCOUNT_MESSAGE)
-            return
-        }
-        _uiState.value = _uiState.value.copy(myName = name)
-        _uiState.value = _uiState.value.copy(connecting = true, connectError = null)
-        val host = OnlineHost<BgMessage>(
-            scope = viewModelScope,
-            encode = { m: BgMessage -> m.encode() },
-            onClientJoin = ::acceptJoin,
-            onCommand = ::handleGuestCommand,
-            onClientDisconnected = ::handleGuestDisconnect,
-            latestState = { BgMessage.State(roomSnapshot()) },
-            decode = ::decodeBgMessage,
-        )
-        host.start { ok ->
-            if (!ok) {
-                _uiState.value = _uiState.value.copy(
-                    connecting = false,
-                    connectError = "اتاق ساخته نشد — اینترنت رو چک کن",
-                )
-                return@start
-            }
-            server = host
-            keepAlive.acquire(lan = false)
-            becomeHost(name, variant, roomCode = host.roomCode, hostAddress = "")
-            // اتاق روی دیسک می‌ماند تا با بسته شدن اپ یا قفل گوشی از دست نرود
-            storeHostRoom(code = host.roomCode, name = name)
-        }
-    }
+    /** پیوستن محلی با آدرس (از کشف خودکار یا دستی) */
+    fun joinLan(address: String, port: Int) = session.joinLan(address, port)
+
+    /** پیوستن اینترنتی با کد اتاق */
+    fun joinOnline(code: String) = session.joinOnline(code)
 
     /** برپایی مشترک میزبان: بازی ساخته می‌شود و به لابی انتظار می‌رویم */
-    private fun becomeHost(name: String, variant: BgVariant, roomCode: String, hostAddress: String) {
+    private fun becomeHost(name: String, variant: BgVariant) {
         val e = BgEngine(BgRules.of(variant))
         engine = e
         currentMoves = emptyList()
@@ -625,10 +398,6 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
             myName = name,
             game = e.createGame(),
             room = BgRoomSnapshot(variant = variant, hostName = name, match = match),
-            roomCode = roomCode,
-            hostAddress = hostAddress,
-            connecting = false,
-            connectError = null,
             selectedSource = null,
             sourcesAbs = emptySet(),
             entryIsSource = false,
@@ -643,151 +412,119 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         startClockTicker()
     }
 
-    /** بررسی ورود مهمان — تهی یعنی خوش آمدی؛ تخته‌نرد فقط یک مهمان دارد */
-    private fun acceptJoin(name: String): String? {
-        val st = _uiState.value
-        if (st.netRole != BgNetRole.HOST) return "بازی‌ای در کار نیست"
-        val guest = st.room.guestName
-        return when {
-            name.isBlank() -> "اسم خالی است"
-            name.trim() == st.myName.trim() -> "این اسم مالِ میزبانه — یه اسم دیگه انتخاب کن"
-            guest.isBlank() -> {
-                // اولین مهمان: صندلی سیاه مال اوست و بازی خودکار شروع می‌شود
-                Analytics.gameSetup(
-                    "variant" to st.room.variant.analyticsName,
-                    "net" to if (st.onlineMode) "online" else "lan",
-                    "match_len" to st.match.length,
-                    "clock_min" to (st.match.clockTotalMs / 60_000L).toInt(),
-                )
-                _uiState.value = _uiState.value.copy(
-                    stage = BgStage.Playing,
-                    room = st.room.copy(guestName = name, guestConnected = true),
-                )
-                refreshMoves()
-                pushState()
-                null
-            }
+    /** آنچه میزبان باید جواب بدهد */
+    private inner class HostSide : NetSession.HostCallbacks<BgMessage> {
 
-            guest.trim() == name.trim() && !st.room.guestConnected -> {
-                // برگشتِ همان حریفِ قطع‌شده
-                _uiState.value = _uiState.value.copy(room = st.room.copy(guestConnected = true))
-                pushState()
-                null
-            }
+        /** بررسی ورود مهمان — تهی یعنی خوش آمدی؛ تخته‌نرد فقط یک مهمان دارد */
+        override fun acceptJoin(name: String): String? {
+            val st = _uiState.value
+            if (st.netRole != BgNetRole.HOST) return "بازی‌ای در کار نیست"
+            val guest = st.room.guestName
+            return when {
+                name.isBlank() -> "اسم خالی است"
+                name.trim() == st.myName.trim() -> "این اسم مالِ میزبانه — یه اسم دیگه انتخاب کن"
+                guest.isBlank() -> {
+                    // اولین مهمان: صندلی سیاه مال اوست و بازی خودکار شروع می‌شود
+                    Analytics.gameSetup(
+                        "variant" to st.room.variant.analyticsName,
+                        "net" to session.analyticsNet,
+                        "match_len" to st.match.length,
+                        "clock_min" to (st.match.clockTotalMs / 60_000L).toInt(),
+                    )
+                    _uiState.value = _uiState.value.copy(
+                        stage = BgStage.Playing,
+                        room = st.room.copy(guestName = name, guestConnected = true),
+                    )
+                    refreshMoves()
+                    pushState()
+                    null
+                }
 
-            else -> "تخته‌نرد دو نفره‌ست — این اتاق پره!"
+                guest.trim() == name.trim() && !st.room.guestConnected -> {
+                    // برگشتِ همان حریفِ قطع‌شده
+                    _uiState.value = _uiState.value.copy(room = st.room.copy(guestConnected = true))
+                    pushState()
+                    null
+                }
+
+                else -> "تخته‌نرد دو نفره‌ست — این اتاق پره!"
+            }
+        }
+
+        override fun onCommand(name: String, msg: BgMessage) = handleGuestCommand(name, msg)
+
+        override fun onDisconnected(name: String) {
+            val st = _uiState.value
+            if (st.netRole != BgNetRole.HOST) return
+            if (st.room.guestName.trim() != name.trim()) return
+            _uiState.value = _uiState.value.copy(room = st.room.copy(guestConnected = false))
+        }
+
+        override fun stateFor(name: String): BgMessage = BgMessage.State(roomSnapshot())
+
+        override fun onRoomReady() {
+            val variant = _uiState.value.variant ?: return
+            becomeHost(session.current.myName.trim(), variant)
+        }
+
+        /**
+         * میزبان برمی‌گردد: موقعیت، نوبت و تاس‌ها دقیقاً از وضعیت ذخیره‌شده، حریف تا
+         * برگشتنش «قطع» حساب می‌شود؛ اتاق با همان کد قبلی را NetSession بالا می‌آورد.
+         */
+        override fun onResumeHost(stored: StoredOnlineRoom, decoded: BgMessage?) {
+            val name = stored.name
+            val room = (decoded as? BgMessage.State)?.room
+            val before = _uiState.value
+            if (room == null) {
+                // وضعیت خوانا نبود: لابیِ تازه با همان کد
+                becomeHost(name, before.variant ?: BgVariant.STANDARD)
+                return
+            }
+            // همان قواعدِ قبلی: روش بازی از خودِ وضعیت ذخیره‌شده می‌آید
+            val e = BgEngine(BgRules.of(room.variant))
+            engine = e
+            rematchCount = room.rematchCount
+            currentMoves = emptyList()
+            _uiState.value = before.copy(
+                stage = if (room.guestName.isNotBlank()) BgStage.Playing else BgStage.NetLobby,
+                variant = room.variant,
+                game = room.game ?: e.createGame(),
+                netRole = BgNetRole.HOST,
+                myName = name,
+                room = room.copy(hostName = name, guestConnected = false),
+                skipMessage = room.skipMessage,
+                selectedSource = null,
+                sourcesAbs = emptySet(),
+                entryIsSource = false,
+                destsAbs = emptySet(),
+                offIsDest = false,
+                match = room.match,
+                matchLength = room.match.length,
+                clockMinutes = (room.match.clockTotalMs / 60_000L).toInt(),
+                clockStampMs = SystemClock.elapsedRealtime(),
+                chatBubbles = emptyMap(),
+                chatOpen = false,
+            )
+            refreshMoves()
+            startClockTicker()
+        }
+
+        /** برگرد به صفحه‌ی ورود؛ کارت «ادامه بده» می‌ماند تا دوباره امتحان کند */
+        override fun onRoomFailed() {
+            engine = null
+            currentMoves = emptyList()
+            _uiState.value = _uiState.value.copy(
+                stage = BgStage.NetEntry,
+                netRole = BgNetRole.NONE,
+                room = BgRoomSnapshot(),
+                game = null,
+            )
         }
     }
 
-    private fun handleGuestDisconnect(name: String) {
-        val st = _uiState.value
-        if (st.netRole != BgNetRole.HOST) return
-        if (st.room.guestName.trim() != name.trim()) return
-        _uiState.value = _uiState.value.copy(room = st.room.copy(guestConnected = false))
-    }
-
-    // ================= پیوستن مهمان =================
-
-    /** باز کردن صفحه‌ی پیوستن؛ در حالت محلی کشف خودکار شروع می‌شود */
-    fun openJoinScreen() {
-        if (_uiState.value.myName.isBlank()) return
-        _uiState.value = _uiState.value.copy(
-            stage = BgStage.NetJoin,
-            discovered = emptyList(),
-            connectError = null,
-        )
-        if (_uiState.value.onlineMode) return // اینترنتی: با کد می‌آیند
-        nsd.discover(
-            onFound = { game ->
-                _uiState.value = _uiState.value.let { st ->
-                    st.copy(discovered = st.discovered.filter { it.hostName != game.hostName } + game)
-                }
-            },
-            onLost = { name ->
-                _uiState.value = _uiState.value.let { st ->
-                    st.copy(discovered = st.discovered.filter { it.hostName != name })
-                }
-            },
-        )
-    }
-
-    /** پیوستن محلی با آدرس (از کشف خودکار یا دستی) */
-    fun joinGame(address: String, port: Int = BgServer.BASE_PORT) {
-        val name = _uiState.value.myName.trim()
-        if (name.isBlank() || address.isBlank()) return
-        _uiState.value = _uiState.value.copy(myName = name, connecting = true, connectError = null)
-        val c = BgClient(
-            scope = viewModelScope,
-            onMessage = ::handleServerMessage,
-            onDisconnected = {
-                if (_uiState.value.netRole == BgNetRole.CLIENT) {
-                    _uiState.value = _uiState.value.copy(lostConnection = true)
-                }
-            },
-        )
-        client = c
-        c.connect(address, port, name) { error ->
-            if (error != null) {
-                client = null
-                _uiState.value = _uiState.value.copy(connecting = false, connectError = error)
-            } else {
-                nsd.stopDiscovery()
-                _uiState.value = _uiState.value.copy(
-                    netRole = BgNetRole.CLIENT,
-                    connecting = false,
-                    connectError = null,
-                )
-            }
-        }
-    }
-
-    /** پیوستن اینترنتی با کد اتاق */
-    fun joinOnlineRoom(code: String) {
-        val name = AccountRepository.onlineIdentity() ?: run {
-            _uiState.value = _uiState.value.copy(connectError = AccountRepository.NEED_ACCOUNT_MESSAGE)
-            return
-        }
-        connectOnline(code = OnlineRooms.normalizeCode(code), name = name)
-    }
-
-    /**
-     * هسته‌ی پیوستن اینترنتی — پیوستن تازه، «ادامه بده» و «دوباره وصل شو» همه از
-     * همین می‌گذرند. نتیجه‌ی وصل شدن ذخیره می‌شود تا قطعیِ بعدی قابل جبران باشد.
-     */
-    private fun connectOnline(code: String, name: String, onDone: (error: String?) -> Unit = {}) {
-        _uiState.value = _uiState.value.copy(myName = name, connecting = true, connectError = null)
-        val c = OnlineClient<BgMessage>(
-            scope = viewModelScope,
-            encode = { m: BgMessage -> m.encode() },
-            decode = ::decodeBgMessage,
-            onMessage = ::handleServerMessage,
-            onDisconnected = {
-                if (_uiState.value.netRole == BgNetRole.CLIENT) {
-                    _uiState.value = _uiState.value.copy(lostConnection = true, hostAway = false)
-                }
-            },
-            onHostAway = { away ->
-                _uiState.value = _uiState.value.copy(hostAway = away)
-            },
-        )
-        client = c
-        c.connect(code, name) { error ->
-            if (error != null) {
-                client = null
-                _uiState.value = _uiState.value.copy(connecting = false, connectError = error)
-            } else {
-                _uiState.value = _uiState.value.copy(
-                    netRole = BgNetRole.CLIENT,
-                    roomCode = code,
-                    connecting = false,
-                    connectError = null,
-                    lostConnection = false,
-                    hostAway = false,
-                )
-                storeGuestRoom(code = code, name = name)
-            }
-            onDone(error)
-        }
+    /** مهمان: هرچه میزبان فرستاد، همان حقیقت است */
+    private inner class GuestSide : NetSession.GuestCallbacks<BgMessage> {
+        override fun onMessage(msg: BgMessage) = handleServerMessage(msg)
     }
 
     /** مهمان: هرچه میزبان پخش کرد، همان حقیقت است */
@@ -872,7 +609,7 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         if (st.match.doubleOfferedBy != null) return
         if (st.netRole == BgNetRole.CLIENT) {
             // صدا و انیمیشن با رسیدن وضعیتِ تازه از میزبان کوک می‌شوند
-            client?.send(BgMessage.RollRequest)
+            session.send(BgMessage.RollRequest)
             return
         }
         settleClocks()
@@ -890,7 +627,7 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         if (!st.canOfferDouble) return
         val p = st.game?.turn ?: return
         if (st.netRole == BgNetRole.CLIENT) {
-            client?.send(BgMessage.DoubleOffer)
+            session.send(BgMessage.DoubleOffer)
             return
         }
         doOfferDouble(p)
@@ -912,7 +649,7 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         val st = _uiState.value
         if (!st.mustAnswerDouble) return
         if (st.netRole == BgNetRole.CLIENT) {
-            client?.send(BgMessage.DoubleAnswer(take))
+            session.send(BgMessage.DoubleAnswer(take))
             return
         }
         doAnswerDouble(take)
@@ -944,7 +681,7 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         val game = st.game ?: return
         if (game.phase == BgPhase.FINISHED) return
         if (st.netRole == BgNetRole.CLIENT) {
-            client?.send(BgMessage.Resign)
+            session.send(BgMessage.Resign)
             return
         }
         val loser = if (st.isNetPlay) st.myPlayer else game.turn
@@ -969,7 +706,7 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         val st = _uiState.value
         if (!st.gameOverMatchContinues) return
         if (st.netRole == BgNetRole.CLIENT) {
-            client?.send(BgMessage.NextGameRequest)
+            session.send(BgMessage.NextGameRequest)
             return
         }
         val e = engine ?: return
@@ -1005,8 +742,8 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         showChat(me, clean)
         val msg = BgMessage.Chat(from = st.myName, text = clean)
         when (st.netRole) {
-            BgNetRole.HOST -> server?.broadcast(msg)
-            BgNetRole.CLIENT -> client?.send(msg)
+            BgNetRole.HOST -> session.broadcast(msg)
+            BgNetRole.CLIENT -> session.send(msg)
             BgNetRole.NONE -> Unit
         }
     }
@@ -1124,7 +861,7 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         }
         if (_uiState.value.netRole == BgNetRole.CLIENT) {
             emitSound(BgSoundEvent.MOVE)
-            client?.send(BgMessage.MoveRequest(move))
+            session.send(BgMessage.MoveRequest(move))
             clearSelection()
             return
         }
@@ -1137,7 +874,7 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         if (st.skipMessage == null) return
         if (st.isNetPlay && !st.isMyTurn) return
         if (st.netRole == BgNetRole.CLIENT) {
-            client?.send(BgMessage.SkipAck)
+            session.send(BgMessage.SkipAck)
             return
         }
         val e = engine ?: return
@@ -1159,7 +896,7 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
     /** بازی دوباره با همان روش — مهمان از میزبان درخواست می‌کند */
     fun playAgain() {
         if (_uiState.value.netRole == BgNetRole.CLIENT) {
-            client?.send(BgMessage.RematchRequest)
+            session.send(BgMessage.RematchRequest)
             return
         }
         val e = engine ?: return
@@ -1188,12 +925,11 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         // ترکِ خواسته‌ی یک بازی اینترنتی: اتاق ذخیره‌شده هم پاک می‌شود
         // (بازی محلی یا وای‌فای به اتاقِ نیمه‌کاره‌ی قبلی دست نمی‌زند)
         val leavingOnline = st.isNetPlay && st.onlineMode
-        stopNetworking()
+        session.leave(keepStoredRoom = !leavingOnline)
         clockJob?.cancel()
         clockJob = null
         engine = null
         currentMoves = emptyList()
-        if (leavingOnline) OnlineSessionStore.clear(getApplication())
         _uiState.value = BgUiState(
             myName = st.myName,
             resumable = if (leavingOnline) null else st.resumable,
@@ -1247,7 +983,7 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
                 if (clean.isBlank()) return
                 showChat(guest, clean)
                 // بازپخش با همان فرستنده؛ خودِ مهمان پژواکش را نادیده می‌گیرد
-                server?.broadcast(BgMessage.Chat(from = playerName, text = clean))
+                session.broadcast(BgMessage.Chat(from = playerName, text = clean))
             }
 
             is BgMessage.MoveRequest -> {
@@ -1304,8 +1040,8 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         if (_uiState.value.netRole != BgNetRole.HOST) return
         // بانک ساعت‌ها تا همین لحظه تسویه می‌شود تا عکسِ پخش‌شده تازه باشد
         settleClocks()
-        server?.broadcast(BgMessage.State(roomSnapshot()))
-        persistHostState()
+        val guest = _uiState.value.room.guestName
+        session.pushToAll(if (guest.isBlank()) emptyList() else listOf(guest))
     }
 
     private fun setGame(game: BgState) {
@@ -1439,19 +1175,10 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
 
     // ================= خروج و پاک‌سازی =================
 
-    private fun stopNetworking() {
-        nsd.release()
-        client?.close()
-        client = null
-        server?.stop()
-        server = null
-        keepAlive.release()
-    }
-
     /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود ولی اتاقِ ذخیره‌شده می‌ماند تا ادامه بدهد */
     override fun onCleared() {
         super.onCleared()
-        stopNetworking()
+        session.release()
     }
 
     companion object {

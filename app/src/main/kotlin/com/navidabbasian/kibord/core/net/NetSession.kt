@@ -448,11 +448,15 @@ class NetSession<T>(
 
     // ================= خروج و پاک‌سازی =================
 
-    /** خروجِ خواسته‌ی بازیکن: شبکه جمع می‌شود و اتاق ذخیره‌شده هم پاک */
-    fun leave() {
+    /**
+     * خروجِ خواسته‌ی بازیکن: شبکه جمع می‌شود و اتاق ذخیره‌شده هم پاک.
+     * [keepStoredRoom]: برای خروج از بازیِ محلی/وای‌فای که نباید به اتاق اینترنتیِ نیمه‌کاره‌ی قبلی دست بزند.
+     */
+    fun leave(keepStoredRoom: Boolean = false) {
+        val keep = if (keepStoredRoom) current.resumable else null
         stopNetworking()
-        clearStoredRoom()
-        _state.value = NetUiState()
+        if (!keepStoredRoom) clearStoredRoom()
+        _state.value = NetUiState(resumable = keep)
     }
 
     /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود ولی اتاقِ ذخیره‌شده می‌ماند تا ادامه بدهد */

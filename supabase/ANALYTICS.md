@@ -36,6 +36,9 @@
 | `online_leave` | `game_id` | اتاق اینترنتی را ترک کرد |
 | `online_join_failed` | `game_id`, `reason` | پیوستن با کد شکست خورد |
 | `lan_host` | `game_id` | روی وای‌فای محلی میزبان شد |
+| `lan_join` | `game_id`, `ok`, `reason` | نتیجه‌ی پیوستن روی وای‌فای محلی |
+| `net_reconnect` | `game_id`, `net`, `ok` | مهمان بعد از قطع دوباره وصل شد (یا نشد) |
+| `net_lost` | `game_id`, `net`, `host_away` | ارتباط مهمان با میزبان قطع شد |
 | `rate_prompt` | `result` (`shown`/`rated`/`later`/`never`/`dismissed`) | پاپ‌آپ امتیاز مایکت |
 | `account_register` | `with_email` | حساب ساخت |
 | `account_sign_in` | — | وارد حساب شد |

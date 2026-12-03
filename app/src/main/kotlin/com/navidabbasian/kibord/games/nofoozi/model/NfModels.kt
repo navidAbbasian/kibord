@@ -1,6 +1,6 @@
 package com.navidabbasian.kibord.games.nofoozi.model
 
-import com.navidabbasian.kibord.games.esmfamil.model.sameName
+import com.navidabbasian.kibord.core.util.sameName
 import kotlinx.serialization.Serializable
 
 /** یک جفت کلمه‌ی شبیه: شهروندها یکی را می‌گیرند و نفوذی آن یکی را */

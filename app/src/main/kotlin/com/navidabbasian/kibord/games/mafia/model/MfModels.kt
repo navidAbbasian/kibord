@@ -1,6 +1,6 @@
 package com.navidabbasian.kibord.games.mafia.model
 
-import com.navidabbasian.kibord.games.esmfamil.model.sameName
+import com.navidabbasian.kibord.core.util.sameName
 import kotlinx.serialization.Serializable
 
 @Serializable

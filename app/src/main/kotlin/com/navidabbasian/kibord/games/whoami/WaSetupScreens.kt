@@ -50,7 +50,7 @@ import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
 import com.navidabbasian.kibord.core.ui.theme.teamColorFor
 import com.navidabbasian.kibord.core.util.toPersianDigits
-import com.navidabbasian.kibord.games.esmfamil.model.sameName
+import com.navidabbasian.kibord.core.util.sameName
 import com.navidabbasian.kibord.games.whoami.model.WA_MIN_PLAYERS
 import com.navidabbasian.kibord.games.whoami.model.WA_QUESTION_CHOICES
 import com.navidabbasian.kibord.games.whoami.net.WaDiscoveredGame

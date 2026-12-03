@@ -329,15 +329,22 @@ class NetSession<T>(
             encode = encode,
             decode = decode,
             onMessage = guest::onMessage,
-            onDisconnected = { if (current.isClient) update { it.copy(lostConnection = true) } },
+            onDisconnected = {
+                if (current.isClient) {
+                    Analytics.netConnectionLost(online = false, hostAway = false)
+                    update { it.copy(lostConnection = true) }
+                }
+            },
         )
         client = c
         c.connect(address, port, name) { error ->
             if (error != null) {
                 client = null
+                Analytics.lanJoinResult(ok = false, reason = error)
                 update { it.copy(connecting = false, connectError = error) }
             } else {
                 nsd.stopDiscovery()
+                Analytics.lanJoinResult(ok = true)
                 update { it.copy(role = NetRole.CLIENT, connecting = false, connectError = null) }
             }
         }
@@ -359,8 +366,16 @@ class NetSession<T>(
             encode = encode,
             decode = decode,
             onMessage = guest::onMessage,
-            onDisconnected = { if (current.isClient) update { it.copy(lostConnection = true, hostAway = false) } },
-            onHostAway = { away -> update { it.copy(hostAway = away) } },
+            onDisconnected = {
+                if (current.isClient) {
+                    Analytics.netConnectionLost(online = true, hostAway = false)
+                    update { it.copy(lostConnection = true, hostAway = false) }
+                }
+            },
+            onHostAway = { away ->
+                if (away) Analytics.netConnectionLost(online = true, hostAway = true)
+                update { it.copy(hostAway = away) }
+            },
         )
         client = c
         c.connect(code, name) { error ->
@@ -395,6 +410,7 @@ class NetSession<T>(
         client = null
         update { it.copy(lostConnection = false, reconnecting = true, connectError = null, hostAway = false) }
         connectOnline(code = st.roomCode, name = st.myName) { error ->
+            Analytics.netReconnect(online = true, ok = error == null)
             update {
                 if (error != null) it.copy(reconnecting = false, connecting = false, lostConnection = true, connectError = error)
                 else it.copy(reconnecting = false)

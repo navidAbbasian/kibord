@@ -25,7 +25,7 @@ import com.navidabbasian.kibord.core.ui.net.NetEntryScreen
 import com.navidabbasian.kibord.core.ui.net.NetJoinScreen
 import com.navidabbasian.kibord.core.ui.net.NetLobbyScreen
 import com.navidabbasian.kibord.core.util.toPersianDigits
-import com.navidabbasian.kibord.games.esmfamil.model.sameName
+import com.navidabbasian.kibord.core.util.sameName
 import com.navidabbasian.kibord.games.nofoozi.model.NF_MAX_PLAYERS
 import com.navidabbasian.kibord.games.nofoozi.model.NF_MIN_PLAYERS
 import com.navidabbasian.kibord.games.nofoozi.model.NfPhase

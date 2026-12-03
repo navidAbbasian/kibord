@@ -14,7 +14,7 @@ import androidx.lifecycle.viewModelScope
 import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.net.HostKeepAlive
 import com.navidabbasian.kibord.core.settings.GamePrefs
-import com.navidabbasian.kibord.games.esmfamil.model.sameName
+import com.navidabbasian.kibord.core.util.sameName
 import com.navidabbasian.kibord.games.whoami.model.WA_MAX_PLAYERS
 import com.navidabbasian.kibord.games.whoami.model.WA_MIN_PLAYERS
 import com.navidabbasian.kibord.games.whoami.model.WA_QUESTION_CHOICES

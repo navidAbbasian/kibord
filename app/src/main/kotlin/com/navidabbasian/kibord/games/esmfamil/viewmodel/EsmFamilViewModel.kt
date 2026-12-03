@@ -31,8 +31,8 @@ import com.navidabbasian.kibord.games.esmfamil.model.JUDGE_SCORES
 import com.navidabbasian.kibord.games.esmfamil.model.MAX_PLAYERS
 import com.navidabbasian.kibord.games.esmfamil.model.MIN_PLAYERS
 import com.navidabbasian.kibord.games.esmfamil.model.REVIEW_SECONDS
-import com.navidabbasian.kibord.games.esmfamil.model.nameKey
-import com.navidabbasian.kibord.games.esmfamil.model.sameName
+import com.navidabbasian.kibord.core.util.nameKey
+import com.navidabbasian.kibord.core.util.sameName
 import com.navidabbasian.kibord.games.esmfamil.net.EfClient
 import com.navidabbasian.kibord.games.esmfamil.net.EfDiscoveredGame
 import com.navidabbasian.kibord.games.esmfamil.net.EfMessage

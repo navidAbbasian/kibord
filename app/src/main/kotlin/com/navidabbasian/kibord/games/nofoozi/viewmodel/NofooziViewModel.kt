@@ -9,7 +9,7 @@ import com.navidabbasian.kibord.core.content.PlayedContentStore
 import com.navidabbasian.kibord.core.net.NetSession
 import com.navidabbasian.kibord.core.net.NetUiState
 import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
-import com.navidabbasian.kibord.games.esmfamil.model.sameName
+import com.navidabbasian.kibord.core.util.sameName
 import com.navidabbasian.kibord.games.nofoozi.engine.NfEngine
 import com.navidabbasian.kibord.games.nofoozi.model.NF_MIN_PLAYERS
 import com.navidabbasian.kibord.games.nofoozi.model.NfPair

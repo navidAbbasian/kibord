@@ -76,7 +76,7 @@ import com.navidabbasian.kibord.core.util.toPersianDigits
 import com.navidabbasian.kibord.games.esmfamil.model.EfAnswer
 import com.navidabbasian.kibord.games.esmfamil.model.JUDGE_SCORES
 import com.navidabbasian.kibord.games.esmfamil.model.PERSIAN_LETTERS
-import com.navidabbasian.kibord.games.esmfamil.model.sameName
+import com.navidabbasian.kibord.core.util.sameName
 import com.navidabbasian.kibord.games.esmfamil.viewmodel.EsmFamilUiState
 
 /** ردیف امتیاز کل بازیکن‌ها — بالای صفحه‌های میان‌بازی */

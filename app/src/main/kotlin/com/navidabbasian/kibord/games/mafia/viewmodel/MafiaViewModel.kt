@@ -7,7 +7,7 @@ import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.net.NetSession
 import com.navidabbasian.kibord.core.net.NetUiState
 import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
-import com.navidabbasian.kibord.games.esmfamil.model.sameName
+import com.navidabbasian.kibord.core.util.sameName
 import com.navidabbasian.kibord.games.mafia.engine.MfEngine
 import com.navidabbasian.kibord.games.mafia.model.MfPhase
 import com.navidabbasian.kibord.games.mafia.model.MfPlayer

@@ -324,6 +324,18 @@ object Analytics {
     fun onlineJoinFailed(reason: String) =
         track("online_join_failed", "game_id" to currentGame, "reason" to reason.take(60))
 
+    /** نتیجه‌ی پیوستن LAN — برای سنجش نرخ موفقیت اتصال محلی */
+    fun lanJoinResult(ok: Boolean, reason: String = "") =
+        track("lan_join", "game_id" to currentGame, "ok" to ok, "reason" to reason.take(60))
+
+    /** مهمان بعد از قطع، دوباره وصل شد یا نشد */
+    fun netReconnect(online: Boolean, ok: Boolean) =
+        track("net_reconnect", "game_id" to currentGame, "net" to (if (online) "online" else "lan"), "ok" to ok)
+
+    /** ارتباط مهمان با میزبان قطع شد (قطعی کامل یا غیبت موقت میزبان) */
+    fun netConnectionLost(online: Boolean, hostAway: Boolean) =
+        track("net_lost", "game_id" to currentGame, "net" to (if (online) "online" else "lan"), "host_away" to hostAway)
+
     fun lanHosted() {
         gameModeChanged("lan")
         track("lan_host", "game_id" to currentGame)

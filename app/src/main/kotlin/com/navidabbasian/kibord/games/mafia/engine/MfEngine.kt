@@ -1,7 +1,7 @@
 package com.navidabbasian.kibord.games.mafia.engine
 
-import com.navidabbasian.kibord.games.esmfamil.model.nameKey
-import com.navidabbasian.kibord.games.esmfamil.model.sameName
+import com.navidabbasian.kibord.core.util.nameKey
+import com.navidabbasian.kibord.core.util.sameName
 import com.navidabbasian.kibord.games.mafia.model.MF_MAX_PLAYERS
 import com.navidabbasian.kibord.games.mafia.model.MF_MIN_PLAYERS
 import com.navidabbasian.kibord.games.mafia.model.MfPhase

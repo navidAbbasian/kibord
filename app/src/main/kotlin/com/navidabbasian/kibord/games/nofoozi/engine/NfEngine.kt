@@ -1,7 +1,7 @@
 package com.navidabbasian.kibord.games.nofoozi.engine
 
-import com.navidabbasian.kibord.games.esmfamil.model.nameKey
-import com.navidabbasian.kibord.games.esmfamil.model.sameName
+import com.navidabbasian.kibord.core.util.nameKey
+import com.navidabbasian.kibord.core.util.sameName
 import com.navidabbasian.kibord.games.nofoozi.model.NF_CITIZEN_SCORE
 import com.navidabbasian.kibord.games.nofoozi.model.NF_MAX_PLAYERS
 import com.navidabbasian.kibord.games.nofoozi.model.NF_MIN_PLAYERS

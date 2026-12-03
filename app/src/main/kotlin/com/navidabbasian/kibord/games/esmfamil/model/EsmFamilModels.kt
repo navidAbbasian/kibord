@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.esmfamil.model
 
+import com.navidabbasian.kibord.core.util.sameName
 import kotlinx.serialization.Serializable
 
 /** الفبای کامل فارسی برای کاشی‌های انتخاب حرف */
@@ -27,22 +28,6 @@ const val COUNTDOWN_SECONDS = 5
 
 /** حالت‌های امتیازی که میزبان در داوری می‌تواند حکم بدهد */
 val JUDGE_SCORES = listOf(0, 5, 10, 20)
-
-private val EXTRA_WHITESPACE = Regex("\\s+")
-
-/**
- * کلید مقایسه‌ی آسان‌گیر اسم‌ها — بی‌تفاوت به بزرگی حروف انگلیسی،
- * فاصله‌های اضافه‌ی کیبورد و ی/ک عربی؛ تا هیچ بازیکنی سر جزئیات تایپ گم نشود.
- */
-fun nameKey(name: String): String = name
-    .trim()
-    .replace(EXTRA_WHITESPACE, " ")
-    .replace('ي', 'ی')
-    .replace('ك', 'ک')
-    .lowercase()
-
-/** آیا این دو اسم همان یک نفرند؟ */
-fun sameName(a: String, b: String): Boolean = nameKey(a) == nameKey(b)
 
 @Serializable
 data class EfPlayer(

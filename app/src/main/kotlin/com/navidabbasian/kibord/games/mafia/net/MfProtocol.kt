@@ -12,16 +12,6 @@ import kotlinx.serialization.json.Json
 @Serializable
 sealed class MfMessage {
 
-    /** اولین پیام مهمان: معرفی با اسم */
-    @Serializable
-    @SerialName("hello")
-    data class Hello(val name: String) : MfMessage()
-
-    /** پاسخ میزبان به معرفی */
-    @Serializable
-    @SerialName("welcome")
-    data class Welcome(val ok: Boolean, val error: String = "") : MfMessage()
-
     /** پخش وضعیت کامل از میزبان */
     @Serializable
     @SerialName("state")

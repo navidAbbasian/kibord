@@ -37,7 +37,6 @@ class MafiaProtocolTest {
     @Test fun commandsRoundTrip() {
         assertEquals(MfMessage.NightAction("x"), decodeMfMessage(MfMessage.NightAction("x").encode()))
         assertEquals(MfMessage.DayVote("y"), decodeMfMessage(MfMessage.DayVote("y").encode()))
-        assertEquals(MfMessage.Hello("z"), decodeMfMessage(MfMessage.Hello("z").encode()))
         assertTrue(decodeMfMessage(MfMessage.Seen.encode()) is MfMessage.Seen)
     }
 

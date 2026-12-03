@@ -170,6 +170,32 @@ object MfEngine {
         )
     }
 
+    /**
+     * عکس وضعیت از دیدِ یک مهمان — هر چه نباید بداند حذف می‌شود تا با خواندن
+     * ترافیک شبکه نتوان نقش‌ها را فهمید. میزبان همیشه عکس کامل را نگه می‌دارد.
+     *  - نقش: فقط نقشِ خودش؛ مافیا هم‌تیمی‌هایش را هم می‌بیند؛ نقشِ کشته‌شده
+     *    و اعدامیِ امروز علنی است؛ پایان بازی همه رو می‌شود.
+     *  - نتیجه‌ی استعلام: فقط به خودِ کارآگاه؛ انتخاب دکتر: فقط به خودِ دکتر؛
+     *    رای شبانه‌ی مافیا: فقط به مافیا.
+     */
+    fun viewFor(s: MfSnapshot, viewer: String): MfSnapshot {
+        if (s.phase == MfPhase.GAME_OVER) return s
+        val myRole = s.roleOf(viewer)
+        val visible = s.roles.filter { (name, role) ->
+            sameName(name, viewer) ||
+                (myRole == MfRole.MAFIA && role == MfRole.MAFIA) ||
+                (s.lastKilled.isNotBlank() && sameName(name, s.lastKilled)) ||
+                (s.lastLynched.isNotBlank() && sameName(name, s.lastLynched)) ||
+                (myRole == MfRole.DETECTIVE && s.detectiveCheck.isNotBlank() && sameName(name, s.detectiveCheck))
+        }
+        return s.copy(
+            roles = visible,
+            mafiaVotes = if (myRole == MfRole.MAFIA) s.mafiaVotes else emptyMap(),
+            doctorSave = if (myRole == MfRole.DOCTOR) s.doctorSave else "",
+            detectiveCheck = if (myRole == MfRole.DETECTIVE) s.detectiveCheck else "",
+        )
+    }
+
     fun computeWinner(s: MfSnapshot): MfWinner {
         val aliveMafia = s.players.count { it.alive && s.roleOf(it.name) == MfRole.MAFIA }
         val aliveOthers = s.players.count { it.alive && s.roleOf(it.name) != MfRole.MAFIA }

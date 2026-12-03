@@ -234,3 +234,63 @@ class MfEngineTest {
         assertEquals(MfWinner.MAFIA, MfEngine.computeWinner(equal))
     }
 }
+
+class MfViewForTest {
+    private fun s(phase: MfPhase = MfPhase.NIGHT) = MfSnapshot(
+        phase = phase,
+        players = (1..5).map { MfPlayer("p$it", it - 1) },
+        hostName = "p1",
+        roles = mapOf(
+            "p1" to MfRole.MAFIA, "p2" to MfRole.MAFIA, "p3" to MfRole.DOCTOR,
+            "p4" to MfRole.DETECTIVE, "p5" to MfRole.CITIZEN,
+        ),
+        mafiaVotes = mapOf("p1" to "p5"),
+        doctorSave = "p3",
+        detectiveCheck = "p1",
+    )
+
+    @Test fun citizenSeesOnlyOwnRoleAndNoSecrets() {
+        val v = MfEngine.viewFor(s(), "p5")
+        assertEquals(mapOf("p5" to MfRole.CITIZEN), v.roles)
+        assertTrue(v.mafiaVotes.isEmpty())
+        assertEquals("", v.doctorSave)
+        assertEquals("", v.detectiveCheck)
+    }
+
+    @Test fun mafiaSeesTeammatesAndTheirVotesButNotDoctorOrDetective() {
+        val v = MfEngine.viewFor(s(), "p2")
+        assertEquals(setOf("p1", "p2"), v.roles.keys)
+        assertEquals(mapOf("p1" to "p5"), v.mafiaVotes)
+        assertEquals("", v.doctorSave)
+        assertEquals("", v.detectiveCheck)
+    }
+
+    @Test fun doctorSeesOwnChoiceOnly() {
+        val v = MfEngine.viewFor(s(), "p3")
+        assertEquals("p3", v.doctorSave)
+        assertEquals(mapOf("p3" to MfRole.DOCTOR), v.roles)
+        assertEquals("", v.detectiveCheck)
+    }
+
+    @Test fun detectiveLearnsOnlyTheCheckedPlayersRole() {
+        val v = MfEngine.viewFor(s(), "p4")
+        assertEquals("p1", v.detectiveCheck)
+        assertEquals(setOf("p4", "p1"), v.roles.keys)
+        assertEquals(MfRole.MAFIA, v.roleOf("p1"))
+    }
+
+    @Test fun killedAndLynchedRolesBecomePublic() {
+        val v = MfEngine.viewFor(s(MfPhase.DAY_RESULT).copy(lastKilled = "p3", lastLynched = "p2"), "p5")
+        assertEquals(setOf("p5", "p3", "p2"), v.roles.keys)
+    }
+
+    @Test fun gameOverRevealsEverything() {
+        val full = s(MfPhase.GAME_OVER)
+        assertEquals(full, MfEngine.viewFor(full, "p5"))
+    }
+
+    @Test fun unknownViewerSeesNoRoles() {
+        val v = MfEngine.viewFor(s(), "stranger")
+        assertTrue(v.roles.isEmpty())
+    }
+}

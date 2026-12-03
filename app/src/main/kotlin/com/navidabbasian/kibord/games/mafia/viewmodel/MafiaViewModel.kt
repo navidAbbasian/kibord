@@ -4,18 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.navidabbasian.kibord.core.analytics.Analytics
-import com.navidabbasian.kibord.core.net.HostKeepAlive
-import com.navidabbasian.kibord.core.cloud.Cloud
-import com.navidabbasian.kibord.core.cloud.AccountRepository
-import com.navidabbasian.kibord.core.net.ClientLink
-import com.navidabbasian.kibord.core.net.HostLink
-import com.navidabbasian.kibord.core.net.online.OnlineClient
-import com.navidabbasian.kibord.core.net.online.OnlineHost
-import com.navidabbasian.kibord.core.net.online.OnlineRooms
-import com.navidabbasian.kibord.core.net.online.OnlineSessionStore
+import com.navidabbasian.kibord.core.net.NetSession
+import com.navidabbasian.kibord.core.net.NetUiState
 import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
-import com.navidabbasian.kibord.games.mafia.net.decodeMfMessage
-import com.navidabbasian.kibord.games.mafia.net.encode
 import com.navidabbasian.kibord.games.esmfamil.model.sameName
 import com.navidabbasian.kibord.games.mafia.engine.MfEngine
 import com.navidabbasian.kibord.games.mafia.model.MfPhase
@@ -24,48 +15,26 @@ import com.navidabbasian.kibord.games.mafia.model.MfRole
 import com.navidabbasian.kibord.games.mafia.model.MfSnapshot
 import com.navidabbasian.kibord.games.mafia.model.MfWinner
 import com.navidabbasian.kibord.games.mafia.model.mafiaCountFor
-import com.navidabbasian.kibord.games.mafia.net.MfClient
-import com.navidabbasian.kibord.games.mafia.net.MfDiscoveredGame
 import com.navidabbasian.kibord.games.mafia.net.MfMessage
-import com.navidabbasian.kibord.games.mafia.net.MfNsd
-import com.navidabbasian.kibord.games.mafia.net.MfServer
+import com.navidabbasian.kibord.games.mafia.net.decodeMfMessage
+import com.navidabbasian.kibord.games.mafia.net.encode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-
-/** نقش این گوشی در ارتباط شبکه */
-enum class MfNetRole { NONE, HOST, CLIENT }
+import kotlinx.coroutines.launch
 
 /** صفحه‌های محلیِ قبل از ورود به جریان مشترک بازی */
 enum class MfLocalScreen { ENTRY, JOIN, IN_GAME }
 
 data class MafiaUiState(
-    val role: MfNetRole = MfNetRole.NONE,
     val localScreen: MfLocalScreen = MfLocalScreen.ENTRY,
+    /** از [NetSession] کپی می‌شود تا صفحه‌های داخل بازی فقط همین حالت را بخوانند */
     val myName: String = "",
+    val isHost: Boolean = false,
+    /** میزبان: عکس کامل؛ مهمان: عکسِ سانسورشده از دیدِ خودش */
     val snapshot: MfSnapshot = MfSnapshot(),
-    /** بازی‌های پیداشده در شبکه برای پیوستن */
-    val discovered: List<MfDiscoveredGame> = emptyList(),
-    val connecting: Boolean = false,
-    val connectError: String? = null,
-    /** آدرس این گوشی برای اتصال دستی مهمان‌ها */
-    val hostAddress: String = "",
-    val hostPort: Int = 0,
-    /** ارتباط با میزبان قطع شد */
-    val lostConnection: Boolean = false,
-    /** بازی اینترنتی با کد اتاق، به‌جای وای‌فای محلی */
-    val onlineMode: Boolean = false,
-    /** کد اتاق اینترنتی — میزبان: کدِ ساخته‌شده؛ مهمان: کدی که باهاش وصل شده */
-    val roomCode: String = "",
-    /** بازی اینترنتیِ نیمه‌کاره‌ای که روی گوشی مانده و می‌شود ادامه‌اش داد */
-    val resumable: StoredOnlineRoom? = null,
-    /** مهمان: میزبان لحظه‌ای غایب شده و منتظر برگشتش هستیم */
-    val hostAway: Boolean = false,
-    /** مهمان: در حال وصل‌شدن دوباره به همان اتاق */
-    val reconnecting: Boolean = false,
 ) {
-    val isHost: Boolean get() = role == MfNetRole.HOST
     val me: MfPlayer? get() = snapshot.player(myName)
     val myRole: MfRole? get() = snapshot.roleOf(myName)
     val iAmAlive: Boolean get() = me?.alive == true
@@ -85,424 +54,107 @@ data class MafiaUiState(
 
 /**
  * موتور شب مافیا — دو نقش در یک ویومدل:
- * میزبان: مرجع حقیقت؛ نقش‌ها را قرعه می‌زند، شب را جمع‌بندی و رای روز را می‌شمارد.
+ * میزبان: مرجع حقیقت؛ نقش‌ها را قرعه می‌زند، شب را جمع‌بندی و رای روز را می‌شمارد
+ * (همه‌ی قوانین در [MfEngine] است) و برای هر مهمان عکسِ سانسورشده‌ی خودش را می‌فرستد.
  * مهمان: فرمان می‌فرستد و هرچه از میزبان رسید همان را نشان می‌دهد.
+ * شبکه (محلی و اینترنتی، اتاق پایدار و وصل‌شدن دوباره) کارِ [NetSession] مشترک است.
  */
 class MafiaViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(MafiaUiState())
     val uiState: StateFlow<MafiaUiState> = _uiState.asStateFlow()
 
-    private val nsd = MfNsd(application)
-    private val keepAlive = HostKeepAlive(application)
-    private var server: HostLink<MfMessage>? = null
-    private var client: ClientLink<MfMessage>? = null
+    private val session = NetSession(
+        app = application,
+        scope = viewModelScope,
+        gameId = GAME_ID,
+        encode = { m: MfMessage -> m.encode() },
+        decode = ::decodeMfMessage,
+        host = HostSide(),
+        guest = GuestSide(),
+    )
 
-    /** آخرین آدرس محلی‌ای که مهمان بهش وصل شد — برای «دوباره وصل شو» در وای‌فای */
-    private var lastLanAddress: String = ""
-    private var lastLanPort: Int = MfServer.BASE_PORT
+    /** وضعیت اتصال برای صفحه‌های مشترک شبکه */
+    val net: StateFlow<NetUiState> = session.state
 
-    private val ctx: Application get() = getApplication()
+    private val isHost: Boolean get() = session.current.isHost
+    private val isClient: Boolean get() = session.current.isClient
 
     init {
-        // اگر بازی اینترنتیِ نیمه‌کاره‌ای روی گوشی مانده، در صفحه‌ی ورود پیشنهادش بده
-        _uiState.update { it.copy(resumable = OnlineSessionStore.load(ctx, GAME_ID)) }
-    }
-
-    // ================= ورود =================
-
-    fun setMyName(name: String) {
-        // در حالت اینترنتی اسم قفل است: همان یوزرنیم حساب
-        if (_uiState.value.onlineMode) return
-        _uiState.update { it.copy(myName = name.take(16)) }
-    }
-
-    // ================= میزبانی =================
-
-    fun startHosting() {
-        val name = _uiState.value.myName.trim()
-        if (name.isBlank()) return
-        val srv = MfServer(
-            scope = viewModelScope,
-            onClientJoin = ::acceptJoin,
-            onCommand = ::handleCommand,
-            onClientDisconnected = ::handleDisconnect,
-            latestState = { MfMessage.State(_uiState.value.snapshot) },
-        )
-        if (!srv.start()) {
-            _uiState.update { it.copy(connectError = "سرور روی این گوشی راه نیفتاد") }
-            return
-        }
-        server = srv
-        keepAlive.acquire()
-        nsd.register(name, srv.port)
-        val snapshot = MfSnapshot(
-            phase = MfPhase.LOBBY,
-            players = listOf(MfPlayer(name = name, colorIndex = 0)),
-            hostName = name,
-        )
-        _uiState.update {
-            it.copy(
-                role = MfNetRole.HOST,
-                localScreen = MfLocalScreen.IN_GAME,
-                // اسم محلی باید دقیقاً همان اسمِ ثبت‌شده در بازی باشد وگرنه
-                // مقایسه‌ی نقش/رای با فاصله‌ی انتهایی کیبورد به هم می‌ریزد
-                myName = name,
-                hostAddress = MfNsd.localIpAddress() ?: "",
-                hostPort = srv.port,
-                connectError = null,
-            )
-        }
-        setSnapshot(snapshot)
-    }
-
-    fun setOnlineMode(on: Boolean) {
-        if (!on) {
-            _uiState.update { it.copy(onlineMode = false, connectError = null) }
-            return
-        }
-        // بازی اینترنتی فقط با حساب: اسم بازیکن همان یوزرنیم است تا آمار و
-        // رتبه‌بندی به آدم درست بچسبد
-        val me = AccountRepository.onlineIdentity()
-        if (me == null) {
-            _uiState.update { it.copy(onlineMode = false, connectError = AccountRepository.NEED_ACCOUNT_MESSAGE) }
-            return
-        }
-        _uiState.update { it.copy(onlineMode = true, myName = me, connectError = null) }
-    }
-
-    /** میزبانی اینترنتی: به‌جای سوکت محلی، اتاقی با کد شش‌حرفی ساخته می‌شود */
-    fun startHostingOnline() {
-        if (!Cloud.isConfigured) {
-            _uiState.update { it.copy(connectError = "بخش آنلاین روی این نسخه فعال نیست") }
-            return
-        }
-        val name = AccountRepository.onlineIdentity() ?: run {
-            _uiState.update { it.copy(connectError = AccountRepository.NEED_ACCOUNT_MESSAGE) }
-            return
-        }
-        _uiState.update { it.copy(myName = name, onlineMode = true) }
-        val snapshot = MfSnapshot(
-            phase = MfPhase.LOBBY,
-            players = listOf(MfPlayer(name = name, colorIndex = 0)),
-            hostName = name,
-        )
-        hostOnline(name = name, snapshot = snapshot, roomCode = null)
-    }
-
-    /**
-     * برپایی اتاق اینترنتی با وضعیت داده‌شده. [roomCode] تهی یعنی اتاق تازه؛
-     * وگرنه همان اتاق قبلی دوباره ساخته می‌شود تا مهمان‌های منتظر برگردند.
-     */
-    private fun hostOnline(name: String, snapshot: MfSnapshot, roomCode: String?) {
-        _uiState.update { it.copy(connecting = true, connectError = null) }
-        val host = OnlineHost<MfMessage>(
-            scope = viewModelScope,
-            encode = { m: MfMessage -> m.encode() },
-            onClientJoin = ::acceptJoin,
-            onCommand = ::handleCommand,
-            onClientDisconnected = ::handleDisconnect,
-            latestState = { MfMessage.State(_uiState.value.snapshot) },
-            decode = ::decodeMfMessage,
-            roomCode = roomCode ?: OnlineRooms.newCode(),
-        )
-        host.start { ok ->
-            if (!ok) {
-                _uiState.update {
-                    it.copy(connecting = false, connectError = "اتاق ساخته نشد — اینترنت رو چک کن")
-                }
-                return@start
-            }
-            server = host
-            // زیر قفل گوشی هم اتاق زنده بماند
-            keepAlive.acquire(lan = false)
-            _uiState.update {
-                it.copy(
-                    role = MfNetRole.HOST,
-                    localScreen = MfLocalScreen.IN_GAME,
-                    myName = name,
-                    roomCode = host.roomCode,
-                    hostAddress = "",
-                    hostPort = 0,
-                    connecting = false,
-                    connectError = null,
-                    resumable = null,
-                    lostConnection = false,
-                    hostAway = false,
-                )
-            }
-            setSnapshot(snapshot)
-            // اتاق روی دیسک می‌ماند تا با بسته‌شدن اپ یا قفل گوشی نپرد
-            OnlineSessionStore.save(
-                ctx,
-                StoredOnlineRoom(
-                    gameId = GAME_ID,
-                    role = "host",
-                    code = host.roomCode,
-                    name = name,
-                    savedAt = System.currentTimeMillis(),
-                    hostState = MfMessage.State(snapshot).encode(),
-                ),
-            )
-        }
-    }
-
-    /** پیوستن اینترنتی با کد اتاق */
-    fun joinOnlineRoom(code: String) {
-        val name = AccountRepository.onlineIdentity() ?: run {
-            _uiState.update { it.copy(connectError = AccountRepository.NEED_ACCOUNT_MESSAGE) }
-            return
-        }
-        _uiState.update { it.copy(myName = name, onlineMode = true) }
-        connectOnline(OnlineRooms.normalizeCode(code), name) { error ->
-            if (error != null) {
-                _uiState.update { it.copy(connecting = false, connectError = error) }
+        // اسم و نقشِ شبکه‌ای به وضعیتِ صفحه‌های بازی هم می‌رسد
+        viewModelScope.launch {
+            session.state.collect { n ->
+                _uiState.update { it.copy(myName = n.myName.trim(), isHost = n.isHost) }
             }
         }
     }
 
-    /**
-     * اتصال مهمان اینترنتی به اتاق. اگر وصل شد خودش وارد بازی می‌شود و اتاق را
-     * ذخیره می‌کند؛ نتیجه (تهی = موفق) به [onDone] هم می‌رسد تا هر مسیر
-     * خطایش را جای خودش نشان دهد.
-     */
-    private fun connectOnline(code: String, name: String, onDone: (String?) -> Unit) {
-        _uiState.update { it.copy(connecting = true, connectError = null) }
-        val c = OnlineClient<MfMessage>(
-            scope = viewModelScope,
-            encode = { m: MfMessage -> m.encode() },
-            decode = ::decodeMfMessage,
-            onMessage = ::handleServerMessage,
-            onDisconnected = {
-                if (_uiState.value.role == MfNetRole.CLIENT) {
-                    _uiState.update { it.copy(lostConnection = true, hostAway = false) }
-                }
-            },
-            onHostAway = { away ->
-                if (_uiState.value.role == MfNetRole.CLIENT) {
-                    _uiState.update { it.copy(hostAway = away) }
-                }
-            },
-        )
-        client = c
-        c.connect(code, name) { error ->
-            if (error != null) {
-                if (client === c) client = null
-                _uiState.update { it.copy(connecting = false, reconnecting = false) }
-                onDone(error)
-            } else {
-                _uiState.update {
-                    it.copy(
-                        role = MfNetRole.CLIENT,
-                        localScreen = MfLocalScreen.IN_GAME,
-                        roomCode = code,
-                        connecting = false,
-                        reconnecting = false,
-                        connectError = null,
-                        resumable = null,
-                        lostConnection = false,
-                        hostAway = false,
-                    )
-                }
-                OnlineSessionStore.save(
-                    ctx,
-                    StoredOnlineRoom(
-                        gameId = GAME_ID,
-                        role = "guest",
-                        code = code,
-                        name = name,
-                        savedAt = System.currentTimeMillis(),
-                    ),
-                )
-                onDone(null)
-            }
-        }
+    // ================= ورود و پیوستن =================
+
+    fun setMyName(name: String) = session.setMyName(name)
+
+    fun setOnline(on: Boolean) {
+        session.setOnline(on)
     }
 
-    // ================= ادامه‌ی بازی نیمه‌کاره =================
-
-    /** ادامه‌ی بازی اینترنتی‌ای که روی گوشی مانده — میزبان یا مهمان */
-    fun resumeOnline() {
-        val room = _uiState.value.resumable ?: return
-        if (_uiState.value.connecting) return
-        if (!Cloud.isConfigured) {
-            _uiState.update { it.copy(connectError = "بخش آنلاین روی این نسخه فعال نیست") }
-            return
-        }
-        // اسم همان اسمِ ذخیره‌شده است؛ اگر حساب عوض شده باشد، میزبان ما را نمی‌شناسد
-        val name = room.name
-        _uiState.update { it.copy(myName = name, onlineMode = true, connectError = null) }
-        if (room.isHost) {
-            // وضعیت کامل از روی دیسک؛ اگر خراب بود، لابی تازه با همان کد
-            val saved = room.hostState
-                ?.let { decodeMfMessage(it) as? MfMessage.State }
-                ?.snapshot
-                ?.takeIf { it.players.any { p -> sameName(p.name, name) } }
-            val fresh = MfSnapshot(
-                phase = MfPhase.LOBBY,
-                players = listOf(MfPlayer(name = name, colorIndex = 0)),
-                hostName = name,
-            )
-            // بقیه را «قطع» علامت می‌زنیم تا با join دوباره‌شان وصل شوند
-            val snapshot = (saved ?: fresh).let { s ->
-                s.copy(
-                    hostName = name,
-                    players = s.players.map { p -> p.copy(connected = sameName(p.name, name)) },
-                )
-            }
-            hostOnline(name = name, snapshot = snapshot, roomCode = room.code)
-        } else {
-            connectOnline(room.code, name) { error ->
-                // خطا را همان‌جا نشان می‌دهیم و کارت «ادامه» می‌ماند تا دوباره بزند یا بی‌خیال شود
-                if (error != null) _uiState.update { it.copy(connectError = error) }
-            }
-        }
+    /** میزبان شو — روی وای‌فای یا اینترنت، بسته به سوییچ */
+    fun hostGame() {
+        if (session.current.online) session.hostOnline() else session.hostLan()
     }
 
-    /** بی‌خیالِ بازی نیمه‌کاره — اتاق از روی گوشی پاک می‌شود */
-    fun discardResume() {
-        OnlineSessionStore.clear(ctx)
-        _uiState.update { it.copy(resumable = null, connectError = null) }
+    fun openJoinScreen() {
+        if (session.current.myName.isBlank()) return
+        _uiState.update { it.copy(localScreen = MfLocalScreen.JOIN) }
+        session.startDiscovery()
     }
 
-    /** مهمان: بعد از «ارتباط قطع شد»، با همان اسم به همان اتاق/میزبان برگرد */
-    fun reconnect() {
-        val st = _uiState.value
-        if (st.role != MfNetRole.CLIENT || st.reconnecting) return
-        client?.close()
-        client = null
-        _uiState.update { it.copy(lostConnection = false, reconnecting = true, connectError = null) }
-        if (st.onlineMode) {
-            if (st.roomCode.isBlank()) {
-                _uiState.update { it.copy(lostConnection = true, reconnecting = false) }
-                return
-            }
-            connectOnline(st.roomCode, st.myName) { error ->
-                if (error != null) _uiState.update { it.copy(lostConnection = true, connectError = error) }
-            }
-        } else {
-            if (lastLanAddress.isBlank()) {
-                _uiState.update { it.copy(lostConnection = true, reconnecting = false) }
-                return
-            }
-            connectLan(lastLanAddress, lastLanPort, st.myName) { error ->
-                if (error != null) _uiState.update { it.copy(lostConnection = true, connectError = error) }
-            }
-        }
+    fun joinLan(address: String, port: Int) = session.joinLan(address, port)
+
+    fun joinOnline(code: String) = session.joinOnline(code)
+
+    fun backToEntryFromJoin() {
+        session.backFromJoin()
+        _uiState.update { it.copy(localScreen = MfLocalScreen.ENTRY) }
     }
 
-    /** بررسی ورود مهمان جدید — تهی یعنی پذیرفته شد */
-    private fun acceptJoin(name: String): String? {
-        val result = MfEngine.acceptJoin(_uiState.value.snapshot, name)
-        if (result.error == null) mutateSnapshot { result.snapshot }
-        return result.error
+    /** میزبان از لابی منصرف شد */
+    fun cancelHosting() {
+        session.cancelHosting()
+        _uiState.value = MafiaUiState(myName = session.current.myName)
     }
 
-    private fun handleDisconnect(name: String) {
-        if (_uiState.value.role != MfNetRole.HOST) return
-        mutateSnapshot { MfEngine.markDisconnected(it, name) }
-        // با رفتن یک نفر، شرط «همه دیدند/همه اقدام کردند» شاید همین حالا برقرار شود
-        maybeFinishReveal()
-        maybeResolveNight()
-        maybeFinishDayVote()
-    }
+    fun resumeOnline() = session.resumeOnline()
 
-    // ================= شروع بازی =================
+    fun discardResume() = session.discardResume()
+
+    fun reconnectOnline() = session.reconnectOnline()
+
+    // ================= شروع و فرمان‌های داخل بازی =================
 
     fun startGame() = hostOnly {
         val s = _uiState.value.snapshot
         val started = MfEngine.start(s) ?: return@hostOnly
         val connected = s.players.count { it.connected }
-        Analytics.gameSetup("players" to connected, "mafia_count" to mafiaCountFor(connected))
+        Analytics.gameSetup(
+            "players" to connected,
+            "mafia_count" to mafiaCountFor(connected),
+            "net" to session.analyticsNet,
+        )
         mutateSnapshot { started }
     }
-
-    // ================= پیوستن مهمان =================
-
-    fun openJoinScreen() {
-        if (_uiState.value.myName.isBlank()) return
-        _uiState.update { it.copy(localScreen = MfLocalScreen.JOIN, discovered = emptyList(), connectError = null) }
-        if (_uiState.value.onlineMode) return // اینترنتی: با کد می‌آیند
-        nsd.discover(
-            onFound = { game ->
-                _uiState.update { st ->
-                    st.copy(discovered = st.discovered.filter { it.hostName != game.hostName } + game)
-                }
-            },
-            onLost = { name ->
-                _uiState.update { st -> st.copy(discovered = st.discovered.filter { it.hostName != name }) }
-            },
-        )
-    }
-
-    fun joinGame(address: String, port: Int = MfServer.BASE_PORT) {
-        val name = _uiState.value.myName.trim()
-        if (name.isBlank() || address.isBlank()) return
-        // اسم محلی از همین‌جا با اسمِ ارسالی به میزبان یکسان می‌شود (بدون فاصله‌های سر و ته)
-        _uiState.update { it.copy(myName = name) }
-        connectLan(address, port, name) { error ->
-            if (error != null) _uiState.update { it.copy(connectError = error) }
-        }
-    }
-
-    /** اتصال سوکتی به میزبان محلی؛ نتیجه (تهی = موفق) به [onDone] می‌رسد */
-    private fun connectLan(address: String, port: Int, name: String, onDone: (String?) -> Unit) {
-        _uiState.update { it.copy(connecting = true, connectError = null) }
-        val c = MfClient(
-            scope = viewModelScope,
-            onMessage = ::handleServerMessage,
-            onDisconnected = {
-                if (_uiState.value.role == MfNetRole.CLIENT) {
-                    _uiState.update { it.copy(lostConnection = true) }
-                }
-            },
-        )
-        client = c
-        c.connect(address, port, name) { error ->
-            if (error != null) {
-                if (client === c) client = null
-                _uiState.update { it.copy(connecting = false, reconnecting = false) }
-                onDone(error)
-            } else {
-                nsd.stopDiscovery()
-                lastLanAddress = address
-                lastLanPort = port
-                _uiState.update {
-                    it.copy(
-                        role = MfNetRole.CLIENT,
-                        localScreen = MfLocalScreen.IN_GAME,
-                        connecting = false,
-                        reconnecting = false,
-                        connectError = null,
-                        lostConnection = false,
-                    )
-                }
-                onDone(null)
-            }
-        }
-    }
-
-    private fun handleServerMessage(msg: MfMessage) {
-        when (msg) {
-            is MfMessage.State -> setSnapshot(msg.snapshot)
-            else -> Unit
-        }
-    }
-
-    // ================= فرمان‌های داخل بازی =================
 
     /** «نقشم رو دیدم» */
     fun markSeen() {
         val st = _uiState.value
         if (st.snapshot.phase != MfPhase.ROLE_REVEAL || st.iHaveSeen) return
-        if (st.isHost) hostMarkSeen(st.myName) else client?.send(MfMessage.Seen)
+        if (st.isHost) hostMarkSeen(st.myName) else session.send(MfMessage.Seen)
     }
 
     /** اقدام شبانه‌ی من — معنایش را نقش من تعیین می‌کند */
     fun nightAction(target: String) {
         val st = _uiState.value
         if (st.snapshot.phase != MfPhase.NIGHT || !st.iAmAlive) return
-        if (st.isHost) hostNightAction(st.myName, target) else client?.send(MfMessage.NightAction(target))
+        if (st.isHost) hostNightAction(st.myName, target) else session.send(MfMessage.NightAction(target))
     }
 
     /** میزبان: بحث روز تمام، بریم رای‌گیری */
@@ -516,7 +168,7 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
     fun dayVote(target: String) {
         val st = _uiState.value
         if (st.snapshot.phase != MfPhase.DAY_VOTE || !st.iAmAlive || sameName(target, st.myName)) return
-        if (st.isHost) hostApplyDayVote(st.myName, target) else client?.send(MfMessage.DayVote(target))
+        if (st.isHost) hostApplyDayVote(st.myName, target) else session.send(MfMessage.DayVote(target))
     }
 
     /** میزبان: از نتیجه‌ی روز به شب بعد (یا پایان اگر برنده مشخص شد) */
@@ -567,15 +219,6 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
 
     // ================= منطق میزبان =================
 
-    private fun handleCommand(playerName: String, msg: MfMessage) {
-        when (msg) {
-            is MfMessage.Seen -> hostMarkSeen(playerName)
-            is MfMessage.NightAction -> hostNightAction(playerName, msg.target)
-            is MfMessage.DayVote -> hostApplyDayVote(playerName, msg.target)
-            else -> Unit
-        }
-    }
-
     private fun hostMarkSeen(playerName: String) {
         val next = MfEngine.markSeen(_uiState.value.snapshot, playerName) ?: return
         mutateSnapshot { next }
@@ -583,7 +226,7 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun maybeFinishReveal() {
-        if (_uiState.value.role != MfNetRole.HOST) return
+        if (!isHost) return
         val s = _uiState.value.snapshot
         val next = MfEngine.advanceReveal(s)
         if (next !== s) mutateSnapshot { next }
@@ -597,7 +240,7 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
 
     /** وقتی همه‌ی نقش‌های فعالِ زنده اقدام کردند، شب جمع‌بندی می‌شود */
     private fun maybeResolveNight() {
-        if (_uiState.value.role != MfNetRole.HOST) return
+        if (!isHost) return
         val next = MfEngine.resolveNight(_uiState.value.snapshot) ?: return
         mutateSnapshot { next }
     }
@@ -609,60 +252,124 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun maybeFinishDayVote() {
-        if (_uiState.value.role != MfNetRole.HOST) return
+        if (!isHost) return
         val next = MfEngine.resolveDayVote(_uiState.value.snapshot) ?: return
         mutateSnapshot { next }
     }
 
     // ================= هسته‌ی همگام‌سازی =================
 
-    /** تغییر وضعیت توسط میزبان + پخش برای همه */
+    /** تغییر وضعیت توسط میزبان + پخش برای همه (هر مهمان عکسِ سانسورشده‌ی خودش را می‌گیرد) */
     private fun mutateSnapshot(transform: (MfSnapshot) -> MfSnapshot) {
-        val next = transform(_uiState.value.snapshot)
-        setSnapshot(next)
-        val msg = MfMessage.State(next)
-        server?.broadcast(msg)
-        // میزبان اینترنتی: هر وضعیت تازه روی دیسک هم می‌ماند تا بازی با بسته‌شدن اپ نپرد
-        if (server is OnlineHost<*>) OnlineSessionStore.saveHostState(ctx, GAME_ID, msg.encode())
+        setSnapshot(transform(_uiState.value.snapshot))
+        pushState()
     }
 
     private fun setSnapshot(next: MfSnapshot) {
         _uiState.update { it.copy(snapshot = next) }
     }
 
+    private fun pushState() {
+        if (!isHost) return
+        val host = session.current.myName.trim()
+        val guests = _uiState.value.snapshot.players.map { it.name }.filterNot { sameName(it, host) }
+        session.pushToAll(guests)
+    }
+
     private inline fun hostOnly(block: () -> Unit) {
-        if (_uiState.value.role == MfNetRole.HOST) block()
+        if (isHost) block()
+    }
+
+    private fun lobbyOf(name: String) = MfSnapshot(
+        phase = MfPhase.LOBBY,
+        players = listOf(MfPlayer(name = name, colorIndex = 0)),
+        hostName = name,
+    )
+
+    /** آنچه میزبان باید جواب بدهد */
+    private inner class HostSide : NetSession.HostCallbacks<MfMessage> {
+
+        override fun acceptJoin(name: String): String? {
+            if (_uiState.value.localScreen != MfLocalScreen.IN_GAME) return "بازی‌ای در کار نیست"
+            val result = MfEngine.acceptJoin(_uiState.value.snapshot, name)
+            if (result.error == null) mutateSnapshot { result.snapshot }
+            return result.error
+        }
+
+        override fun onCommand(name: String, msg: MfMessage) {
+            when (msg) {
+                is MfMessage.Seen -> hostMarkSeen(name)
+                is MfMessage.NightAction -> hostNightAction(name, msg.target)
+                is MfMessage.DayVote -> hostApplyDayVote(name, msg.target)
+                else -> Unit
+            }
+        }
+
+        override fun onDisconnected(name: String) {
+            if (!isHost) return
+            mutateSnapshot { MfEngine.markDisconnected(it, name) }
+            // با رفتن یک نفر، شرط «همه دیدند/همه اقدام کردند» شاید همین حالا برقرار شود
+            maybeFinishReveal()
+            maybeResolveNight()
+            maybeFinishDayVote()
+        }
+
+        override fun onRejoined(name: String) {
+            mutateSnapshot { s ->
+                s.copy(players = s.players.map { if (sameName(it.name, name)) it.copy(connected = true) else it })
+            }
+        }
+
+        /** مهمان: عکس سانسورشده؛ نام خالی (ذخیره‌ی اتاق روی دیسک): عکس کامل */
+        override fun stateFor(name: String): MfMessage {
+            val s = _uiState.value.snapshot
+            return MfMessage.State(if (name.isBlank()) s else MfEngine.viewFor(s, name))
+        }
+
+        override fun onRoomReady() {
+            val name = session.current.myName.trim()
+            _uiState.update { it.copy(localScreen = MfLocalScreen.IN_GAME, snapshot = lobbyOf(name)) }
+        }
+
+        override fun onResumeHost(stored: StoredOnlineRoom, decoded: MfMessage?) {
+            val name = stored.name
+            val saved = (decoded as? MfMessage.State)?.snapshot
+                ?.takeIf { it.players.any { p -> sameName(p.name, name) } }
+            // بقیه را «قطع» علامت می‌زنیم تا با join دوباره‌شان وصل شوند
+            val snapshot = (saved ?: lobbyOf(name)).let { s ->
+                s.copy(
+                    hostName = name,
+                    players = s.players.map { p -> p.copy(connected = sameName(p.name, name)) },
+                )
+            }
+            _uiState.update { it.copy(localScreen = MfLocalScreen.IN_GAME, snapshot = snapshot) }
+        }
+
+        override fun onRoomFailed() {
+            _uiState.update { it.copy(localScreen = MfLocalScreen.ENTRY) }
+        }
+    }
+
+    /** مهمان: هرچه میزبان فرستاد، همان حقیقت است */
+    private inner class GuestSide : NetSession.GuestCallbacks<MfMessage> {
+        override fun onMessage(msg: MfMessage) {
+            val snapshot = (msg as? MfMessage.State)?.snapshot ?: return
+            _uiState.update { it.copy(localScreen = MfLocalScreen.IN_GAME, snapshot = snapshot) }
+        }
     }
 
     // ================= خروج و پاک‌سازی =================
 
     /** خروجِ خواسته‌ی بازیکن: شبکه بسته و اتاق اینترنتیِ ذخیره‌شده هم پاک می‌شود */
     fun leaveGame() {
-        shutdownNetworking()
-        OnlineSessionStore.clear(ctx)
-        val name = _uiState.value.myName
-        _uiState.value = MafiaUiState(myName = name)
+        session.leave()
+        _uiState.value = MafiaUiState()
     }
 
-    /** فقط بستن شبکه — اتاق ذخیره‌شده می‌ماند تا بعداً ادامه داده شود */
-    private fun shutdownNetworking() {
-        nsd.release()
-        client?.close()
-        client = null
-        server?.stop()
-        server = null
-        keepAlive.release()
-    }
-
-    fun backToEntryFromJoin() {
-        nsd.stopDiscovery()
-        _uiState.update { it.copy(localScreen = MfLocalScreen.ENTRY, connectError = null, connecting = false) }
-    }
-
+    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود ولی اتاقِ اینترنتی ذخیره می‌ماند */
     override fun onCleared() {
         super.onCleared()
-        // بسته‌شدن صفحه/کشته‌شدن اپ خروجِ خواسته نیست: اتاق روی دیسک می‌ماند
-        shutdownNetworking()
+        session.release()
     }
 
     private companion object {

@@ -66,15 +66,24 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
+      - name: Build release AAB (Play Store)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: ./gradlew bundleRelease --no-daemon
+
       - name: Rename APK with tag
         run: |
           cp app/build/outputs/apk/release/app-release.apk "kibord-${{ github.ref_name }}.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "kibord-${{ github.ref_name }}.aab"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: "کی برد؟ ${{ github.ref_name }}${{ env.UNSIGNED_TEST_BUILD == 'true' && ' (آزمایشی)' || '' }}"
           body: ${{ env.UNSIGNED_TEST_BUILD == 'true' && 'نسخه‌ی آزمایشی با کلید موقت؛ فقط برای تست. قبل از نصب نسخه‌ی قبلی «کی برد؟» را پاک کنید.' || '' }}
-          files: kibord-${{ github.ref_name }}.apk
+          files: |
+            kibord-${{ github.ref_name }}.apk
+            kibord-${{ github.ref_name }}.aab
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'alpha') || contains(github.ref_name, 'rc') }}

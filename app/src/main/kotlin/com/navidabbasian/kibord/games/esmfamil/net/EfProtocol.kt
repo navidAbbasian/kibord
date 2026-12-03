@@ -12,16 +12,6 @@ import kotlinx.serialization.json.Json
 @Serializable
 sealed class EfMessage {
 
-    /** اولین پیام مهمان: معرفی با اسم */
-    @Serializable
-    @SerialName("hello")
-    data class Hello(val name: String) : EfMessage()
-
-    /** پاسخ میزبان به معرفی */
-    @Serializable
-    @SerialName("welcome")
-    data class Welcome(val ok: Boolean, val error: String = "") : EfMessage()
-
     /** پخش وضعیت کامل از میزبان */
     @Serializable
     @SerialName("state")

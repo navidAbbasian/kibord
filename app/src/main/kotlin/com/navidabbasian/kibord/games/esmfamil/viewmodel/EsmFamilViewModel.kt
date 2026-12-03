@@ -4,15 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.navidabbasian.kibord.core.analytics.Analytics
-import com.navidabbasian.kibord.core.net.HostKeepAlive
-import com.navidabbasian.kibord.core.cloud.Cloud
-import com.navidabbasian.kibord.core.cloud.AccountRepository
-import com.navidabbasian.kibord.core.net.ClientLink
-import com.navidabbasian.kibord.core.net.HostLink
-import com.navidabbasian.kibord.core.net.online.OnlineClient
-import com.navidabbasian.kibord.core.net.online.OnlineHost
-import com.navidabbasian.kibord.core.net.online.OnlineRooms
-import com.navidabbasian.kibord.core.net.online.OnlineSessionStore
+import com.navidabbasian.kibord.core.net.NetRole
+import com.navidabbasian.kibord.core.net.NetSession
+import com.navidabbasian.kibord.core.net.NetUiState
 import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.games.esmfamil.net.decodeEfMessage
 import com.navidabbasian.kibord.games.esmfamil.net.encode
@@ -33,11 +27,7 @@ import com.navidabbasian.kibord.games.esmfamil.model.MIN_PLAYERS
 import com.navidabbasian.kibord.games.esmfamil.model.REVIEW_SECONDS
 import com.navidabbasian.kibord.core.util.nameKey
 import com.navidabbasian.kibord.core.util.sameName
-import com.navidabbasian.kibord.games.esmfamil.net.EfClient
-import com.navidabbasian.kibord.games.esmfamil.net.EfDiscoveredGame
 import com.navidabbasian.kibord.games.esmfamil.net.EfMessage
-import com.navidabbasian.kibord.games.esmfamil.net.EfNsd
-import com.navidabbasian.kibord.games.esmfamil.net.EfServer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,15 +48,12 @@ data class EsmFamilUiState(
     val localScreen: EfLocalScreen = EfLocalScreen.ENTRY,
     val myName: String = "",
     val snapshot: EfSnapshot = EfSnapshot(),
-    /** بازی‌های پیداشده در شبکه برای پیوستن */
-    val discovered: List<EfDiscoveredGame> = emptyList(),
     val connecting: Boolean = false,
     val connectError: String? = null,
     /** فرم محلی جواب‌های من: موضوع → کلمه */
     val myAnswers: Map<String, String> = emptyMap(),
     /** آدرس این گوشی برای اتصال دستی مهمان‌ها */
     val hostAddress: String = "",
-    val hostPort: Int = 0,
     /** ارتباط با میزبان قطع شد */
     val lostConnection: Boolean = false,
     /** بازی اینترنتی با کد اتاق، به‌جای وای‌فای محلی */
@@ -104,10 +91,21 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
     private val _uiState = MutableStateFlow(EsmFamilUiState())
     val uiState: StateFlow<EsmFamilUiState> = _uiState.asStateFlow()
 
-    private val nsd = EfNsd(application)
-    private val keepAlive = HostKeepAlive(application)
-    private var server: HostLink<EfMessage>? = null
-    private var client: ClientLink<EfMessage>? = null
+    private val session = NetSession(
+        app = application,
+        scope = viewModelScope,
+        gameId = GAME_ID,
+        encode = { m: EfMessage -> m.encode() },
+        decode = ::decodeEfMessage,
+        host = HostSide(),
+        guest = GuestSide(),
+    )
+
+    /** وضعیت اتصال برای صفحه‌های مشترک شبکه */
+    val net: StateFlow<NetUiState> = session.state
+
+    /** این گوشی مرجع حقیقت است؟ (میزبان شبکه یا بازی با ربات) */
+    private val isHost: Boolean get() = session.current.isHost || _uiState.value.botMode
     private var tickerJob: Job? = null
     private var collectJob: Job? = null
 
@@ -123,149 +121,57 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
     private val ctx: Application get() = getApplication()
 
     init {
-        // اتاق اینترنتیِ نیمه‌کاره؟ در صفحه‌ی ورود پیشنهادِ ادامه می‌دهیم
-        _uiState.update { it.copy(resumable = OnlineSessionStore.load(ctx, GAME_ID)) }
-    }
-
-    // ================= ورود =================
-
-    fun setMyName(name: String) {
-        // در حالت اینترنتی اسم قفل است: همان یوزرنیم حساب
-        if (_uiState.value.onlineMode) return
-        _uiState.update { it.copy(myName = name.take(16)) }
-    }
-
-    // ================= میزبانی =================
-
-    fun startHosting() {
-        val name = _uiState.value.myName.trim()
-        if (name.isBlank()) return
-        val srv = EfServer(
-            scope = viewModelScope,
-            onClientJoin = ::acceptJoin,
-            onCommand = ::handleCommand,
-            onClientDisconnected = ::handleDisconnect,
-            latestState = { EfMessage.State(_uiState.value.snapshot) },
-        )
-        if (!srv.start()) {
-            _uiState.update { it.copy(connectError = "سرور روی این گوشی راه نیفتاد") }
-            return
+        // وضعیت اتصال NetSession روی فیلدهای شبکه‌ایِ وضعیت بازی آینه می‌شود (صفحه‌ها همین‌ها را می‌خوانند)
+        viewModelScope.launch {
+            session.state.collect { n ->
+                _uiState.update {
+                    it.copy(
+                        // حالت ربات شبکه ندارد ولی میزبانِ خودش است
+                        role = if (it.botMode) EfRole.HOST else when (n.role) {
+                            NetRole.HOST -> EfRole.HOST
+                            NetRole.CLIENT -> EfRole.CLIENT
+                            NetRole.NONE -> EfRole.NONE
+                        },
+                        myName = n.myName.trim(),
+                        onlineMode = n.online,
+                        roomCode = n.roomCode,
+                        hostAddress = n.hostAddress,
+                        connecting = n.connecting,
+                        connectError = n.connectError,
+                        lostConnection = n.lostConnection,
+                        hostAway = n.hostAway,
+                        reconnecting = n.reconnecting,
+                        resumable = n.resumable,
+                    )
+                }
+            }
         }
-        server = srv
-        keepAlive.acquire()
-        nsd.register(name, srv.port)
-        val snapshot = EfSnapshot(
-            phase = EfPhase.LOBBY,
-            players = listOf(EfPlayer(name = name, colorIndex = 0)),
-            hostName = name,
-            settings = EfSettings(),
-        )
-        _uiState.update {
-            it.copy(
-                role = EfRole.HOST,
-                localScreen = EfLocalScreen.IN_GAME,
-                // اسم محلی باید دقیقاً همان اسمِ ثبت‌شده در بازی باشد وگرنه
-                // مقایسه‌ی نوبت/رای با فاصله‌ی انتهایی کیبورد به هم می‌ریزد
-                myName = name,
-                hostAddress = EfNsd.localIpAddress() ?: "",
-                hostPort = srv.port,
-                connectError = null,
-            )
-        }
-        setSnapshot(snapshot)
     }
+
+    // ================= ورود و اتصال (کارِ NetSession مشترک) =================
+
+    fun setMyName(name: String) = session.setMyName(name)
 
     fun setOnlineMode(on: Boolean) {
-        if (!on) {
-            _uiState.update { it.copy(onlineMode = false, connectError = null) }
-            return
-        }
-        // بازی اینترنتی فقط با حساب: اسم بازیکن همان یوزرنیم است تا آمار و
-        // رتبه‌بندی به آدم درست بچسبد
-        val me = AccountRepository.onlineIdentity()
-        if (me == null) {
-            _uiState.update { it.copy(onlineMode = false, connectError = AccountRepository.NEED_ACCOUNT_MESSAGE) }
-            return
-        }
-        _uiState.update { it.copy(onlineMode = true, myName = me, connectError = null) }
+        session.setOnline(on)
     }
 
-    /** میزبانی اینترنتی: به‌جای سوکت محلی، اتاقی با کد شش‌حرفی ساخته می‌شود */
-    fun startHostingOnline() {
-        if (!Cloud.isConfigured) {
-            _uiState.update { it.copy(connectError = "بخش آنلاین روی این نسخه فعال نیست") }
-            return
-        }
-        val name = AccountRepository.onlineIdentity() ?: run {
-            _uiState.update { it.copy(connectError = AccountRepository.NEED_ACCOUNT_MESSAGE) }
-            return
-        }
-        _uiState.update { it.copy(myName = name) }
-        hostOnline(name = name, code = null, restored = null)
+    /** میزبان شو — روی وای‌فای یا اینترنت، بسته به سوییچ */
+    fun hostGame() {
+        if (session.current.online) session.hostOnline() else session.hostLan()
     }
 
-    /**
-     * هسته‌ی میزبانی اینترنتی — هم برای اتاق تازه و هم برای «ادامه‌ی بازی قبلی».
-     * [code] تهی یعنی کد تازه بساز؛ [restored] وضعیتِ بازیابی‌شده از دیسک (تهی = لابی نو).
-     */
-    private fun hostOnline(name: String, code: String?, restored: EfSnapshot?) {
-        _uiState.update { it.copy(connecting = true, connectError = null) }
-        val host = OnlineHost<EfMessage>(
-            scope = viewModelScope,
-            encode = { m: EfMessage -> m.encode() },
-            onClientJoin = ::acceptJoin,
-            onCommand = ::handleCommand,
-            onClientDisconnected = ::handleDisconnect,
-            latestState = { EfMessage.State(_uiState.value.snapshot) },
-            decode = ::decodeEfMessage,
-            roomCode = code ?: OnlineRooms.newCode(),
-        )
-        host.start { ok ->
-            if (!ok) {
-                _uiState.update {
-                    it.copy(connecting = false, connectError = "اتاق ساخته نشد — اینترنت رو چک کن")
-                }
-                return@start
-            }
-            server = host
-            // میزبان اینترنتی هم باید زیر قفلِ صفحه بیدار بماند
-            keepAlive.acquire(lan = false)
-            val snapshot = restored ?: EfSnapshot(
-                phase = EfPhase.LOBBY,
-                players = listOf(EfPlayer(name = name, colorIndex = 0)),
-                hostName = name,
-                settings = EfSettings(),
-            )
-            _uiState.update {
-                it.copy(
-                    role = EfRole.HOST,
-                    localScreen = EfLocalScreen.IN_GAME,
-                    myName = name,
-                    roomCode = host.roomCode,
-                    hostAddress = "",
-                    hostPort = 0,
-                    connecting = false,
-                    connectError = null,
-                    lostConnection = false,
-                    resumable = null,
-                )
-            }
-            // اتاق روی دیسک می‌ماند تا با بسته شدن اپ یا قفل گوشی بازی نپرد
-            OnlineSessionStore.save(
-                ctx,
-                StoredOnlineRoom(
-                    gameId = GAME_ID,
-                    role = "host",
-                    code = host.roomCode,
-                    name = name,
-                    savedAt = System.currentTimeMillis(),
-                    hostState = EfMessage.State(snapshot).encode(),
-                ),
-            )
-            setSnapshot(snapshot)
-            if (restored != null) resumeHostTimers(snapshot)
-        }
-    }
+    /** پیوستن اینترنتی با کد اتاق */
+    fun joinOnline(code: String) = session.joinOnline(code)
+
+    /** (مهمان) بعد از «ارتباط قطع شد»: با همان اسم به همان اتاق برگرد */
+    fun reconnectOnline() = session.reconnectOnline()
+
+    /** ادامه‌ی بازی اینترنتی‌ای که روی دیسک مانده — با همان کد و همان اسم */
+    fun resumeOnline() = session.resumeOnline()
+
+    /** بی‌خیالِ اتاق نیمه‌کاره */
+    fun discardResume() = session.discardResume()
 
     /** بعد از بازیابیِ وضعیت میزبان، کارهای زمان‌دارِ فاز جاری از نو راه می‌افتند */
     private fun resumeHostTimers(s: EfSnapshot) {
@@ -286,127 +192,93 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** پیوستن اینترنتی با کد اتاق */
-    fun joinOnlineRoom(code: String) {
-        val name = AccountRepository.onlineIdentity() ?: run {
-            _uiState.update { it.copy(connectError = AccountRepository.NEED_ACCOUNT_MESSAGE) }
-            return
-        }
-        joinOnline(code, name, reconnect = false)
-    }
 
-    /**
-     * هسته‌ی پیوستن اینترنتی؛ [reconnect] یعنی بازگشت به اتاقی که ازش قطع شده‌ایم
-     * (اگر نشد، روی همان صفحه‌ی «ارتباط قطع شد» می‌مانیم تا دوباره تلاش کند).
-     */
-    private fun joinOnline(code: String, name: String, reconnect: Boolean) {
-        val clean = OnlineRooms.normalizeCode(code)
-        client?.close()
-        _uiState.update {
-            it.copy(
-                myName = name,
-                connecting = true,
-                connectError = null,
-                reconnecting = reconnect,
-                lostConnection = false,
-                hostAway = false,
-            )
-        }
-        val c = OnlineClient<EfMessage>(
-            scope = viewModelScope,
-            encode = { m: EfMessage -> m.encode() },
-            decode = ::decodeEfMessage,
-            onMessage = ::handleServerMessage,
-            onDisconnected = {
-                if (_uiState.value.role == EfRole.CLIENT) {
-                    _uiState.update { it.copy(lostConnection = true, hostAway = false) }
+    private fun lobbyOf(name: String) = EfSnapshot(
+        phase = EfPhase.LOBBY,
+        players = listOf(EfPlayer(name = name, colorIndex = 0)),
+        hostName = name,
+        settings = EfSettings(),
+    )
+
+    /** آنچه میزبان باید جواب بدهد */
+    private inner class HostSide : NetSession.HostCallbacks<EfMessage> {
+
+        /** بررسی ورود مهمان جدید — تهی یعنی پذیرفته شد */
+        override fun acceptJoin(name: String): String? {
+            val snapshot = _uiState.value.snapshot
+            val existing = snapshot.player(name)
+            return when {
+                name.isBlank() -> "اسم خالی است"
+                existing != null && !existing.connected -> {
+                    // برگشتِ بازیکن قطع‌شده با همان اسم
+                    mutateSnapshot { s ->
+                        s.copy(players = s.players.map { if (sameName(it.name, name)) it.copy(connected = true) else it })
+                    }
+                    null
                 }
-            },
-            onHostAway = { away -> _uiState.update { it.copy(hostAway = away) } },
-        )
-        client = c
-        c.connect(clean, name) { error ->
-            if (error != null) {
-                client = null
-                _uiState.update {
-                    it.copy(
-                        connecting = false,
-                        connectError = error,
-                        // اگر داشتیم دوباره وصل می‌شدیم، روی همان صفحه‌ی قطعی می‌مانیم
-                        lostConnection = reconnect,
-                        reconnecting = false,
-                    )
+
+                existing != null -> "این اسم الان توی بازیه — یک اسم دیگر انتخاب کن"
+                snapshot.phase != EfPhase.LOBBY -> "بازی شروع شده — منتظر دست بعدی باش"
+                snapshot.players.size >= MAX_PLAYERS -> "ظرفیت بازی پر است"
+                else -> {
+                    mutateSnapshot { s ->
+                        s.copy(players = s.players + EfPlayer(name = name, colorIndex = s.players.size))
+                    }
+                    null
                 }
-            } else {
-                _uiState.update {
-                    it.copy(
-                        role = EfRole.CLIENT,
-                        localScreen = EfLocalScreen.IN_GAME,
-                        roomCode = clean,
-                        connecting = false,
-                        connectError = null,
-                        reconnecting = false,
-                        lostConnection = false,
-                        resumable = null,
-                    )
-                }
-                OnlineSessionStore.save(
-                    ctx,
-                    StoredOnlineRoom(
-                        gameId = GAME_ID,
-                        role = "guest",
-                        code = clean,
-                        name = name,
-                        savedAt = System.currentTimeMillis(),
-                    ),
-                )
             }
         }
-    }
 
-    /** (مهمان) بعد از «ارتباط قطع شد»: با همان اسم به همان اتاق برگرد */
-    fun reconnectOnline() {
-        val st = _uiState.value
-        if (st.roomCode.isBlank() || st.myName.isBlank() || st.connecting) return
-        joinOnline(st.roomCode, st.myName, reconnect = true)
-    }
+        override fun onCommand(name: String, msg: EfMessage) = handleCommand(name, msg)
 
-    // ================= ادامه‌ی اتاق نیمه‌کاره =================
+        override fun onDisconnected(name: String) = handleDisconnect(name)
 
-    /** ادامه‌ی بازی اینترنتی‌ای که روی دیسک مانده — با همان کد و همان اسم */
-    fun resumeOnline() {
-        val r = _uiState.value.resumable ?: return
-        if (_uiState.value.connecting) return
-        if (!Cloud.isConfigured) {
-            _uiState.update { it.copy(connectError = "بخش آنلاین روی این نسخه فعال نیست") }
-            return
+        override fun stateFor(name: String): EfMessage = EfMessage.State(_uiState.value.snapshot)
+
+        override fun onRoomReady() {
+            val name = session.current.myName.trim()
+            _uiState.update { it.copy(localScreen = EfLocalScreen.IN_GAME) }
+            setSnapshot(lobbyOf(name))
         }
-        _uiState.update { it.copy(onlineMode = true, myName = r.name, connectError = null) }
-        if (r.isHost) {
-            // وضعیت ذخیره‌شده برمی‌گردد؛ بقیه تا دوباره join نزنند «قطع» حساب می‌شوند
-            val saved = r.hostState?.let { decodeEfMessage(it) as? EfMessage.State }?.snapshot
+
+        /** وضعیت ذخیره‌شده برمی‌گردد؛ بقیه تا دوباره join نزنند «قطع» حساب می‌شوند */
+        override fun onResumeHost(stored: StoredOnlineRoom, decoded: EfMessage?) {
+            val name = stored.name
+            val saved = (decoded as? EfMessage.State)?.snapshot
             val restored = saved?.copy(
-                hostName = r.name,
-                players = saved.players.map { p ->
-                    if (sameName(p.name, r.name)) p.copy(connected = true) else p.copy(connected = false)
-                },
+                hostName = name,
+                players = saved.players.map { p -> p.copy(connected = sameName(p.name, name)) },
             )?.let { snap ->
                 // نوبتِ انتخاب حرف نباید روی کسی بماند که هنوز برنگشته
                 if (snap.phase == EfPhase.LETTER_PICK && snap.player(snap.pickerName)?.connected != true) {
                     snap.copy(pickerName = nextConnectedAfter(snap, snap.pickerName))
                 } else snap
             }
-            hostOnline(name = r.name, code = r.code, restored = restored)
-        } else {
-            _uiState.update { it.copy(roomCode = r.code) }
-            joinOnline(r.code, r.name, reconnect = false)
+            _uiState.update { it.copy(localScreen = EfLocalScreen.IN_GAME) }
+            setSnapshot(restored ?: lobbyOf(name))
+            if (restored != null) resumeHostTimers(restored)
+        }
+
+        override fun onRoomFailed() {
+            _uiState.update { it.copy(localScreen = EfLocalScreen.ENTRY) }
         }
     }
 
-    /** بی‌خیالِ اتاق نیمه‌کاره */
-    fun discardResume() {
-        OnlineSessionStore.clear(ctx)
-        _uiState.update { it.copy(resumable = null) }
+    /** مهمان: هرچه میزبان فرستاد، همان حقیقت است */
+    private inner class GuestSide : NetSession.GuestCallbacks<EfMessage> {
+        override fun onMessage(msg: EfMessage) = handleServerMessage(msg)
+    }
+
+    private fun handleDisconnect(name: String) {
+        if (!isHost) return
+        mutateSnapshot { s ->
+            s.copy(players = s.players.map { if (sameName(it.name, name)) it.copy(connected = false) else it })
+        }
+        val s = _uiState.value.snapshot
+        // اگر نوبت انتخاب حرفِ همین بازیکن بود، نوبت به نفر بعدی متصل می‌رسد
+        if (s.phase == EfPhase.LETTER_PICK && sameName(s.pickerName, name)) {
+            mutateSnapshot { snap -> snap.copy(pickerName = nextConnectedAfter(snap, name)) }
+        }
     }
 
     // ================= بازی با ربات =================
@@ -491,45 +363,6 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** بررسی ورود مهمان جدید — تهی یعنی پذیرفته شد */
-    private fun acceptJoin(name: String): String? {
-        val state = _uiState.value
-        val snapshot = state.snapshot
-        val existing = snapshot.player(name)
-        return when {
-            name.isBlank() -> "اسم خالی است"
-            existing != null && !existing.connected -> {
-                // برگشتِ بازیکن قطع‌شده با همان اسم
-                mutateSnapshot { s ->
-                    s.copy(players = s.players.map { if (sameName(it.name, name)) it.copy(connected = true) else it })
-                }
-                null
-            }
-
-            existing != null -> "این اسم الان توی بازیه — یک اسم دیگر انتخاب کن"
-            snapshot.phase != EfPhase.LOBBY -> "بازی شروع شده — منتظر دست بعدی باش"
-            snapshot.players.size >= MAX_PLAYERS -> "ظرفیت بازی پر است"
-            else -> {
-                mutateSnapshot { s ->
-                    s.copy(players = s.players + EfPlayer(name = name, colorIndex = s.players.size))
-                }
-                null
-            }
-        }
-    }
-
-    private fun handleDisconnect(name: String) {
-        if (_uiState.value.role != EfRole.HOST) return
-        mutateSnapshot { s ->
-            s.copy(players = s.players.map { if (sameName(it.name, name)) it.copy(connected = false) else it })
-        }
-        val s = _uiState.value.snapshot
-        // اگر نوبت انتخاب حرفِ همین بازیکن بود، نوبت به نفر بعدی متصل می‌رسد
-        if (s.phase == EfPhase.LETTER_PICK && sameName(s.pickerName, name)) {
-            mutateSnapshot { snap -> snap.copy(pickerName = nextConnectedAfter(snap, name)) }
-        }
-    }
-
     // ================= تنظیمات میزبان =================
 
     fun toggleTopic(topic: String) = hostOnly {
@@ -590,57 +423,19 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
     // ================= پیوستن مهمان =================
 
     fun openJoinScreen() {
-        if (_uiState.value.myName.isBlank()) return
-        _uiState.update { it.copy(localScreen = EfLocalScreen.JOIN, discovered = emptyList(), connectError = null) }
-        if (_uiState.value.onlineMode) return // اینترنتی: با کد می‌آیند
-        nsd.discover(
-            onFound = { game ->
-                _uiState.update { st ->
-                    st.copy(discovered = st.discovered.filter { it.hostName != game.hostName } + game)
-                }
-            },
-            onLost = { name ->
-                _uiState.update { st -> st.copy(discovered = st.discovered.filter { it.hostName != name }) }
-            },
-        )
+        if (session.current.myName.isBlank()) return
+        _uiState.update { it.copy(localScreen = EfLocalScreen.JOIN) }
+        session.startDiscovery()
     }
 
-    fun joinGame(address: String, port: Int = EfServer.BASE_PORT) {
-        val name = _uiState.value.myName.trim()
-        if (name.isBlank() || address.isBlank()) return
-        // اسم محلی از همین‌جا با اسمِ ارسالی به میزبان یکسان می‌شود (بدون فاصله‌های سر و ته)
-        _uiState.update { it.copy(myName = name, connecting = true, connectError = null) }
-        val c = EfClient(
-            scope = viewModelScope,
-            onMessage = ::handleServerMessage,
-            onDisconnected = {
-                if (_uiState.value.role == EfRole.CLIENT) {
-                    _uiState.update { it.copy(lostConnection = true) }
-                }
-            },
-        )
-        client = c
-        c.connect(address, port, name) { error ->
-            if (error != null) {
-                client = null
-                _uiState.update { it.copy(connecting = false, connectError = error) }
-            } else {
-                nsd.stopDiscovery()
-                _uiState.update {
-                    it.copy(
-                        role = EfRole.CLIENT,
-                        localScreen = EfLocalScreen.IN_GAME,
-                        connecting = false,
-                        connectError = null,
-                    )
-                }
-            }
-        }
-    }
+    fun joinLan(address: String, port: Int) = session.joinLan(address, port)
 
     private fun handleServerMessage(msg: EfMessage) {
         when (msg) {
-            is EfMessage.State -> setSnapshot(msg.snapshot)
+            is EfMessage.State -> {
+                _uiState.update { it.copy(localScreen = EfLocalScreen.IN_GAME) }
+                setSnapshot(msg.snapshot)
+            }
             else -> Unit
         }
     }
@@ -650,7 +445,7 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
     fun pickLetter(letter: String) {
         val st = _uiState.value
         if (!st.myTurnToPick || st.snapshot.phase != EfPhase.LETTER_PICK) return
-        if (st.isHost) hostPickLetter(st.myName, letter) else client?.send(EfMessage.PickLetter(letter))
+        if (isHost) hostPickLetter(st.myName, letter) else session.send(EfMessage.PickLetter(letter))
     }
 
     fun updateAnswer(topic: String, text: String) {
@@ -665,21 +460,21 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
         // در حالتِ بدون استپ اصلاً استپ پذیرفته نمی‌شود
         if (!st.snapshot.settings.stopEnabled) return
         if (st.snapshot.phase != EfPhase.PLAYING || !st.allMyFieldsFilled) return
-        if (st.isHost) hostEndRound(stopper = st.myName) else client?.send(EfMessage.StopRound)
+        if (isHost) hostEndRound(stopper = st.myName) else session.send(EfMessage.StopRound)
     }
 
     fun voteReject(topic: String, owner: String, reject: Boolean) {
         val st = _uiState.value
         if (st.snapshot.phase != EfPhase.REVIEW || sameName(owner, st.myName)) return
-        if (st.isHost) hostApplyVote(st.myName, topic, owner, reject)
-        else client?.send(EfMessage.Vote(topic, owner, reject))
+        if (isHost) hostApplyVote(st.myName, topic, owner, reject)
+        else session.send(EfMessage.Vote(topic, owner, reject))
     }
 
     /** «اعتراضی ندارم» — همه بزنند، فاز اعتراض زودتر بسته می‌شود */
     fun markReviewDone() {
         val st = _uiState.value
         if (st.snapshot.phase != EfPhase.REVIEW || st.iAmDoneReviewing) return
-        if (st.isHost) hostMarkReviewDone(st.myName) else client?.send(EfMessage.ReviewDone)
+        if (st.isHost) hostMarkReviewDone(st.myName) else session.send(EfMessage.ReviewDone)
     }
 
     /** میزبان در فاز داوری: حکم امتیازی یک جواب (۰/۵/۱۰/۲۰) — دوباره زدن همان حکم، آن را برمی‌دارد */
@@ -936,14 +731,18 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
 
     // ================= هسته‌ی همگام‌سازی =================
 
+    /** میزبانِ شبکه: وضعیت تازه برای همه‌ی مهمان‌ها (و روی دیسک برای اتاق اینترنتی) */
+    private fun pushState() {
+        if (!session.current.isHost) return
+        val host = session.current.myName.trim()
+        session.pushToAll(_uiState.value.snapshot.players.map { it.name }.filterNot { sameName(it, host) })
+    }
+
     /** تغییر وضعیت توسط میزبان + پخش برای همه */
     private fun mutateSnapshot(transform: (EfSnapshot) -> EfSnapshot) {
         val next = transform(_uiState.value.snapshot)
         setSnapshot(next)
-        val link = server
-        link?.broadcast(EfMessage.State(next))
-        // میزبان اینترنتی: آخرین وضعیت روی دیسک هم می‌ماند تا با بسته شدن اپ نپرد
-        if (link is OnlineHost<*>) OnlineSessionStore.saveHostState(ctx, GAME_ID, EfMessage.State(next).encode())
+        pushState()
     }
 
     /**
@@ -964,52 +763,52 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
         // پایان راند: جواب‌های من خودکار ارسال می‌شود
         if (next.phase == EfPhase.REVIEW && prev.phase == EfPhase.PLAYING) {
             val st = _uiState.value
-            if (st.isHost) hostReceiveAnswers(st.myName, st.myAnswers)
-            else client?.send(EfMessage.Submit(st.myAnswers))
+            if (isHost) hostReceiveAnswers(st.myName, st.myAnswers)
+            else session.send(EfMessage.Submit(st.myAnswers))
         }
 
         runBotSideEffects(prev, next)
     }
 
     private inline fun hostOnly(block: () -> Unit) {
-        if (_uiState.value.role == EfRole.HOST) block()
+        if (isHost) block()
     }
 
     // ================= خروج و پاک‌سازی =================
 
     /** خروجِ خواسته‌ی بازیکن: شبکه بسته و اتاق اینترنتیِ ذخیره‌شده هم فراموش می‌شود */
     fun leaveGame() {
-        OnlineSessionStore.clear(ctx)
+        session.leave()
         stopEverything()
     }
 
-    /** بستن شبکه و تایمرها — بدون دست زدن به اتاق ذخیره‌شده (بستن صفحه نباید بازی را بپراند) */
-    private fun stopEverything() {
+    /** تایمرها و کارهای ربات متوقف می‌شوند */
+    private fun cancelTimers() {
         tickerJob?.cancel()
         collectJob?.cancel()
         botActionJob?.cancel()
         botStopJob?.cancel()
         botAnswers = emptyMap()
-        nsd.release()
-        client?.close()
-        client = null
-        server?.stop()
-        server = null
-        keepAlive.release()
         collected.clear()
+    }
+
+    /** تایمرها بسته و وضعیت از نو؛ شبکه را [session] جداگانه می‌بندد */
+    private fun stopEverything() {
+        cancelTimers()
         val name = _uiState.value.myName
         _uiState.value = EsmFamilUiState(myName = name)
     }
 
     fun backToEntryFromJoin() {
-        nsd.stopDiscovery()
+        session.backFromJoin()
         _uiState.update { it.copy(localScreen = EfLocalScreen.ENTRY, connectError = null, connecting = false) }
     }
 
     override fun onCleared() {
         super.onCleared()
         // فقط شبکه بسته می‌شود؛ اتاق اینترنتی روی دیسک می‌ماند تا بعداً ادامه‌اش بدهد
-        stopEverything()
+        session.release()
+        cancelTimers()
     }
 
     private companion object {

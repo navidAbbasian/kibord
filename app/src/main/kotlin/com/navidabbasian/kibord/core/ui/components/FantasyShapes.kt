@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.ui.components
 
+import androidx.compose.material3.Text
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -50,7 +51,6 @@ import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
 import androidx.compose.ui.graphics.RectangleShape
 import com.navidabbasian.kibord.core.ui.theme.KiShapeKind
 import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
-import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.theme.kiHardShadow
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.core.ui.theme.kiSkin
@@ -80,13 +80,21 @@ fun ChoiceBubble(
     val sound = LocalSoundManager.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    if (isSwissStyle) {
-        // سوئیسی: بلوکِ رنگیِ مربع‌شکل با متن درشت — بدون ایموجی و جلوه
-        val fg = readableOn(accent)
+    if (isSkinnedStyle) {
+        // پوسته‌دار: بلوکِ رنگیِ تخت با قابِ ضخیم و سایه‌ی سخت؛ با لمس روی سایه می‌نشیند
+        val skin = kiSkin
+        val shape = kiShape(26.dp)
+        val fg = onSkin(accent)
+        val sink = if (pressed) skin.shadowOffset else 0.dp
         Box(
             modifier = modifier
+                .padding(end = skin.shadowOffset, bottom = skin.shadowOffset)
                 .size(size)
-                .background(if (pressed) lerp(accent, Color.Black, 0.14f) else accent, RectangleShape)
+                .graphicsLayer {
+                    translationX = sink.toPx(); translationY = sink.toPx()
+                    rotationZ = kiTilt(tilt)
+                }
+                .skinSurface(shape, accent, pressed = pressed)
                 .clickable(interactionSource = interaction, indication = null) {
                     sound?.playButtonClick()
                     onClick()
@@ -94,6 +102,7 @@ fun ChoiceBubble(
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (emoji != null) Text(text = emoji, fontSize = 22.sp)
                 Text(
                     text = main,
                     fontSize = mainFontSize,
@@ -106,7 +115,7 @@ fun ChoiceBubble(
                         text = sub,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = fg.copy(alpha = 0.85f),
+                        color = fg.copy(alpha = 0.9f),
                         textAlign = TextAlign.Center,
                         lineHeight = 15.sp
                     )
@@ -191,23 +200,28 @@ fun PointCoin(
     val extras = kiExtras
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    if (isSwissStyle) {
-        // سوئیسی: خانه‌ی مربعیِ تخت؛ فعال = اکسنت، ویژه = مشکی، سوخته = خاکستری با خط مویی
+    if (isSkinnedStyle) {
+        // پوسته‌دار: ژتونِ تخت؛ فعال = اکسنت، ویژه = طلایی با ستاره، سوخته = مات و بی‌سایه
+        val skin = kiSkin
+        val shape = kiShape(14.dp)
         val fill = when {
             used -> extras.glass
-            golden -> MaterialTheme.colorScheme.onBackground
+            golden -> extras.gold
             else -> accent
         }
-        val fg = when {
-            used -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-            golden -> MaterialTheme.colorScheme.background
-            else -> readableOn(accent)
-        }
+        val fg = if (used) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else onSkin(fill)
+        val sink = if (pressed && !used) skin.shadowOffset else 0.dp
         Box(
             modifier = modifier
+                .padding(end = skin.shadowOffset, bottom = skin.shadowOffset)
                 .size(size)
-                .background(if (pressed && !used) lerp(fill, Color.Black, 0.14f) else fill, RectangleShape)
-                .then(if (used) Modifier.border(1.dp, extras.glassBorder, RectangleShape) else Modifier)
+                .graphicsLayer { translationX = sink.toPx(); translationY = sink.toPx() }
+                .skinSurface(
+                    shape, fill,
+                    border = if (used) extras.glassBorder else extras.glassBorderStrong,
+                    shadowOffset = if (used) 0.dp else skin.shadowOffset,
+                    pressed = pressed && !used,
+                )
                 .then(
                     if (onClick != null && !used) {
                         Modifier.clickable(interactionSource = interaction, indication = null) {
@@ -318,39 +332,44 @@ fun TeamMedallions(
         scores.withIndex().filter { it.value == max }.map { it.index }.toSet()
     } else emptySet()
 
-    if (isSwissStyle) {
-        // سوئیسی: بلوک‌های رنگیِ مربع؛ رهبر با یک خطِ ضخیم بالای بلوک مشخص می‌شود
+    if (isSkinnedStyle) {
+        // پوسته‌دار: بلوک‌های رنگیِ تخت با قاب و سایه؛ رهبر تاجِ معلق می‌گیرد
+        val skin = kiSkin
         Row(
             modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.Bottom
         ) {
             repeat(count) { i ->
                 val color = teamColors.teamColorFor(i)
                 val active = highlight < 0 || i == highlight
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(
-                        modifier = Modifier
-                            .width(54.dp)
-                            .height(5.dp)
-                            .background(
-                                if (i in leaders) MaterialTheme.colorScheme.onBackground else Color.Transparent,
-                                RectangleShape
+                    Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .padding(end = skin.shadowOffset, bottom = skin.shadowOffset)
+                                .size(58.dp)
+                                .graphicsLayer { alpha = if (active) 1f else 0.55f }
+                                .skinSurface(kiShape(16.dp), color),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = scoreOf(i).toPersianDigits(),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Black,
+                                color = onSkin(color)
                             )
-                    )
-                    Box(
-                        modifier = Modifier
-                            .padding(top = 3.dp)
-                            .size(54.dp)
-                            .background(color.copy(alpha = if (active) 1f else 0.4f), RectangleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = scoreOf(i).toPersianDigits(),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Black,
-                            color = readableOn(color)
-                        )
+                        }
+                        if (i in leaders) {
+                            BobbingEmoji(
+                                emoji = "👑",
+                                fontSize = 18.sp,
+                                phase = i * 1.4f,
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .graphicsLayer { translationY = -34f }
+                            )
+                        }
                     }
                     Text(
                         text = nameOf(i),
@@ -358,7 +377,7 @@ fun TeamMedallions(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = if (active) 1f else 0.55f),
                         maxLines = 1,
-                        modifier = Modifier.padding(top = 4.dp)
+                        modifier = Modifier.padding(top = 5.dp)
                     )
                 }
             }
@@ -472,29 +491,22 @@ fun TicketCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val extras = kiExtras
-    val swiss = isSwissStyle
     val skinned = isSkinnedStyle
     val skin = kiSkin
-    // پیکسلی بلیت را پله‌ای می‌خواهد؛ رترو و گرافیتی همان بلیتِ بریده‌بریده را نگه می‌دارند
-    val shape: Shape = when {
-        swiss -> RectangleShape
-        skinned && skin.shapeKind == KiShapeKind.PIXEL -> kiShape(24.dp)
-        else -> TicketShape()
-    }
+    // پیکسلی بلیت را پله‌ای می‌خواهد؛ رترو و کلاسیک همان بلیتِ بریده‌بریده را نگه می‌دارند
+    val shape: Shape = if (skinned && skin.shapeKind == KiShapeKind.PIXEL) kiShape(24.dp) else TicketShape()
     val borderColor = when {
         skinned -> extras.glassBorderStrong
-        swiss && golden -> MaterialTheme.colorScheme.onBackground
-        swiss -> accent
         golden -> extras.gold
         else -> accent.copy(alpha = 0.65f)
     }
 
     Column(
         modifier = modifier
-            .graphicsLayer { rotationZ = if (swiss) 0f else kiTilt(tilt) }
+            .graphicsLayer { rotationZ = kiTilt(tilt) }
             .then(if (skinned) Modifier.kiHardShadow(shape, extras.shadowColor, skin.shadowOffset) else Modifier)
             .background(extras.glassStrong, shape)
-            .border(if (skinned) skin.borderWidth else if (swiss) 1.5.dp else 2.dp, borderColor, shape)
+            .border(if (skinned) skin.borderWidth else 2.dp, borderColor, shape)
             .then(
                 if (onClick != null) Modifier.clickable { onClick() } else Modifier
             )

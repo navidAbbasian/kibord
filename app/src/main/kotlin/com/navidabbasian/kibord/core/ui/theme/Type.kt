@@ -85,18 +85,3 @@ val KiBordTypography = Typography(
         lineHeight = 16.sp
     )
 )
-
-/**
- * تایپوگرافی سوئیسی: همان وزیرمتن، ولی تیترها سنگین‌تر و فشرده‌تر،
- * و عنوان‌های کوچک پررنگ‌تر تا سلسله‌مراتب فقط با وزن و اندازه ساخته شود (نه رنگ و تزئین).
- */
-val SwissTypography = KiBordTypography.copy(
-    displayLarge = KiBordTypography.displayLarge.copy(fontWeight = FontWeight.Black, lineHeight = 48.sp),
-    displayMedium = KiBordTypography.displayMedium.copy(fontWeight = FontWeight.Black, lineHeight = 40.sp),
-    headlineLarge = KiBordTypography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
-    headlineMedium = KiBordTypography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
-    titleLarge = KiBordTypography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-    titleMedium = KiBordTypography.titleMedium.copy(fontWeight = FontWeight.Bold),
-    labelLarge = KiBordTypography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-    labelMedium = KiBordTypography.labelMedium.copy(fontWeight = FontWeight.Medium),
-)

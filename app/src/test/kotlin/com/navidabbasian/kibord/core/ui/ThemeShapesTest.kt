@@ -1,10 +1,8 @@
 package com.navidabbasian.kibord.core.ui
 
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -41,45 +39,37 @@ class ThemeShapesTest {
     private fun with(style: KiStyle) { KiStyleHolder.current = style }
 
     @Test fun shapeKindPerStyle() {
-        with(KiStyle.SWISS); assertEquals(RectangleShape, kiShape(16.dp))
         with(KiStyle.CLASSIC); assertTrue(kiShape(16.dp) is RoundedCornerShape)
         with(KiStyle.RETRO); assertTrue(kiShape(16.dp) is RoundedCornerShape)
         with(KiStyle.PIXEL); assertTrue(kiShape(16.dp) is PixelShape)
-        with(KiStyle.GRAFFITI); assertTrue(kiShape(16.dp) is CutCornerShape)
     }
 
     @Test fun pillsAndRoundsFollowTheStyleToo() {
         with(KiStyle.PIXEL)
         assertTrue(kiShapePercent(50) is PixelShape && kiRound is PixelShape)
-        with(KiStyle.GRAFFITI)
-        assertTrue(kiShapePercent(50) is CutCornerShape && kiRound is CutCornerShape)
         with(KiStyle.CLASSIC)
         assertEquals(androidx.compose.foundation.shape.CircleShape, kiRound)
-        with(KiStyle.SWISS)
-        assertEquals(RectangleShape, kiRound)
+        with(KiStyle.RETRO)
+        assertTrue(kiShapePercent(50) is RoundedCornerShape)
     }
 
     @Test fun tiltScalesPerStyle() {
-        with(KiStyle.SWISS); assertEquals(0f, kiTilt(2f), 0f)
         with(KiStyle.PIXEL); assertEquals(0f, kiTilt(2f), 0f)
         with(KiStyle.CLASSIC); assertEquals(2f, kiTilt(2f), 1e-6f)
         with(KiStyle.RETRO); assertTrue(kiTilt(2f) in 0.1f..1.9f)
-        with(KiStyle.GRAFFITI); assertTrue("graffiti tilts more than classic", kiTilt(2f) > 2f)
     }
 
     @Test fun skinTokensAreDistinctPerStyle() {
         assertEquals(KiBackdrop.SUNBURST, skinOf(KiStyle.RETRO).backdrop)
         assertEquals(KiBackdrop.PIXEL_GRID, skinOf(KiStyle.PIXEL).backdrop)
-        assertEquals(KiBackdrop.BRICK_WALL, skinOf(KiStyle.GRAFFITI).backdrop)
-        for (s in listOf(KiStyle.RETRO, KiStyle.PIXEL, KiStyle.GRAFFITI)) {
+        assertEquals(KiBackdrop.SOFT, skinOf(KiStyle.CLASSIC).backdrop)
+        for (s in listOf(KiStyle.RETRO, KiStyle.PIXEL)) {
             assertTrue("$s has thick border", skinOf(s).borderWidth >= 3.dp)
             assertTrue("$s has hard shadow", skinOf(s).shadowOffset > 0.dp)
             assertTrue(s.skinned)
         }
-        for (s in listOf(KiStyle.SWISS, KiStyle.CLASSIC)) {
-            assertFalse(s.skinned)
-            assertEquals(0.dp, skinOf(s).shadowOffset)
-        }
+        assertFalse(KiStyle.CLASSIC.skinned)
+        assertEquals(0.dp, skinOf(KiStyle.CLASSIC).shadowOffset)
         assertEquals(KiShapeKind.PIXEL, skinOf(KiStyle.PIXEL).shapeKind)
     }
 

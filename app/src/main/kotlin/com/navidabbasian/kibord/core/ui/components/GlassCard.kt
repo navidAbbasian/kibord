@@ -11,9 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.RectangleShape
 import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
-import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.theme.kiHardShadow
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.core.ui.theme.kiSkin
@@ -35,24 +33,17 @@ fun GlassCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val extras = kiExtras
-    val swiss = isSwissStyle
-    // سوئیسی: کارت تخت، لبه‌ی تیز، خط مویی؛ کج‌شدن و گردی حذف می‌شود
     val skinned = isSkinnedStyle
     val skin = kiSkin
-    val shape = when {
-        swiss -> RectangleShape
-        skinned -> kiShape(cornerRadius)
-        else -> RoundedCornerShape(cornerRadius)
-    }
+    val shape = if (skinned) kiShape(cornerRadius) else RoundedCornerShape(cornerRadius)
     val borderWidth = when {
         skinned -> if (strong) skin.borderWidth else (skin.borderWidth - 1.dp).coerceAtLeast(2.dp)
-        swiss && strong -> 1.5.dp
         else -> 1.dp
     }
     val fill = containerColor ?: if (strong) extras.glassStrong else extras.glass
     val border = borderColor ?: if (strong || skinned) extras.glassBorderStrong else extras.glassBorder
-    // سوئیسی کج نمی‌شود؛ سبک‌های پوسته‌دار کجی را با ضریب خودشان می‌گیرند (گرافیتی بیشتر، رترو کمتر)
-    val modifier = (if (!swiss && tilt != 0f) modifier.graphicsLayer { rotationZ = kiTilt(tilt) } else modifier)
+    // هر سبک کجی را با ضریب خودش می‌گیرد (پیکسلی صفر، رترو کم، کلاسیک کامل)
+    val modifier = (if (tilt != 0f) modifier.graphicsLayer { rotationZ = kiTilt(tilt) } else modifier)
         .let { if (skinned) it.kiHardShadow(shape, extras.shadowColor, skin.shadowOffset) else it }
 
     if (onClick != null) {

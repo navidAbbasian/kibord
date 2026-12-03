@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.ui.components
 
+import androidx.compose.material3.Text
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -45,7 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
 import com.navidabbasian.kibord.core.ui.theme.bestContent
 import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
-import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
+import com.navidabbasian.kibord.core.ui.theme.KiStyle
+import com.navidabbasian.kibord.core.ui.theme.LocalKiStyle
 import com.navidabbasian.kibord.core.ui.theme.kiHardShadow
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.core.ui.theme.kiSkin
@@ -64,8 +66,8 @@ fun Modifier.breathing(
     periodMs: Int = 2600,
     phase: Float = 0f,
 ): Modifier = composed {
-    // سوئیسی: بدون تنفس — عناصر ساکن و محکم‌اند
-    if (isSwissStyle) return@composed Modifier
+    // سبک‌های پوسته‌دار: بدون تنفس — عناصر تخت، ساکن و محکم‌اند
+    if (isSkinnedStyle) return@composed Modifier
     val transition = rememberInfiniteTransition(label = "breath")
     val t by transition.animateFloat(
         initialValue = 0f,
@@ -82,7 +84,7 @@ fun Modifier.breathing(
 
 /** درخشش لغزان: نوار نور مورب که هر چند ثانیه روی سطح می‌گذرد */
 fun Modifier.shineSweep(periodMs: Int = 3400, phase: Float = 0f): Modifier = composed {
-    if (isSwissStyle) return@composed Modifier
+    if (isSkinnedStyle) return@composed Modifier
     val transition = rememberInfiniteTransition(label = "shine")
     val t by transition.animateFloat(
         initialValue = -0.6f,
@@ -120,13 +122,13 @@ fun PhaseTransition(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val swiss = isSwissStyle
+    val pixel = LocalKiStyle.current == KiStyle.PIXEL
     AnimatedContent(
         targetState = key,
         modifier = modifier,
         transitionSpec = {
-            // سوئیسی: فقط یک محوشدنِ کوتاه و صاف — بدون پرش و مقیاس
-            if (swiss) return@AnimatedContent fadeIn(animationSpec = tween(180)) togetherWith fadeOut(animationSpec = tween(120))
+            // پیکسلی: تقریباً برش مستقیم مثل کنسول‌های قدیمی (بدون پرش و مقیاس)
+            if (pixel) return@AnimatedContent fadeIn(animationSpec = tween(90)) togetherWith fadeOut(animationSpec = tween(60))
             (fadeIn(animationSpec = tween(260)) +
                 scaleIn(
                     initialScale = 0.92f,
@@ -148,11 +150,7 @@ fun BobbingEmoji(
     modifier: Modifier = Modifier,
     phase: Float = 0f,
 ) {
-    // سوئیسی: ایموجی ساکن و تک‌رنگ — شبیه پیکتوگرام
-    if (isSwissStyle) {
-        Text(text = emoji, fontSize = fontSize, modifier = modifier)
-        return
-    }
+    val pixel = LocalKiStyle.current == KiStyle.PIXEL
     val transition = rememberInfiniteTransition(label = "bob")
     val t by transition.animateFloat(
         initialValue = 0f,
@@ -164,9 +162,14 @@ fun BobbingEmoji(
         text = emoji,
         fontSize = fontSize,
         modifier = modifier.graphicsLayer {
-            translationY = 10f * sin(t + phase)
-            // کسینوس هم‌تناوب با سینوس است ولی هم‌فاز نیست — لوپ بی‌پرش می‌ماند
-            rotationZ = 5f * cos(t + phase)
+            if (pixel) {
+                // پیکسلی: حرکتِ پله‌ایِ دو فریمی (بدون چرخش)، مثل انیمیشن اسپرایت
+                translationY = if (sin(t + phase) > 0f) 6f else -6f
+            } else {
+                translationY = 10f * sin(t + phase)
+                // کسینوس هم‌تناوب با سینوس است ولی هم‌فاز نیست — لوپ بی‌پرش می‌ماند
+                rotationZ = 5f * cos(t + phase)
+            }
         }
     )
 }
@@ -180,27 +183,6 @@ fun StickerTitle(
     rotation: Float = -2.5f,
     fontSize: TextUnit = 30.sp,
 ) {
-    if (isSwissStyle) {
-        // سوئیسی: تیتر ساده‌ی درشت + یک خط کوتاهِ اکسنت؛ بدون استیکر و کجی
-        Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = text.stripEmoji(),
-                style = MaterialTheme.typography.displayMedium.copy(fontSize = fontSize, fontWeight = FontWeight.Black),
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center
-            )
-            if (fontSize.value >= 22f) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 6.dp)
-                        .width(36.dp)
-                        .height(3.dp)
-                        .background(accent, RectangleShape)
-                )
-            }
-        }
-        return
-    }
     if (isSkinnedStyle) {
         // پوسته‌دار: برچسب تخت با قابِ ضخیم و سایه‌ی سخت (کجیِ خودِ سبک)
         val skin = kiSkin
@@ -264,9 +246,9 @@ fun ConfettiOverlay(
     modifier: Modifier = Modifier,
     colors: List<Color> = com.navidabbasian.kibord.core.ui.theme.teamColorsOnDark,
 ) {
-    val swiss = isSwissStyle
-    // سوئیسی: مربع‌های تخت و ساکن (بدون چرخش) با رنگ‌های پوستریِ تم
-    val palette = if (swiss) kiExtras.teamColors else colors
+    // پیکسلی: مربع‌های تخت و ساکن (بدون چرخش)؛ پوسته‌دارها با رنگ‌های پالت خودشان
+    val pixel = LocalKiStyle.current == KiStyle.PIXEL
+    val palette = if (isSkinnedStyle) kiExtras.teamColors else colors
     val transition = rememberInfiniteTransition(label = "confetti")
     val t by transition.animateFloat(
         initialValue = 0f,
@@ -287,7 +269,7 @@ fun ConfettiOverlay(
                 else -> 1f
             }
             val color = palette[p.colorIndex % palette.size]
-            if (swiss) {
+            if (pixel) {
                 val side = p.size * density * 0.8f
                 drawRect(
                     color = color.copy(alpha = alpha.coerceIn(0f, 1f)),

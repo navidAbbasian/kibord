@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.dooz
 
+import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
+import com.navidabbasian.kibord.core.ui.components.KiPill
 import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.activity.compose.BackHandler
@@ -41,7 +43,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -470,6 +472,7 @@ private fun DoozPill(
     onClick: () -> Unit,
     accent: Color = LocalGameAccent.current,
 ) {
+    if (isSkinnedStyle) { KiPill("$emoji $text", selected, onClick, accent = accent); return }
     val extras = kiExtras
     val sound = LocalSoundManager.current
     val scale by animateFloatAsState(

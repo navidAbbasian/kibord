@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.components.skinSurface
+import com.navidabbasian.kibord.core.ui.components.rememberGameCardLook
+import com.navidabbasian.kibord.core.ui.components.gameCardSurface
 import com.navidabbasian.kibord.core.ui.theme.shadowColor
 import com.navidabbasian.kibord.core.ui.theme.kiTilt
 import com.navidabbasian.kibord.core.ui.theme.kiSkin
@@ -39,7 +42,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,9 +63,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
-import com.navidabbasian.kibord.core.ui.components.KiIcon
-import com.navidabbasian.kibord.core.ui.components.KiIcons
-import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.components.StickerTitle
 import com.navidabbasian.kibord.core.ui.components.breathing
 import com.navidabbasian.kibord.core.ui.components.shineSweep
@@ -76,10 +76,6 @@ import com.navidabbasian.kibord.core.util.toPersianDigits
  */
 @Composable
 fun HubScreen(onOpenGame: (String) -> Unit) {
-    if (isSwissStyle) {
-        SwissHubScreen(onOpenGame = onOpenGame)
-        return
-    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -197,20 +193,24 @@ fun HubScreen(onOpenGame: (String) -> Unit) {
 internal fun TeamPickerButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     val sound = LocalSoundManager.current
     val interaction = remember { MutableInteractionSource() }
-    if (isSwissStyle) {
-        // سوئیسی: مربعِ قاب‌دار با آیکون تاس
+    val pressed by interaction.collectIsPressedAsState()
+    if (isSkinnedStyle) {
+        // رترو/پیکسلی: دکمه‌ی قاب‌دار با سایه‌ی سخت که با لمس روی سایه می‌نشیند
+        val skin = kiSkin
+        val sink = if (pressed) skin.shadowOffset else 0.dp
         Box(
             modifier = modifier
+                .padding(end = skin.shadowOffset, bottom = skin.shadowOffset)
                 .size(44.dp)
-                .background(MaterialTheme.colorScheme.background)
-                .border(1.5.dp, MaterialTheme.colorScheme.onBackground, androidx.compose.ui.graphics.RectangleShape)
+                .graphicsLayer { translationX = sink.toPx(); translationY = sink.toPx() }
+                .skinSurface(kiShape(14.dp), brandAccent, pressed = pressed)
                 .clickable(interactionSource = interaction, indication = null) {
                     sound?.playButtonClick()
                     onClick()
                 },
             contentAlignment = Alignment.Center
         ) {
-            KiIcon(icon = KiIcons.Dice, tint = MaterialTheme.colorScheme.onBackground, size = 24.dp)
+            Text(text = "🎰", fontSize = 21.sp)
         }
         return
     }
@@ -258,8 +258,9 @@ private fun AppearWrap(index: Int, content: @Composable () -> Unit) {
 }
 
 /**
- * کاشی بازی: گرادیان اکسنت، درخشش لغزان، تنفس آرام و ایموجی معلق —
- * ارتفاعش را از والد می‌گیرد تا شش کاشی همیشه در یک صفحه جا شوند.
+ * کاشی بازی: ظاهرش از [rememberGameCardLook] می‌آید (کلاسیک: گرادیان + درخشش؛ رترو/پیکسلی:
+ * کارتِ تخت با قابِ ضخیم و سایه‌ی سخت). ارتفاعش را از والد می‌گیرد تا شش کاشی همیشه در
+ * یک صفحه جا شوند.
  */
 @Composable
 private fun GameTile(
@@ -277,49 +278,36 @@ private fun GameTile(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
         label = "press"
     )
-    val skinned = isSkinnedStyle
+    val look = rememberGameCardLook(game.accent, game.accentDark)
     val skin = kiSkin
-    val extras = kiExtras
     val tilt = kiTilt(if (index % 2 == 0) -1.4f else 1.4f)
-    val shape = if (skinned) kiShape(26.dp) else RoundedCornerShape(26.dp)
-    // سبک‌های پوسته‌دار: اکسنت بازی به پالتِ سبک نگاشت می‌شود و کاشی تخت با قابِ ضخیم و سایه‌ی سخت است
-    val tileAccent = if (skinned) gameAccentFor(game.accent) else game.accent
-    val onTile = if (skinned) bestContent(tileAccent) else Color.White
+    val shape = if (look.skinned) kiShape(26.dp) else RoundedCornerShape(26.dp)
+    // پوسته‌دارها با لمس روی سایه می‌نشینند (به‌جای کوچک‌شدن فنری)
+    val sink = if (look.skinned && pressed) skin.shadowOffset else 0.dp
+    val onTile = look.onCard
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .padding(end = if (look.skinned) skin.shadowOffset else 0.dp, bottom = if (look.skinned) skin.shadowOffset else 0.dp)
             .breathing(intensity = 0.012f, periodMs = 3000 + index * 350, phase = index * 1.7f)
             .graphicsLayer {
                 rotationZ = tilt
-                scaleX = pressScale
-                scaleY = pressScale
+                if (look.skinned) {
+                    translationX = sink.toPx(); translationY = sink.toPx()
+                } else {
+                    scaleX = pressScale; scaleY = pressScale
+                }
             }
-            .then(if (skinned) Modifier.kiHardShadow(shape, extras.shadowColor, skin.shadowOffset) else Modifier)
-            .clip(shape)
-            .background(
-                if (skinned) Brush.linearGradient(listOf(tileAccent, tileAccent))
-                else Brush.linearGradient(
-                    listOf(
-                        lerp(game.accent, Color.White, 0.10f),
-                        game.accent,
-                        game.accentDark,
-                    )
-                )
-            )
-            .border(
-                if (skinned) skin.borderWidth else 2.5.dp,
-                if (skinned) extras.glassBorderStrong else Color.White.copy(alpha = 0.4f),
-                shape
-            )
-            .then(if (skinned) Modifier else Modifier.shineSweep(periodMs = 3600 + index * 500, phase = index * 0.45f))
+            .gameCardSurface(look, shape, pressed = pressed)
+            .shineSweep(periodMs = 3600 + index * 500, phase = index * 0.45f)
             .clickable(interactionSource = interaction, indication = null) {
                 sound?.playButtonClick()
                 game.route?.let(onOpenGame)
             }
     ) {
-        // حباب‌های تزئینی گوشه‌ها (سبک‌های پوسته‌دار تخت‌اند و حباب ندارند)
-        if (!skinned) {
+        // حباب‌های تزئینی گوشه‌ها (فقط کلاسیک؛ پوسته‌دارها تخت‌اند)
+        if (!look.skinned) {
             Box(
                 modifier = Modifier
                     .size(96.dp)
@@ -364,19 +352,30 @@ private fun GameTile(
                 maxLines = taglineMaxLines
             )
             Spacer(modifier = Modifier.height(5.dp))
-            Text(
-                text = "👥 ${game.players}",
-                fontSize = 12.6.sp,
-                fontWeight = FontWeight.Bold,
-                color = onTile,
-                maxLines = 1,
-                modifier = Modifier
-                    .graphicsLayer { rotationZ = -tilt * 1.5f }
-                    .background(onTile.copy(alpha = if (skinned) 0.16f else 0.22f), if (skinned) kiShapePercent(50) else RoundedCornerShape(50))
-                    .padding(horizontal = 10.dp, vertical = 2.dp)
-            )
+            PlayersChip(players = game.players, onCard = onTile, skinned = look.skinned, tilt = tilt)
         }
     }
+}
+
+/** تراشه‌ی «👥 تا ۴ نفر» روی کارت بازی — کلاسیک شیشه‌ای، پوسته‌دار با قابِ نازک */
+@Composable
+internal fun PlayersChip(players: String, onCard: Color, skinned: Boolean, tilt: Float = 0f, fontSize: androidx.compose.ui.unit.TextUnit = 12.6.sp) {
+    Text(
+        text = "👥 $players",
+        fontSize = fontSize,
+        fontWeight = FontWeight.Bold,
+        color = onCard,
+        maxLines = 1,
+        modifier = Modifier
+            .graphicsLayer { rotationZ = -tilt * 1.5f }
+            .then(
+                if (skinned) Modifier
+                    .background(onCard.copy(alpha = 0.14f), kiShapePercent(50))
+                    .border(2.dp, onCard.copy(alpha = 0.55f), kiShapePercent(50))
+                else Modifier.background(onCard.copy(alpha = 0.22f), RoundedCornerShape(50))
+            )
+            .padding(horizontal = 10.dp, vertical = 2.dp)
+    )
 }
 
 /** کاشی «بازی‌های بیشتر»: درِ گنجه‌ی بقیه‌ی بازی‌ها — به رنگ برند */
@@ -393,48 +392,42 @@ private fun MoreGamesTile(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
         label = "more_press"
     )
-    val skinned = isSkinnedStyle
+    val brand = brandAccent
+    val look = rememberGameCardLook(brand, lerp(brand, Color.Black, 0.22f)).let {
+        // کاشی گنجه به رنگ برند است، نه اکسنت یک بازی: در پوسته‌دارها نگاشت لازم نیست
+        if (it.skinned) it.copy(accent = brand, fillBrush = Brush.linearGradient(listOf(brand, brand)), onCard = bestContent(brand))
+        else it.copy(
+            fillBrush = Brush.linearGradient(listOf(lerp(brand, Color.White, 0.24f), brand, lerp(brand, Color.Black, 0.22f)))
+        )
+    }
     val skin = kiSkin
-    val extras = kiExtras
     val tilt = kiTilt(if (index % 2 == 0) -1.4f else 1.4f)
-    val shape = if (skinned) kiShape(26.dp) else RoundedCornerShape(26.dp)
-    val onTile = if (skinned) bestContent(brandAccent) else Color.White
+    val shape = if (look.skinned) kiShape(26.dp) else RoundedCornerShape(26.dp)
+    val sink = if (look.skinned && pressed) skin.shadowOffset else 0.dp
+    val onTile = look.onCard
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .padding(end = if (look.skinned) skin.shadowOffset else 0.dp, bottom = if (look.skinned) skin.shadowOffset else 0.dp)
             .breathing(intensity = 0.012f, periodMs = 3000 + index * 350, phase = index * 1.7f)
             .graphicsLayer {
                 rotationZ = tilt
-                scaleX = pressScale
-                scaleY = pressScale
+                if (look.skinned) {
+                    translationX = sink.toPx(); translationY = sink.toPx()
+                } else {
+                    scaleX = pressScale; scaleY = pressScale
+                }
             }
-            .then(if (skinned) Modifier.kiHardShadow(shape, extras.shadowColor, skin.shadowOffset) else Modifier)
-            .clip(shape)
-            .background(
-                // گرادیانِ مورب بنفش: هم‌خانواده‌ی کارت بازی‌ها ولی سرزنده‌تر (پوسته‌دارها: تخت)
-                if (skinned) Brush.linearGradient(listOf(brandAccent, brandAccent))
-                else Brush.linearGradient(
-                    listOf(
-                        lerp(brandAccent, Color.White, 0.24f),
-                        brandAccent,
-                        lerp(brandAccent, Color.Black, 0.22f),
-                    )
-                )
-            )
-            .border(
-                if (skinned) skin.borderWidth else 2.5.dp,
-                if (skinned) extras.glassBorderStrong else Color.White.copy(alpha = 0.45f),
-                shape
-            )
-            .then(if (skinned) Modifier else Modifier.shineSweep(periodMs = 3400, phase = 0.7f))
+            .gameCardSurface(look, shape, pressed = pressed)
+            .shineSweep(periodMs = 3400, phase = 0.7f)
             .clickable(interactionSource = interaction, indication = null) {
                 sound?.playButtonClick()
                 onOpenGame(Routes.MORE_GAMES)
             }
     ) {
         // حباب‌های تزئینی — همان امضای بصریِ کاشی‌های بازی (پوسته‌دارها بدون حباب)
-        if (!skinned) {
+        if (!look.skinned) {
             Box(
                 modifier = Modifier
                     .size(92.dp)
@@ -478,7 +471,12 @@ private fun MoreGamesTile(
                 maxLines = 1,
                 modifier = Modifier
                     .graphicsLayer { rotationZ = -tilt * 1.5f }
-                    .background(onTile.copy(alpha = if (skinned) 0.16f else 0.24f), if (skinned) kiShapePercent(50) else RoundedCornerShape(50))
+                    .then(
+                        if (look.skinned) Modifier
+                            .background(onTile.copy(alpha = 0.14f), kiShapePercent(50))
+                            .border(2.dp, onTile.copy(alpha = 0.55f), kiShapePercent(50))
+                        else Modifier.background(onTile.copy(alpha = 0.24f), RoundedCornerShape(50))
+                    )
                     .padding(horizontal = 12.dp, vertical = 3.dp)
             )
         }

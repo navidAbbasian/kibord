@@ -1,5 +1,9 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.bestContent
+import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
+import com.navidabbasian.kibord.core.ui.components.KiPill
+import com.navidabbasian.kibord.core.ui.components.kiPanel
 import com.navidabbasian.kibord.core.ui.theme.brandAccent
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
@@ -25,7 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -189,7 +193,9 @@ private fun GgCategoryDialog(onDismiss: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(false to "دسته‌ی جدید", true to "سوال برای دسته‌ی موجود").forEach { (mode, label) ->
                 val selected = addToExisting == mode
-                Text(
+                if (isSkinnedStyle) {
+                    KiPill(text = label, selected = selected, onClick = { addToExisting = mode }, accent = brandAccent, fontSize = 13.sp)
+                } else Text(
                     text = label,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -282,8 +288,7 @@ private fun GgAddToExistingContent(onDismiss: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(180.dp)
-            .background(kiExtras.glass, kiShape(18.dp))
-            .border(1.dp, kiExtras.glassBorder, kiShape(18.dp)),
+            .kiPanel(kiShape(18.dp), strong = false, borderWidth = 1.dp),
     ) {
         LazyColumn(modifier = Modifier.fillMaxWidth().padding(6.dp)) {
             items(count = filtered.size, key = { filtered[it].id }) { i ->
@@ -293,7 +298,7 @@ private fun GgAddToExistingContent(onDismiss: () -> Unit) {
                     text = "${cat.emoji} ${cat.name}",
                     fontSize = 14.sp,
                     fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
-                    color = if (isSel) androidx.compose.ui.graphics.Color.White
+                    color = if (isSel) bestContent(brandAccent)
                     else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -314,7 +319,8 @@ private fun GgAddToExistingContent(onDismiss: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(20, 40, 60).forEach { t ->
             val isSel = tier == t
-            Text(
+            if (isSkinnedStyle) KiPill(text = "${t.toPersianDigits()} امتیازی", selected = isSel, onClick = { tier = t }, accent = brandAccent, fontSize = 13.sp)
+            else Text(
                 text = "${t.toPersianDigits()} امتیازی",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -412,8 +418,7 @@ private fun ContentDialogFrame(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 620.dp)
-                .background(MaterialTheme.colorScheme.surface, kiShape(28.dp))
-                .border(2.dp, extras.glassBorderStrong, kiShape(28.dp))
+                .kiPanel(kiShape(28.dp))
                 .padding(18.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
@@ -469,8 +474,7 @@ private fun GlassTextArea(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = minHeight)
-            .background(extras.glassStrong, shape)
-            .border(1.5.dp, brandAccent.copy(alpha = 0.45f), shape)
+            .kiPanel(shape, highlight = brandAccent.copy(alpha = 0.45f))
             .padding(12.dp),
     ) {
         BasicTextField(
@@ -617,8 +621,7 @@ private fun MyContentDialog(onDismiss: () -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 3.dp)
-                                .background(kiExtras.glass, kiShape(16.dp))
-                                .border(1.dp, kiExtras.glassBorder, kiShape(16.dp))
+                                .kiPanel(kiShape(16.dp), strong = false, borderWidth = 1.dp)
                                 .clickable { expanded = if (expanded == key) null else key }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                         ) {

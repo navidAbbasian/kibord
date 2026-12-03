@@ -1,5 +1,12 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.components.KiPill
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
+import com.navidabbasian.kibord.core.ui.theme.kiSkin
+import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
+import com.navidabbasian.kibord.core.ui.components.skinSurface
+import com.navidabbasian.kibord.core.ui.components.kiPanel
+import com.navidabbasian.kibord.core.ui.components.kiBadge
 import com.navidabbasian.kibord.core.ui.theme.kiTilt
 import com.navidabbasian.kibord.core.ui.theme.brandAccentDeep
 import com.navidabbasian.kibord.core.ui.theme.bestContent
@@ -37,7 +44,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,9 +74,6 @@ import com.navidabbasian.kibord.core.settings.LocalSettingsRepository
 import com.navidabbasian.kibord.core.stats.GameStats
 import com.navidabbasian.kibord.core.settings.ThemeMode
 import com.navidabbasian.kibord.core.ui.theme.KiStyle
-import com.navidabbasian.kibord.core.ui.components.KiIcon
-import com.navidabbasian.kibord.core.ui.components.KiIcons
-import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
 import com.navidabbasian.kibord.core.ui.components.KButton
 import com.navidabbasian.kibord.core.ui.components.StickerTitle
@@ -111,10 +115,8 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                     .padding(top = 20.dp, bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (!isSwissStyle) {
-                    BobbingEmoji(emoji = "⚙️", fontSize = 52.sp)
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
+                BobbingEmoji(emoji = "⚙️", fontSize = 52.sp)
+                Spacer(modifier = Modifier.height(8.dp))
                 StickerTitle(text = "تنظیمات", accent = brandAccent, rotation = -2f)
             }
         }
@@ -314,10 +316,8 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                     .padding(top = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (!isSwissStyle) {
-                    BobbingEmoji(emoji = "❤️", fontSize = 26.sp)
-                    Spacer(modifier = Modifier.height(6.dp))
-                }
+                BobbingEmoji(emoji = "❤️", fontSize = 26.sp)
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "ساخته شده با عشق برای شب‌نشینی‌های ایرانی",
                     style = MaterialTheme.typography.bodyMedium,
@@ -330,7 +330,7 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
     }
 }
 
-/** ردیف کلید بلابی: آواتار ایموجی سنگریزه‌ای + کلید لغزنده‌ی ارگانیک */
+/** ردیف کلید تنظیمات: ظرفِ آیکن + نام + کلید؛ هر ردیف یک پنل مستقل */
 @Composable
 private fun BlobToggleRow(
     emoji: String,
@@ -340,16 +340,17 @@ private fun BlobToggleRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val extras = kiExtras
-    val shape = rememberMorphingBlobShape(phase = index * 1.8f)
+    val skinned = isSkinnedStyle
+    val shape = if (skinned) kiShape(18.dp) else rememberMorphingBlobShape(phase = index * 1.8f)
     val tilt = if (index % 2 == 0) -1f else 1f
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .offset(x = if (isSwissStyle) 0.dp else if (index % 2 == 0) (-5).dp else 5.dp)
+            .padding(end = if (skinned) kiSkin.shadowOffset else 0.dp, bottom = if (skinned) kiSkin.shadowOffset else 0.dp)
+            .kiOffset(x = if (index % 2 == 0) (-5).dp else 5.dp)
             .graphicsLayer { rotationZ = kiTilt(tilt) }
-            .background(extras.glassStrong, shape)
-            .border(1.5.dp, if (checked && !isSwissStyle) brandAccent.copy(alpha = 0.55f) else extras.glassBorder, shape)
+            .kiPanel(shape, highlight = if (checked && !skinned) brandAccent.copy(alpha = 0.55f) else null)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -357,12 +358,14 @@ private fun BlobToggleRow(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (!isSwissStyle) Box(
+        Box(
             modifier = Modifier
                 .size(42.dp)
                 .graphicsLayer { rotationZ = kiTilt(-tilt * 5f) }
-                .background(
-                    if (checked) {
+                .kiBadge(
+                    fill = if (checked) brandAccent else extras.glass,
+                    classicShape = blobShape(seed = index * 13 + 5),
+                    classicBrush = if (checked) {
                         Brush.radialGradient(
                             colors = listOf(lerp(brandAccent, Color.White, 0.25f), brandAccent),
                             center = Offset(0.3f, 0.25f),
@@ -371,13 +374,12 @@ private fun BlobToggleRow(
                     } else {
                         Brush.radialGradient(listOf(extras.glass, extras.glass))
                     },
-                    blobShape(seed = index * 13 + 5)
                 ),
             contentAlignment = Alignment.Center
         ) {
             Text(text = emoji, fontSize = 20.sp)
         }
-        if (!isSwissStyle) Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
@@ -389,10 +391,39 @@ private fun BlobToggleRow(
     }
 }
 
-/** کلید لغزنده‌ی سنگریزه‌ای: بدنه‌ی بلاب و گره‌ی سفیدی که با فنر می‌لغزد */
+/**
+ * کلید لغزنده. کلاسیک: بدنه‌ی بلاب و گره‌ی سفیدی که با فنر می‌لغزد. رترو/پیکسلی: ریلِ قاب‌دار
+ * با گره‌ی مربعیِ جوهری که بدون فنر، پله‌ای جابه‌جا می‌شود و روشن‌بودن را با رنگِ ریل نشان می‌دهد.
+ */
 @Composable
 private fun BlobSwitch(checked: Boolean, seed: Int) {
     val extras = kiExtras
+    if (isSkinnedStyle) {
+        val track = if (checked) brandAccent else extras.glass
+        Box(
+            modifier = Modifier
+                .width(58.dp)
+                .height(32.dp)
+                .skinSurface(kiShape(10.dp), track, borderWidth = 2.dp, shadowOffset = 2.dp)
+                .padding(3.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(if (checked) Alignment.CenterEnd else Alignment.CenterStart)
+                    .size(22.dp)
+                    .background(extras.glassBorderStrong, kiShape(6.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (checked) "✓" else "",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Black,
+                    color = bestContent(extras.glassBorderStrong)
+                )
+            }
+        }
+        return
+    }
     val bias by animateFloatAsState(
         targetValue = if (checked) -1f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
@@ -447,12 +478,33 @@ private fun ThemePebbles(
         Triple(ThemeMode.LIGHT, "☀️", "روشن"),
         Triple(ThemeMode.DARK, "🌙", "تیره"),
     )
-    if (isSwissStyle) {
-        SwissSegmented(
-            labels = options.map { it.third },
-            selectedIndex = options.indexOfFirst { it.first == current },
-            onSelect = { onSelect(options[it].first) },
-        )
+    if (isSkinnedStyle) {
+        // رترو/پیکسلی: سه کاشی قاب‌دار؛ گزینه‌ی انتخاب‌شده اکسنت می‌گیرد و روی سایه می‌نشیند
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(end = kiSkin.shadowOffset),
+            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)
+        ) {
+            options.forEach { (mode, emoji, label) ->
+                val selected = mode == current
+                val fill = if (selected) brandAccent else extras.glassStrong
+                val fg = if (selected) bestContent(brandAccent) else MaterialTheme.colorScheme.onSurface
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(84.dp)
+                        .skinSurface(kiShape(18.dp), fill, pressed = false)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { onSelect(mode) }
+                ) {
+                    Text(text = emoji, fontSize = 24.sp)
+                    Text(text = label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = fg)
+                }
+            }
+        }
         return
     }
     Row(
@@ -526,12 +578,13 @@ private fun AccountCard(onOpen: () -> Unit) {
     // هر بار که به تنظیمات برمی‌گردیم، وضعیت تازه خوانده می‌شود
     LaunchedEffect(Unit) { viewModel.refreshProfile() }
 
-    val shape = rememberMorphingBlobShape(phase = 3.3f)
+    val skinned = isSkinnedStyle
+    val shape = if (skinned) kiShape(18.dp) else rememberMorphingBlobShape(phase = 3.3f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(extras.glassStrong, shape)
-            .border(1.5.dp, if (profile != null) brandAccent.copy(alpha = 0.55f) else extras.glassBorder, shape)
+            .padding(end = if (skinned) kiSkin.shadowOffset else 0.dp, bottom = if (skinned) kiSkin.shadowOffset else 0.dp)
+            .kiPanel(shape, highlight = if (profile != null && !skinned) brandAccent.copy(alpha = 0.55f) else null)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -542,8 +595,10 @@ private fun AccountCard(onOpen: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(42.dp)
-                .background(
-                    if (profile != null) {
+                .kiBadge(
+                    fill = if (profile != null) brandAccent else extras.glass,
+                    classicShape = blobShape(seed = 91),
+                    classicBrush = if (profile != null) {
                         Brush.radialGradient(
                             colors = listOf(lerp(brandAccent, Color.White, 0.25f), brandAccent),
                             center = Offset(0.3f, 0.25f),
@@ -552,13 +607,10 @@ private fun AccountCard(onOpen: () -> Unit) {
                     } else {
                         Brush.radialGradient(listOf(extras.glass, extras.glass))
                     },
-                    blobShape(seed = 91)
                 ),
             contentAlignment = Alignment.Center
         ) {
-            if (isSwissStyle) {
-                KiIcon(icon = KiIcons.User, tint = if (profile != null) Color.White else MaterialTheme.colorScheme.onSurface, size = 22.dp)
-            } else Text(text = if (profile != null) "🎖️" else "👤", fontSize = 20.sp)
+            Text(text = if (profile != null) "🎖️" else "👤", fontSize = 20.sp)
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -586,12 +638,13 @@ private fun AccountCard(onOpen: () -> Unit) {
 @Composable
 private fun LeaderboardCard(onOpen: () -> Unit) {
     val extras = kiExtras
-    val shape = rememberMorphingBlobShape(phase = 5.1f)
+    val skinned = isSkinnedStyle
+    val shape = if (skinned) kiShape(18.dp) else rememberMorphingBlobShape(phase = 5.1f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(extras.glassStrong, shape)
-            .border(1.5.dp, extras.glassBorder, shape)
+            .padding(end = if (skinned) kiSkin.shadowOffset else 0.dp, bottom = if (skinned) kiSkin.shadowOffset else 0.dp)
+            .kiPanel(shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -602,12 +655,14 @@ private fun LeaderboardCard(onOpen: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(42.dp)
-                .background(Brush.radialGradient(listOf(extras.glass, extras.glass)), blobShape(seed = 47)),
+                .kiBadge(
+                    fill = extras.gold,
+                    classicShape = blobShape(seed = 47),
+                    classicBrush = Brush.radialGradient(listOf(extras.glass, extras.glass)),
+                ),
             contentAlignment = Alignment.Center
         ) {
-            if (isSwissStyle) {
-                KiIcon(icon = KiIcons.Trophy, tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
-            } else Text(text = "🏆", fontSize = 20.sp)
+            Text(text = "🏆", fontSize = 20.sp)
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -646,8 +701,7 @@ private fun FeedbackSection() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(extras.glassStrong, kiShape(24.dp))
-            .border(1.5.dp, extras.glassBorder, kiShape(24.dp))
+            .kiPanel(kiShape(24.dp), strong = true, borderWidth = 1.5.dp)
             .padding(14.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -677,8 +731,7 @@ private fun FeedbackSection() {
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 110.dp)
-                .background(extras.glass, kiShape(18.dp))
-                .border(1.5.dp, extras.glassBorder, kiShape(18.dp))
+                .kiPanel(kiShape(18.dp), strong = false, borderWidth = 1.5.dp)
                 .padding(14.dp),
             decorationBox = { inner ->
                 if (message.isEmpty()) {
@@ -722,6 +775,7 @@ private fun FeedbackSection() {
 /** تراشه‌ی قرصی انتخاب نوع پیام */
 @Composable
 private fun FeedbackPill(text: String, selected: Boolean, onClick: () -> Unit) {
+    if (isSkinnedStyle) { KiPill(text, selected, onClick); return }
     val extras = kiExtras
     Text(
         text = text,
@@ -851,8 +905,7 @@ private fun StatsSection() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(kiExtras.glassStrong, kiShape(24.dp))
-            .border(1.5.dp, kiExtras.glassBorder, kiShape(24.dp))
+            .kiPanel(kiShape(24.dp), strong = true, borderWidth = 1.5.dp)
             .padding(14.dp)
     ) {
         if (total == 0) {
@@ -973,51 +1026,8 @@ private fun StatPebble(value: String, label: String) {
 }
 
 /**
- * انتخابگر قطعه‌ایِ سوئیسی: چند خانه‌ی هم‌عرض، خانه‌ی انتخاب‌شده پُر با رنگ برند.
- * (برای تیره/روشن/سیستم)
- */
-@Composable
-private fun SwissSegmented(
-    labels: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-) {
-    val extras = kiExtras
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.5.dp, extras.glassBorderStrong)
-    ) {
-        labels.forEachIndexed { i, label ->
-            val selected = i == selectedIndex
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-                    .background(if (selected) brandAccent else Color.Transparent)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { onSelect(i) },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = label,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            if (i < labels.lastIndex) {
-                Box(modifier = Modifier.width(1.5.dp).height(48.dp).background(extras.glassBorderStrong))
-            }
-        }
-    }
-}
-
-/**
- * انتخاب سبک طراحی اپ: سوئیسی، کلاسیک، رترو، پیکسلی و گرافیتی. هر کارت سه نقطه‌رنگِ
- * پیش‌نمایش دارد؛ خودِ کارت‌ها از سبک فعال پیروی می‌کنند تا در هر سبک یکدست دیده شوند.
+ * انتخاب سبک طراحی اپ: رترو، پیکسلی و کلاسیک. هر کارت سه نقطه‌رنگِ پیش‌نمایش دارد؛
+ * خودِ کارت‌ها از سبک فعال پیروی می‌کنند تا در هر سبک یکدست دیده شوند.
  */
 @Composable
 private fun StyleChoice(
@@ -1027,61 +1037,50 @@ private fun StyleChoice(
     val extras = kiExtras
     // (سبک، عنوان، توضیح، سه رنگِ پیش‌نمایش)
     val options = listOf(
-        StyleOption(KiStyle.SWISS, "سوئیسی", "مینیمال و تخت؛ سیاه، سفید و قرمز", listOf(Color(0xFFE63B2E), Color(0xFF111111), Color(0xFFF4F4F2))),
-        StyleOption(KiStyle.CLASSIC, "کلاسیک", "همان ظاهر قبلی؛ بنفش و حباب‌دار", listOf(Color(0xFFA78BFA), Color(0xFFF98BA0), Color(0xFF63D8C7))),
         StyleOption(KiStyle.RETRO, "رترو", "دهه‌ی ۷۰؛ کرم، نارنجی و سبزآبی", listOf(Color(0xFFC13B14), Color(0xFFE9A820), Color(0xFF177268))),
         StyleOption(KiStyle.PIXEL, "پیکسلی", "۸ بیتی؛ گوشه‌ی پله‌ای و رنگ‌های کنسولی", listOf(Color(0xFFFF2E6A), Color(0xFFFFEC27), Color(0xFF00E436))),
-        StyleOption(KiStyle.GRAFFITI, "گرافیتی", "خیابانی؛ دیوار آجری و اسپری نئونی", listOf(Color(0xFFFF2E93), Color(0xFFC6FF00), Color(0xFF00E5FF))),
+        StyleOption(KiStyle.CLASSIC, "کلاسیک", "همان ظاهر قبلی؛ بنفش و حباب‌دار", listOf(Color(0xFFA78BFA), Color(0xFFF98BA0), Color(0xFF63D8C7))),
     )
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        options.chunked(2).forEach { rowOptions ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                rowOptions.forEach { option ->
-                    val selected = option.style == current
-                    val shape = kiShape(18.dp)
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(if (selected) brandAccent else extras.glassStrong, shape)
-                            .border(
-                                if (selected) 0.dp else 1.5.dp,
-                                if (selected) Color.Transparent else extras.glassBorder,
-                                shape
-                            )
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) { onSelect(option.style) }
-                            .padding(14.dp)
-                    ) {
-                        Text(
-                            text = option.title,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Black,
-                            color = if (selected) bestContent(brandAccent) else MaterialTheme.colorScheme.onSurface,
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(end = if (isSkinnedStyle) kiSkin.shadowOffset else 0.dp)
+    ) {
+        options.forEach { option ->
+            val selected = option.style == current
+            val shape = kiShape(18.dp)
+            val fill = if (selected) brandAccent else extras.glassStrong
+            val fg = if (selected) bestContent(brandAccent) else MaterialTheme.colorScheme.onSurface
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (isSkinnedStyle) Modifier.skinSurface(shape, fill)
+                        else Modifier
+                            .background(fill, shape)
+                            .border(if (selected) 0.dp else 1.5.dp, if (selected) Color.Transparent else extras.glassBorder, shape)
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onSelect(option.style) }
+                    .padding(14.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = option.title, fontSize = 16.sp, fontWeight = FontWeight.Black, color = fg)
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(text = option.subtitle, fontSize = 11.sp, lineHeight = 16.sp, color = fg.copy(alpha = 0.85f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    option.swatches.forEach { c ->
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .background(c, kiShape(4.dp))
+                                .border(1.5.dp, Color.Black.copy(alpha = 0.35f), kiShape(4.dp))
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = option.subtitle,
-                            fontSize = 11.sp,
-                            lineHeight = 16.sp,
-                            color = if (selected) bestContent(brandAccent).copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            option.swatches.forEach { c ->
-                                Box(
-                                    modifier = Modifier
-                                        .size(14.dp)
-                                        .background(c, kiShape(4.dp))
-                                        .border(1.dp, Color.Black.copy(alpha = 0.25f), kiShape(4.dp))
-                                )
-                            }
-                        }
                     }
                 }
-                // ردیفِ آخرِ تک‌گزینه‌ای: ستون خالی تا کارت نیم‌عرض بماند
-                if (rowOptions.size == 1) Spacer(modifier = Modifier.weight(1f))
             }
         }
     }

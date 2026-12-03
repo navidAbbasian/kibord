@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.proverb
 
+import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
+import com.navidabbasian.kibord.core.ui.components.KiPill
 import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.animation.core.animateFloatAsState
@@ -23,7 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -117,6 +119,7 @@ internal fun PvTeamNamesScreen(
 /** تراشه‌ی قرصی انتخاب‌شدنی تنظیمات */
 @Composable
 internal fun PvPill(text: String, selected: Boolean, onClick: () -> Unit) {
+    if (isSkinnedStyle) { KiPill(text, selected, onClick); return }
     val accent = LocalGameAccent.current
     val extras = kiExtras
     val sound = LocalSoundManager.current

@@ -1,8 +1,6 @@
 package com.navidabbasian.kibord.core.ui
 
 import androidx.compose.ui.graphics.Color
-import com.navidabbasian.kibord.core.ui.theme.GraffitiDark
-import com.navidabbasian.kibord.core.ui.theme.GraffitiLight
 import com.navidabbasian.kibord.core.ui.theme.KiPalette
 import com.navidabbasian.kibord.core.ui.theme.KiStyle
 import com.navidabbasian.kibord.core.ui.theme.PixelDark
@@ -25,7 +23,6 @@ class ThemeContrastTest {
     private val palettes = mapOf(
         "retro-light" to RetroLight, "retro-dark" to RetroDark,
         "pixel-light" to PixelLight, "pixel-dark" to PixelDark,
-        "graffiti-light" to GraffitiLight, "graffiti-dark" to GraffitiDark,
     )
 
     private fun check(name: String, fg: Color, bg: Color, min: Float) {
@@ -83,9 +80,8 @@ class ThemeContrastTest {
     }
 
     @Test fun paletteLookupOnlyForSkinnedStyles() {
-        assertNull(paletteFor(KiStyle.SWISS, true))
         assertNull(paletteFor(KiStyle.CLASSIC, false))
-        for (s in listOf(KiStyle.RETRO, KiStyle.PIXEL, KiStyle.GRAFFITI)) {
+        for (s in listOf(KiStyle.RETRO, KiStyle.PIXEL)) {
             assertNotNull(paletteFor(s, true))
             assertNotNull(paletteFor(s, false))
             assertTrue(paletteFor(s, true)!!.dark && !paletteFor(s, false)!!.dark)
@@ -113,6 +109,10 @@ class ThemeContrastTest {
         KiStyle.entries.forEach { assertEquals(it, KiStyle.fromKey(it.key)) }
         assertEquals(KiStyle.Default, KiStyle.fromKey("nope"))
         assertEquals(KiStyle.Default, KiStyle.fromKey(null))
-        assertEquals(setOf("swiss", "classic", "retro", "pixel", "graffiti"), KiStyle.entries.map { it.key }.toSet())
+        assertEquals(setOf("classic", "retro", "pixel"), KiStyle.entries.map { it.key }.toSet())
+        // کلیدِ ذخیره‌شده‌ی سبک‌های حذف‌شده به پیش‌فرض برمی‌گردد (کاربرانِ قبلی با سوئیسی/گرافیتی)
+        assertEquals(KiStyle.RETRO, KiStyle.fromKey("swiss"))
+        assertEquals(KiStyle.RETRO, KiStyle.fromKey("graffiti"))
+        assertEquals(KiStyle.RETRO, KiStyle.Default)
     }
 }

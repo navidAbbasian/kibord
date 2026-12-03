@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.components.tileTextColor
+import com.navidabbasian.kibord.core.ui.components.kiTile
 import com.navidabbasian.kibord.core.ui.theme.brandAccent
 import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.foundation.background
@@ -23,7 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -193,13 +195,16 @@ fun TeamPickerScreen() {
                                         text = "تیم ${(t + 1).toPersianDigits()}",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Black,
-                                        color = Color.White,
+                                        color = tileTextColor(color),
                                         modifier = Modifier
-                                            .background(
-                                                Brush.verticalGradient(
+                                            .kiTile(
+                                                fill = color,
+                                                classicShape = kiShapePercent(50),
+                                                classicBrush = Brush.verticalGradient(
                                                     listOf(lerp(color, Color.White, 0.15f), color)
                                                 ),
-                                                kiShapePercent(50)
+                                                classicBorderWidth = 0.dp,
+                                                cornerDp = 20.dp, shadowOffset = 2.dp,
                                             )
                                             .padding(horizontal = 14.dp, vertical = 6.dp)
                                     )

@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.games.esmfamilsorati.ui.screens
 
+import com.navidabbasian.kibord.core.ui.components.kiPanel
+import com.navidabbasian.kibord.core.ui.components.tileTextColor
+import com.navidabbasian.kibord.core.ui.components.kiTile
 import com.navidabbasian.kibord.core.ui.theme.kiRound
 import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.animation.AnimatedVisibility
@@ -32,7 +35,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -93,7 +96,7 @@ fun EfsGameScreen(
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .background(extras.glassStrong, kiRound),
+                        .kiPanel(kiRound, strong = true, classicBorder = false),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -151,7 +154,12 @@ fun EfsGameScreen(
                     modifier = Modifier
                         .scale(scale)
                         .graphicsLayer { alpha = if (player.eliminated) 0.35f else if (isCurrent) 1f else 0.75f }
-                        .background(color, kiShapePercent(50))
+                        .kiTile(
+                            fill = color,
+                            classicShape = kiShapePercent(50),
+                            classicBorderWidth = 0.dp,
+                            cornerDp = 20.dp, shadowOffset = if (isCurrent) 3.dp else 0.dp,
+                        )
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
@@ -160,7 +168,7 @@ fun EfsGameScreen(
                         } else {
                             "${player.name} ${formatMillisAsClock(player.remainingTimeMillis)}"
                         },
-                        color = if (lowTime) extras.danger else Color.White,
+                        color = if (lowTime && !com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle) extras.danger else tileTextColor(color),
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         maxLines = 1
@@ -211,7 +219,7 @@ fun EfsGameScreen(
                             Box(
                                 modifier = Modifier
                                     .size(if (state.players.size > 6) 18.dp else 24.dp)
-                                    .background(color, kiRound)
+                                    .kiTile(fill = color, classicShape = kiRound, classicBorderWidth = 0.dp, cornerDp = 6.dp, shadowOffset = 0.dp)
                             )
                             Spacer(modifier = Modifier.height(3.dp))
                             Text(

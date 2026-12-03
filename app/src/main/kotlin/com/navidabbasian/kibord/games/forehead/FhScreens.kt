@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.games.forehead
 
+import com.navidabbasian.kibord.core.ui.components.kiPanel
+import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
+import com.navidabbasian.kibord.core.ui.components.KiPill
 import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.foundation.background
@@ -21,7 +24,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -176,6 +179,7 @@ internal fun FhTeamNamesScreen(
 /** تراشه‌ی قرصی کوچک */
 @Composable
 internal fun FhPill(text: String, selected: Boolean, onClick: () -> Unit) {
+    if (isSkinnedStyle) { KiPill(text, selected, onClick); return }
     val accent = LocalGameAccent.current
     val extras = kiExtras
     val sound = LocalSoundManager.current
@@ -234,7 +238,7 @@ internal fun FhCategoryScreen(state: FhUiState, onSelect: (String) -> Unit) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(extras.glassStrong, blobShape(seed = i))
+                        .kiPanel(blobShape(seed = i), strong = true, classicBorder = false)
                         .clickable(interactionSource = interaction, indication = null) {
                             sound?.playButtonClick()
                             onSelect(name)
@@ -508,7 +512,7 @@ internal fun FhResultScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier
-                                .background(extras.glassStrong, kiShapePercent(50))
+                                .kiPanel(kiShapePercent(50), strong = true, classicBorder = false)
                                 .clickable(interactionSource = minus, indication = null) {
                                     sound?.playButtonClick(); onAdjust(-1)
                                 }
@@ -527,7 +531,7 @@ internal fun FhResultScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier
-                                .background(extras.glassStrong, kiShapePercent(50))
+                                .kiPanel(kiShapePercent(50), strong = true, classicBorder = false)
                                 .clickable(interactionSource = plus, indication = null) {
                                     sound?.playButtonClick(); onAdjust(1)
                                 }

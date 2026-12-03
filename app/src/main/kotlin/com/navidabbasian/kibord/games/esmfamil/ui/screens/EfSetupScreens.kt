@@ -1,5 +1,10 @@
 package com.navidabbasian.kibord.games.esmfamil.ui.screens
 
+import com.navidabbasian.kibord.core.ui.components.kiPanel
+import com.navidabbasian.kibord.core.ui.components.tileTextColor
+import com.navidabbasian.kibord.core.ui.components.kiTile
+import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
+import com.navidabbasian.kibord.core.ui.components.KiPill
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.foundation.background
@@ -23,7 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,14 +76,12 @@ fun EfPlayerChip(player: EfPlayer, isHost: Boolean, highlight: Boolean = false) 
             modifier = Modifier
                 .size(52.dp)
                 .then(if (highlight) Modifier.breathing(intensity = 0.05f, periodMs = 1600) else Modifier)
-                .background(
-                    Brush.radialGradient(listOf(lerp(color, Color.White, 0.25f), color)),
-                    blobShape(seed = player.name.hashCode())
-                )
-                .border(
-                    2.dp,
-                    if (highlight) Color.White.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.4f),
-                    blobShape(seed = player.name.hashCode())
+                .kiTile(
+                    fill = color,
+                    classicShape = blobShape(seed = player.name.hashCode()),
+                    classicBrush = Brush.radialGradient(listOf(lerp(color, Color.White, 0.25f), color)),
+                    classicBorder = if (highlight) Color.White.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.4f),
+                    cornerDp = 16.dp, shadowOffset = 2.dp,
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -86,7 +89,7 @@ fun EfPlayerChip(player: EfPlayer, isHost: Boolean, highlight: Boolean = false) 
                 text = player.name.take(1),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Black,
-                color = Color.White,
+                color = tileTextColor(color),
             )
         }
         Spacer(modifier = Modifier.height(3.dp))
@@ -284,7 +287,7 @@ fun EfLobbyScreen(
                     letterSpacing = 6.sp,
                     color = LocalGameAccent.current,
                     modifier = Modifier
-                        .background(kiExtras.glassStrong, kiShape(14.dp))
+                        .kiPanel(kiShape(14.dp), strong = true, classicBorder = false)
                         .border(1.5.dp, LocalGameAccent.current.copy(alpha = 0.6f), kiShape(14.dp))
                         .padding(horizontal = 18.dp, vertical = 6.dp),
                 )
@@ -350,6 +353,7 @@ private fun SettingLabel(text: String) {
 /** تراشه‌ی قرصی انتخاب‌شدنی — زبان مشترک تنظیمات لابی */
 @Composable
 fun EfPillChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    if (isSkinnedStyle) { KiPill(text, selected, onClick); return }
     val accent = LocalGameAccent.current
     val extras = kiExtras
     Text(

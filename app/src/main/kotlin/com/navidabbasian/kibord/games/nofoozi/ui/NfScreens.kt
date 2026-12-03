@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.nofoozi.ui
 
+import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
+import com.navidabbasian.kibord.core.ui.components.KiPill
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.foundation.background
@@ -22,7 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -59,6 +61,7 @@ import com.navidabbasian.kibord.games.nofoozi.viewmodel.NofooziUiState
 /** تراشه‌ی قرصی انتخاب‌شدنی */
 @Composable
 private fun NfPillChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    if (isSkinnedStyle) { KiPill(text, selected, onClick); return }
     val accent = LocalGameAccent.current
     val extras = kiExtras
     val sound = LocalSoundManager.current

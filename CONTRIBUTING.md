@@ -19,3 +19,8 @@
 - **اندازه‌ی فایل:** فایل‌های بیش از ~۸۰۰ خط را به ViewModel / صفحه‌های تنظیم / صفحه‌های بازی بشکنید.
 - **کامیت‌ها:** به شکل `feat(...)`, `fix(...)`, `refactor(...)`, `test(...)`, `chore(...)`.
 - **پایگاه‌داده:** جدول‌ها فقط از راه RPCهای `security definer` نوشته شوند؛ کلاینت مورد اعتماد نیست.
+- **تم (رترو/پیکسلی/کلاسیک):** رنگ، شکل و قاب را ثابت ننویسید. کارت و ردیف → `kiPanel`، کاشی/آواتار/ژتون رنگی →
+  `kiTile` + `tileTextColor`، تراشه‌ی انتخاب → `KiPill`، کارت بازی → `rememberGameCardLook`، گوشه → `kiShape`.
+  هر المان تازه را در دو سبک پوسته‌دار هم ببینید: `/tmp/theme-shots.cfg` با `THEME_SHOTS=1` و
+  `./gradlew cleanTestDebugUnitTest testDebugUnitTest --tests '*ThemeSheetTest'`، خروجی در `app/build/theme-shots/`.
+  کنتراست پالت‌ها با `ThemeContrastTest` قفل است.

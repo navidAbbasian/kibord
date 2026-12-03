@@ -1,5 +1,10 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.kiTilt
+import com.navidabbasian.kibord.core.ui.theme.kiSkin
+import com.navidabbasian.kibord.core.ui.theme.kiShape
+import com.navidabbasian.kibord.core.ui.components.gameCardSurface
+import com.navidabbasian.kibord.core.ui.components.rememberGameCardLook
 import com.navidabbasian.kibord.core.ui.theme.brandAccent
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
 import androidx.compose.animation.core.Spring
@@ -29,7 +34,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,11 +51,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
-import com.navidabbasian.kibord.core.ui.components.KiIcon
-import com.navidabbasian.kibord.core.ui.components.KiIcons
-import com.navidabbasian.kibord.core.ui.components.KiLogoMark
-import com.navidabbasian.kibord.core.ui.components.monochrome
-import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import com.navidabbasian.kibord.core.ui.components.KiBackground
 import com.navidabbasian.kibord.core.ui.components.StickerTitle
@@ -61,10 +61,6 @@ import com.navidabbasian.kibord.core.ui.theme.VioletPrimary
 /** گنجه‌ی «بازی‌های بیشتر»: فهرست اسکرولی بقیه‌ی بازی‌ها با همان کاشی‌های آشنا */
 @Composable
 fun MoreGamesScreen(onOpenGame: (String) -> Unit) {
-    if (isSwissStyle) {
-        SwissMoreGamesScreen(onOpenGame)
-        return
-    }
     KiBackground {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -107,7 +103,7 @@ fun MoreGamesScreen(onOpenGame: (String) -> Unit) {
     }
 }
 
-/** کارت پهن هر بازی در گنجه — هم‌خانواده‌ی کاشی‌های هاب */
+/** کارت پهن هر بازی در گنجه — هم‌خانواده‌ی کاشی‌های هاب (ظاهر از [rememberGameCardLook]) */
 @Composable
 private fun MoreGameCard(
     game: GameInfo,
@@ -122,43 +118,43 @@ private fun MoreGameCard(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
         label = "more_card_press"
     )
-    val tilt = if (index % 2 == 0) -1.2f else 1.2f
-    val shape = RoundedCornerShape(26.dp)
+    val look = rememberGameCardLook(game.accent, game.accentDark)
+    val skin = kiSkin
+    val tilt = kiTilt(if (index % 2 == 0) -1.2f else 1.2f)
+    val shape = if (look.skinned) kiShape(26.dp) else RoundedCornerShape(26.dp)
+    val sink = if (look.skinned && pressed) skin.shadowOffset else 0.dp
+    val onCard = look.onCard
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(end = if (look.skinned) skin.shadowOffset else 0.dp, bottom = if (look.skinned) skin.shadowOffset else 0.dp)
             .height(120.dp)
             .breathing(intensity = 0.010f, periodMs = 3000 + index * 350, phase = index * 1.7f)
             .graphicsLayer {
                 rotationZ = tilt
-                scaleX = pressScale
-                scaleY = pressScale
+                if (look.skinned) {
+                    translationX = sink.toPx(); translationY = sink.toPx()
+                } else {
+                    scaleX = pressScale; scaleY = pressScale
+                }
             }
-            .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        lerp(game.accent, Color.White, 0.10f),
-                        game.accent,
-                        game.accentDark,
-                    )
-                )
-            )
-            .border(2.5.dp, Color.White.copy(alpha = 0.4f), shape)
+            .gameCardSurface(look, shape, pressed = pressed)
             .shineSweep(periodMs = 3600 + index * 500, phase = index * 0.45f)
             .clickable(interactionSource = interaction, indication = null) {
                 sound?.playButtonClick()
                 game.route?.let(onOpenGame)
             }
     ) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .align(Alignment.BottomStart)
-                .offset(x = (-16).dp, y = 16.dp)
-                .background(Color.White.copy(alpha = 0.10f), CircleShape)
-        )
+        if (!look.skinned) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .align(Alignment.BottomStart)
+                    .offset(x = (-16).dp, y = 16.dp)
+                    .background(Color.White.copy(alpha = 0.10f), CircleShape)
+            )
+        }
 
         Row(
             modifier = Modifier
@@ -173,141 +169,20 @@ private fun MoreGameCard(
                     text = game.title,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black,
-                    color = Color.White,
+                    color = onCard,
                     maxLines = 1,
                 )
                 Text(
                     text = game.tagline,
                     style = MaterialTheme.typography.labelMedium,
                     fontSize = 11.sp,
-                    color = Color.White.copy(alpha = 0.92f),
+                    color = onCard.copy(alpha = 0.92f),
                     lineHeight = 15.sp,
                     maxLines = 2,
                 )
                 Spacer(modifier = Modifier.height(5.dp))
-                Text(
-                    text = "👥 ${game.players}",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .background(Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
-                        .padding(horizontal = 10.dp, vertical = 2.dp)
-                )
+                PlayersChip(players = game.players, onCard = onCard, skinned = look.skinned, fontSize = 10.sp)
             }
         }
-    }
-}
-
-/**
- * گنجه‌ی «بازی‌های بیشتر» سوئیسی: فهرست شماره‌دار و تخت؛ هر ردیف آیکون خطیِ قاب‌دار،
- * نام و توضیح کوتاه و ظرفیت بازیکن دارد و با یک خط مویی از بعدی جدا می‌شود.
- */
-@Composable
-private fun SwissMoreGamesScreen(onOpenGame: (String) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    KiBackground {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
-        ) {
-            item {
-                Column(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(top = 10.dp)) {
-                    Box(modifier = Modifier.fillMaxWidth().height(44.dp)) {
-                        Text(
-                            text = "بازی‌های بیشتر",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Black,
-                            color = scheme.onBackground,
-                            modifier = Modifier.align(Alignment.Center),
-                        )
-                        TeamPickerButton(
-                            modifier = Modifier.align(Alignment.CenterStart),
-                            onClick = { onOpenGame(Routes.TEAM_PICKER) },
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "${moreGamesCatalog.size.toPersianDigits()} بازی و بیشتر در راه است",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = scheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(scheme.onBackground))
-                }
-            }
-            items(count = moreGamesCatalog.size, key = { moreGamesCatalog[it].id }) { i ->
-                SwissMoreRow(game = moreGamesCatalog[i], number = i + 1, onOpenGame = onOpenGame)
-            }
-        }
-    }
-}
-
-@Composable
-private fun SwissMoreRow(game: GameInfo, number: Int, onOpenGame: (String) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val sound = LocalSoundManager.current
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val icon = KiIcons.forGame(game.id)
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(if (pressed) scheme.surfaceVariant else Color.Transparent)
-                .clickable(interactionSource = interaction, indication = null) {
-                    sound?.playButtonClick()
-                    game.route?.let(onOpenGame)
-                }
-                .padding(vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .border(1.5.dp, scheme.onBackground),
-                contentAlignment = Alignment.Center
-            ) {
-                if (icon != null) KiIcon(icon = icon, tint = scheme.onBackground, size = 28.dp)
-                else Text(text = game.emoji, fontSize = 24.sp, modifier = Modifier.monochrome())
-            }
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = game.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
-                    color = scheme.onBackground,
-                    maxLines = 1,
-                )
-                Text(
-                    text = game.tagline,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    color = scheme.onSurfaceVariant,
-                    maxLines = 2,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = game.players,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = brandAccent,
-                    maxLines = 1,
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = number.toPersianDigits().padStart(2, '۰'),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = scheme.onSurfaceVariant,
-            )
-        }
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(kiExtras.glassBorder))
     }
 }

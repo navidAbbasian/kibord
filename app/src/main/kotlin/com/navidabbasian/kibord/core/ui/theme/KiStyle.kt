@@ -2,7 +2,6 @@ package com.navidabbasian.kibord.core.ui.theme
 
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -13,7 +12,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
@@ -25,33 +23,31 @@ import androidx.compose.ui.unit.dp
 /**
  * سبک بصری اپ — جدا از تیره/روشن بودن.
  *
- * - [SWISS]: مینیمال سوئیسی؛ سطوح تخت، گوشه‌های تیز، مشکی/سفید و یک قرمز. (پیش‌فرض)
- * - [CLASSIC]: همان ظاهر قدیمی بنفش پاستلی و حباب‌دار.
- * - [RETRO]: دهه‌ی ۷۰؛ کاغذ کرم، قاب قهوه‌ایِ ضخیم، سایه‌ی سخت و پرتوهای خورشیدی.
+ * - [RETRO]: دهه‌ی ۷۰؛ کاغذ کرم، قاب قهوه‌ایِ ضخیم، سایه‌ی سخت و پرتوهای خورشیدی. (پیش‌فرض)
  * - [PIXEL]: ۸ بیتی؛ گوشه‌های پله‌ای، قاب ضخیم، سایه‌ی سخت و زمینه‌ی خانه‌خانه.
- * - [GRAFFITI]: خیابانی؛ دیوار آجری، اسپریِ نئونی، گوشه‌های بریده و کج‌شدنِ بیشتر.
+ * - [CLASSIC]: همان ظاهر قدیمی بنفش پاستلی و حباب‌دار.
  */
 enum class KiStyle(val key: String) {
-    SWISS("swiss"),
-    CLASSIC("classic"),
     RETRO("retro"),
     PIXEL("pixel"),
-    GRAFFITI("graffiti");
+    CLASSIC("classic");
 
-    /** سبک‌های «پوسته‌دار»: قابِ ضخیم + سایه‌ی سخت + پالت و زمینه‌ی اختصاصی (همه‌ی نسخه‌ی کلاسیکِ چیدمان را حفظ می‌کنند) */
-    val skinned: Boolean get() = this == RETRO || this == PIXEL || this == GRAFFITI
+    /** سبک‌های «پوسته‌دار»: قابِ ضخیم + سایه‌ی سخت + پالت و زمینه‌ی اختصاصی */
+    val skinned: Boolean get() = this != CLASSIC
 
     companion object {
-        val Default = SWISS
+        val Default = RETRO
+
+        /** کلیدِ ذخیره‌شده‌ی سبک‌های حذف‌شده (swiss, graffiti) و هر مقدار ناشناخته به پیش‌فرض برمی‌گردد */
         fun fromKey(key: String?): KiStyle = entries.find { it.key == key } ?: Default
     }
 }
 
 /** نوع گوشه‌ی قاب‌های رابط */
-enum class KiShapeKind { ROUND, SQUARE, PIXEL, CUT }
+enum class KiShapeKind { ROUND, PIXEL }
 
 /** زمینه‌ی تمام‌صفحه */
-enum class KiBackdrop { SOFT, FLAT, SUNBURST, PIXEL_GRID, BRICK_WALL }
+enum class KiBackdrop { SOFT, SUNBURST, PIXEL_GRID }
 
 /**
  * توکن‌های ظاهری یک سبک که کامپوننت‌های مشترک از آن‌ها می‌خوانند — به‌جای
@@ -72,11 +68,9 @@ data class KiSkin(
 )
 
 fun skinOf(style: KiStyle): KiSkin = when (style) {
-    KiStyle.SWISS -> KiSkin(KiShapeKind.SQUARE, 0f, 0.dp, 0.dp, 0f, KiBackdrop.FLAT)
     KiStyle.CLASSIC -> KiSkin(KiShapeKind.ROUND, 1f, 0.dp, 0.dp, 1f, KiBackdrop.SOFT)
     KiStyle.RETRO -> KiSkin(KiShapeKind.ROUND, 0.7f, 3.dp, 4.dp, 0.4f, KiBackdrop.SUNBURST)
     KiStyle.PIXEL -> KiSkin(KiShapeKind.PIXEL, 0f, 3.dp, 4.dp, 0f, KiBackdrop.PIXEL_GRID)
-    KiStyle.GRAFFITI -> KiSkin(KiShapeKind.CUT, 0.55f, 3.dp, 5.dp, 1.6f, KiBackdrop.BRICK_WALL)
 }
 
 val LocalKiStyle = staticCompositionLocalOf { KiStyle.Default }
@@ -89,13 +83,8 @@ val LocalKiStyle = staticCompositionLocalOf { KiStyle.Default }
 object KiStyleHolder {
     @Volatile
     var current: KiStyle = KiStyle.Default
-    val swiss: Boolean get() = current == KiStyle.SWISS
     val skin: KiSkin get() = skinOf(current)
 }
-
-/** آیا سبک فعال سوئیسی است؟ (کامپوزیبل، مشترکِ همه‌ی کامپوننت‌ها) */
-val isSwissStyle: Boolean
-    @Composable get() = LocalKiStyle.current == KiStyle.SWISS
 
 /** آیا سبک فعال یکی از سبک‌های پوسته‌دار (رترو/پیکسلی/گرافیتی) است؟ */
 val isSkinnedStyle: Boolean
@@ -140,17 +129,14 @@ class PixelShape(private val unit: Dp = 3.dp, private val steps: Int = 2) : Shap
 }
 
 /**
- * گوشه‌ی گردِ سبک‌آگاه: کلاسیک همان [RoundedCornerShape]، سوئیسی تیز، رترو کمی کم‌گردتر،
- * پیکسلی پله‌ای و گرافیتی بریده. برای قابِ رابط (کارت، تراشه، دیالوگ) استفاده کنید؛
+ * گوشه‌ی گردِ سبک‌آگاه: کلاسیک همان [RoundedCornerShape]، رترو کمی کم‌گردتر و پیکسلی پله‌ای. برای قابِ رابط (کارت، تراشه، دیالوگ) استفاده کنید؛
  * مهره‌ها و تخته‌ی بازی‌ها که فرمِ فیزیکی دارند با [RoundedCornerShape] خودشان بمانند.
  */
 fun kiShape(radius: Dp): Shape {
     val skin = KiStyleHolder.skin
     return when (skin.shapeKind) {
-        KiShapeKind.SQUARE -> RectangleShape
         KiShapeKind.ROUND -> RoundedCornerShape(radius * skin.radiusScale)
         KiShapeKind.PIXEL -> PixelShape(steps = if (radius >= 18.dp) 3 else 2)
-        KiShapeKind.CUT -> CutCornerShape(radius * skin.radiusScale)
     }
 }
 
@@ -158,26 +144,22 @@ fun kiShape(radius: Dp): Shape {
 fun kiShapePercent(percent: Int): Shape {
     val skin = KiStyleHolder.skin
     return when (skin.shapeKind) {
-        KiShapeKind.SQUARE -> RectangleShape
         KiShapeKind.ROUND -> RoundedCornerShape(percent)
         KiShapeKind.PIXEL -> PixelShape(steps = 3)
-        KiShapeKind.CUT -> CutCornerShape(percent)
     }
 }
 
 /** «دایره»ی سبک‌آگاه برای قاب‌های رابط (شماره‌ی گام، نقطه، دکمه‌ی گرد) */
 val kiRound: Shape
     get() = when (KiStyleHolder.skin.shapeKind) {
-        KiShapeKind.SQUARE -> RectangleShape
         KiShapeKind.ROUND -> CircleShape
         KiShapeKind.PIXEL -> PixelShape(unit = 2.dp, steps = 2)
-        KiShapeKind.CUT -> CutCornerShape(percent = 30)
     }
 
-/** کجیِ تزئینی (درجه): در سوئیسی و پیکسلی صفر، در گرافیتی بیشتر از کلاسیک */
+/** کجیِ تزئینی (درجه): در پیکسلی صفر، در رترو کم، در کلاسیک کامل */
 fun kiTilt(degrees: Float): Float = degrees * KiStyleHolder.skin.tiltScale
 
-/** جابه‌جاییِ تزئینیِ پلکانی (چینشِ زیگزاگ): در سبک‌های تراز (سوئیسی، پیکسلی) حذف می‌شود */
+/** جابه‌جاییِ تزئینیِ پلکانی (چینشِ زیگزاگ): در سبک تراز (پیکسلی) حذف می‌شود */
 fun Modifier.kiOffset(x: Dp = 0.dp, y: Dp = 0.dp): Modifier =
     if (KiStyleHolder.skin.tiltScale == 0f) this else this.offset(x, y)
 

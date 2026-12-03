@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.gandegoo.ui.screens
 
+import com.navidabbasian.kibord.core.ui.components.tileTextColor
+import com.navidabbasian.kibord.core.ui.components.kiTile
 import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import com.navidabbasian.kibord.core.ui.theme.kiTilt
 import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
@@ -23,7 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -338,15 +340,14 @@ private fun GgCategoryChip(
             .fillMaxWidth()
             .height(58.dp)
             .graphicsLayer { rotationZ = kiTilt(if (index % 2 == 0) -1.2f else 1.2f) }
-            .background(
-                if (selected) Brush.verticalGradient(listOf(lerp(accent, Color.White, 0.12f), accent))
+            .kiTile(
+                fill = if (selected) accent else extras.glassStrong,
+                classicShape = shape,
+                classicBrush = if (selected) Brush.verticalGradient(listOf(lerp(accent, Color.White, 0.12f), accent))
                 else Brush.verticalGradient(listOf(extras.glassStrong, extras.glassStrong)),
-                shape
-            )
-            .border(
-                2.dp,
-                if (selected) Color.White.copy(alpha = 0.55f) else extras.glassBorder,
-                shape
+                classicBorder = if (selected) Color.White.copy(alpha = 0.55f) else extras.glassBorder,
+                classicBorderWidth = 2.dp,
+                cornerDp = 16.dp, shadowOffset = if (selected) 3.dp else 0.dp,
             )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -366,11 +367,11 @@ private fun GgCategoryChip(
             fontSize = 13.sp,
             lineHeight = 17.sp,
             maxLines = 2,
-            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+            color = if (selected) tileTextColor(accent) else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
         if (selected) {
-            Text(text = "✔", fontSize = 15.sp, color = Color.White)
+            Text(text = "✔", fontSize = 15.sp, color = tileTextColor(accent))
         }
     }
 }

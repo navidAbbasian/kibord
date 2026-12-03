@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.esmfamil.ui.screens
 
+import com.navidabbasian.kibord.core.ui.components.tileTextColor
+import com.navidabbasian.kibord.core.ui.components.kiTile
 import com.navidabbasian.kibord.core.ui.theme.kiTilt
 import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.animation.core.tween
@@ -33,7 +35,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -97,11 +99,14 @@ private fun EfScoreStrip(state: EsmFamilUiState) {
                     text = p.totalScore.toPersianDigits(),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color.White,
+                    color = tileTextColor(color),
                     modifier = Modifier
-                        .background(
-                            Brush.radialGradient(listOf(lerp(color, Color.White, 0.2f), color)),
-                            blobShape(seed = p.name.hashCode())
+                        .kiTile(
+                            fill = color,
+                            classicShape = blobShape(seed = p.name.hashCode()),
+                            classicBrush = Brush.radialGradient(listOf(lerp(color, Color.White, 0.2f), color)),
+                            classicBorderWidth = 0.dp,
+                            cornerDp = 12.dp, shadowOffset = 2.dp,
                         )
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 )
@@ -171,15 +176,14 @@ fun EfLetterScreen(
                                 else Modifier
                             )
                             .graphicsLayer { rotationZ = kiTilt(if (i % 2 == 0) -2f else 2f) }
-                            .background(
-                                if (used) Brush.verticalGradient(listOf(extras.glass, extras.glass))
+                            .kiTile(
+                                fill = if (used) extras.glass else accent,
+                                classicShape = blobShape(seed = i),
+                                classicBrush = if (used) Brush.verticalGradient(listOf(extras.glass, extras.glass))
                                 else Brush.radialGradient(listOf(lerp(accent, Color.White, 0.2f), accent)),
-                                blobShape(seed = i)
-                            )
-                            .border(
-                                1.5.dp,
-                                if (used) extras.glassBorder else Color.White.copy(alpha = 0.5f),
-                                blobShape(seed = i)
+                                classicBorder = if (used) extras.glassBorder else Color.White.copy(alpha = 0.5f),
+                                classicBorderWidth = 1.5.dp,
+                                cornerDp = 12.dp, shadowOffset = if (used) 0.dp else 2.dp,
                             )
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -196,7 +200,7 @@ fun EfLetterScreen(
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Black,
                             color = if (used) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-                            else Color.White,
+                            else tileTextColor(accent),
                         )
                     }
                 }
@@ -250,18 +254,21 @@ fun EfCountdownScreen(state: EsmFamilUiState) {
                 .size(160.dp)
                 .breathing(intensity = 0.05f, periodMs = 1200)
                 .graphicsLayer { rotationZ = kiTilt(-4f) }
-                .background(
-                    Brush.radialGradient(listOf(lerp(accent, Color.White, 0.2f), accent)),
-                    rememberMorphingBlobShape()
-                )
-                .border(4.dp, Color.White.copy(alpha = 0.6f), rememberMorphingBlobShape()),
+                .kiTile(
+                    fill = accent,
+                    classicShape = rememberMorphingBlobShape(),
+                    classicBrush = Brush.radialGradient(listOf(lerp(accent, Color.White, 0.2f), accent)),
+                    classicBorder = Color.White.copy(alpha = 0.6f),
+                    classicBorderWidth = 4.dp,
+                    cornerDp = 28.dp, shadowOffset = 6.dp,
+                ),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = snapshot.currentLetter,
                 fontSize = 72.sp,
                 fontWeight = FontWeight.Black,
-                color = Color.White,
+                color = tileTextColor(accent),
             )
         }
 
@@ -334,14 +341,17 @@ fun EfPlayScreen(
                 modifier = Modifier
                     .size(76.dp)
                     .graphicsLayer { rotationZ = kiTilt(-4f) }
-                    .background(
-                        Brush.radialGradient(listOf(lerp(accent, Color.White, 0.18f), accent)),
-                        rememberMorphingBlobShape()
-                    )
-                    .border(2.5.dp, Color.White.copy(alpha = 0.55f), rememberMorphingBlobShape()),
+                    .kiTile(
+                        fill = accent,
+                        classicShape = rememberMorphingBlobShape(),
+                        classicBrush = Brush.radialGradient(listOf(lerp(accent, Color.White, 0.18f), accent)),
+                        classicBorder = Color.White.copy(alpha = 0.55f),
+                        classicBorderWidth = 2.5.dp,
+                        cornerDp = 18.dp,
+                    ),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = snapshot.currentLetter, fontSize = 34.sp, fontWeight = FontWeight.Black, color = Color.White)
+                Text(text = snapshot.currentLetter, fontSize = 34.sp, fontWeight = FontWeight.Black, color = tileTextColor(accent))
             }
             Spacer(modifier = Modifier.width(18.dp))
             // ---- تایمر ----

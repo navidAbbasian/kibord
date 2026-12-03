@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.hokm
 
+import com.navidabbasian.kibord.core.ui.components.kiPanel
 import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import com.navidabbasian.kibord.core.ui.theme.kiRound
 import com.navidabbasian.kibord.core.ui.theme.kiShape
@@ -35,7 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -514,8 +515,7 @@ private fun HokmAceDealScreen(state: HokmUiState, onSkip: () -> Unit) {
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = 24.dp)
-                .background(extras.glass, kiRound)
-                .border(1.dp, extras.glassBorder, kiRound)
+                .kiPanel(kiRound, strong = false, borderWidth = 1.dp)
                 .padding(horizontal = 14.dp, vertical = 6.dp),
         ) {
             Text(

@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.ui.components
 
+import androidx.compose.material3.Text
 import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding

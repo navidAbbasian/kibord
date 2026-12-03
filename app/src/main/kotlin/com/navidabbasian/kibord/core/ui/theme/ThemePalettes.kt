@@ -3,7 +3,7 @@ package com.navidabbasian.kibord.core.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * پالت سه سبک «رترو»، «پیکسلی» و «گرافیتی». هر سبک هم حالت روشن دارد هم تیره
+ * پالت دو سبک «رترو» و «پیکسلی». هر سبک هم حالت روشن دارد هم تیره
  * (تیره/روشن جدا از سبک انتخاب می‌شود). «جوهر» ([KiPalette.ink]) رنگ قاب و سایه‌ی سخت است.
  *
  * قاعده‌ی خوانایی (با تست [com.navidabbasian.kibord.core.ui.ThemeContrastTest] قفل شده):
@@ -17,7 +17,7 @@ data class KiPalette(
     val text: Color,
     val textSoft: Color,
     val ink: Color,
-    /** رنگ سایه‌ی سخت؛ پیش‌فرض همان [ink] (گرافیتی قابِ روشن با سایه‌ی سیاه دارد) */
+    /** رنگ سایه‌ی سخت؛ پیش‌فرض همان [ink] */
     val shadow: Color = ink,
     val primary: Color,
     val onPrimary: Color,
@@ -153,71 +153,10 @@ val PixelLight = KiPalette(
     ),
 )
 
-// ======================= گرافیتی: آسفالت، دیوار بتنی و اسپری نئونی =======================
-val GraffitiDark = KiPalette(
-    dark = true,
-    background = Color(0xFF121218),
-    surface = Color(0xFF1D1D28),
-    surfaceHigh = Color(0xFF2A2A3A),
-    text = Color(0xFFF4F4F0),
-    textSoft = Color(0xFFB9B9C8),
-    ink = Color(0xFFF4F4F0),
-    shadow = Color(0xFF000000),
-    primary = Color(0xFFFF2E93),
-    onPrimary = Color(0xFF0B0B10),
-    secondary = Color(0xFFC6FF00),
-    onSecondary = Color(0xFF0B0B10),
-    tertiary = Color(0xFF00E5FF),
-    onTertiary = Color(0xFF0B0B10),
-    success = Color(0xFF3DFF8A),
-    warning = Color(0xFFFFE600),
-    danger = Color(0xFFFF5A36),
-    onDanger = Color(0xFF0B0B10),
-    gold = Color(0xFFFFE600),
-    teamColors = listOf(
-        Color(0xFFFF2E93), Color(0xFFC6FF00), Color(0xFF00E5FF), Color(0xFFFFE600),
-        Color(0xFFFF6B1A), Color(0xFF9D6BFF), Color(0xFF3DFF8A), Color(0xFFFF8FC8),
-    ),
-    accents = listOf(
-        Color(0xFFE8228A), Color(0xFFE8590C), Color(0xFFB88A00), Color(0xFF3FA000),
-        Color(0xFF0097B2), Color(0xFF3D7BFF), Color(0xFF8B5CFF), Color(0xFFD94F9A),
-    ),
-)
-
-val GraffitiLight = KiPalette(
-    dark = false,
-    background = Color(0xFFE6E3DA),
-    surface = Color(0xFFF6F4EE),
-    surfaceHigh = Color(0xFFD6D2C6),
-    text = Color(0xFF111114),
-    textSoft = Color(0xFF4B4B58),
-    ink = Color(0xFF111114),
-    primary = Color(0xFFD6006F),
-    onPrimary = Color(0xFFFFFFFF),
-    secondary = Color(0xFFC6FF00),
-    onSecondary = Color(0xFF111114),
-    tertiary = Color(0xFF007E92),
-    onTertiary = Color(0xFFFFFFFF),
-    success = Color(0xFF008F46),
-    warning = Color(0xFFFFD400),
-    danger = Color(0xFFC62A0B),
-    onDanger = Color(0xFFFFFFFF),
-    gold = Color(0xFFFFD400),
-    teamColors = listOf(
-        Color(0xFFD6006F), Color(0xFF8FBF00), Color(0xFF007E92), Color(0xFFE6B800),
-        Color(0xFFE05A00), Color(0xFF7A3FE0), Color(0xFF008F46), Color(0xFFE0579F),
-    ),
-    accents = listOf(
-        Color(0xFFD6006F), Color(0xFFE05A00), Color(0xFFB88A00), Color(0xFF3F8F00),
-        Color(0xFF007E92), Color(0xFF1A5FD0), Color(0xFF7A3FE0), Color(0xFFE0579F),
-    ),
-)
-
 /** پالتِ یک سبک در حالت روشن/تیره — برای سبک‌های «پوسته‌دار» (رترو، پیکسلی، گرافیتی) */
 fun paletteFor(style: KiStyle, dark: Boolean): KiPalette? = when (style) {
     KiStyle.RETRO -> if (dark) RetroDark else RetroLight
     KiStyle.PIXEL -> if (dark) PixelDark else PixelLight
-    KiStyle.GRAFFITI -> if (dark) GraffitiDark else GraffitiLight
     else -> null
 }
 

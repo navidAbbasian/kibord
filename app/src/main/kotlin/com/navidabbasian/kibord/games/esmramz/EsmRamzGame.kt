@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.esmramz
 
+import com.navidabbasian.kibord.core.ui.components.tileTextColor
+import com.navidabbasian.kibord.core.ui.components.kiTile
 import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import com.navidabbasian.kibord.core.ui.theme.kiRound
 import com.navidabbasian.kibord.core.ui.theme.kiShape
@@ -28,7 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -652,14 +654,13 @@ private fun ErPlayScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .then(if (active) Modifier.breathing(intensity = 0.04f, periodMs = 1400) else Modifier)
-                        .background(
-                            Brush.verticalGradient(listOf(lerp(color, Color.White, 0.15f), color)),
-                            kiShapePercent(50)
-                        )
-                        .border(
-                            2.dp,
-                            if (active) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.3f),
-                            kiShapePercent(50)
+                        .kiTile(
+                            fill = color,
+                            classicShape = kiShapePercent(50),
+                            classicBrush = Brush.verticalGradient(listOf(lerp(color, Color.White, 0.15f), color)),
+                            classicBorder = if (active) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.3f),
+                            classicBorderWidth = 2.dp,
+                            cornerDp = 20.dp, shadowOffset = if (active) 3.dp else 0.dp,
                         )
                         .padding(horizontal = 14.dp, vertical = 7.dp)
                 ) {
@@ -667,21 +668,21 @@ private fun ErPlayScreen(
                         text = state.teamDisplayName(team),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = tileTextColor(color),
                         maxLines = 1,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
                             .size(24.dp)
-                            .background(Color.White.copy(alpha = 0.3f), kiRound),
+                            .background(tileTextColor(color).copy(alpha = 0.25f), kiRound),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = state.remainingOf(team).toPersianDigits(),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Black,
-                            color = Color.White,
+                            color = tileTextColor(color),
                         )
                     }
                 }
@@ -717,21 +718,20 @@ private fun ErPlayScreen(
                             .padding(3.dp)
                             .height(58.dp)
                             .then(if (selected) Modifier.breathing(intensity = 0.05f, periodMs = 900) else Modifier)
-                            .background(
-                                if (tile.revealed) Brush.verticalGradient(
+                            .kiTile(
+                                fill = if (tile.revealed) tileColor(tile.role) else extras.glassStrong,
+                                classicShape = kiShape(12.dp),
+                                classicBrush = if (tile.revealed) Brush.verticalGradient(
                                     listOf(lerp(tileColor(tile.role), Color.White, 0.12f), tileColor(tile.role))
                                 )
                                 else Brush.verticalGradient(listOf(extras.glassStrong, extras.glassStrong)),
-                                kiShape(12.dp)
-                            )
-                            .border(
-                                if (selected) 2.5.dp else 1.5.dp,
-                                when {
+                                classicBorder = when {
                                     selected -> currentColor
                                     tile.revealed -> Color.White.copy(alpha = 0.4f)
                                     else -> extras.glassBorder
                                 },
-                                kiShape(12.dp)
+                                classicBorderWidth = if (selected) 2.5.dp else 1.5.dp,
+                                cornerDp = 10.dp, shadowOffset = if (selected) 3.dp else if (tile.revealed) 0.dp else 2.dp,
                             )
                             .clickable(interactionSource = interaction, indication = null) {
                                 sound?.playButtonClick()
@@ -746,7 +746,7 @@ private fun ErPlayScreen(
                                 text = tile.word,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (tile.revealed) Color.White else MaterialTheme.colorScheme.onSurface,
+                                color = if (tile.revealed) tileTextColor(tileColor(tile.role)) else MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center,

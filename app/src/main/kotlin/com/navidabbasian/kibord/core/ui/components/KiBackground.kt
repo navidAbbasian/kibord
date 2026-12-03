@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.lerp
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
 import com.navidabbasian.kibord.core.ui.theme.currentPalette
-import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.theme.kiSkin
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
 import kotlin.math.cos
@@ -68,11 +67,6 @@ fun KiBackground(
     // سبک‌های پوسته‌دار: زمینه‌ی اختصاصیِ ساکن (پرتو، خانه‌خانه، دیوار آجری)
     currentPalette()?.let { palette ->
         SkinnedBackdrop(kind = kiSkin.backdrop, palette = palette, modifier = modifier, content = content)
-        return
-    }
-    // سوئیسی: زمینه‌ی تخت و ساکن — بدون گرادیان، گوی شناور و ستاره
-    if (isSwissStyle) {
-        Box(modifier = modifier.fillMaxSize().background(background)) { content() }
         return
     }
     val extras = kiExtras

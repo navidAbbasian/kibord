@@ -1,0 +1,299 @@
+package com.navidabbasian.kibord.core.ui
+
+import com.navidabbasian.kibord.core.ui.components.tileTextColor
+import com.navidabbasian.kibord.core.ui.components.kiTile
+import com.navidabbasian.kibord.core.ui.components.kiPanel
+import com.navidabbasian.kibord.core.ui.components.kiBadge
+import com.navidabbasian.kibord.core.ui.components.TicketCard
+import com.navidabbasian.kibord.core.ui.components.TeamMedallions
+import com.navidabbasian.kibord.core.ui.components.StickerTitle
+import com.navidabbasian.kibord.core.ui.components.PointCoin
+import com.navidabbasian.kibord.core.ui.components.KiPill
+import com.navidabbasian.kibord.core.ui.components.KButtonStyle
+import com.navidabbasian.kibord.core.ui.components.KButton
+import com.navidabbasian.kibord.core.ui.components.GlassCard
+import com.navidabbasian.kibord.core.ui.components.ChoiceBubble
+import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
+import com.navidabbasian.kibord.core.ui.components.BlobTextField
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.navidabbasian.kibord.core.ui.theme.KiBordTheme
+import com.navidabbasian.kibord.core.ui.theme.KiStyle
+import com.navidabbasian.kibord.games.backgammon.BackgammonGame
+import com.navidabbasian.kibord.games.dooz.DoozGame
+import com.navidabbasian.kibord.games.dor.DorGame
+import com.navidabbasian.kibord.games.esmfamil.EsmFamilGame
+import com.navidabbasian.kibord.games.esmfamilsorati.EfsGame
+import com.navidabbasian.kibord.games.esmramz.EsmRamzGame
+import com.navidabbasian.kibord.games.forehead.ForeheadGame
+import com.navidabbasian.kibord.games.gandegoo.GandeGooGame
+import com.navidabbasian.kibord.games.hokm.HokmGame
+import com.navidabbasian.kibord.games.kalamz.KalamzGame
+import com.navidabbasian.kibord.games.ludo.LudoGame
+import com.navidabbasian.kibord.games.mafia.MafiaGame
+import com.navidabbasian.kibord.games.nofoozi.NofooziGame
+import com.navidabbasian.kibord.games.pantomime.classic.ClassicPantomimeGame
+import com.navidabbasian.kibord.games.pantomime.rival.RivalPantomimeGame
+import com.navidabbasian.kibord.games.proverb.ProverbGame
+import com.navidabbasian.kibord.games.sedasazi.SedaGame
+import com.navidabbasian.kibord.games.shelem.ShelemGame
+import com.navidabbasian.kibord.games.spy.SpyGame
+import com.navidabbasian.kibord.games.taboo.TabooGame
+import com.navidabbasian.kibord.games.uno.UnoGame
+import com.navidabbasian.kibord.games.whoami.WhoAmIGame
+import com.navidabbasian.kibord.hub.AccountScreen
+import com.navidabbasian.kibord.hub.HowToPlayScreen
+import com.navidabbasian.kibord.hub.HubScreen
+import com.navidabbasian.kibord.hub.LeaderboardScreen
+import com.navidabbasian.kibord.hub.MoreGamesScreen
+import com.navidabbasian.kibord.hub.OnboardingScreen
+import com.navidabbasian.kibord.hub.SettingsScreen
+import com.navidabbasian.kibord.hub.TeamPickerScreen
+import com.navidabbasian.kibord.core.ui.components.KiBackground
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * «برگه‌ی تماس»: صفحه‌ی اولِ چند بازی/صفحه کنار هم در یک تصویر، برای بازبینی چشمیِ تم‌ها.
+ * فقط با THEME_SHOTS=1 در /tmp/theme-shots.cfg اجرا می‌شود؛ خروجی: app/build/theme-shots/sheet-<نام>-<سبک>-<روشن|تیره>.png
+ * فیلتر (همان فایل): THEME_SHEET=hub,games1 و THEME_STYLE=retro,pixel و THEME_DARK=0,1
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w1480dp-h2400dp-mdpi")
+class ThemeSheetTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    /** پیکربندی از فایل /tmp/theme-shots.cfg (خط‌های key=value)؛ محیطِ دیمونِ گریدل قابل‌اعتماد نیست */
+    private fun cfg(key: String): String? =
+        File("/tmp/theme-shots.cfg").takeIf { it.exists() }?.readLines()
+            ?.firstOrNull { it.startsWith("$key=") }?.substringAfter('=')?.trim()?.takeIf { it.isNotEmpty() }
+
+    @Before fun onlyWhenAsked() = assumeTrue(cfg("THEME_SHOTS") == "1")
+
+    private val noop: () -> Unit = {}
+
+    @Composable
+    private fun Gallery(part: Int) {
+        val accent = com.navidabbasian.kibord.core.ui.theme.brandAccent
+        androidx.compose.foundation.layout.Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
+        ) {
+            if (part == 0) {
+                StickerTitle(text = "عنوان استیکری")
+                KButton(text = "دکمه‌ی اصلی", onClick = {})
+                KButton(text = "دکمه‌ی شیشه‌ای", onClick = {}, style = KButtonStyle.Glass)
+                KButton(text = "خط‌دار", onClick = {}, style = KButtonStyle.Outline)
+                KButton(text = "خطر", onClick = {}, style = KButtonStyle.Danger)
+                GlassCard(modifier = Modifier.fillMaxWidth(), strong = true) {
+                    androidx.compose.material3.Text("کارت پررنگ", modifier = Modifier.padding(14.dp), color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+                }
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
+                    androidx.compose.material3.Text("کارت معمولی", modifier = Modifier.padding(14.dp), color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+                }
+                val nameState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+                BlobTextField(value = nameState.value, onValueChange = { nameState.value = it }, placeholder = "اسمت چیه؟", badge = "👤")
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    KiPill("آسان", true, {}); KiPill("معمولی", false, {}); KiPill("سخت", false, {})
+                }
+            } else {
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)) {
+                    ChoiceBubble(main = "۴", sub = "نفر", onClick = {}, size = 100.dp)
+                    ChoiceBubble(main = "۳", sub = "نفر", onClick = {}, size = 100.dp, accent = com.navidabbasian.kibord.core.ui.theme.accentBlue)
+                }
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                    PointCoin(value = "۲۰", onClick = {}); PointCoin(value = "۴۰", onClick = {}, golden = true); PointCoin(value = "۶۰", onClick = null, used = true)
+                }
+                TeamMedallions(count = 3, nameOf = { "تیم ${it + 1}" }, scoreOf = { (it + 1) * 7 }, highlight = 1)
+                TicketCard(modifier = Modifier.fillMaxWidth()) {
+                    androidx.compose.material3.Text("کارت بلیتی", modifier = Modifier.padding(16.dp), color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface)
+                }
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                    androidx.compose.foundation.layout.Box(Modifier.size(56.dp).kiTile(accent, androidx.compose.foundation.shape.CircleShape), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        androidx.compose.material3.Text("ع", color = tileTextColor(accent), fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
+                    }
+                    androidx.compose.foundation.layout.Box(Modifier.size(56.dp).kiPanel(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)))
+                    androidx.compose.foundation.layout.Box(Modifier.size(56.dp).kiBadge(accent, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)))
+                }
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                    BobbingEmoji(emoji = "🎲", fontSize = 36.sp); BobbingEmoji(emoji = "🏆", fontSize = 36.sp)
+                }
+            }
+        }
+    }
+
+    private val sheets: Map<String, List<@Composable () -> Unit>> = mapOf(
+        "hub" to listOf(
+            { HubScreen(onOpenGame = {}) },
+            { HowToPlayScreen() },
+            { MoreGamesScreen(onOpenGame = {}) },
+            { SettingsScreen() },
+        ),
+        "hub2" to listOf(
+            { OnboardingScreen(onDone = {}) },
+            { TeamPickerScreen() },
+            { AccountScreen(onBack = {}) },
+            { LeaderboardScreen(onBack = {}) },
+        ),
+        "games1" to listOf(
+            { DoozGame(onExitToHub = noop) },
+            { UnoGame(onExitToHub = noop) },
+            { LudoGame(onExitToHub = noop) },
+            { HokmGame(onExitToHub = noop) },
+        ),
+        "games2" to listOf(
+            { ShelemGame(onExitToHub = noop) },
+            { BackgammonGame(onExitToHub = noop) },
+            { KalamzGame(onExitToHub = noop) },
+            { DorGame(onExitToHub = noop) },
+        ),
+        "games3" to listOf(
+            { GandeGooGame(onExitToHub = noop) },
+            { EsmFamilGame(onExitToHub = noop) },
+            { EfsGame(onExitToHub = noop) },
+            { ClassicPantomimeGame(onExitToHub = noop) },
+        ),
+        "games4" to listOf(
+            { RivalPantomimeGame(onExitToHub = noop) },
+            { SedaGame(onExitToHub = noop) },
+            { TabooGame(onExitToHub = noop) },
+            { SpyGame(onExitToHub = noop) },
+        ),
+        "games5" to listOf(
+            { ForeheadGame(onExitToHub = noop) },
+            { EsmRamzGame(onExitToHub = noop) },
+            { ProverbGame(onExitToHub = noop) },
+            { NofooziGame(onExitToHub = noop) },
+        ),
+        "settingstall" to listOf(
+            { SettingsScreen() },
+            { HowToPlayScreen() },
+        ),
+        "gallery" to listOf(
+            { Gallery(0) },
+            { Gallery(1) },
+        ),
+        "games6" to listOf(
+            { MafiaGame(onExitToHub = noop) },
+            { WhoAmIGame(onExitToHub = noop) },
+        ),
+    )
+
+    /** یک ترکیب (برگه، سبک، حالت) در هر تست؛ فیلترها با THEME_SHEET / THEME_STYLE / THEME_DARK */
+    private fun shoot(sheet: String, style: KiStyle, dark: Boolean) {
+        cfg("THEME_SHEET")?.split(",")?.let { assumeTrue(sheet in it) }
+        cfg("THEME_STYLE")?.split(",")?.let { assumeTrue(style.key in it) }
+        cfg("THEME_DARK")?.split(",")?.let { assumeTrue((if (dark) "1" else "0") in it) }
+        val name = "sheet-$sheet-${style.key}-${if (dark) "dark" else "light"}"
+        try {
+            render(name, style, dark, sheets.getValue(sheet), heightDp = if (sheet == "settingstall") 2300 else 780)
+        } catch (t: Throwable) {
+            File("build/theme-shots").apply { mkdirs() }.resolve("$name.error.txt").writeText(t.stackTraceToString().take(6000))
+            throw t
+        }
+    }
+
+    private fun render(name: String, style: KiStyle, dark: Boolean, items: List<@Composable () -> Unit>, heightDp: Int = 780) {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KiBordTheme(darkTheme = dark, style = style) {
+                    Row {
+                        items.forEach { screen ->
+                            Box(modifier = Modifier.width(360.dp).height(heightDp.dp)) { KiBackground { screen() } }
+                        }
+                    }
+                }
+            }
+        }
+        rule.mainClock.advanceTimeBy(1500)
+        val view = rule.activity.window.decorView
+        val bmp = Bitmap.createBitmap(view.width.coerceAtLeast(1), view.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bmp))
+        val dir = File("build/theme-shots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun hub_retro_light() = shoot("hub", KiStyle.RETRO, false)
+    @Test fun hub_retro_dark() = shoot("hub", KiStyle.RETRO, true)
+    @Test fun hub_pixel_light() = shoot("hub", KiStyle.PIXEL, false)
+    @Test fun hub_pixel_dark() = shoot("hub", KiStyle.PIXEL, true)
+    @Test fun hub_classic_light() = shoot("hub", KiStyle.CLASSIC, false)
+    @Test fun hub_classic_dark() = shoot("hub", KiStyle.CLASSIC, true)
+    @Test fun hub2_retro_light() = shoot("hub2", KiStyle.RETRO, false)
+    @Test fun hub2_retro_dark() = shoot("hub2", KiStyle.RETRO, true)
+    @Test fun hub2_pixel_light() = shoot("hub2", KiStyle.PIXEL, false)
+    @Test fun hub2_pixel_dark() = shoot("hub2", KiStyle.PIXEL, true)
+    @Test fun hub2_classic_light() = shoot("hub2", KiStyle.CLASSIC, false)
+    @Test fun hub2_classic_dark() = shoot("hub2", KiStyle.CLASSIC, true)
+    @Test fun games1_retro_light() = shoot("games1", KiStyle.RETRO, false)
+    @Test fun games1_retro_dark() = shoot("games1", KiStyle.RETRO, true)
+    @Test fun games1_pixel_light() = shoot("games1", KiStyle.PIXEL, false)
+    @Test fun games1_pixel_dark() = shoot("games1", KiStyle.PIXEL, true)
+    @Test fun games1_classic_light() = shoot("games1", KiStyle.CLASSIC, false)
+    @Test fun games1_classic_dark() = shoot("games1", KiStyle.CLASSIC, true)
+    @Test fun games2_retro_light() = shoot("games2", KiStyle.RETRO, false)
+    @Test fun games2_retro_dark() = shoot("games2", KiStyle.RETRO, true)
+    @Test fun games2_pixel_light() = shoot("games2", KiStyle.PIXEL, false)
+    @Test fun games2_pixel_dark() = shoot("games2", KiStyle.PIXEL, true)
+    @Test fun games2_classic_light() = shoot("games2", KiStyle.CLASSIC, false)
+    @Test fun games2_classic_dark() = shoot("games2", KiStyle.CLASSIC, true)
+    @Test fun games3_retro_light() = shoot("games3", KiStyle.RETRO, false)
+    @Test fun games3_retro_dark() = shoot("games3", KiStyle.RETRO, true)
+    @Test fun games3_pixel_light() = shoot("games3", KiStyle.PIXEL, false)
+    @Test fun games3_pixel_dark() = shoot("games3", KiStyle.PIXEL, true)
+    @Test fun games3_classic_light() = shoot("games3", KiStyle.CLASSIC, false)
+    @Test fun games3_classic_dark() = shoot("games3", KiStyle.CLASSIC, true)
+    @Test fun games4_retro_light() = shoot("games4", KiStyle.RETRO, false)
+    @Test fun games4_retro_dark() = shoot("games4", KiStyle.RETRO, true)
+    @Test fun games4_pixel_light() = shoot("games4", KiStyle.PIXEL, false)
+    @Test fun games4_pixel_dark() = shoot("games4", KiStyle.PIXEL, true)
+    @Test fun games4_classic_light() = shoot("games4", KiStyle.CLASSIC, false)
+    @Test fun games4_classic_dark() = shoot("games4", KiStyle.CLASSIC, true)
+    @Test fun games5_retro_light() = shoot("games5", KiStyle.RETRO, false)
+    @Test fun games5_retro_dark() = shoot("games5", KiStyle.RETRO, true)
+    @Test fun games5_pixel_light() = shoot("games5", KiStyle.PIXEL, false)
+    @Test fun games5_pixel_dark() = shoot("games5", KiStyle.PIXEL, true)
+    @Test fun games5_classic_light() = shoot("games5", KiStyle.CLASSIC, false)
+    @Test fun games5_classic_dark() = shoot("games5", KiStyle.CLASSIC, true)
+    @Test fun games6_retro_light() = shoot("games6", KiStyle.RETRO, false)
+    @Test fun games6_retro_dark() = shoot("games6", KiStyle.RETRO, true)
+    @Test fun games6_pixel_light() = shoot("games6", KiStyle.PIXEL, false)
+    @Test fun games6_pixel_dark() = shoot("games6", KiStyle.PIXEL, true)
+    @Test fun games6_classic_light() = shoot("games6", KiStyle.CLASSIC, false)
+    @Test fun games6_classic_dark() = shoot("games6", KiStyle.CLASSIC, true)
+    @Test fun gallery_retro_light() = shoot("gallery", KiStyle.RETRO, false)
+    @Test fun gallery_retro_dark() = shoot("gallery", KiStyle.RETRO, true)
+    @Test fun gallery_pixel_light() = shoot("gallery", KiStyle.PIXEL, false)
+    @Test fun gallery_pixel_dark() = shoot("gallery", KiStyle.PIXEL, true)
+    @Test fun gallery_classic_light() = shoot("gallery", KiStyle.CLASSIC, false)
+    @Test fun gallery_classic_dark() = shoot("gallery", KiStyle.CLASSIC, true)
+    @Test fun settingstall_retro_light() = shoot("settingstall", KiStyle.RETRO, false)
+    @Test fun settingstall_retro_dark() = shoot("settingstall", KiStyle.RETRO, true)
+    @Test fun settingstall_pixel_light() = shoot("settingstall", KiStyle.PIXEL, false)
+    @Test fun settingstall_pixel_dark() = shoot("settingstall", KiStyle.PIXEL, true)
+}

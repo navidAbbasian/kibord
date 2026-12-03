@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.ui.components
 
+import androidx.compose.material3.Text
 import com.navidabbasian.kibord.core.ui.theme.kiRound
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -60,7 +61,7 @@ fun GameHelpButton(
             .statusBarsPadding()
             .padding(8.dp)
             .size(38.dp)
-            .background(kiExtras.glassStrong, kiRound)
+            .kiPanel(kiRound, strong = true, classicBorder = false)
             .border(1.5.dp, accent.copy(alpha = 0.5f), kiRound)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },

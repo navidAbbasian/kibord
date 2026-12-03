@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.ui.net
 
+import com.navidabbasian.kibord.core.ui.components.kiPanel
 import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.foundation.background
@@ -26,7 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -261,8 +262,7 @@ private fun NetOnlineSwitch(online: Boolean, onToggle: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(kiExtras.glassStrong, kiShape(18.dp))
-            .border(1.5.dp, if (online) LocalGameAccent.current else kiExtras.glassBorder, kiShape(18.dp))
+            .kiPanel(kiShape(18.dp), highlight = if (online) LocalGameAccent.current else null)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onToggle(!online) }
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -546,8 +546,7 @@ fun NetLobbyScreen(
                 letterSpacing = 6.sp,
                 color = LocalGameAccent.current,
                 modifier = Modifier
-                    .background(kiExtras.glassStrong, kiShape(14.dp))
-                    .border(1.5.dp, LocalGameAccent.current.copy(alpha = 0.6f), kiShape(14.dp))
+                    .kiPanel(kiShape(14.dp), highlight = LocalGameAccent.current.copy(alpha = 0.6f))
                     .padding(horizontal = 18.dp, vertical = 6.dp),
             )
             Spacer(modifier = Modifier.height(18.dp))
@@ -624,8 +623,7 @@ private fun LobbySeatRow(index: Int, seat: LobbySeat, onTap: (() -> Unit)? = nul
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(kiExtras.glassStrong, kiShape(14.dp))
-            .border(1.dp, kiExtras.glassBorder, kiShape(14.dp))
+            .kiPanel(kiShape(14.dp), borderWidth = 1.dp)
             .then(
                 if (onTap != null) {
                     Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTap() }
@@ -661,8 +659,7 @@ fun NetHostAwayBanner(modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(kiExtras.glassStrong, kiShape(14.dp))
-            .border(1.dp, kiExtras.glassBorder, kiShape(14.dp))
+            .kiPanel(kiShape(14.dp), borderWidth = 1.dp)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,

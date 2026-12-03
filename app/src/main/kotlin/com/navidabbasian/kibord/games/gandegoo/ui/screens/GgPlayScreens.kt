@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.games.gandegoo.ui.screens
 
+import com.navidabbasian.kibord.core.ui.components.kiPanel
+import com.navidabbasian.kibord.core.ui.components.tileTextColor
+import com.navidabbasian.kibord.core.ui.components.kiTile
 import com.navidabbasian.kibord.core.ui.theme.kiTilt
 import com.navidabbasian.kibord.core.ui.theme.kiRound
 import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
@@ -33,7 +36,7 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -138,8 +141,7 @@ fun GgBidScreen(
                     rotationZ = kiTilt(-1.5f)
                     alpha = if (canSwap) 1f else 0.45f
                 }
-                .background(kiExtras.glassStrong, blobShape(seed = 14))
-                .border(1.5.dp, accent.copy(alpha = 0.7f), blobShape(seed = 14))
+                .kiPanel(blobShape(seed = 14), highlight = accent.copy(alpha = 0.7f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -204,7 +206,7 @@ fun GgBidScreen(
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .background(kiExtras.glassStrong, kiRound),
+                        .kiPanel(kiRound, strong = true, classicBorder = false),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "بیشتر", tint = MaterialTheme.colorScheme.onSurface)
@@ -232,7 +234,7 @@ fun GgBidScreen(
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .background(kiExtras.glassStrong, kiRound),
+                        .kiPanel(kiRound, strong = true, classicBorder = false),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Default.Remove, contentDescription = "کمتر", tint = MaterialTheme.colorScheme.onSurface)
@@ -359,9 +361,12 @@ fun GgPlayScreen(
             modifier = Modifier
                 .size(190.dp)
                 .graphicsLayer { scaleX = scale; scaleY = scale }
-                .background(
-                    Brush.radialGradient(listOf(teamColor, lerp(teamColor, Color.Black, 0.3f))),
-                    kiRound
+                .kiTile(
+                    fill = teamColor,
+                    classicShape = kiRound,
+                    classicBrush = Brush.radialGradient(listOf(teamColor, lerp(teamColor, Color.Black, 0.3f))),
+                    classicBorderWidth = 0.dp,
+                    cornerDp = 44.dp, shadowOffset = 6.dp,
                 )
                 .clickable(
                     interactionSource = interaction,
@@ -371,12 +376,12 @@ fun GgPlayScreen(
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = "+۱", fontSize = 52.sp, fontWeight = FontWeight.Black, color = Color.White)
+                Text(text = "+۱", fontSize = 52.sp, fontWeight = FontWeight.Black, color = tileTextColor(teamColor))
                 Text(
                     text = "گفت؟ بزن!",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White.copy(alpha = 0.85f)
+                    color = tileTextColor(teamColor).copy(alpha = 0.85f)
                 )
             }
         }
@@ -393,7 +398,7 @@ fun GgPlayScreen(
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .background(extras.glassStrong, blobShape(seed = 4)),
+                        .kiPanel(blobShape(seed = 4), borderWidth = 1.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -415,8 +420,7 @@ fun GgPlayScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .graphicsLayer { rotationZ = kiTilt(1.5f) }
-                    .background(extras.glassStrong, blobShape(seed = 9))
-                    .border(1.5.dp, extras.warning.copy(alpha = 0.7f), blobShape(seed = 9))
+                    .kiPanel(blobShape(seed = 9), highlight = extras.warning.copy(alpha = 0.7f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -590,13 +594,16 @@ fun GgReviewScreen(
                 modifier = Modifier
                     .size(64.dp)
                     .graphicsLayer { rotationZ = kiTilt(4f) }
-                    .background(
-                        Brush.radialGradient(
+                    .kiTile(
+                        fill = extras.success,
+                        classicShape = blobShape(seed = 21),
+                        classicBrush = Brush.radialGradient(
                             colors = listOf(lerp(extras.success, Color.White, 0.2f), extras.success),
                             center = androidx.compose.ui.geometry.Offset(0.3f, 0.25f),
                             radius = 190f
                         ),
-                        blobShape(seed = 21)
+                        classicBorderWidth = 0.dp,
+                        cornerDp = 20.dp,
                     )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -605,7 +612,7 @@ fun GgReviewScreen(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Add, contentDescription = "زیاد کن", tint = Color.White, modifier = Modifier.size(30.dp))
+                Icon(Icons.Default.Add, contentDescription = "زیاد کن", tint = tileTextColor(extras.success), modifier = Modifier.size(30.dp))
             }
             Spacer(modifier = Modifier.width(24.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -626,13 +633,16 @@ fun GgReviewScreen(
                 modifier = Modifier
                     .size(64.dp)
                     .graphicsLayer { rotationZ = kiTilt(-4f) }
-                    .background(
-                        Brush.radialGradient(
+                    .kiTile(
+                        fill = extras.danger,
+                        classicShape = blobShape(seed = 27),
+                        classicBrush = Brush.radialGradient(
                             colors = listOf(lerp(extras.danger, Color.White, 0.2f), extras.danger),
                             center = androidx.compose.ui.geometry.Offset(0.3f, 0.25f),
                             radius = 190f
                         ),
-                        blobShape(seed = 27)
+                        classicBorderWidth = 0.dp,
+                        cornerDp = 20.dp,
                     )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -641,7 +651,7 @@ fun GgReviewScreen(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Remove, contentDescription = "کم کن", tint = Color.White, modifier = Modifier.size(30.dp))
+                Icon(Icons.Default.Remove, contentDescription = "کم کن", tint = tileTextColor(extras.danger), modifier = Modifier.size(30.dp))
             }
         }
 

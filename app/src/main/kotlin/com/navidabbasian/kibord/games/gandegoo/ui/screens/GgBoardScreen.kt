@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.gandegoo.ui.screens
 
+import com.navidabbasian.kibord.core.ui.components.tileTextColor
+import com.navidabbasian.kibord.core.ui.components.kiTile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -19,7 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,15 +88,14 @@ private fun QuickPointBar(
                 else Modifier
             )
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
-            .background(
-                if (used) Brush.verticalGradient(listOf(extras.glass, extras.glass))
+            .kiTile(
+                fill = if (used) extras.glass else accent,
+                classicShape = shape,
+                classicBrush = if (used) Brush.verticalGradient(listOf(extras.glass, extras.glass))
                 else Brush.verticalGradient(listOf(lerp(accent, Color.White, 0.18f), accent)),
-                shape
-            )
-            .border(
-                2.5.dp,
-                if (used) extras.glassBorder else Color.White.copy(alpha = 0.5f),
-                shape
+                classicBorder = if (used) extras.glassBorder else Color.White.copy(alpha = 0.5f),
+                classicBorderWidth = 2.5.dp,
+                cornerDp = 18.dp, shadowOffset = if (used) 0.dp else 3.dp,
             )
             .clickable(
                 interactionSource = interaction,
@@ -110,7 +111,7 @@ private fun QuickPointBar(
             text = "$value امتیازی",
             fontSize = 17.sp,
             fontWeight = FontWeight.Black,
-            color = if (used) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f) else Color.White
+            color = if (used) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f) else tileTextColor(accent)
         )
     }
 }

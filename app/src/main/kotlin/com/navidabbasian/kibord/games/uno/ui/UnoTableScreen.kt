@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.uno.ui
 
+import com.navidabbasian.kibord.core.ui.components.kiPanel
 import com.navidabbasian.kibord.core.ui.theme.kiRound
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.animation.AnimatedVisibility
@@ -30,7 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -270,7 +271,7 @@ fun UnoTableScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .background(extras.glassStrong, kiShape(18.dp))
+                    .kiPanel(kiShape(18.dp), strong = true, classicBorder = false)
                     .border(1.5.dp, accent.copy(alpha = 0.5f), kiShape(18.dp))
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {

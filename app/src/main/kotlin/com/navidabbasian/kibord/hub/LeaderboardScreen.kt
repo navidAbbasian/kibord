@@ -1,5 +1,9 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.gameAccentFor
+import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
+import com.navidabbasian.kibord.core.ui.components.skinSurface
+import com.navidabbasian.kibord.core.ui.components.kiPanel
 import com.navidabbasian.kibord.core.ui.theme.brandAccent
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.activity.compose.BackHandler
@@ -23,7 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -117,14 +121,22 @@ fun LeaderboardScreen(onBack: () -> Unit, initialGameId: String? = null) {
                     val on = game.id == selected
                     Row(
                         modifier = Modifier
-                            .background(
-                                if (on) game.accent.copy(alpha = 0.22f) else extras.glassStrong,
-                                kiShape(16.dp),
-                            )
-                            .border(
-                                1.5.dp,
-                                if (on) game.accent else extras.glassBorder,
-                                kiShape(16.dp),
+                            .padding(end = 3.dp, bottom = 3.dp)
+                            .then(
+                                if (isSkinnedStyle) Modifier.skinSurface(
+                                    kiShape(16.dp),
+                                    if (on) gameAccentFor(game.accent) else extras.glassStrong,
+                                    shadowOffset = if (on) 3.dp else 0.dp,
+                                ) else Modifier
+                                    .background(
+                                        if (on) game.accent.copy(alpha = 0.22f) else extras.glassStrong,
+                                        kiShape(16.dp),
+                                    )
+                                    .border(
+                                        1.5.dp,
+                                        if (on) game.accent else extras.glassBorder,
+                                        kiShape(16.dp),
+                                    )
                             )
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -151,8 +163,7 @@ fun LeaderboardScreen(onBack: () -> Unit, initialGameId: String? = null) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(extras.glassStrong, kiShape(24.dp))
-                    .border(1.5.dp, extras.glassBorder, kiShape(24.dp))
+                    .kiPanel(kiShape(24.dp))
                     .padding(14.dp),
             ) {
                 when {

@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.games.ludo
 
+import com.navidabbasian.kibord.core.ui.components.kiPanel
+import com.navidabbasian.kibord.core.ui.components.tileTextColor
+import com.navidabbasian.kibord.core.ui.components.kiTile
 import com.navidabbasian.kibord.core.ui.theme.kiTilt
 import com.navidabbasian.kibord.core.ui.theme.kiRound
 import com.navidabbasian.kibord.core.ui.theme.kiShape
@@ -33,7 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -367,11 +370,13 @@ private fun LudoSeatCard(
                 Box(
                     modifier = Modifier
                         .size(26.dp)
-                        .background(
-                            Brush.radialGradient(listOf(lerp(paint, Color.White, 0.35f), paint)),
-                            CircleShape,
-                        )
-                        .border(2.dp, lerp(paint, Color.Black, 0.35f), CircleShape),
+                        .kiTile(
+                            fill = paint,
+                            classicShape = CircleShape,
+                            classicBrush = Brush.radialGradient(listOf(lerp(paint, Color.White, 0.35f), paint)),
+                            classicBorder = lerp(paint, Color.Black, 0.35f),
+                            cornerDp = 8.dp, shadowOffset = 0.dp,
+                        ),
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
@@ -422,8 +427,14 @@ private fun RowScope.LudoKindChip(
         modifier = Modifier
             .weight(1f)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .background(if (selected) paint else extras.glass, shape)
-            .border(1.5.dp, if (selected) lerp(paint, Color.Black, 0.25f) else extras.glassBorder, shape)
+            .kiTile(
+                fill = if (selected) paint else extras.glassStrong,
+                classicShape = shape,
+                classicBrush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(if (selected) paint else extras.glass, if (selected) paint else extras.glass)),
+                classicBorder = if (selected) lerp(paint, Color.Black, 0.25f) else extras.glassBorder,
+                classicBorderWidth = 1.5.dp,
+                cornerDp = 12.dp, shadowOffset = if (selected) 2.dp else 0.dp,
+            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -435,7 +446,7 @@ private fun RowScope.LudoKindChip(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+            color = if (selected) tileTextColor(paint) else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Clip,
         )
@@ -630,11 +641,14 @@ private fun LudoTurnBanner(paint: Color, name: String, isBot: Boolean) {
         modifier = Modifier
             .fillMaxWidth(0.8f)
             .breathing(intensity = 0.02f, periodMs = 2200)
-            .background(
-                Brush.horizontalGradient(listOf(lerp(paint, Color.White, 0.15f), paint)),
-                shape,
+            .kiTile(
+                fill = paint,
+                classicShape = shape,
+                classicBrush = Brush.horizontalGradient(listOf(lerp(paint, Color.White, 0.15f), paint)),
+                classicBorder = Color.White.copy(alpha = 0.45f),
+                classicBorderWidth = 2.dp,
+                cornerDp = 18.dp, shadowOffset = 3.dp,
             )
-            .border(2.dp, Color.White.copy(alpha = 0.45f), shape)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
@@ -643,7 +657,7 @@ private fun LudoTurnBanner(paint: Color, name: String, isBot: Boolean) {
             text = if (isBot) "نوبت $name 🤖" else "نوبت $name",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = tileTextColor(paint),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -668,8 +682,8 @@ private fun LudoPlayerChip(
     Column(
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .background(if (isTurn) paint.copy(alpha = 0.32f) else extras.glass, shape)
-            .border(if (isTurn) 2.dp else 1.dp, if (isTurn) paint else extras.glassBorder, shape)
+            .kiPanel(shape, strong = isTurn, highlight = if (isTurn) paint else null, borderWidth = if (isTurn) 2.dp else 1.dp)
+            .then(if (isTurn && !com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle) Modifier.background(paint.copy(alpha = 0.32f), shape) else Modifier)
             .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

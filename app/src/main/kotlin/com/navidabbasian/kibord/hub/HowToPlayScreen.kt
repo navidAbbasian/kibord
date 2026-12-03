@@ -1,5 +1,11 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.components.kiPanel
+import com.navidabbasian.kibord.core.ui.theme.kiSkin
+import com.navidabbasian.kibord.core.ui.theme.kiShape
+import com.navidabbasian.kibord.core.ui.components.skinSurface
+import com.navidabbasian.kibord.core.ui.components.gameCardSurface
+import com.navidabbasian.kibord.core.ui.components.rememberGameCardLook
 import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import com.navidabbasian.kibord.core.ui.theme.kiTilt
 import com.navidabbasian.kibord.core.ui.theme.brandAccent
@@ -28,7 +34,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,9 +56,6 @@ import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
 import androidx.compose.foundation.layout.fillMaxHeight
-import com.navidabbasian.kibord.core.ui.components.KiIcon
-import com.navidabbasian.kibord.core.ui.components.KiIcons
-import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.components.ComingSoonBadge
 import com.navidabbasian.kibord.core.ui.components.StickerTitle
 import com.navidabbasian.kibord.core.ui.components.TicketCard
@@ -452,26 +455,24 @@ val gameGuides = listOf(
     ),
 )
 
-/** تب آموزش هاب — دفترچه‌ی فانتزی: سربرگ‌های گرادیانی کج و گام‌های سنگریزه‌ای */
+/** تب آموزش هاب — دفترچه‌ی راهنما؛ هر بازی یک کارتِ بازشونده (ظاهر از [rememberGameCardLook]) */
 @Composable
 fun HowToPlayScreen() {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(if (isSwissStyle) 0.dp else 16.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(top = 20.dp, bottom = if (isSwissStyle) 12.dp else 0.dp),
+                    .padding(top = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (!isSwissStyle) {
-                    BobbingEmoji(emoji = "📖", fontSize = 52.sp)
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
+                BobbingEmoji(emoji = "📖", fontSize = 52.sp)
+                Spacer(modifier = Modifier.height(8.dp))
                 StickerTitle(text = "آموزش بازی‌ها", accent = brandAccent, rotation = 2f)
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
@@ -485,8 +486,7 @@ fun HowToPlayScreen() {
         items(count = allGames.size, key = { allGames[it].id }) { index ->
             val game = allGames[index]
             val guide = gameGuides.find { it.gameId == game.id }
-            if (isSwissStyle) SwissGuideCard(game = game, guide = guide, number = index + 1)
-            else GuideCard(game = game, guide = guide, index = index)
+            GuideCard(game = game, guide = guide, index = index)
         }
     }
 }
@@ -497,8 +497,13 @@ private fun GuideCard(game: GameInfo, guide: GameGuide?, index: Int) {
     var expanded by rememberSaveable(game.id) { mutableStateOf(false) }
     val available = guide != null
     val extras = kiExtras
+    val look = rememberGameCardLook(game.accent, game.accentDark)
+    val skin = kiSkin
     val tilt = if (index % 2 == 0) -1.2f else 1.2f
-    val headerShape = blobShape(seed = index * 3 + 1)
+    val headerShape = if (look.skinned) kiShape(22.dp) else blobShape(seed = index * 3 + 1)
+    val bodyShape = if (look.skinned) kiShape(20.dp) else blobShape(seed = index * 5 + 2)
+    val onCard = look.onCard
+    val shadow = if (look.skinned) skin.shadowOffset else 0.dp
 
     // کارت چند درصد از کانتینر کوچک‌تر است تا با کجی و آفست، گوشه‌هایش
     // به لبه‌ی صفحه نچسبد
@@ -506,20 +511,17 @@ private fun GuideCard(game: GameInfo, guide: GameGuide?, index: Int) {
     Column(
         modifier = Modifier
             .fillMaxWidth(0.93f)
+            .padding(end = shadow, bottom = shadow)
             .kiOffset(x = if (index % 2 == 0) (-3).dp else 3.dp)
             .graphicsLayer { rotationZ = kiTilt(tilt) }
             .animateContentSize()
     ) {
-        // ---- سربرگ گرادیانی سنگریزه‌ای ----
+        // ---- سربرگ ----
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (!expanded) Modifier.breathing(intensity = 0.012f, periodMs = 3200 + index * 400, phase = index * 1.3f) else Modifier)
-                .background(
-                    Brush.linearGradient(listOf(lerp(game.accent, Color.White, 0.08f), game.accent, game.accentDark)),
-                    headerShape
-                )
-                .border(2.dp, Color.White.copy(alpha = 0.38f), headerShape)
+                .gameCardSurface(look, headerShape)
                 .shineSweep(periodMs = 4200 + index * 400, phase = index * 0.5f)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -537,7 +539,12 @@ private fun GuideCard(game: GameInfo, guide: GameGuide?, index: Int) {
                 modifier = Modifier
                     .size(50.dp)
                     .graphicsLayer { rotationZ = kiTilt(-tilt * 4f) }
-                    .background(Color.White.copy(alpha = 0.25f), blobShape(seed = index * 7 + 3)),
+                    .then(
+                        if (look.skinned) Modifier
+                            .background(onCard.copy(alpha = 0.16f), kiShape(14.dp))
+                            .border(2.dp, onCard.copy(alpha = 0.55f), kiShape(14.dp))
+                        else Modifier.background(Color.White.copy(alpha = 0.25f), blobShape(seed = index * 7 + 3))
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 BobbingEmoji(emoji = game.emoji, fontSize = 26.sp, phase = index * 1.4f)
@@ -547,14 +554,14 @@ private fun GuideCard(game: GameInfo, guide: GameGuide?, index: Int) {
                 text = game.title,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Black,
-                color = Color.White,
+                color = onCard,
                 modifier = Modifier.weight(1f)
             )
             if (available) {
                 Icon(
                     imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     contentDescription = null,
-                    tint = Color.White
+                    tint = onCard
                 )
             } else {
                 ComingSoonBadge()
@@ -565,10 +572,13 @@ private fun GuideCard(game: GameInfo, guide: GameGuide?, index: Int) {
         if (expanded && guide != null) {
             Column(
                 modifier = Modifier
-                    .padding(top = 8.dp)
+                    .padding(top = 10.dp, end = shadow, bottom = shadow)
                     .fillMaxWidth()
-                    .background(extras.glassStrong, blobShape(seed = index * 5 + 2))
-                    .border(1.dp, extras.glassBorder, blobShape(seed = index * 5 + 2))
+                    .then(
+                        if (look.skinned) Modifier.skinSurface(bodyShape, extras.glassStrong)
+                        else Modifier
+                            .kiPanel(bodyShape, strong = true, borderWidth = 1.dp)
+                    )
                     .padding(16.dp)
             ) {
                 guide.steps.forEachIndexed { i, (title, desc) ->
@@ -582,13 +592,16 @@ private fun GuideCard(game: GameInfo, guide: GameGuide?, index: Int) {
                             modifier = Modifier
                                 .size(38.dp)
                                 .graphicsLayer { rotationZ = kiTilt(if (i % 2 == 0) -6f else 6f) }
-                                .background(
-                                    Brush.radialGradient(
-                                        colors = listOf(lerp(game.accent, Color.White, 0.2f), game.accent),
-                                        center = Offset(0.3f, 0.25f),
-                                        radius = 120f
-                                    ),
-                                    blobShape(seed = index * 11 + i)
+                                .then(
+                                    if (look.skinned) Modifier.skinSurface(kiShape(12.dp), look.accent, shadowOffset = 2.dp, borderWidth = 2.dp)
+                                    else Modifier.background(
+                                        Brush.radialGradient(
+                                            colors = listOf(lerp(game.accent, Color.White, 0.2f), game.accent),
+                                            center = Offset(0.3f, 0.25f),
+                                            radius = 120f
+                                        ),
+                                        blobShape(seed = index * 11 + i)
+                                    )
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -596,7 +609,7 @@ private fun GuideCard(game: GameInfo, guide: GameGuide?, index: Int) {
                                 text = (i + 1).toPersianDigits(),
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color.White
+                                color = if (look.skinned) onCard else Color.White
                             )
                         }
                         Spacer(modifier = Modifier.width(12.dp))
@@ -619,7 +632,7 @@ private fun GuideCard(game: GameInfo, guide: GameGuide?, index: Int) {
                 Spacer(modifier = Modifier.height(10.dp))
                 TicketCard(
                     modifier = Modifier.fillMaxWidth(),
-                    accent = game.accent,
+                    accent = look.accent,
                     tilt = if (index % 2 == 0) -1f else 1f
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -648,134 +661,5 @@ private fun GuideCard(game: GameInfo, guide: GameGuide?, index: Int) {
             }
         }
     }
-    }
-}
-
-/**
- * کارت راهنمای سوئیسی: ردیف شماره‌دارِ تخت با آیکون قاب‌دار؛ با لمس باز می‌شود و
- * گام‌ها را با شماره‌ی مربعیِ مشکی و نکته‌ها را با خطِ قرمزِ کناری نشان می‌دهد.
- */
-@Composable
-private fun SwissGuideCard(game: GameInfo, guide: GameGuide?, number: Int) {
-    val sound = LocalSoundManager.current
-    val scheme = MaterialTheme.colorScheme
-    val available = guide != null
-    var expanded by rememberSaveable(game.id) { mutableStateOf(false) }
-    val icon = KiIcons.forGame(game.id)
-
-    Column(modifier = Modifier.fillMaxWidth().animateContentSize()) {
-        Box(modifier = Modifier.fillMaxWidth().height(if (number == 1) 2.dp else 1.dp)
-            .background(if (number == 1) scheme.onBackground else kiExtras.glassBorder))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    enabled = available
-                ) {
-                    sound?.playButtonClick()
-                    if (!expanded) Analytics.track("guide_open", "game_id" to game.id)
-                    expanded = !expanded
-                }
-                .padding(vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .background(if (expanded) scheme.onBackground else Color.Transparent)
-                    .border(1.5.dp, scheme.onBackground),
-                contentAlignment = Alignment.Center
-            ) {
-                if (icon != null) KiIcon(
-                    icon = icon,
-                    tint = if (expanded) scheme.background else scheme.onBackground,
-                    size = 26.dp
-                )
-            }
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = game.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
-                    color = scheme.onBackground,
-                )
-                Text(
-                    text = number.toPersianDigits().padStart(2, '۰'),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
-            if (available) {
-                Icon(
-                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null,
-                    tint = scheme.onBackground
-                )
-            } else {
-                ComingSoonBadge()
-            }
-        }
-
-        if (expanded && guide != null) {
-            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-                guide.steps.forEachIndexed { i, (title, desc) ->
-                    Row(modifier = Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
-                        Box(
-                            modifier = Modifier.size(32.dp).background(brandAccent),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = (i + 1).toPersianDigits(),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Black,
-                                color = Color.White
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = scheme.onBackground
-                            )
-                            Text(
-                                text = desc,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = scheme.onSurfaceVariant,
-                                lineHeight = 22.sp
-                            )
-                        }
-                    }
-                }
-                if (guide.tips.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-                        Box(modifier = Modifier.width(4.dp).fillMaxHeight().background(brandAccent))
-                        Column(modifier = Modifier.padding(start = 12.dp)) {
-                            Text(
-                                text = "نکته‌ها",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = scheme.onBackground
-                            )
-                            guide.tips.forEach { tip ->
-                                Text(
-                                    text = tip,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = scheme.onSurfaceVariant,
-                                    lineHeight = 21.sp,
-                                    modifier = Modifier.padding(vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 }

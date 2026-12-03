@@ -52,7 +52,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/navidabbasian/kibord/core/ui/components/Fantasy.kt"
-            line="148"
+            line="150"
             column="5"/>
     </issue>
 
@@ -63,7 +63,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/navidabbasian/kibord/core/ui/components/FantasyShapes.kt"
-            line="311"
+            line="325"
             column="5"/>
     </issue>
 
@@ -195,7 +195,7 @@
         errorLine2="                                                             ~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/navidabbasian/kibord/hub/ContentStudio.kt"
-            line="685"
+            line="688"
             column="62"/>
     </issue>
 
@@ -382,7 +382,7 @@
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/navidabbasian/kibord/hub/SettingsScreen.kt"
-            line="768"
+            line="822"
             column="16"/>
     </issue>
 
@@ -393,7 +393,7 @@
         errorLine2="               ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/navidabbasian/kibord/hub/SettingsScreen.kt"
-            line="768"
+            line="822"
             column="16"/>
     </issue>
 

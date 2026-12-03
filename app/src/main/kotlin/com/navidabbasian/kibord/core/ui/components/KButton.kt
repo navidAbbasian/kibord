@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.ui.components
 
+import androidx.compose.material3.Text
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -34,7 +35,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import com.navidabbasian.kibord.core.ui.theme.bestContent
 import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
-import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.theme.kiHardShadow
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.core.ui.theme.kiSkin
@@ -63,15 +63,6 @@ fun KButton(
 
     if (isSkinnedStyle) {
         SkinnedButton(
-            text = text, onClick = onClick, modifier = modifier,
-            style = style, enabled = enabled, accent = accent,
-            interaction = interaction, pressed = pressed,
-        )
-        return
-    }
-
-    if (isSwissStyle) {
-        SwissButton(
             text = text, onClick = onClick, modifier = modifier,
             style = style, enabled = enabled, accent = accent,
             interaction = interaction, pressed = pressed,
@@ -154,90 +145,6 @@ fun KButton(
                 color = if (enabled) contentColor else contentColor.copy(alpha = 0.5f)
             )
         }
-    }
-}
-
-/**
- * دکمه‌ی سوئیسی: مستطیل تخت و تیز، بدون لبه‌ی سه‌بعدی و جلوه‌ی فنری.
- * اصلی = پُر با اکسنت، خطر = پُر قرمز تیره، شیشه‌ای = زمینه‌ی خاکستری با خط مویی،
- * خط‌دار = شفاف با قاب پررنگ. با لمس کمی تیره‌تر می‌شود.
- */
-@Composable
-private fun SwissButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier,
-    style: KButtonStyle,
-    enabled: Boolean,
-    accent: Color,
-    interaction: MutableInteractionSource,
-    pressed: Boolean,
-) {
-    val sound = LocalSoundManager.current
-    val extras = kiExtras
-    val scheme = MaterialTheme.colorScheme
-
-    val press by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.985f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessHigh),
-        label = "swiss_press"
-    )
-
-    val fill: Color
-    val content: Color
-    val border: Color?
-    when (style) {
-        KButtonStyle.Primary -> {
-            fill = accent
-            content = readableOn(accent)
-            border = null
-        }
-        KButtonStyle.Danger -> {
-            fill = extras.danger
-            content = readableOn(extras.danger)
-            border = null
-        }
-        KButtonStyle.Glass -> {
-            fill = extras.glass
-            content = scheme.onSurface
-            border = extras.glassBorder
-        }
-        KButtonStyle.Outline -> {
-            fill = Color.Transparent
-            content = scheme.onSurface
-            border = extras.glassBorderStrong
-        }
-    }
-    val shownFill = if (pressed && enabled && fill.alpha > 0f) lerp(fill, Color.Black, 0.14f) else fill
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .graphicsLayer {
-                scaleX = press
-                scaleY = press
-                alpha = if (enabled) 1f else 0.38f
-            }
-            .background(shownFill, RectangleShape)
-            .then(if (border != null) Modifier.border(if (style == KButtonStyle.Outline) 1.5.dp else 1.dp, border, RectangleShape) else Modifier)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                enabled = enabled,
-                onClick = {
-                    sound?.playButtonClick()
-                    onClick()
-                }
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text.stripEmoji(),
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold),
-            color = content,
-            maxLines = 1,
-        )
     }
 }
 

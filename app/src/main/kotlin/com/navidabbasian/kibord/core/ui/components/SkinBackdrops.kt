@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -37,7 +36,6 @@ internal fun SkinnedBackdrop(
             when (kind) {
                 KiBackdrop.SUNBURST -> drawSunburst(palette)
                 KiBackdrop.PIXEL_GRID -> drawPixelGrid(palette)
-                KiBackdrop.BRICK_WALL -> drawBrickWall(palette)
                 else -> Unit
             }
         }
@@ -108,45 +106,4 @@ private fun DrawScope.drawPixelGrid(p: KiPalette) {
     val ground = 10.dp.toPx()
     drawRect(p.accents[3].copy(alpha = if (p.dark) 0.30f else 0.30f), Offset(0f, size.height - ground), Size(size.width, ground))
     drawRect(p.accents[3].copy(alpha = if (p.dark) 0.16f else 0.16f), Offset(0f, size.height - ground * 2), Size(size.width, ground))
-}
-
-/** گرافیتی: دیوار آجری (چینش نیم‌آجر) + لکه‌های اسپری نئونی با چکه */
-private fun DrawScope.drawBrickWall(p: KiPalette) {
-    val brickH = 30.dp.toPx()
-    val brickW = 66.dp.toPx()
-    val mortar = (if (p.dark) Color.White else p.ink).copy(alpha = if (p.dark) 0.06f else 0.10f)
-    val stroke = 1.5.dp.toPx()
-    var row = 0
-    var y = 0f
-    while (y <= size.height + brickH) {
-        drawLine(mortar, Offset(0f, y), Offset(size.width, y), stroke)
-        val shift = if (row % 2 == 0) 0f else brickW / 2f
-        var x = -shift
-        while (x <= size.width) {
-            drawLine(mortar, Offset(x, y), Offset(x, y + brickH), stroke)
-            x += brickW
-        }
-        y += brickH
-        row++
-    }
-    // لکه‌های اسپری: گرادیان شعاعی نئونی، کم‌رنگ
-    fun splotch(fx: Float, fy: Float, r: Float, c: Color, a: Float) {
-        val center = Offset(fx * size.width, fy * size.height)
-        drawCircle(
-            brush = Brush.radialGradient(listOf(c.copy(alpha = a), Color.Transparent), center = center, radius = r),
-            radius = r,
-            center = center,
-        )
-    }
-    val a = if (p.dark) 0.30f else 0.22f
-    splotch(0.12f, 0.12f, size.width * 0.50f, p.accents[0], a)
-    splotch(0.95f, 0.46f, size.width * 0.42f, p.accents[5], a * 0.9f)
-    splotch(0.20f, 0.92f, size.width * 0.50f, p.accents[3], a * 0.9f)
-    // چکه‌ها: خطوط عمودیِ گرد زیر لکه‌ها
-    val drip = p.accents[0].copy(alpha = if (p.dark) 0.55f else 0.45f)
-    listOf(0.07f to 0.17f, 0.15f to 0.20f).forEach { (fx, fy) ->
-        val x = fx * size.width
-        val y0 = fy * size.height
-        drawLine(drip, Offset(x, y0), Offset(x, y0 + 36.dp.toPx()), 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-    }
 }

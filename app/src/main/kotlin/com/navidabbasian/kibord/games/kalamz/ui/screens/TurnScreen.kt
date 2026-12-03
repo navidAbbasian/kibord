@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.kalamz.ui.screens
 
+import com.navidabbasian.kibord.core.ui.components.kiPanel
 import com.navidabbasian.kibord.core.ui.theme.kiRound
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,7 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material3.*
-import com.navidabbasian.kibord.core.ui.components.Text
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -149,7 +150,7 @@ private fun TurnActiveContent(
             // Pause / Resume button
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 Box(
-                    modifier = Modifier.size(52.dp).background(kiExtras.glassStrong, kiRound)
+                    modifier = Modifier.size(52.dp).kiPanel(kiRound, strong = true, classicBorder = false)
                         .clickable(indication = null, interactionSource = remember { MutableInteractionSource() },
                             onClick = if (state.isTimerPaused) { { sound?.playButtonClick(); onResumeTimer() } } else { { sound?.playButtonClick(); onPauseTimer() } }),
                     contentAlignment = Alignment.Center

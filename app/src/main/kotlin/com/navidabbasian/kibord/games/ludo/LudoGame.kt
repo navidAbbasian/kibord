@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.games.ludo
 
+import com.navidabbasian.kibord.core.ui.theme.kiTilt
+import com.navidabbasian.kibord.core.ui.theme.kiRound
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -30,7 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -413,7 +416,7 @@ private fun RowScope.LudoKindChip(
 ) {
     val sound = LocalSoundManager.current
     val extras = kiExtras
-    val shape = RoundedCornerShape(14.dp)
+    val shape = kiShape(14.dp)
     val scale by animateFloatAsState(targetValue = if (selected) 1.04f else 1f, label = "chip_scale")
     Box(
         modifier = Modifier
@@ -450,12 +453,12 @@ private fun LudoToggleRow(
 ) {
     val extras = kiExtras
     val accent = LocalGameAccent.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = kiShape(20.dp)
     val knob by animateFloatAsState(targetValue = if (checked) 1f else 0f, label = "toggle_knob")
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .graphicsLayer { rotationZ = if (index % 2 == 0) -0.5f else 0.5f }
+            .graphicsLayer { rotationZ = kiTilt(if (index % 2 == 0) -0.5f else 0.5f) }
             .background(if (checked) extras.glassStrong else extras.glass, shape)
             .border(1.5.dp, if (checked) accent.copy(alpha = 0.6f) else extras.glassBorder, shape)
             .clickable(
@@ -479,15 +482,15 @@ private fun LudoToggleRow(
             modifier = Modifier
                 .width(52.dp)
                 .height(30.dp)
-                .background(if (checked) accent else extras.glass, CircleShape)
-                .border(1.5.dp, if (checked) Color.White.copy(alpha = 0.4f) else extras.glassBorder, CircleShape)
+                .background(if (checked) accent else extras.glass, kiRound)
+                .border(1.5.dp, if (checked) Color.White.copy(alpha = 0.4f) else extras.glassBorder, kiRound)
                 .padding(3.dp),
         ) {
             Box(
                 modifier = Modifier
                     .align(BiasAlignment(1f - 2f * knob, 0f))
                     .size(24.dp)
-                    .background(Color.White, CircleShape),
+                    .background(Color.White, kiRound),
                 contentAlignment = Alignment.Center,
             ) {
                 if (checked) {
@@ -622,7 +625,7 @@ private fun LudoPlayScreen(state: LudoUiState, game: LudoState, viewModel: LudoV
 /** بنر رنگیِ نوبت — برای بازی دست‌به‌دست روی یک گوشی */
 @Composable
 private fun LudoTurnBanner(paint: Color, name: String, isBot: Boolean) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = kiShape(18.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth(0.8f)
@@ -660,7 +663,7 @@ private fun LudoPlayerChip(
 ) {
     val paint = color.paint()
     val extras = kiExtras
-    val shape = RoundedCornerShape(14.dp)
+    val shape = kiShape(14.dp)
     val scale by animateFloatAsState(targetValue = if (isTurn) 1.04f else 1f, label = "chip_turn")
     Column(
         modifier = modifier

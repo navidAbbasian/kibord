@@ -1,5 +1,9 @@
 package com.navidabbasian.kibord.games.esmramz
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
+import com.navidabbasian.kibord.core.ui.theme.kiRound
+import com.navidabbasian.kibord.core.ui.theme.kiShape
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -24,7 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -517,7 +521,7 @@ private fun ErTeamNamesScreen(
                 phase = i * 1.6f,
                 modifier = Modifier
                     .padding(vertical = 7.dp)
-                    .offset(x = if (i % 2 == 0) (-6).dp else 6.dp)
+                    .kiOffset(x = if (i % 2 == 0) (-6).dp else 6.dp)
             )
         }
 
@@ -585,7 +589,7 @@ private fun ErKeyRevealScreen(
                                         .weight(1f)
                                         .padding(3.dp)
                                         .height(52.dp)
-                                        .background(tileColor(tile.role), RoundedCornerShape(10.dp)),
+                                        .background(tileColor(tile.role), kiShape(10.dp)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -650,12 +654,12 @@ private fun ErPlayScreen(
                         .then(if (active) Modifier.breathing(intensity = 0.04f, periodMs = 1400) else Modifier)
                         .background(
                             Brush.verticalGradient(listOf(lerp(color, Color.White, 0.15f), color)),
-                            RoundedCornerShape(50)
+                            kiShapePercent(50)
                         )
                         .border(
                             2.dp,
                             if (active) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.3f),
-                            RoundedCornerShape(50)
+                            kiShapePercent(50)
                         )
                         .padding(horizontal = 14.dp, vertical = 7.dp)
                 ) {
@@ -670,7 +674,7 @@ private fun ErPlayScreen(
                     Box(
                         modifier = Modifier
                             .size(24.dp)
-                            .background(Color.White.copy(alpha = 0.3f), CircleShape),
+                            .background(Color.White.copy(alpha = 0.3f), kiRound),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -718,7 +722,7 @@ private fun ErPlayScreen(
                                     listOf(lerp(tileColor(tile.role), Color.White, 0.12f), tileColor(tile.role))
                                 )
                                 else Brush.verticalGradient(listOf(extras.glassStrong, extras.glassStrong)),
-                                RoundedCornerShape(12.dp)
+                                kiShape(12.dp)
                             )
                             .border(
                                 if (selected) 2.5.dp else 1.5.dp,
@@ -727,7 +731,7 @@ private fun ErPlayScreen(
                                     tile.revealed -> Color.White.copy(alpha = 0.4f)
                                     else -> extras.glassBorder
                                 },
-                                RoundedCornerShape(12.dp)
+                                kiShape(12.dp)
                             )
                             .clickable(interactionSource = interaction, indication = null) {
                                 sound?.playButtonClick()
@@ -823,7 +827,7 @@ private fun ErGameOverScreen(
                                         .weight(1f)
                                         .padding(2.dp)
                                         .height(44.dp)
-                                        .background(tileColor(tile.role), RoundedCornerShape(9.dp)),
+                                        .background(tileColor(tile.role), kiShape(9.dp)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(

@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.pantomime.ui
 
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -19,7 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -92,7 +93,7 @@ fun PantoWordRevealScreen(
                 modifier = Modifier
                     .background(
                         (if (attempt.isGolden) extras.gold else MaterialTheme.colorScheme.primary).copy(alpha = 0.15f),
-                        RoundedCornerShape(50)
+                        kiShapePercent(50)
                     )
                     .padding(horizontal = 12.dp, vertical = 3.dp)
             )

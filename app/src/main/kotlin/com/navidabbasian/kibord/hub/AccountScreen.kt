@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.brandAccent
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,7 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -99,7 +101,7 @@ fun AccountScreen(onBack: () -> Unit, onOpenLeaderboard: () -> Unit = {}) {
 private fun CloudOffNotice() {
     BobbingEmoji(emoji = "🔌", fontSize = 58.sp)
     Spacer(modifier = Modifier.height(12.dp))
-    StickerTitle(text = "بخش آنلاین فعال نیست", accent = VioletPrimary, rotation = -2f, fontSize = 22.sp)
+    StickerTitle(text = "بخش آنلاین فعال نیست", accent = brandAccent, rotation = -2f, fontSize = 22.sp)
     Spacer(modifier = Modifier.height(12.dp))
     Text(
         text = "این نسخه بدون تنظیمات آنلاین ساخته شده. همه‌ی بازی‌ها آفلاین کار می‌کنن.",
@@ -126,10 +128,10 @@ private fun ProfileCard(
 
     BobbingEmoji(emoji = "🎖️", fontSize = 58.sp)
     Spacer(modifier = Modifier.height(10.dp))
-    StickerTitle(text = "خوش اومدی!", accent = VioletPrimary, rotation = -2f, fontSize = 24.sp)
+    StickerTitle(text = "خوش اومدی!", accent = brandAccent, rotation = -2f, fontSize = 24.sp)
     Spacer(modifier = Modifier.height(16.dp))
 
-    TicketCard(modifier = Modifier.fillMaxWidth(), accent = VioletPrimary, tilt = -1.2f) {
+    TicketCard(modifier = Modifier.fillMaxWidth(), accent = brandAccent, tilt = -1.2f) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -155,7 +157,7 @@ private fun ProfileCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(extras.glassStrong, RoundedCornerShape(22.dp))
+            .background(extras.glassStrong, kiShape(22.dp))
             .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -183,7 +185,7 @@ private fun ProfileCard(
                     text = totalWins.toPersianDigits(),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Black,
-                    color = VioletPrimary,
+                    color = brandAccent,
                 )
                 Text(text = "برد", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -232,7 +234,7 @@ private fun AuthForm(
     Spacer(modifier = Modifier.height(10.dp))
     StickerTitle(
         text = if (registering) "حساب بساز" else "خوش برگشتی",
-        accent = VioletPrimary,
+        accent = brandAccent,
         rotation = -2f,
         fontSize = 24.sp,
     )
@@ -312,7 +314,7 @@ private fun AuthForm(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(extras.danger.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
+                .background(extras.danger.copy(alpha = 0.12f), kiShape(14.dp))
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             Text(
@@ -339,7 +341,7 @@ private fun AuthForm(
     Text(
         text = if (registering) "قبلاً حساب ساختی؟ وارد شو" else "حساب نداری؟ بساز",
         style = MaterialTheme.typography.labelLarge,
-        color = VioletPrimary,
+        color = brandAccent,
         modifier = Modifier
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },

@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.kalamz.ui.screens
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,7 +24,7 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -115,7 +116,7 @@ fun PlayerCountScreen(onPlayerCountSelected: (Int) -> Unit) {
                         accent = option.color,
                         tilt = if (i % 2 == 0) -3f else 3f,
                         phase = i * 1.1f,
-                        modifier = Modifier.offset(y = if (i % 2 == 0) 0.dp else 12.dp),
+                        modifier = Modifier.kiOffset(y = if (i % 2 == 0) 0.dp else 12.dp),
                         onClick = { onPlayerCountSelected(option.count) }
                     )
                 }

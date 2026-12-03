@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.brandAccentDeep
+import com.navidabbasian.kibord.core.ui.theme.brandAccent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,7 +26,7 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import com.navidabbasian.kibord.core.analytics.Analytics
 import androidx.compose.runtime.getValue
@@ -55,6 +57,9 @@ import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
 import com.navidabbasian.kibord.core.ui.components.KiBackground
 import com.navidabbasian.kibord.core.ui.components.PhaseTransition
 import com.navidabbasian.kibord.core.ui.components.StickerTitle
+import com.navidabbasian.kibord.core.ui.components.KiIcon
+import com.navidabbasian.kibord.core.ui.components.KiIcons
+import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.components.blobShape
 import com.navidabbasian.kibord.core.ui.components.breathing
 import com.navidabbasian.kibord.core.ui.components.rememberMorphingBlobShape
@@ -107,7 +112,7 @@ fun HubShell(onOpenGame: (String) -> Unit) {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 12.dp)
+                .padding(bottom = if (isSwissStyle) 0.dp else 12.dp)
         )
         // حباب راهنما و انگشتی که به تب آموزش اشاره می‌کند
         if (showHowToHint) {
@@ -116,17 +121,31 @@ fun HubShell(onOpenGame: (String) -> Unit) {
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(bottom = 84.dp),
+                    .padding(bottom = if (isSwissStyle) 72.dp else 84.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
+                if (isSwissStyle) {
+                    // سوئیسی: برچسبِ مشکیِ ساده با پیکان رو به تب آموزش
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .background(MaterialTheme.colorScheme.onBackground)
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = "آموزش همه‌ی بازی‌ها اینجاست",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.background,
+                        )
+                    }
+                } else Box(
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
                         .breathing(intensity = 0.04f, periodMs = 1400)
                 ) {
                     StickerTitle(
                         text = "آموزش همه‌ی بازی‌ها اینجاست!",
-                        accent = VioletPrimary,
+                        accent = brandAccent,
                         rotation = -3f,
                         fontSize = 16.sp,
                     )
@@ -144,7 +163,9 @@ fun HubShell(onOpenGame: (String) -> Unit) {
                         modifier = Modifier.weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        BobbingEmoji(emoji = "👇", fontSize = 28.sp)
+                        if (isSwissStyle) {
+                            Text(text = "▼", fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground)
+                        } else BobbingEmoji(emoji = "👇", fontSize = 28.sp)
                     }
                 }
             }
@@ -160,6 +181,15 @@ fun KiBordBottomNav(
     /** تب آموزش با تپش برجسته شود — راهنمای بعد از خوش‌آمدگویی */
     highlightHowToPlay: Boolean = false,
 ) {
+    if (isSwissStyle) {
+        SwissBottomNav(
+            currentTab = currentTab,
+            onTabSelected = onTabSelected,
+            modifier = modifier,
+            highlightHowToPlay = highlightHowToPlay,
+        )
+        return
+    }
     val extras = kiExtras
     val barShape = rememberMorphingBlobShape(phase = 0.7f, periodMs = 7200)
 
@@ -263,9 +293,9 @@ private fun RowScope.NavPebbleItem(
                     if (selected) {
                         Brush.radialGradient(
                             colors = listOf(
-                                androidx.compose.ui.graphics.lerp(VioletPrimary, Color.White, 0.2f),
-                                VioletPrimary,
-                                VioletDeep
+                                androidx.compose.ui.graphics.lerp(brandAccent, Color.White, 0.2f),
+                                brandAccent,
+                                brandAccentDeep
                             ),
                             center = androidx.compose.ui.geometry.Offset(0.32f, 0.25f),
                             radius = 150f
@@ -278,7 +308,7 @@ private fun RowScope.NavPebbleItem(
                 .border(
                     2.dp,
                     when {
-                        highlighted -> VioletPrimary
+                        highlighted -> brandAccent
                         selected -> Color.White.copy(alpha = 0.55f)
                         else -> extras.glassBorder
                     },
@@ -293,5 +323,68 @@ private fun RowScope.NavPebbleItem(
                 modifier = Modifier.size(iconSize)
             )
         }
+    }
+}
+
+/**
+ * نوار ناوبری سوئیسی: نوار تخت و تمام‌عرض چسبیده به پایین، خط ضخیم بالا،
+ * آیکون خطی + برچسب؛ تب فعال با نوار اکسنت بالای آیتم و رنگ اکسنت مشخص می‌شود.
+ */
+@Composable
+private fun SwissBottomNav(
+    currentTab: HubTab,
+    onTabSelected: (HubTab) -> Unit,
+    modifier: Modifier = Modifier,
+    highlightHowToPlay: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier = modifier.fillMaxWidth().background(scheme.background)) {
+        Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(scheme.onBackground))
+        Row(modifier = Modifier.fillMaxWidth().height(62.dp)) {
+            SwissNavItem(KiIcons.Sliders, "تنظیمات", currentTab == HubTab.SETTINGS, false) { onTabSelected(HubTab.SETTINGS) }
+            SwissNavItem(KiIcons.Home, "خانه", currentTab == HubTab.HOME, false) { onTabSelected(HubTab.HOME) }
+            SwissNavItem(KiIcons.Book, "آموزش", currentTab == HubTab.HOW_TO_PLAY, highlightHowToPlay) { onTabSelected(HubTab.HOW_TO_PLAY) }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.SwissNavItem(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    highlighted: Boolean,
+    onClick: () -> Unit,
+) {
+    val sound = LocalSoundManager.current
+    val accent = brandAccent
+    val tint = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clickable(
+                indication = null,
+                interactionSource = remember { MutableInteractionSource() },
+                onClick = { sound?.playButtonClick(); onClick() }
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .background(if (selected) accent else if (highlighted) accent.copy(alpha = 0.45f) else Color.Transparent)
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        KiIcon(icon = icon, tint = tint, size = 24.dp)
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+            color = tint,
+        )
+        Spacer(modifier = Modifier.weight(1f))
     }
 }

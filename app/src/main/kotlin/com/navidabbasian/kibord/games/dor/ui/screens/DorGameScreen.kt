@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.dor.ui.screens
 
+import com.navidabbasian.kibord.core.ui.theme.kiRound
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -30,7 +32,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -91,7 +93,7 @@ fun DorGameScreen(
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .background(extras.glassStrong, CircleShape),
+                        .background(extras.glassStrong, kiRound),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -130,7 +132,7 @@ fun DorGameScreen(
                     modifier = Modifier
                         .scale(scale)
                         .graphicsLayer { alpha = if (team.eliminated) 0.35f else if (isCurrent) 1f else 0.75f }
-                        .background(color, RoundedCornerShape(50))
+                        .background(color, kiShapePercent(50))
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text(
@@ -186,7 +188,7 @@ fun DorGameScreen(
                             Box(
                                 modifier = Modifier
                                     .size(if (state.circularOrder.size > 6) 18.dp else 24.dp)
-                                    .background(color, CircleShape)
+                                    .background(color, kiRound)
                             )
                             Spacer(modifier = Modifier.height(3.dp))
                             Text(

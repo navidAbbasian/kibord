@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.games.hokm
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
+import com.navidabbasian.kibord.core.ui.theme.kiRound
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -32,7 +35,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -299,7 +302,7 @@ internal fun HokmMatchOptions(state: HokmUiState, viewModel: HokmViewModel) {
                     accent = if (selected) accent else teamColors.teamColorFor(i + 2).copy(alpha = 0.55f),
                     tilt = if (i % 2 == 0) -3f else 3f,
                     phase = i * 1.3f,
-                    modifier = Modifier.offset(y = if (i == 1) 12.dp else 0.dp),
+                    modifier = Modifier.kiOffset(y = if (i == 1) 12.dp else 0.dp),
                     onClick = { viewModel.setVariant(v) },
                 )
             }
@@ -335,7 +338,7 @@ internal fun HokmMatchOptions(state: HokmUiState, viewModel: HokmViewModel) {
                         accent = if (selected) accent else teamColors.teamColorFor(i + 5).copy(alpha = 0.55f),
                         tilt = if (i % 2 == 0) 3f else -3f,
                         phase = i * 1.1f + 0.5f,
-                        modifier = Modifier.offset(y = if (i == 1) 12.dp else 0.dp),
+                        modifier = Modifier.kiOffset(y = if (i == 1) 12.dp else 0.dp),
                         onClick = { viewModel.setDebtLimit(t) },
                     )
                 }
@@ -364,7 +367,7 @@ internal fun HokmMatchOptions(state: HokmUiState, viewModel: HokmViewModel) {
                         accent = if (selected) accent else teamColors.teamColorFor(i + 5).copy(alpha = 0.55f),
                         tilt = if (i % 2 == 0) 3f else -3f,
                         phase = i * 1.1f + 0.5f,
-                        modifier = Modifier.offset(y = if (i == 1) 12.dp else 0.dp),
+                        modifier = Modifier.kiOffset(y = if (i == 1) 12.dp else 0.dp),
                         onClick = { viewModel.setTarget(t) },
                     )
                 }
@@ -511,8 +514,8 @@ private fun HokmAceDealScreen(state: HokmUiState, onSkip: () -> Unit) {
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = 24.dp)
-                .background(extras.glass, CircleShape)
-                .border(1.dp, extras.glassBorder, CircleShape)
+                .background(extras.glass, kiRound)
+                .border(1.dp, extras.glassBorder, kiRound)
                 .padding(horizontal = 14.dp, vertical = 6.dp),
         ) {
             Text(
@@ -755,4 +758,4 @@ internal fun hokmTeamColor(team: Int, humanTeam: Int): Color {
 }
 
 /** مستطیل گرد شیشه‌ای کوچک برای چیپ‌ها */
-internal val ChipShape = RoundedCornerShape(14.dp)
+internal val ChipShape: androidx.compose.ui.graphics.Shape get() = kiShape(14.dp)

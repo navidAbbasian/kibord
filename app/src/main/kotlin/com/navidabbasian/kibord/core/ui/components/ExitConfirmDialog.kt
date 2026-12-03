@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.ui.components
 
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,8 +35,8 @@ fun ExitConfirmDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(28.dp))
-                .border(2.dp, extras.glassBorderStrong, RoundedCornerShape(28.dp))
+                .background(MaterialTheme.colorScheme.surface, kiShape(28.dp))
+                .border(2.dp, extras.glassBorderStrong, kiShape(28.dp))
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

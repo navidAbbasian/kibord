@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.games.gandegoo.ui.screens
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
+import com.navidabbasian.kibord.core.ui.theme.kiTilt
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,7 +97,7 @@ fun GgTeamCountScreen(onTeamCountSelected: (Int) -> Unit) {
                     size = 148.dp,
                     tilt = if (i % 2 == 0) -3f else 3f,
                     phase = i * 1.5f,
-                    modifier = Modifier.offset(y = if (i % 2 == 0) 0.dp else 30.dp),
+                    modifier = Modifier.kiOffset(y = if (i % 2 == 0) 0.dp else 30.dp),
                     onClick = { onTeamCountSelected(count) }
                 )
             }
@@ -149,7 +152,7 @@ fun GgTeamNamesScreen(
                 phase = i * 1.6f,
                 modifier = Modifier
                     .padding(vertical = 7.dp)
-                    .offset(x = if (i % 2 == 0) (-6).dp else 6.dp)
+                    .kiOffset(x = if (i % 2 == 0) (-6).dp else 6.dp)
             )
         }
 
@@ -207,7 +210,7 @@ fun GgModeScreen(onModeSelected: (GgMode) -> Unit) {
                     accent = teamColors[(i * 2 + 1) % teamColors.size],
                     tilt = if (i % 2 == 0) -3f else 3f,
                     phase = i * 1.5f,
-                    modifier = Modifier.offset(y = if (i % 2 == 0) 0.dp else 30.dp),
+                    modifier = Modifier.kiOffset(y = if (i % 2 == 0) 0.dp else 30.dp),
                     onClick = { onModeSelected(mode) }
                 )
             }
@@ -271,10 +274,10 @@ fun GgSetupScreen(
             style = MaterialTheme.typography.labelLarge,
             color = if (chosenIds.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else accent,
             modifier = Modifier
-                .graphicsLayer { rotationZ = -1f }
+                .graphicsLayer { rotationZ = kiTilt(-1f) }
                 .background(
                     if (chosenIds.isEmpty()) kiExtras.glass else accent.copy(alpha = 0.15f),
-                    RoundedCornerShape(50)
+                    kiShapePercent(50)
                 )
                 .padding(horizontal = 14.dp, vertical = 5.dp)
         )
@@ -334,7 +337,7 @@ private fun GgCategoryChip(
         modifier = Modifier
             .fillMaxWidth()
             .height(58.dp)
-            .graphicsLayer { rotationZ = if (index % 2 == 0) -1.2f else 1.2f }
+            .graphicsLayer { rotationZ = kiTilt(if (index % 2 == 0) -1.2f else 1.2f) }
             .background(
                 if (selected) Brush.verticalGradient(listOf(lerp(accent, Color.White, 0.12f), accent))
                 else Brush.verticalGradient(listOf(extras.glassStrong, extras.glassStrong)),

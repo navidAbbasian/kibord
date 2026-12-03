@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.shelem.ui
 
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -26,7 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -102,8 +103,8 @@ private fun BidPanel(game: ShelemState, me: Int, onBid: (Int) -> Unit, onPass: (
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(TablePillBrown, RoundedCornerShape(20.dp))
-            .border(1.dp, TablePillGold, RoundedCornerShape(20.dp))
+            .background(TablePillBrown, kiShape(20.dp))
+            .border(1.dp, TablePillGold, kiShape(20.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -158,8 +159,8 @@ private fun BidChip(
     Box(
         modifier = Modifier
             .size(width = 44.dp, height = 34.dp)
-            .background(fill, RoundedCornerShape(11.dp))
-            .border(1.dp, border, RoundedCornerShape(11.dp))
+            .background(fill, kiShape(11.dp))
+            .border(1.dp, border, kiShape(11.dp))
             .then(
                 if (enabled) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
                 else Modifier,
@@ -180,8 +181,8 @@ private fun BidChip(
 private fun BidWaitPanel(state: ShelemUiState, game: ShelemState) {
     Row(
         modifier = Modifier
-            .background(TablePillBrown, RoundedCornerShape(16.dp))
-            .border(1.dp, TablePillGold.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
+            .background(TablePillBrown, kiShape(16.dp))
+            .border(1.dp, TablePillGold.copy(alpha = 0.8f), kiShape(16.dp))
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -204,8 +205,8 @@ private fun DiscardPanel(state: ShelemUiState, game: ShelemState, onConfirm: () 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(TablePillBrown, RoundedCornerShape(20.dp))
-            .border(1.dp, TablePillGold, RoundedCornerShape(20.dp))
+            .background(TablePillBrown, kiShape(20.dp))
+            .border(1.dp, TablePillGold, kiShape(20.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -256,8 +257,8 @@ fun ShelemTrumpSheet(hand: List<Card>, onPick: (Suit) -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 26.dp)
-                .background(Color(0xF53A2413), RoundedCornerShape(24.dp))
-                .border(1.5.dp, TablePillGold, RoundedCornerShape(24.dp)),
+                .background(Color(0xF53A2413), kiShape(24.dp))
+                .border(1.5.dp, TablePillGold, kiShape(24.dp)),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp),
@@ -280,8 +281,8 @@ fun ShelemTrumpSheet(hand: List<Card>, onPick: (Suit) -> Unit) {
                         Column(
                             modifier = Modifier
                                 .width(66.dp)
-                                .background(Color(0xFFFFFDF7), RoundedCornerShape(16.dp))
-                                .border(1.5.dp, TablePillGold.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
+                                .background(Color(0xFFFFFDF7), kiShape(16.dp))
+                                .border(1.5.dp, TablePillGold.copy(alpha = 0.8f), kiShape(16.dp))
                                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                                     sound?.playButtonClick()
                                     onPick(suit)
@@ -418,8 +419,8 @@ private fun GainChip(label: String, gain: Int, total: Int, color: Color) {
     val sign = if (gain >= 0) "+" else "−"
     Column(
         modifier = Modifier
-            .background(color.copy(alpha = 0.2f), RoundedCornerShape(14.dp))
-            .border(1.dp, color.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
+            .background(color.copy(alpha = 0.2f), kiShape(14.dp))
+            .border(1.dp, color.copy(alpha = 0.7f), kiShape(14.dp))
             .padding(horizontal = 14.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

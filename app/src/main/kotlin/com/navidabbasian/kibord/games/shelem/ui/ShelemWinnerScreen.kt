@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.shelem.ui
 
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,8 +97,8 @@ fun ShelemWinnerScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp)
-                                .background(color.copy(alpha = if (team == winner) 0.22f else 0.08f), RoundedCornerShape(14.dp))
-                                .border(1.dp, color.copy(alpha = if (team == winner) 0.8f else 0.3f), RoundedCornerShape(14.dp))
+                                .background(color.copy(alpha = if (team == winner) 0.22f else 0.08f), kiShape(14.dp))
+                                .border(1.dp, color.copy(alpha = if (team == winner) 0.8f else 0.3f), kiShape(14.dp))
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

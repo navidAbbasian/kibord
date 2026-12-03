@@ -103,3 +103,38 @@ val ShelemAccent = Color(0xFF8A5CF6)
 val ShelemAccentDark = Color(0xFF6F44D6)
 val UnoAccent = Color(0xFFE64A3C)
 val UnoAccentDark = Color(0xFFC43528)
+
+// ======== سبک سوئیسی: مشکی، سفید و یک قرمز ========
+val SwissRed = Color(0xFFE63B2E)
+val SwissRedBright = Color(0xFFFF5446)   // قرمز در حالت تیره — روشن‌تر برای خوانایی
+val SwissRedDeep = Color(0xFFC4271B)
+val SwissInk = Color(0xFF111111)
+val SwissPaper = Color(0xFFFFFFFF)
+val SwissPaperDim = Color(0xFFF4F4F2)
+val SwissStone = Color(0xFFDADAD6)
+val SwissGrey = Color(0xFF6B6B6B)
+val SwissNight = Color(0xFF0B0B0B)
+val SwissNightRaised = Color(0xFF161616)
+val SwissNightHigh = Color(0xFF212121)
+
+// رنگ تیم‌ها: رنگ‌های «پوستری» تخت و اشباع‌شده — هشت رنگ متمایز
+val teamColorsSwissLight = listOf(
+    Color(0xFFE63B2E), // قرمز
+    Color(0xFF1E50D6), // آبی کبالت
+    Color(0xFFE5A400), // زرد خردلی
+    Color(0xFF1C9A62), // سبز
+    Color(0xFF111111), // مشکی
+    Color(0xFF8A4FD6), // بنفش
+    Color(0xFF0A9AB0), // فیروزه‌ای
+    Color(0xFFF2711C), // نارنجی
+)
+val teamColorsSwissDark = listOf(
+    Color(0xFFFF5446),
+    Color(0xFF5C8AFF),
+    Color(0xFFFFC21F),
+    Color(0xFF34C985),
+    Color(0xFFF5F5F3),
+    Color(0xFFB287F0),
+    Color(0xFF2CCBE0),
+    Color(0xFFFF8A45),
+)

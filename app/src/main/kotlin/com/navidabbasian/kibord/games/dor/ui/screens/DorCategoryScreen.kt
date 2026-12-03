@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.dor.ui.screens
 
+import com.navidabbasian.kibord.core.ui.theme.kiRound
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -164,7 +166,7 @@ fun DorCategoryScreen(
                                 .size(26.dp)
                                 .background(
                                     if (selected) accent else kiExtras.glassStrong,
-                                    CircleShape
+                                    kiRound
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -223,7 +225,7 @@ private fun AddWordDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(24.dp),
+        shape = kiShape(24.dp),
         title = {
             Text(
                 text = "افزودن کلمه‌ی دلخواه",
@@ -239,7 +241,7 @@ private fun AddWordDialog(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     placeholder = { Text("کلمه...") },
-                    shape = RoundedCornerShape(14.dp)
+                    shape = kiShape(14.dp)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 ExposedDropdownMenuBox(
@@ -255,7 +257,7 @@ private fun AddWordDialog(
                             .menuAnchor(),
                         label = { Text("دسته") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                        shape = RoundedCornerShape(14.dp)
+                        shape = kiShape(14.dp)
                     )
                     ExposedDropdownMenu(
                         expanded = expanded,

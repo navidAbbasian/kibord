@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.ui.components
 
+import com.navidabbasian.kibord.core.ui.theme.kiRound
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,8 +60,8 @@ fun GameHelpButton(
             .statusBarsPadding()
             .padding(8.dp)
             .size(38.dp)
-            .background(kiExtras.glassStrong, CircleShape)
-            .border(1.5.dp, accent.copy(alpha = 0.5f), CircleShape)
+            .background(kiExtras.glassStrong, kiRound)
+            .border(1.5.dp, accent.copy(alpha = 0.5f), kiRound)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -101,7 +101,7 @@ fun GameHelpButton(
                             Box(
                                 modifier = Modifier
                                     .size(24.dp)
-                                    .background(accent, CircleShape),
+                                    .background(accent, kiRound),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(

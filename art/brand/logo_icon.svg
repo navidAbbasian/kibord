@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#FFFFFF"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="110.5" fill="none" stroke="#111111" stroke-opacity=".14" stroke-width="3"/>
+  <!-- مارک ۳۷۲×۲۴۸ با مقیاس ۰٫۷۵ وسط کاشی -->
+  <g transform="translate(116.5 163) scale(.75) translate(-70 -132)">
+    <path fill="#111111" d="M70 132H318A124 124 0 0 0 318 380H70Z"/>
+    <path fill="#E63B2E" d="M318 132A124 124 0 0 1 318 380Z"/>
+  </g>
+</svg>

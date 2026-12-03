@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.games.gandegoo.ui.screens
 
+import com.navidabbasian.kibord.core.ui.theme.kiTilt
+import com.navidabbasian.kibord.core.ui.theme.kiRound
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -30,7 +33,7 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -110,7 +113,7 @@ fun GgBidScreen(
                     style = MaterialTheme.typography.labelLarge,
                     color = accent,
                     modifier = Modifier
-                        .background(accent.copy(alpha = 0.15f), RoundedCornerShape(50))
+                        .background(accent.copy(alpha = 0.15f), kiShapePercent(50))
                         .padding(horizontal = 12.dp, vertical = 3.dp)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -132,7 +135,7 @@ fun GgBidScreen(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .graphicsLayer {
-                    rotationZ = -1.5f
+                    rotationZ = kiTilt(-1.5f)
                     alpha = if (canSwap) 1f else 0.45f
                 }
                 .background(kiExtras.glassStrong, blobShape(seed = 14))
@@ -182,7 +185,7 @@ fun GgBidScreen(
                     modifier = Modifier
                         .background(
                             if (selected) color else kiExtras.glass,
-                            RoundedCornerShape(50)
+                            kiShapePercent(50)
                         )
                         .clickable {
                             sound?.playButtonClick()
@@ -201,7 +204,7 @@ fun GgBidScreen(
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .background(kiExtras.glassStrong, CircleShape),
+                        .background(kiExtras.glassStrong, kiRound),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "بیشتر", tint = MaterialTheme.colorScheme.onSurface)
@@ -229,7 +232,7 @@ fun GgBidScreen(
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .background(kiExtras.glassStrong, CircleShape),
+                        .background(kiExtras.glassStrong, kiRound),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Default.Remove, contentDescription = "کمتر", tint = MaterialTheme.colorScheme.onSurface)
@@ -358,7 +361,7 @@ fun GgPlayScreen(
                 .graphicsLayer { scaleX = scale; scaleY = scale }
                 .background(
                     Brush.radialGradient(listOf(teamColor, lerp(teamColor, Color.Black, 0.3f))),
-                    CircleShape
+                    kiRound
                 )
                 .clickable(
                     interactionSource = interaction,
@@ -411,7 +414,7 @@ fun GgPlayScreen(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .graphicsLayer { rotationZ = 1.5f }
+                    .graphicsLayer { rotationZ = kiTilt(1.5f) }
                     .background(extras.glassStrong, blobShape(seed = 9))
                     .border(1.5.dp, extras.warning.copy(alpha = 0.7f), blobShape(seed = 9))
                     .clickable(
@@ -586,7 +589,7 @@ fun GgReviewScreen(
             Box(
                 modifier = Modifier
                     .size(64.dp)
-                    .graphicsLayer { rotationZ = 4f }
+                    .graphicsLayer { rotationZ = kiTilt(4f) }
                     .background(
                         Brush.radialGradient(
                             colors = listOf(lerp(extras.success, Color.White, 0.2f), extras.success),
@@ -622,7 +625,7 @@ fun GgReviewScreen(
             Box(
                 modifier = Modifier
                     .size(64.dp)
-                    .graphicsLayer { rotationZ = -4f }
+                    .graphicsLayer { rotationZ = kiTilt(-4f) }
                     .background(
                         Brush.radialGradient(
                             colors = listOf(lerp(extras.danger, Color.White, 0.2f), extras.danger),

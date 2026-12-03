@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.forehead
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -33,7 +35,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -667,7 +669,7 @@ private fun FhTeamCountScreen(onSelected: (Int) -> Unit) {
                     accent = kiExtras.teamColors.teamColorFor(i),
                     tilt = if (i == 0) -3f else 3f,
                     phase = i * 1.5f,
-                    modifier = if (i == 1) Modifier.offset(y = 18.dp) else Modifier,
+                    modifier = if (i == 1) Modifier.kiOffset(y = 18.dp) else Modifier,
                     onClick = { onSelected(count) }
                 )
             }
@@ -763,7 +765,7 @@ private fun FhPill(text: String, selected: Boolean, onClick: () -> Unit) {
         fontWeight = FontWeight.Bold,
         color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
-            .background(if (selected) accent else extras.glassStrong, RoundedCornerShape(50))
+            .background(if (selected) accent else extras.glassStrong, kiShapePercent(50))
             .clickable(interactionSource = interaction, indication = null) {
                 sound?.playButtonClick()
                 onClick()
@@ -913,7 +915,7 @@ private fun FhReadyScreen(
                     fontWeight = FontWeight.Bold,
                     color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
-                        .background(if (selected) accent else extras.glassStrong, RoundedCornerShape(50))
+                        .background(if (selected) accent else extras.glassStrong, kiShapePercent(50))
                         .clickable(interactionSource = interaction, indication = null) {
                             sound?.playButtonClick()
                             onSeconds(sec)
@@ -1085,7 +1087,7 @@ private fun FhResultScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier
-                                .background(extras.glassStrong, RoundedCornerShape(50))
+                                .background(extras.glassStrong, kiShapePercent(50))
                                 .clickable(interactionSource = minus, indication = null) {
                                     sound?.playButtonClick(); onAdjust(-1)
                                 }
@@ -1104,7 +1106,7 @@ private fun FhResultScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier
-                                .background(extras.glassStrong, RoundedCornerShape(50))
+                                .background(extras.glassStrong, kiShapePercent(50))
                                 .clickable(interactionSource = plus, indication = null) {
                                     sound?.playButtonClick(); onAdjust(1)
                                 }

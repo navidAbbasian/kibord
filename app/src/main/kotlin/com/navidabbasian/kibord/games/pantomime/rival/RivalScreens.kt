@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.pantomime.rival
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,7 +90,7 @@ fun RivalTeamCountScreen(onTeamCountSelected: (Int) -> Unit) {
                     size = 148.dp,
                     tilt = if (i % 2 == 0) -3f else 3f,
                     phase = i * 1.5f,
-                    modifier = Modifier.offset(y = if (i % 2 == 0) 0.dp else 30.dp),
+                    modifier = Modifier.kiOffset(y = if (i % 2 == 0) 0.dp else 30.dp),
                     onClick = { onTeamCountSelected(count) }
                 )
             }
@@ -139,7 +140,7 @@ fun RivalTeamNamesScreen(
                 phase = i * 1.6f,
                 modifier = Modifier
                     .padding(vertical = 7.dp)
-                    .offset(x = if (i % 2 == 0) (-6).dp else 6.dp)
+                    .kiOffset(x = if (i % 2 == 0) (-6).dp else 6.dp)
             )
         }
 

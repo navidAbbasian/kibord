@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.mafia.ui
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.foundation.background
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -27,7 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -156,7 +158,7 @@ fun MfEntryScreen(
                 mainFontSize = 22.sp,
                 tilt = 3f,
                 phase = 1.5f,
-                modifier = Modifier.offset(y = 26.dp),
+                modifier = Modifier.kiOffset(y = 26.dp),
                 onClick = { guardName(onJoin) },
             )
         }
@@ -166,11 +168,11 @@ fun MfEntryScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(kiExtras.glassStrong, RoundedCornerShape(18.dp))
+                .background(kiExtras.glassStrong, kiShape(18.dp))
                 .border(
                     1.5.dp,
                     if (state.onlineMode) LocalGameAccent.current else kiExtras.glassBorder,
-                    RoundedCornerShape(18.dp)
+                    kiShape(18.dp)
                 )
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -288,8 +290,8 @@ fun MfHostAwayBanner(modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .padding(horizontal = 24.dp, vertical = 8.dp)
-            .background(kiExtras.glassStrong, RoundedCornerShape(14.dp))
-            .border(1.dp, kiExtras.glassBorder, RoundedCornerShape(14.dp))
+            .background(kiExtras.glassStrong, kiShape(14.dp))
+            .border(1.dp, kiExtras.glassBorder, kiShape(14.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -529,12 +531,12 @@ private fun MfTargetList(
                     .padding(vertical = 6.dp)
                     .background(
                         if (selected) color else kiExtras.glassStrong,
-                        RoundedCornerShape(22.dp)
+                        kiShape(22.dp)
                     )
                     .border(
                         2.dp,
                         if (selected) Color.White.copy(alpha = 0.7f) else kiExtras.glassBorder,
-                        RoundedCornerShape(22.dp)
+                        kiShape(22.dp)
                     )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -626,8 +628,8 @@ fun MfLobbyScreen(
                     letterSpacing = 6.sp,
                     color = LocalGameAccent.current,
                     modifier = Modifier
-                        .background(kiExtras.glassStrong, RoundedCornerShape(14.dp))
-                        .border(1.5.dp, LocalGameAccent.current.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                        .background(kiExtras.glassStrong, kiShape(14.dp))
+                        .border(1.5.dp, LocalGameAccent.current.copy(alpha = 0.6f), kiShape(14.dp))
                         .padding(horizontal = 18.dp, vertical = 6.dp),
                 )
                 Spacer(modifier = Modifier.height(12.dp))

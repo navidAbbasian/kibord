@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.brandAccent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -29,7 +30,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
+import com.navidabbasian.kibord.core.ui.components.KiIcon
+import com.navidabbasian.kibord.core.ui.components.KiIcons
+import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.components.StickerTitle
 import com.navidabbasian.kibord.core.ui.components.breathing
 import com.navidabbasian.kibord.core.ui.components.shineSweep
@@ -63,6 +67,10 @@ import com.navidabbasian.kibord.core.util.toPersianDigits
  */
 @Composable
 fun HubScreen(onOpenGame: (String) -> Unit) {
+    if (isSwissStyle) {
+        SwissHubScreen(onOpenGame = onOpenGame)
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -81,7 +89,7 @@ fun HubScreen(onOpenGame: (String) -> Unit) {
                 Spacer(modifier = Modifier.width(8.dp))
                 BobbingEmoji(emoji = "🏆", fontSize = 32.sp)
                 Spacer(modifier = Modifier.width(8.dp))
-                StickerTitle(text = "کی برد؟", accent = VioletPrimary, rotation = -2.5f, fontSize = 23.1.sp)
+                StickerTitle(text = "کی برد؟", accent = brandAccent, rotation = -2.5f, fontSize = 23.1.sp)
                 Spacer(modifier = Modifier.width(8.dp))
                 BobbingEmoji(emoji = "✨", fontSize = 15.sp, phase = 4.4f)
             }
@@ -180,12 +188,29 @@ fun HubScreen(onOpenGame: (String) -> Unit) {
 internal fun TeamPickerButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     val sound = LocalSoundManager.current
     val interaction = remember { MutableInteractionSource() }
+    if (isSwissStyle) {
+        // سوئیسی: مربعِ قاب‌دار با آیکون تاس
+        Box(
+            modifier = modifier
+                .size(44.dp)
+                .background(MaterialTheme.colorScheme.background)
+                .border(1.5.dp, MaterialTheme.colorScheme.onBackground, androidx.compose.ui.graphics.RectangleShape)
+                .clickable(interactionSource = interaction, indication = null) {
+                    sound?.playButtonClick()
+                    onClick()
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            KiIcon(icon = KiIcons.Dice, tint = MaterialTheme.colorScheme.onBackground, size = 24.dp)
+        }
+        return
+    }
     Box(
         modifier = modifier
             .size(44.dp)
             .breathing(intensity = 0.05f, periodMs = 2400)
             .background(
-                Brush.radialGradient(listOf(lerp(VioletPrimary, Color.White, 0.28f), VioletPrimary)),
+                Brush.radialGradient(listOf(lerp(brandAccent, Color.White, 0.28f), brandAccent)),
                 CircleShape
             )
             .border(2.dp, Color.White.copy(alpha = 0.5f), CircleShape)
@@ -362,9 +387,9 @@ private fun MoreGamesTile(
                 // گرادیانِ مورب بنفش: هم‌خانواده‌ی کارت بازی‌ها ولی سرزنده‌تر
                 Brush.linearGradient(
                     listOf(
-                        lerp(VioletPrimary, Color.White, 0.24f),
-                        VioletPrimary,
-                        lerp(VioletPrimary, Color.Black, 0.22f),
+                        lerp(brandAccent, Color.White, 0.24f),
+                        brandAccent,
+                        lerp(brandAccent, Color.Black, 0.22f),
                     )
                 )
             )

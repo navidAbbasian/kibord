@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.brandAccent
+import com.navidabbasian.kibord.core.ui.theme.kiShape
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -22,7 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -78,7 +81,7 @@ fun ContentStudioSection() {
         KButton(
             text = if (updating) "⏳ در حال به‌روزرسانی…" else "🔄 به‌روزرسانی بانک کلمات و سوالات",
             enabled = !updating,
-            accent = VioletPrimary,
+            accent = brandAccent,
             onClick = {
                 sound?.playButtonClick()
                 updating = true
@@ -97,31 +100,31 @@ fun ContentStudioSection() {
         KButton(
             text = "💣 محتوای جدید برای دُور",
             style = KButtonStyle.Glass,
-            accent = VioletPrimary,
+            accent = brandAccent,
             onClick = { sound?.playButtonClick(); dialog = ContentDialog.DOR },
         )
         KButton(
             text = "😏 محتوای جدید برای گنده‌گو",
             style = KButtonStyle.Glass,
-            accent = VioletPrimary,
+            accent = brandAccent,
             onClick = { sound?.playButtonClick(); dialog = ContentDialog.GANDEGOO },
         )
         KButton(
             text = "🎭 محتوای جدید برای پانتومیم",
             style = KButtonStyle.Glass,
-            accent = VioletPrimary,
+            accent = brandAccent,
             onClick = { sound?.playButtonClick(); dialog = ContentDialog.PANTOMIME },
         )
         KButton(
             text = "📚 محتوای من — دیدنِ افزوده‌های محلی",
             style = KButtonStyle.Glass,
-            accent = VioletPrimary,
+            accent = brandAccent,
             onClick = { sound?.playButtonClick(); dialog = ContentDialog.MY_CONTENT },
         )
         KButton(
             text = "📤 ارسال محتوای من به گیت‌هاب",
             style = KButtonStyle.Glass,
-            accent = VioletPrimary,
+            accent = brandAccent,
             onClick = { sound?.playButtonClick(); sendCustomContentToGitHub(context) },
         )
     }
@@ -147,9 +150,9 @@ private fun DorCategoryDialog(onDismiss: () -> Unit) {
     val valid = name.isNotBlank() && words.size >= 30
 
     ContentDialogFrame(title = "کتگوری دُور", onDismiss = onDismiss) {
-        BlobTextField(value = name, onValueChange = { name = it }, placeholder = "نام کتگوری", color = VioletPrimary, badge = "🏷️")
+        BlobTextField(value = name, onValueChange = { name = it }, placeholder = "نام کتگوری", color = brandAccent, badge = "🏷️")
         Spacer(modifier = Modifier.height(8.dp))
-        BlobTextField(value = emoji, onValueChange = { emoji = it }, placeholder = "ایموجی (اختیاری)", color = VioletPrimary, badge = "😀")
+        BlobTextField(value = emoji, onValueChange = { emoji = it }, placeholder = "ایموجی (اختیاری)", color = brandAccent, badge = "😀")
         Spacer(modifier = Modifier.height(8.dp))
         GlassTextArea(
             value = wordsText,
@@ -193,13 +196,13 @@ private fun GgCategoryDialog(onDismiss: () -> Unit) {
                     else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .background(
-                            if (selected) VioletPrimary else kiExtras.glass,
-                            RoundedCornerShape(50)
+                            if (selected) brandAccent else kiExtras.glass,
+                            kiShapePercent(50)
                         )
                         .border(
                             1.dp,
-                            if (selected) VioletPrimary else kiExtras.glassBorder,
-                            RoundedCornerShape(50)
+                            if (selected) brandAccent else kiExtras.glassBorder,
+                            kiShapePercent(50)
                         )
                         .clickable { addToExisting = mode }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -224,9 +227,9 @@ private fun GgNewCategoryContent(onDismiss: () -> Unit) {
     var q60 by remember { mutableStateOf("") }
     val valid = name.isNotBlank() && q20.isNotBlank() && q40.isNotBlank() && q60.isNotBlank()
 
-    BlobTextField(value = name, onValueChange = { name = it }, placeholder = "نام کتگوری", color = VioletPrimary, badge = "🏷️")
+    BlobTextField(value = name, onValueChange = { name = it }, placeholder = "نام کتگوری", color = brandAccent, badge = "🏷️")
     Spacer(modifier = Modifier.height(8.dp))
-    BlobTextField(value = emoji, onValueChange = { emoji = it }, placeholder = "ایموجی (اختیاری)", color = VioletPrimary, badge = "😀")
+    BlobTextField(value = emoji, onValueChange = { emoji = it }, placeholder = "ایموجی (اختیاری)", color = brandAccent, badge = "😀")
     Spacer(modifier = Modifier.height(8.dp))
     GlassTextArea(value = q20, onValueChange = { q20 = it }, placeholder = "سوال ساده (۲۰ امتیازی) — مثلاً: میوه‌ها نام ببرید", minHeight = 64.dp)
     Spacer(modifier = Modifier.height(8.dp))
@@ -272,14 +275,14 @@ private fun GgAddToExistingContent(onDismiss: () -> Unit) {
     }
     val valid = selected != null && questions.isNotEmpty()
 
-    BlobTextField(value = query, onValueChange = { query = it }, placeholder = "جستجوی دسته…", color = VioletPrimary, badge = "🔍")
+    BlobTextField(value = query, onValueChange = { query = it }, placeholder = "جستجوی دسته…", color = brandAccent, badge = "🔍")
     Spacer(modifier = Modifier.height(8.dp))
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(180.dp)
-            .background(kiExtras.glass, RoundedCornerShape(18.dp))
-            .border(1.dp, kiExtras.glassBorder, RoundedCornerShape(18.dp)),
+            .background(kiExtras.glass, kiShape(18.dp))
+            .border(1.dp, kiExtras.glassBorder, kiShape(18.dp)),
     ) {
         LazyColumn(modifier = Modifier.fillMaxWidth().padding(6.dp)) {
             items(count = filtered.size, key = { filtered[it].id }) { i ->
@@ -295,8 +298,8 @@ private fun GgAddToExistingContent(onDismiss: () -> Unit) {
                         .fillMaxWidth()
                         .padding(vertical = 2.dp)
                         .background(
-                            if (isSel) VioletPrimary else androidx.compose.ui.graphics.Color.Transparent,
-                            RoundedCornerShape(12.dp)
+                            if (isSel) brandAccent else androidx.compose.ui.graphics.Color.Transparent,
+                            kiShape(12.dp)
                         )
                         .clickable { selected = cat }
                         .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -318,8 +321,8 @@ private fun GgAddToExistingContent(onDismiss: () -> Unit) {
                 else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .background(
-                        if (isSel) VioletPrimary else kiExtras.glass,
-                        RoundedCornerShape(50)
+                        if (isSel) brandAccent else kiExtras.glass,
+                        kiShapePercent(50)
                     )
                     .clickable { tier = t }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -365,9 +368,9 @@ private fun PantoCategoryDialog(onDismiss: () -> Unit) {
     val valid = name.isNotBlank() && words2.size >= 3 && words4.size >= 3 && words6.size >= 3
 
     ContentDialogFrame(title = "کتگوری پانتومیم", onDismiss = onDismiss) {
-        BlobTextField(value = name, onValueChange = { name = it }, placeholder = "نام کتگوری", color = VioletPrimary, badge = "🏷️")
+        BlobTextField(value = name, onValueChange = { name = it }, placeholder = "نام کتگوری", color = brandAccent, badge = "🏷️")
         Spacer(modifier = Modifier.height(8.dp))
-        BlobTextField(value = emoji, onValueChange = { emoji = it }, placeholder = "ایموجی (اختیاری)", color = VioletPrimary, badge = "😀")
+        BlobTextField(value = emoji, onValueChange = { emoji = it }, placeholder = "ایموجی (اختیاری)", color = brandAccent, badge = "😀")
         Spacer(modifier = Modifier.height(8.dp))
         GlassTextArea(value = w2, onValueChange = { w2 = it }, placeholder = "کلمات ساده (۲ امتیازی) — حداقل ۳ تا، با ویرگول یا خط جدید", minHeight = 72.dp)
         Spacer(modifier = Modifier.height(8.dp))
@@ -375,7 +378,7 @@ private fun PantoCategoryDialog(onDismiss: () -> Unit) {
         Spacer(modifier = Modifier.height(8.dp))
         GlassTextArea(value = w6, onValueChange = { w6 = it }, placeholder = "کلمات سخت (۶ امتیازی) — حداقل ۳ تا", minHeight = 72.dp)
         Spacer(modifier = Modifier.height(8.dp))
-        BlobTextField(value = golden, onValueChange = { golden = it }, placeholder = "موضوع طلایی (اختیاری)", color = VioletPrimary, badge = "⭐")
+        BlobTextField(value = golden, onValueChange = { golden = it }, placeholder = "موضوع طلایی (اختیاری)", color = brandAccent, badge = "⭐")
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = "شمارش: ساده ${words2.size} — متوسط ${words4.size} — سخت ${words6.size} (هر کدام حداقل ۳)",
@@ -408,13 +411,13 @@ private fun ContentDialogFrame(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 620.dp)
-                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(28.dp))
-                .border(2.dp, extras.glassBorderStrong, RoundedCornerShape(28.dp))
+                .background(MaterialTheme.colorScheme.surface, kiShape(28.dp))
+                .border(2.dp, extras.glassBorderStrong, kiShape(28.dp))
                 .padding(18.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                StickerTitle(text = title, accent = VioletPrimary, rotation = -1.5f)
+                StickerTitle(text = title, accent = brandAccent, rotation = -1.5f)
             }
             Spacer(modifier = Modifier.height(14.dp))
             content()
@@ -429,7 +432,7 @@ private fun DialogButtons(saveEnabled: Boolean, onDismiss: () -> Unit, onSave: (
         KButton(
             text = "ذخیره",
             enabled = saveEnabled,
-            accent = VioletPrimary,
+            accent = brandAccent,
             modifier = Modifier.weight(1f),
             onClick = {
                 onSave()
@@ -439,7 +442,7 @@ private fun DialogButtons(saveEnabled: Boolean, onDismiss: () -> Unit, onSave: (
         KButton(
             text = "انصراف",
             style = KButtonStyle.Glass,
-            accent = VioletPrimary,
+            accent = brandAccent,
             modifier = Modifier.weight(1f),
             onClick = onDismiss,
         )
@@ -455,7 +458,7 @@ private fun GlassTextArea(
     minHeight: androidx.compose.ui.unit.Dp = 130.dp,
 ) {
     val extras = kiExtras
-    val shape = RoundedCornerShape(20.dp)
+    val shape = kiShape(20.dp)
     val style = MaterialTheme.typography.bodyLarge.copy(
         color = MaterialTheme.colorScheme.onSurface,
         fontSize = 15.sp,
@@ -466,14 +469,14 @@ private fun GlassTextArea(
             .fillMaxWidth()
             .heightIn(min = minHeight)
             .background(extras.glassStrong, shape)
-            .border(1.5.dp, VioletPrimary.copy(alpha = 0.45f), shape)
+            .border(1.5.dp, brandAccent.copy(alpha = 0.45f), shape)
             .padding(12.dp),
     ) {
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             textStyle = style,
-            cursorBrush = SolidColor(VioletPrimary),
+            cursorBrush = SolidColor(brandAccent),
             modifier = Modifier.fillMaxWidth(),
         )
         if (value.isEmpty()) {
@@ -604,7 +607,7 @@ private fun MyContentDialog(onDismiss: () -> Unit) {
                         text = gameTitle,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = VioletPrimary,
+                        color = brandAccent,
                         modifier = Modifier.padding(vertical = 6.dp),
                     )
                     cats.forEach { cat ->
@@ -613,8 +616,8 @@ private fun MyContentDialog(onDismiss: () -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 3.dp)
-                                .background(kiExtras.glass, RoundedCornerShape(16.dp))
-                                .border(1.dp, kiExtras.glassBorder, RoundedCornerShape(16.dp))
+                                .background(kiExtras.glass, kiShape(16.dp))
+                                .border(1.dp, kiExtras.glassBorder, kiShape(16.dp))
                                 .clickable { expanded = if (expanded == key) null else key }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                         ) {
@@ -649,7 +652,7 @@ private fun MyContentDialog(onDismiss: () -> Unit) {
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
-        KButton(text = "بستن", style = KButtonStyle.Glass, accent = VioletPrimary, onClick = onDismiss)
+        KButton(text = "بستن", style = KButtonStyle.Glass, accent = brandAccent, onClick = onDismiss)
     }
 }
 

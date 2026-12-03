@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.proverb
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
@@ -25,7 +27,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -584,7 +586,7 @@ private fun PvTeamNamesScreen(
                 phase = i * 1.6f,
                 modifier = Modifier
                     .padding(vertical = 7.dp)
-                    .offset(x = if (i % 2 == 0) (-6).dp else 6.dp)
+                    .kiOffset(x = if (i % 2 == 0) (-6).dp else 6.dp)
             )
         }
 
@@ -613,7 +615,7 @@ private fun PvPill(text: String, selected: Boolean, onClick: () -> Unit) {
         fontWeight = FontWeight.Bold,
         color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
-            .background(if (selected) accent else extras.glassStrong, RoundedCornerShape(50))
+            .background(if (selected) accent else extras.glassStrong, kiShapePercent(50))
             .clickable(interactionSource = interaction, indication = null) {
                 sound?.playButtonClick()
                 onClick()

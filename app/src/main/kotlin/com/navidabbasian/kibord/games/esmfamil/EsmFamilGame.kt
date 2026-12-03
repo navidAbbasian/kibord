@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.esmfamil
 
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,7 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -262,8 +263,8 @@ private fun EfHostAwayBanner(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .padding(horizontal = 24.dp, vertical = 8.dp)
-            .background(kiExtras.glassStrong, RoundedCornerShape(16.dp))
-            .border(1.dp, kiExtras.glassBorder, RoundedCornerShape(16.dp))
+            .background(kiExtras.glassStrong, kiShape(16.dp))
+            .border(1.dp, kiExtras.glassBorder, kiShape(16.dp))
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {

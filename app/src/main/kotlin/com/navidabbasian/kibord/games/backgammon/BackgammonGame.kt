@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.backgammon
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,7 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -498,8 +500,8 @@ private fun BgHostAwayBanner() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(kiExtras.glassStrong, RoundedCornerShape(14.dp))
-            .border(1.dp, kiExtras.glassBorder, RoundedCornerShape(14.dp))
+            .background(kiExtras.glassStrong, kiShape(14.dp))
+            .border(1.dp, kiExtras.glassBorder, kiShape(14.dp))
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -590,7 +592,7 @@ private fun BgModeSelectScreen(
                 mainFontSize = 22.sp,
                 tilt = 3f,
                 phase = 1.5f,
-                modifier = Modifier.offset(y = 26.dp),
+                modifier = Modifier.kiOffset(y = 26.dp),
                 onClick = onNetwork,
             )
         }
@@ -628,12 +630,12 @@ private fun BgOptionChips(
                     modifier = Modifier
                         .background(
                             if (on) accent else kiExtras.glassStrong,
-                            RoundedCornerShape(14.dp),
+                            kiShape(14.dp),
                         )
                         .border(
                             1.dp,
                             if (on) accent else kiExtras.glassBorder,
-                            RoundedCornerShape(14.dp),
+                            kiShape(14.dp),
                         )
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -735,7 +737,7 @@ private fun BgNetEntryScreen(
                 mainFontSize = 22.sp,
                 tilt = 3f,
                 phase = 1.5f,
-                modifier = Modifier.offset(y = 26.dp),
+                modifier = Modifier.kiOffset(y = 26.dp),
                 onClick = { guardName(onJoin) },
             )
         }
@@ -745,11 +747,11 @@ private fun BgNetEntryScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(kiExtras.glassStrong, RoundedCornerShape(18.dp))
+                .background(kiExtras.glassStrong, kiShape(18.dp))
                 .border(
                     1.5.dp,
                     if (state.onlineMode) LocalGameAccent.current else kiExtras.glassBorder,
-                    RoundedCornerShape(18.dp),
+                    kiShape(18.dp),
                 )
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -1005,8 +1007,8 @@ private fun BgNetLobbyScreen(state: BgUiState) {
                 letterSpacing = 6.sp,
                 color = LocalGameAccent.current,
                 modifier = Modifier
-                    .background(kiExtras.glassStrong, RoundedCornerShape(14.dp))
-                    .border(1.5.dp, LocalGameAccent.current.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                    .background(kiExtras.glassStrong, kiShape(14.dp))
+                    .border(1.5.dp, LocalGameAccent.current.copy(alpha = 0.6f), kiShape(14.dp))
                     .padding(horizontal = 18.dp, vertical = 6.dp),
             )
             Spacer(modifier = Modifier.height(18.dp))

@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +37,7 @@ import com.navidabbasian.kibord.core.ui.theme.EsmFamilAccent
 import com.navidabbasian.kibord.core.ui.theme.GandeGooAccent
 import com.navidabbasian.kibord.core.ui.theme.KalamzAccent
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
+import com.navidabbasian.kibord.core.ui.theme.gameAccentFor
 import com.navidabbasian.kibord.core.ui.theme.PantomimeClassicAccent
 import com.navidabbasian.kibord.core.ui.theme.PantomimeRivalAccent
 import com.navidabbasian.kibord.core.ui.theme.SedaAccent
@@ -246,112 +247,112 @@ fun KiBordApp() {
             MoreGamesScreen(onOpenGame = { route -> navController.navigate(route) })
         }
         composable(Routes.KALAMZ) {
-            CompositionLocalProvider(LocalGameAccent provides KalamzAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(KalamzAccent)) {
                 KalamzGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.DOR) {
-            CompositionLocalProvider(LocalGameAccent provides DorAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(DorAccent)) {
                 DorGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.GANDEGOO) {
-            CompositionLocalProvider(LocalGameAccent provides GandeGooAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(GandeGooAccent)) {
                 GandeGooGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.PANTOMIME_CLASSIC) {
-            CompositionLocalProvider(LocalGameAccent provides PantomimeClassicAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(PantomimeClassicAccent)) {
                 ClassicPantomimeGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.PANTOMIME_RIVAL) {
-            CompositionLocalProvider(LocalGameAccent provides PantomimeRivalAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(PantomimeRivalAccent)) {
                 RivalPantomimeGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.SEDASAZI) {
-            CompositionLocalProvider(LocalGameAccent provides SedaAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(SedaAccent)) {
                 SedaGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.TABOO) {
-            CompositionLocalProvider(LocalGameAccent provides TabooAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(TabooAccent)) {
                 TabooGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.SPY) {
-            CompositionLocalProvider(LocalGameAccent provides SpyAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(SpyAccent)) {
                 SpyGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.FOREHEAD) {
-            CompositionLocalProvider(LocalGameAccent provides ForeheadAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(ForeheadAccent)) {
                 ForeheadGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.ESM_RAMZ) {
-            CompositionLocalProvider(LocalGameAccent provides EsmRamzAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(EsmRamzAccent)) {
                 EsmRamzGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.PROVERB) {
-            CompositionLocalProvider(LocalGameAccent provides ProverbAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(ProverbAccent)) {
                 ProverbGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.NOFOOZI) {
-            CompositionLocalProvider(LocalGameAccent provides NofooziAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(NofooziAccent)) {
                 NofooziGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.MAFIA) {
-            CompositionLocalProvider(LocalGameAccent provides MafiaAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(MafiaAccent)) {
                 MafiaGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.WHO_AM_I) {
-            CompositionLocalProvider(LocalGameAccent provides WhoAmIAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(WhoAmIAccent)) {
                 WhoAmIGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.ESM_FAMIL) {
-            CompositionLocalProvider(LocalGameAccent provides EsmFamilAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(EsmFamilAccent)) {
                 EsmFamilGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.ESM_FAMIL_SORATI) {
-            CompositionLocalProvider(LocalGameAccent provides EsmFamilSoratiAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(EsmFamilSoratiAccent)) {
                 EfsGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.BACKGAMMON) {
-            CompositionLocalProvider(LocalGameAccent provides BackgammonAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(BackgammonAccent)) {
                 BackgammonGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.LUDO) {
-            CompositionLocalProvider(LocalGameAccent provides LudoAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(LudoAccent)) {
                 LudoGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.DOOZ) {
-            CompositionLocalProvider(LocalGameAccent provides DoozAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(DoozAccent)) {
                 DoozGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.HOKM) {
-            CompositionLocalProvider(LocalGameAccent provides HokmAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(HokmAccent)) {
                 HokmGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.SHELEM) {
-            CompositionLocalProvider(LocalGameAccent provides ShelemAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(ShelemAccent)) {
                 ShelemGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.UNO) {
-            CompositionLocalProvider(LocalGameAccent provides UnoAccent) {
+            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(UnoAccent)) {
                 UnoGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }

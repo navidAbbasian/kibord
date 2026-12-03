@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.pantomime.classic
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,7 +98,7 @@ fun ClassicTeamNamesScreen(
                 phase = i * 1.6f,
                 modifier = Modifier
                     .padding(vertical = 7.dp)
-                    .offset(x = if (i % 2 == 0) (-6).dp else 6.dp)
+                    .kiOffset(x = if (i % 2 == 0) (-6).dp else 6.dp)
             )
         }
 
@@ -158,7 +159,7 @@ fun ClassicRoundsScreen(onRoundsSelected: (Int) -> Unit) {
                     mainFontSize = 30.sp,
                     tilt = if (i % 2 == 0) -3f else 3f,
                     phase = i * 1.2f,
-                    modifier = Modifier.offset(y = if (i == 1) 34.dp else 0.dp),
+                    modifier = Modifier.kiOffset(y = if (i == 1) 34.dp else 0.dp),
                     onClick = { onRoundsSelected(rounds) }
                 )
             }

@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.hokm
 
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -35,7 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -216,8 +217,8 @@ internal fun HokmPlayScreen(state: HokmUiState, viewModel: HokmViewModel) {
                 val text = state.notice ?: ""
                 Box(
                     modifier = Modifier
-                        .background(PillBrown, RoundedCornerShape(18.dp))
-                        .border(1.dp, PillGold, RoundedCornerShape(18.dp))
+                        .background(PillBrown, kiShape(18.dp))
+                        .border(1.dp, PillGold, kiShape(18.dp))
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Text(text = text, color = PillCream, style = MaterialTheme.typography.titleSmall)
@@ -732,7 +733,7 @@ private fun CenterHint(state: HokmUiState, game: HokmState, humanPlays: Boolean)
         textAlign = TextAlign.Center,
         modifier = Modifier
             .padding(horizontal = 16.dp)
-            .background(PillBrown.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+            .background(PillBrown.copy(alpha = 0.55f), kiShape(14.dp))
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )
 }
@@ -749,8 +750,8 @@ private fun WaitingBubble(text: String) {
     Box(
         modifier = Modifier
             .alpha(a)
-            .background(PillBrown, RoundedCornerShape(18.dp))
-            .border(1.dp, PillGold, RoundedCornerShape(18.dp))
+            .background(PillBrown, kiShape(18.dp))
+            .border(1.dp, PillGold, kiShape(18.dp))
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Text(
@@ -915,9 +916,9 @@ private fun CollectionSheet(state: HokmUiState, game: HokmState, me: Int, onExch
                                 modifier = Modifier
                                     .background(
                                         if (selected) accent else extras.glassStrong,
-                                        RoundedCornerShape(14.dp),
+                                        kiShape(14.dp),
                                     )
-                                    .border(1.dp, extras.glassBorderStrong, RoundedCornerShape(14.dp))
+                                    .border(1.dp, extras.glassBorderStrong, kiShape(14.dp))
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
@@ -979,8 +980,8 @@ private fun CollectionSheet(state: HokmUiState, game: HokmState, me: Int, onExch
                     Box(
                         modifier = Modifier
                             .alpha(if (canTrump) 1f else 0.4f)
-                            .background(if (canTrump) accent else extras.glassStrong, RoundedCornerShape(16.dp))
-                            .border(1.dp, extras.glassBorderStrong, RoundedCornerShape(16.dp))
+                            .background(if (canTrump) accent else extras.glassStrong, kiShape(16.dp))
+                            .border(1.dp, extras.glassBorderStrong, kiShape(16.dp))
                             .then(
                                 if (canTrump) {
                                     Modifier.clickable(

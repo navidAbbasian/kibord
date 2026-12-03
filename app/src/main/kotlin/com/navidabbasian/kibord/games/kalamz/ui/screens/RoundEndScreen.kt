@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.kalamz.ui.screens
 
+import com.navidabbasian.kibord.core.ui.theme.accentBlue
+import com.navidabbasian.kibord.core.ui.theme.accentPurple
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -7,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material3.*
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -26,8 +29,6 @@ import com.navidabbasian.kibord.core.ui.theme.teamColorFor
 import com.navidabbasian.kibord.games.kalamz.model.RoundType
 import com.navidabbasian.kibord.games.kalamz.model.Team
 
-private val BlueAccent = Color(0xFF64B5F6)
-private val PurpleAccent = Color(0xFFBA68C8)
 
 @Composable
 fun RoundEndScreen(
@@ -42,8 +43,8 @@ fun RoundEndScreen(
     val extras = kiExtras
     val roundAccent = when (round) {
         RoundType.DESCRIBE  -> extras.gold
-        RoundType.ONE_WORD  -> BlueAccent
-        RoundType.PANTOMIME -> PurpleAccent
+        RoundType.ONE_WORD  -> accentBlue
+        RoundType.PANTOMIME -> accentPurple
     }
 
     val medals: List<ImageVector> = listOf(Icons.Outlined.EmojiEvents, Icons.Default.Star, Icons.Default.StarOutline)

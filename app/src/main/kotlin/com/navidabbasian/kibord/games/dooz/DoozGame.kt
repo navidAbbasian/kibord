@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.dooz
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -39,7 +41,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -343,7 +345,7 @@ private fun DoozSetupScreen(
                 accent = if (state.mode == DoozMode.BOT) accent else muted,
                 tilt = 3f,
                 phase = 1.4f,
-                modifier = Modifier.offset(y = 12.dp),
+                modifier = Modifier.kiOffset(y = 12.dp),
                 onClick = { onMode(DoozMode.BOT) },
             )
         }
@@ -475,7 +477,7 @@ private fun DoozPill(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
         label = "pill_scale",
     )
-    val shape = RoundedCornerShape(20.dp)
+    val shape = kiShape(20.dp)
     Row(
         modifier = Modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
@@ -668,7 +670,7 @@ private fun RowScope.ScoreCard(
 ) {
     val extras = kiExtras
     val color = markColor(mark)
-    val shape = RoundedCornerShape(22.dp)
+    val shape = kiShape(22.dp)
     val borderAlpha by animateFloatAsState(targetValue = if (active) 1f else 0f, label = "score_border")
     Column(
         modifier = Modifier

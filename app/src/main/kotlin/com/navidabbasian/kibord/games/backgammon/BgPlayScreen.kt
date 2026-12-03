@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.backgammon
 
+import com.navidabbasian.kibord.core.ui.theme.kiRound
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -36,7 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -297,8 +299,8 @@ internal fun BgPlayScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .widthIn(max = 170.dp)
-                        .background(TopButtonBg, RoundedCornerShape(14.dp))
-                        .border(1.dp, AccentGold.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                        .background(TopButtonBg, kiShape(14.dp))
+                        .border(1.dp, AccentGold.copy(alpha = 0.6f), kiShape(14.dp))
                         .padding(horizontal = 12.dp, vertical = 7.dp),
                 )
             }
@@ -371,7 +373,7 @@ private fun BgRoundButton(symbol: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(38.dp)
-            .background(TopButtonBg, CircleShape)
+            .background(TopButtonBg, kiRound)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -633,11 +635,11 @@ private fun BgPillButton(text: String, primary: Boolean, onClick: () -> Unit) {
         fontSize = 15.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
-            .background(if (primary) AccentGold else TopButtonBg, RoundedCornerShape(20.dp))
+            .background(if (primary) AccentGold else TopButtonBg, kiShape(20.dp))
             .border(
                 1.dp,
                 if (primary) AccentGold.lighten(0.2f) else Color.White.copy(alpha = 0.15f),
-                RoundedCornerShape(20.dp),
+                kiShape(20.dp),
             )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -814,8 +816,8 @@ private fun BgDarkDialog(onDismiss: () -> Unit, content: @Composable () -> Unit)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(RoomBg, RoundedCornerShape(24.dp))
-                .border(1.5.dp, AccentGold.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
+                .background(RoomBg, kiShape(24.dp))
+                .border(1.5.dp, AccentGold.copy(alpha = 0.5f), kiShape(24.dp))
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -892,8 +894,8 @@ private fun BgGameOverOverlay(state: BgUiState, game: BgState, onNext: () -> Uni
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 30.dp)
-                .background(RoomBg, RoundedCornerShape(24.dp))
-                .border(1.5.dp, AccentGold.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
+                .background(RoomBg, kiShape(24.dp))
+                .border(1.5.dp, AccentGold.copy(alpha = 0.6f), kiShape(24.dp))
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -975,7 +977,7 @@ private fun BgChatPanel(onPick: (String) -> Unit, onDismiss: () -> Unit) {
                         color = Color.White,
                         fontSize = 13.sp,
                         modifier = Modifier
-                            .background(TopButtonBg, RoundedCornerShape(16.dp))
+                            .background(TopButtonBg, kiShape(16.dp))
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -991,7 +993,7 @@ private fun BgChatPanel(onPick: (String) -> Unit, onDismiss: () -> Unit) {
                         text = emoji,
                         fontSize = 22.sp,
                         modifier = Modifier
-                            .background(TopButtonBg, CircleShape)
+                            .background(TopButtonBg, kiRound)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -1014,8 +1016,8 @@ private fun BgHelpDialog(onDismiss: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 520.dp)
-                .background(RoomBg, RoundedCornerShape(24.dp))
-                .border(1.5.dp, AccentGold.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
+                .background(RoomBg, kiShape(24.dp))
+                .border(1.5.dp, AccentGold.copy(alpha = 0.5f), kiShape(24.dp))
                 .padding(20.dp)
                 .verticalScroll(rememberScrollState()),
         ) {

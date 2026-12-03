@@ -16,9 +16,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
+import androidx.compose.ui.graphics.RectangleShape
+import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
 import com.navidabbasian.kibord.core.ui.theme.teamColorFor
 import com.navidabbasian.kibord.core.util.toPersianDigits
@@ -70,6 +73,41 @@ fun ChoiceBubble(
     val sound = LocalSoundManager.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    if (isSwissStyle) {
+        // سوئیسی: بلوکِ رنگیِ مربع‌شکل با متن درشت — بدون ایموجی و جلوه
+        val fg = readableOn(accent)
+        Box(
+            modifier = modifier
+                .size(size)
+                .background(if (pressed) lerp(accent, Color.Black, 0.14f) else accent, RectangleShape)
+                .clickable(interactionSource = interaction, indication = null) {
+                    sound?.playButtonClick()
+                    onClick()
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = main,
+                    fontSize = mainFontSize,
+                    fontWeight = FontWeight.Black,
+                    color = fg,
+                    style = MaterialTheme.typography.displayMedium.copy(fontSize = mainFontSize)
+                )
+                if (sub != null) {
+                    Text(
+                        text = sub,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = fg.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center,
+                        lineHeight = 15.sp
+                    )
+                }
+            }
+        }
+        return
+    }
     val pressScale by animateFloatAsState(
         targetValue = if (pressed) 0.9f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
@@ -146,6 +184,45 @@ fun PointCoin(
     val extras = kiExtras
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    if (isSwissStyle) {
+        // سوئیسی: خانه‌ی مربعیِ تخت؛ فعال = اکسنت، ویژه = مشکی، سوخته = خاکستری با خط مویی
+        val fill = when {
+            used -> extras.glass
+            golden -> MaterialTheme.colorScheme.onBackground
+            else -> accent
+        }
+        val fg = when {
+            used -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+            golden -> MaterialTheme.colorScheme.background
+            else -> readableOn(accent)
+        }
+        Box(
+            modifier = modifier
+                .size(size)
+                .background(if (pressed && !used) lerp(fill, Color.Black, 0.14f) else fill, RectangleShape)
+                .then(if (used) Modifier.border(1.dp, extras.glassBorder, RectangleShape) else Modifier)
+                .then(
+                    if (onClick != null && !used) {
+                        Modifier.clickable(interactionSource = interaction, indication = null) {
+                            sound?.playButtonClick()
+                            onClick()
+                        }
+                    } else Modifier
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (golden && !used) Text(text = "★", fontSize = 11.sp, color = fg)
+                Text(
+                    text = value,
+                    fontSize = if (golden) 15.sp else 19.sp,
+                    fontWeight = FontWeight.Black,
+                    color = fg
+                )
+            }
+        }
+        return
+    }
     val pressScale by animateFloatAsState(
         targetValue = if (pressed) 0.85f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
@@ -234,6 +311,53 @@ fun TeamMedallions(
         scores.withIndex().filter { it.value == max }.map { it.index }.toSet()
     } else emptySet()
 
+    if (isSwissStyle) {
+        // سوئیسی: بلوک‌های رنگیِ مربع؛ رهبر با یک خطِ ضخیم بالای بلوک مشخص می‌شود
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            repeat(count) { i ->
+                val color = teamColors.teamColorFor(i)
+                val active = highlight < 0 || i == highlight
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .width(54.dp)
+                            .height(5.dp)
+                            .background(
+                                if (i in leaders) MaterialTheme.colorScheme.onBackground else Color.Transparent,
+                                RectangleShape
+                            )
+                    )
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 3.dp)
+                            .size(54.dp)
+                            .background(color.copy(alpha = if (active) 1f else 0.4f), RectangleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = scoreOf(i).toPersianDigits(),
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Black,
+                            color = readableOn(color)
+                        )
+                    }
+                    Text(
+                        text = nameOf(i),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = if (active) 1f else 0.55f),
+                        maxLines = 1,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+        }
+        return
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
@@ -341,14 +465,20 @@ fun TicketCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val extras = kiExtras
-    val shape = TicketShape()
-    val borderColor = if (golden) extras.gold else accent.copy(alpha = 0.65f)
+    val swiss = isSwissStyle
+    val shape: Shape = if (swiss) RectangleShape else TicketShape()
+    val borderColor = when {
+        swiss && golden -> MaterialTheme.colorScheme.onBackground
+        swiss -> accent
+        golden -> extras.gold
+        else -> accent.copy(alpha = 0.65f)
+    }
 
     Column(
         modifier = modifier
-            .graphicsLayer { rotationZ = tilt }
+            .graphicsLayer { rotationZ = if (swiss) 0f else tilt }
             .background(extras.glassStrong, shape)
-            .border(2.dp, borderColor, shape)
+            .border(if (swiss) 1.5.dp else 2.dp, borderColor, shape)
             .then(
                 if (onClick != null) Modifier.clickable { onClick() } else Modifier
             )

@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.brandAccent
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,7 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -93,7 +95,7 @@ fun LeaderboardScreen(onBack: () -> Unit, initialGameId: String? = null) {
             Spacer(modifier = Modifier.height(20.dp))
             BobbingEmoji(emoji = "🏆", fontSize = 54.sp)
             Spacer(modifier = Modifier.height(8.dp))
-            StickerTitle(text = "رتبه‌بندی", accent = VioletPrimary, rotation = -2f, fontSize = 26.sp)
+            StickerTitle(text = "رتبه‌بندی", accent = brandAccent, rotation = -2f, fontSize = 26.sp)
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "فقط بازی‌های اینترنتی شمرده می‌شن — اسم‌ها همون یوزرنیمِ حساب‌هاست",
@@ -117,12 +119,12 @@ fun LeaderboardScreen(onBack: () -> Unit, initialGameId: String? = null) {
                         modifier = Modifier
                             .background(
                                 if (on) game.accent.copy(alpha = 0.22f) else extras.glassStrong,
-                                RoundedCornerShape(16.dp),
+                                kiShape(16.dp),
                             )
                             .border(
                                 1.5.dp,
                                 if (on) game.accent else extras.glassBorder,
-                                RoundedCornerShape(16.dp),
+                                kiShape(16.dp),
                             )
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -149,8 +151,8 @@ fun LeaderboardScreen(onBack: () -> Unit, initialGameId: String? = null) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(extras.glassStrong, RoundedCornerShape(24.dp))
-                    .border(1.5.dp, extras.glassBorder, RoundedCornerShape(24.dp))
+                    .background(extras.glassStrong, kiShape(24.dp))
+                    .border(1.5.dp, extras.glassBorder, kiShape(24.dp))
                     .padding(14.dp),
             ) {
                 when {
@@ -182,8 +184,8 @@ fun LeaderboardScreen(onBack: () -> Unit, initialGameId: String? = null) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(
-                                    if (mine) VioletPrimary.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent,
-                                    RoundedCornerShape(12.dp),
+                                    if (mine) brandAccent.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent,
+                                    kiShape(12.dp),
                                 )
                                 .padding(horizontal = 8.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -211,7 +213,7 @@ fun LeaderboardScreen(onBack: () -> Unit, initialGameId: String? = null) {
                                 text = "${row.wins.toPersianDigits()} برد",
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Black,
-                                color = VioletPrimary,
+                                color = brandAccent,
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(

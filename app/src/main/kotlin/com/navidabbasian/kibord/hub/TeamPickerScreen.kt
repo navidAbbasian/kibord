@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.brandAccent
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,7 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -89,7 +91,7 @@ fun TeamPickerScreen() {
             Spacer(modifier = Modifier.height(18.dp))
             BobbingEmoji(emoji = "🎰", fontSize = 46.sp)
             Spacer(modifier = Modifier.height(6.dp))
-            StickerTitle(text = "تیم‌چین", accent = VioletPrimary, rotation = -2f, fontSize = 26.sp)
+            StickerTitle(text = "تیم‌چین", accent = brandAccent, rotation = -2f, fontSize = 26.sp)
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "اسم‌ها رو بنویس، قرعه بزن — بدون بحث و دعوا تیم شید!",
@@ -111,8 +113,8 @@ fun TeamPickerScreen() {
                         color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .background(
-                                if (selected) VioletPrimary else extras.glassStrong,
-                                RoundedCornerShape(50)
+                                if (selected) brandAccent else extras.glassStrong,
+                                kiShapePercent(50)
                             )
                             .clickable(interactionSource = interaction, indication = null) {
                                 sound?.playButtonClick()
@@ -197,7 +199,7 @@ fun TeamPickerScreen() {
                                                 Brush.verticalGradient(
                                                     listOf(lerp(color, Color.White, 0.15f), color)
                                                 ),
-                                                RoundedCornerShape(50)
+                                                kiShapePercent(50)
                                             )
                                             .padding(horizontal = 14.dp, vertical = 6.dp)
                                     )

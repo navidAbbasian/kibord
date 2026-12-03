@@ -1,5 +1,9 @@
 package com.navidabbasian.kibord.games.kalamz.ui.screens
 
+import com.navidabbasian.kibord.core.ui.theme.accentBlue
+import com.navidabbasian.kibord.core.ui.theme.accentPurple
+import com.navidabbasian.kibord.core.ui.theme.kiRound
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.animation.core.EaseInOutSine
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -27,7 +31,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,8 +53,6 @@ import com.navidabbasian.kibord.games.kalamz.model.RoundType
 import com.navidabbasian.kibord.games.kalamz.model.Team
 
 // Round accents (theme-neutral, readable on both light and dark backgrounds)
-private val BlueAccent = Color(0xFF64B5F6)
-private val PurpleAccent = Color(0xFFBA68C8)
 
 @Composable
 fun TurnIntroScreen(
@@ -71,8 +73,8 @@ fun TurnIntroScreen(
     val teamColor = kiExtras.teamColors.teamColorFor(team.id)
     val roundAccent = when (round) {
         RoundType.DESCRIBE  -> kiExtras.gold
-        RoundType.ONE_WORD  -> BlueAccent
-        RoundType.PANTOMIME -> PurpleAccent
+        RoundType.ONE_WORD  -> accentBlue
+        RoundType.PANTOMIME -> accentPurple
     }
 
     Box(
@@ -87,8 +89,8 @@ fun TurnIntroScreen(
                 .padding(horizontal = 28.dp)
         ) {
             // Team badge
-            Box(modifier = Modifier.size(100.dp).scale(pulse).background(teamColor.copy(alpha = 0.22f), CircleShape), contentAlignment = Alignment.Center) {
-                Box(modifier = Modifier.size(76.dp).background(teamColor.copy(alpha = 0.35f), CircleShape), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(100.dp).scale(pulse).background(teamColor.copy(alpha = 0.22f), kiRound), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.size(76.dp).background(teamColor.copy(alpha = 0.35f), kiRound), contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.Groups, contentDescription = null, tint = teamColor, modifier = Modifier.size(38.dp))
                 }
             }
@@ -96,7 +98,7 @@ fun TurnIntroScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             // Team name
-            Surface(shape = RoundedCornerShape(20.dp), color = teamColor.copy(alpha = 0.25f)) {
+            Surface(shape = kiShape(20.dp), color = teamColor.copy(alpha = 0.25f)) {
                 Text("تیم ${team.name}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = teamColor,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             }

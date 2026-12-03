@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.games.shelem.ui
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
+import com.navidabbasian.kibord.core.ui.theme.kiRound
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,7 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -134,7 +137,7 @@ fun ShelemMatchOptions(state: ShelemUiState, onTarget: (Int) -> Unit, onShelemBo
                     accent = if (state.target == t) accent else extras.teamColors.teamColorFor(i + 2),
                     tilt = if (i % 2 == 0) -3f else 3f,
                     phase = i * 1.2f,
-                    modifier = Modifier.offset(y = if (i == 1) 14.dp else 0.dp),
+                    modifier = Modifier.kiOffset(y = if (i == 1) 14.dp else 0.dp),
                     onClick = { onTarget(t) },
                 )
             }
@@ -181,8 +184,8 @@ private fun ShelemToggle(on: Boolean, onToggle: (Boolean) -> Unit) {
         modifier = Modifier
             .width(54.dp)
             .height(30.dp)
-            .background(track, RoundedCornerShape(15.dp))
-            .border(1.dp, extras.glassBorder, RoundedCornerShape(15.dp))
+            .background(track, kiShape(15.dp))
+            .border(1.dp, extras.glassBorder, kiShape(15.dp))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onToggle(!on) }
             .padding(3.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
@@ -190,7 +193,7 @@ private fun ShelemToggle(on: Boolean, onToggle: (Boolean) -> Unit) {
         Box(
             modifier = Modifier
                 .size(24.dp)
-                .background(Color.White, CircleShape),
+                .background(Color.White, kiRound),
             contentAlignment = Alignment.Center,
         ) {
             Text(

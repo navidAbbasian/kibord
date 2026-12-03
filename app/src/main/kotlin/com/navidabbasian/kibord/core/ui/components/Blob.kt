@@ -22,7 +22,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -40,6 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
+import androidx.compose.ui.graphics.RectangleShape
+import com.navidabbasian.kibord.core.ui.theme.KiStyleHolder
+import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
 import kotlin.math.abs
 import kotlin.math.sin
@@ -49,6 +51,7 @@ import kotlin.math.sin
  * نه دایره‌ی کامل، نه مستطیل؛ هر seed یک فرم یکتا می‌دهد.
  */
 fun blobShape(seed: Int): Shape {
+    if (KiStyleHolder.swiss) return RectangleShape // سوئیسی: فرم هندسیِ تیز
     fun pct(k: Int): Int = 34 + abs((seed * 31 + k * 17) % 29) // ۳۴ تا ۶۲ درصد
     return RoundedCornerShape(
         topStartPercent = pct(1),
@@ -67,6 +70,7 @@ fun rememberMorphingBlobShape(
     phase: Float = 0f,
     periodMs: Int = 5600,
 ): Shape {
+    if (isSwissStyle) return RectangleShape
     val transition = rememberInfiniteTransition(label = "blob")
     val t by transition.animateFloat(
         initialValue = 0f,
@@ -109,6 +113,7 @@ fun BlobTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val extras = kiExtras
+    val swiss = isSwissStyle
     val shape = rememberMorphingBlobShape(phase = phase)
     val style = textStyle ?: MaterialTheme.typography.titleMedium.copy(
         color = MaterialTheme.colorScheme.onSurface,
@@ -118,9 +123,13 @@ fun BlobTextField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer { rotationZ = tilt }
+            .graphicsLayer { rotationZ = if (swiss) 0f else tilt }
             .background(extras.glassStrong, shape)
-            .border(2.dp, color.copy(alpha = 0.65f), shape)
+            .border(
+                if (swiss) 1.5.dp else 2.dp,
+                if (swiss) extras.glassBorderStrong else color.copy(alpha = 0.65f),
+                shape
+            )
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -129,7 +138,8 @@ fun BlobTextField(
                 modifier = Modifier
                     .size(42.dp)
                     .background(
-                        Brush.radialGradient(
+                        if (swiss) Brush.linearGradient(listOf(color, color))
+                        else Brush.radialGradient(
                             colors = listOf(lerp(color, Color.White, 0.22f), color),
                             center = Offset(0.3f, 0.25f),
                             radius = 140f
@@ -140,7 +150,7 @@ fun BlobTextField(
             ) {
                 Text(
                     text = badge,
-                    color = Color.White,
+                    color = if (swiss) readableOn(color) else Color.White,
                     fontWeight = FontWeight.Black,
                     fontSize = 16.sp
                 )

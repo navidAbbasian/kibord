@@ -13,6 +13,7 @@ import android.graphics.Typeface
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import com.navidabbasian.kibord.R
+import com.navidabbasian.kibord.core.ui.theme.KiStyleHolder
 import java.io.File
 
 /**
@@ -63,6 +64,10 @@ object WinnerCard {
 
         val bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        if (KiStyleHolder.swiss) {
+            drawSwiss(canvas, black, bold, medium, gameTitle, winnerText, scoreLines)
+            return bitmap
+        }
 
         // ---- پس‌زمینه: گرادیان بنفش برند ----
         val bg = Paint().apply {
@@ -137,6 +142,102 @@ object WinnerCard {
         canvas.drawText("🎲 «کی برد؟» — بازی‌های دورهمی ایرانی", center, H - 90f, footer)
 
         return bitmap
+    }
+
+    /**
+     * کارت بردِ سوئیسی: بالا یک بلوک قرمز تمام‌عرض با نام برنده‌ی درشتِ سفید، زیرش
+     * جدول امتیاز با خط‌های ساده، و پایین نشان و نام اپ — بدون ایموجی و تزئین.
+     */
+    private fun drawSwiss(
+        canvas: Canvas,
+        black: Typeface,
+        bold: Typeface,
+        medium: Typeface,
+        gameTitle: String,
+        winnerText: String,
+        scoreLines: List<Pair<String, String>>,
+    ) {
+        val ink = 0xFF111111.toInt()
+        val red = 0xFFE63B2E.toInt()
+        val grey = 0xFF6B6B6B.toInt()
+        val right = W - 80f
+
+        canvas.drawColor(Color.WHITE)
+
+        // بلوک قرمز
+        val blockBottom = 700f
+        canvas.drawRect(0f, 0f, W.toFloat(), blockBottom, Paint().apply { color = red })
+
+        val gamePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = bold; textSize = 46f; color = Color.WHITE; textAlign = Paint.Align.RIGHT
+        }
+        canvas.drawText(clip(gameTitle, 26), right, 130f, gamePaint)
+
+        val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = medium; textSize = 52f; color = Color.WHITE; alpha = 220; textAlign = Paint.Align.RIGHT
+        }
+        canvas.drawText("برنده شد", right, blockBottom - 250f, label)
+
+        val winner = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = black; color = Color.WHITE; textAlign = Paint.Align.RIGHT
+            textSize = 150f
+        }
+        // اگر نام بلند بود، اندازه کم می‌شود تا در قاب بماند
+        val maxWidth = W - 160f
+        val name = clip(winnerText, 22)
+        while (winner.measureText(name) > maxWidth && winner.textSize > 64f) winner.textSize -= 6f
+        canvas.drawText(name, right, blockBottom - 90f, winner)
+
+        // جدول امتیاز
+        val namePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = bold; textSize = 50f; color = ink; textAlign = Paint.Align.RIGHT
+        }
+        val scorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = black; textSize = 50f; color = red; textAlign = Paint.Align.LEFT
+        }
+        val rule = Paint().apply { color = ink; alpha = 40; strokeWidth = 3f }
+        var y = blockBottom + 120f
+        scoreLines.take(6).forEach { (n, score) ->
+            if (y < H - 230f) {
+                canvas.drawText(clip(n, 20), right, y, namePaint)
+                canvas.drawText(score, 80f, y, scorePaint)
+                canvas.drawLine(80f, y + 28f, right, y + 28f, rule)
+                y += 100f
+            }
+        }
+
+        // پانوشت: نشان + نام
+        val u = 0.26f
+        val markLeft = right - 372f * u
+        val markTop = H - 150f
+        val body = android.graphics.Path().apply {
+            moveTo(markLeft, markTop)
+            lineTo(markLeft + 248f * u, markTop)
+            arcTo(
+                RectF(markLeft + 124f * u, markTop, markLeft + 372f * u, markTop + 248f * u),
+                -90f, -180f, false
+            )
+            lineTo(markLeft, markTop + 248f * u)
+            close()
+        }
+        canvas.drawPath(body, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink })
+        val half = android.graphics.Path().apply {
+            moveTo(markLeft + 248f * u, markTop)
+            arcTo(
+                RectF(markLeft + 124f * u, markTop, markLeft + 372f * u, markTop + 248f * u),
+                -90f, 180f, false
+            )
+            close()
+        }
+        canvas.drawPath(half, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = red })
+        val brand = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = black; textSize = 56f; color = ink; textAlign = Paint.Align.RIGHT
+        }
+        canvas.drawText("کی برد؟", markLeft - 28f, markTop + 54f, brand)
+        val tag = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = medium; textSize = 34f; color = grey; textAlign = Paint.Align.LEFT
+        }
+        canvas.drawText("بازی‌های دورهمی ایرانی", 80f, markTop + 54f, tag)
     }
 
     private fun clip(text: String, max: Int): String =

@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.mafia.ui
 
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,7 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -71,12 +72,12 @@ private fun MfTargetList(
                     .padding(vertical = 6.dp)
                     .background(
                         if (selected) color else kiExtras.glassStrong,
-                        RoundedCornerShape(22.dp)
+                        kiShape(22.dp)
                     )
                     .border(
                         2.dp,
                         if (selected) Color.White.copy(alpha = 0.7f) else kiExtras.glassBorder,
-                        RoundedCornerShape(22.dp)
+                        kiShape(22.dp)
                     )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },

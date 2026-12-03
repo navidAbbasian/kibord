@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.core.cards
 
+import com.navidabbasian.kibord.core.ui.theme.kiShape
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,7 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -226,8 +228,8 @@ fun SideBackFan(count: Int, rightSide: Boolean, modifier: Modifier = Modifier, c
 fun WoodPill(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .background(TablePillBrown, RoundedCornerShape(14.dp))
-            .border(1.dp, TablePillGold.copy(alpha = 0.8f), RoundedCornerShape(14.dp))
+            .background(TablePillBrown, kiShape(14.dp))
+            .border(1.dp, TablePillGold.copy(alpha = 0.8f), kiShape(14.dp))
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Text(
@@ -264,8 +266,8 @@ fun TablePill(
     ) {
         Box(
             modifier = Modifier
-                .background(TablePillBrown, RoundedCornerShape(14.dp))
-                .border(if (glowing) 2.dp else 1.dp, borderColor, RoundedCornerShape(14.dp))
+                .background(TablePillBrown, kiShape(14.dp))
+                .border(if (glowing) 2.dp else 1.dp, borderColor, kiShape(14.dp))
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         ) {
             Text(
@@ -279,8 +281,8 @@ fun TablePill(
         Spacer(modifier = Modifier.width(3.dp))
         Box(
             modifier = Modifier
-                .background(badgeColor, RoundedCornerShape(50))
-                .border(1.dp, Color.White.copy(alpha = 0.65f), RoundedCornerShape(50))
+                .background(badgeColor, kiShapePercent(50))
+                .border(1.dp, Color.White.copy(alpha = 0.65f), kiShapePercent(50))
                 .padding(horizontal = 7.dp, vertical = 3.dp),
         ) {
             Text(
@@ -306,15 +308,15 @@ fun GlowChip(
 ) {
     Box(
         modifier = modifier
-            .border(6.dp, TableGlowCyan.copy(alpha = if (glowing) 0.22f else 0.10f), RoundedCornerShape(22.dp))
+            .border(6.dp, TableGlowCyan.copy(alpha = if (glowing) 0.22f else 0.10f), kiShape(22.dp))
             .padding(3.dp)
-            .border(3.dp, TableGlowCyan.copy(alpha = if (glowing) 0.45f else 0.20f), RoundedCornerShape(19.dp))
+            .border(3.dp, TableGlowCyan.copy(alpha = if (glowing) 0.45f else 0.20f), kiShape(19.dp))
             .padding(2.dp),
     ) {
         Row(
             modifier = Modifier
-                .background(TablePillBrown, RoundedCornerShape(17.dp))
-                .border(1.5.dp, TableGlowCyan.copy(alpha = if (glowing) 0.95f else 0.45f), RoundedCornerShape(17.dp))
+                .background(TablePillBrown, kiShape(17.dp))
+                .border(1.5.dp, TableGlowCyan.copy(alpha = if (glowing) 0.95f else 0.45f), kiShape(17.dp))
                 .padding(horizontal = 12.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content,

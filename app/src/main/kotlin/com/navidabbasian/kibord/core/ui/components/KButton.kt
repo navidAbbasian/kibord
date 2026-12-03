@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,6 +27,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
 
 enum class KButtonStyle { Primary, Glass, Outline, Danger }
@@ -49,6 +53,15 @@ fun KButton(
     val extras = kiExtras
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+
+    if (isSwissStyle) {
+        SwissButton(
+            text = text, onClick = onClick, modifier = modifier,
+            style = style, enabled = enabled, accent = accent,
+            interaction = interaction, pressed = pressed,
+        )
+        return
+    }
 
     val edgeHeight = 6.dp
     val press by animateDpAsState(
@@ -125,5 +138,89 @@ fun KButton(
                 color = if (enabled) contentColor else contentColor.copy(alpha = 0.5f)
             )
         }
+    }
+}
+
+/**
+ * دکمه‌ی سوئیسی: مستطیل تخت و تیز، بدون لبه‌ی سه‌بعدی و جلوه‌ی فنری.
+ * اصلی = پُر با اکسنت، خطر = پُر قرمز تیره، شیشه‌ای = زمینه‌ی خاکستری با خط مویی،
+ * خط‌دار = شفاف با قاب پررنگ. با لمس کمی تیره‌تر می‌شود.
+ */
+@Composable
+private fun SwissButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    style: KButtonStyle,
+    enabled: Boolean,
+    accent: Color,
+    interaction: MutableInteractionSource,
+    pressed: Boolean,
+) {
+    val sound = LocalSoundManager.current
+    val extras = kiExtras
+    val scheme = MaterialTheme.colorScheme
+
+    val press by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.985f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessHigh),
+        label = "swiss_press"
+    )
+
+    val fill: Color
+    val content: Color
+    val border: Color?
+    when (style) {
+        KButtonStyle.Primary -> {
+            fill = accent
+            content = readableOn(accent)
+            border = null
+        }
+        KButtonStyle.Danger -> {
+            fill = extras.danger
+            content = readableOn(extras.danger)
+            border = null
+        }
+        KButtonStyle.Glass -> {
+            fill = extras.glass
+            content = scheme.onSurface
+            border = extras.glassBorder
+        }
+        KButtonStyle.Outline -> {
+            fill = Color.Transparent
+            content = scheme.onSurface
+            border = extras.glassBorderStrong
+        }
+    }
+    val shownFill = if (pressed && enabled && fill.alpha > 0f) lerp(fill, Color.Black, 0.14f) else fill
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .graphicsLayer {
+                scaleX = press
+                scaleY = press
+                alpha = if (enabled) 1f else 0.38f
+            }
+            .background(shownFill, RectangleShape)
+            .then(if (border != null) Modifier.border(if (style == KButtonStyle.Outline) 1.5.dp else 1.dp, border, RectangleShape) else Modifier)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                onClick = {
+                    sound?.playButtonClick()
+                    onClick()
+                }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text.stripEmoji(),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold),
+            color = content,
+            maxLines = 1,
+        )
     }
 }

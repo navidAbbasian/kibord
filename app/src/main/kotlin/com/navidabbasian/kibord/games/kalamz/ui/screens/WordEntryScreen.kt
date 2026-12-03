@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.kalamz.ui.screens
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -179,7 +180,7 @@ fun WordEntryScreen(
                     tilt = if (index % 2 == 0) -0.9f else 0.9f,
                     phase = index * 1.1f,
                     modifier = Modifier
-                        .offset(x = if (index % 2 == 0) (-5).dp else 5.dp)
+                        .kiOffset(x = if (index % 2 == 0) (-5).dp else 5.dp)
                         .bringIntoViewRequester(bringIntoViewRequester)
                         .onFocusChanged { focusState ->
                             if (focusState.isFocused) {

@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.brandAccent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -23,7 +24,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -41,6 +42,11 @@ import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
 import com.navidabbasian.kibord.core.ui.components.KButton
+import com.navidabbasian.kibord.core.ui.components.KiLogoMark
+import com.navidabbasian.kibord.core.ui.components.stripEmoji
+import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
+import com.navidabbasian.kibord.core.util.toPersianDigits
+import androidx.compose.ui.text.font.FontWeight
 import com.navidabbasian.kibord.core.ui.components.KButtonStyle
 import com.navidabbasian.kibord.core.ui.components.KiBackground
 import com.navidabbasian.kibord.core.ui.components.StickerTitle
@@ -96,7 +102,20 @@ fun OnboardingScreen(onDone: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    if (page == 0) {
+                    if (isSwissStyle) {
+                        if (page == 0) {
+                            KiLogoMark(width = 190.dp)
+                        } else {
+                            // سوئیسی: شماره‌ی درشتِ گام به‌جای ایموجی
+                            Text(
+                                text = (page + 1).toPersianDigits().padStart(2, '۰'),
+                                fontSize = 96.sp,
+                                fontWeight = FontWeight.Black,
+                                color = brandAccent,
+                                lineHeight = 104.sp,
+                            )
+                        }
+                    } else if (page == 0) {
                         Image(
                             painter = painterResource(id = R.drawable.logo_kibord),
                             contentDescription = "مسکات کی برد؟",
@@ -106,10 +125,10 @@ fun OnboardingScreen(onDone: () -> Unit) {
                         BobbingEmoji(emoji = step.emoji, fontSize = 76.sp)
                     }
                     Spacer(modifier = Modifier.height(24.dp))
-                    StickerTitle(text = step.title, accent = VioletPrimary, rotation = -2f, fontSize = 24.sp)
+                    StickerTitle(text = step.title, accent = brandAccent, rotation = -2f, fontSize = 24.sp)
                     Spacer(modifier = Modifier.height(18.dp))
                     Text(
-                        text = step.body,
+                        text = if (isSwissStyle) step.body.stripEmoji() else step.body,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -137,7 +156,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                             .graphicsLayer { }
                             .size(width = width.dp, height = 9.dp)
                             .background(
-                                if (selected) VioletPrimary else kiExtras.glassBorder,
+                                if (selected) brandAccent else kiExtras.glassBorder,
                                 CircleShape
                             )
                     )

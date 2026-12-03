@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.esmfamilsorati.ui.screens
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,7 +14,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,7 +72,7 @@ fun EfsPlayerCountScreen(onPlayerCountSelected: (Int) -> Unit) {
                         accent = teamColors[index % teamColors.size],
                         tilt = if (zig) -3f else 3f,
                         phase = index * 1.3f,
-                        modifier = Modifier.offset(y = if (zig) 0.dp else 18.dp),
+                        modifier = Modifier.kiOffset(y = if (zig) 0.dp else 18.dp),
                         onClick = { onPlayerCountSelected(count) }
                     )
                 }

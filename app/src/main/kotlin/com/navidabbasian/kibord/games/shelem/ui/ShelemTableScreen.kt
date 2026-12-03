@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.shelem.ui
 
+import com.navidabbasian.kibord.core.ui.theme.kiRound
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -31,7 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -287,8 +289,8 @@ private fun ShelemTableArea(state: ShelemUiState, game: ShelemState, modifier: M
             ) {
                 Box(
                     modifier = Modifier
-                        .background(TablePillBrown, RoundedCornerShape(18.dp))
-                        .border(1.dp, TablePillGold, RoundedCornerShape(18.dp))
+                        .background(TablePillBrown, kiShape(18.dp))
+                        .border(1.dp, TablePillGold, kiShape(18.dp))
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                 ) {
                     Text(
@@ -319,7 +321,7 @@ private fun ShelemTrumpChip(game: ShelemState, modifier: Modifier = Modifier) {
                 Box(
                     modifier = Modifier
                         .size(26.dp)
-                        .background(Color.White, CircleShape),
+                        .background(Color.White, kiRound),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -419,8 +421,8 @@ private fun SeatBubble(bubble: String?, thinking: Boolean, modifier: Modifier = 
         }
         Box(
             modifier = Modifier
-                .background(TablePillBrown, RoundedCornerShape(12.dp))
-                .border(1.dp, border, RoundedCornerShape(12.dp))
+                .background(TablePillBrown, kiShape(12.dp))
+                .border(1.dp, border, kiShape(12.dp))
                 .padding(horizontal = 9.dp, vertical = 3.dp),
         ) {
             Text(
@@ -649,8 +651,8 @@ private fun SelectableFan(
                                     .align(Alignment.TopEnd)
                                     .offset(x = 4.dp, y = (-6).dp)
                                     .size(16.dp)
-                                    .background(accent, CircleShape)
-                                    .border(1.dp, Color.White, CircleShape),
+                                    .background(accent, kiRound)
+                                    .border(1.dp, Color.White, kiRound),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(text = "✦", color = Color.White, fontSize = 9.sp, lineHeight = 10.sp)

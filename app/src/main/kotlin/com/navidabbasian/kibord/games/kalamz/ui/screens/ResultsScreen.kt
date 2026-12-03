@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.kalamz.ui.screens
 
+import com.navidabbasian.kibord.core.ui.theme.accentBlue
+import com.navidabbasian.kibord.core.ui.theme.accentPurple
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -7,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material3.*
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,8 +30,6 @@ import com.navidabbasian.kibord.games.kalamz.model.RoundType
 import com.navidabbasian.kibord.games.kalamz.model.Team
 import com.navidabbasian.kibord.games.kalamz.ui.components.TeamScoreCard
 
-private val BlueAccent = Color(0xFF64B5F6)
-private val PurpleAccent = Color(0xFFBA68C8)
 
 @Composable
 fun ResultsScreen(teams: List<Team>, onPlayAgain: () -> Unit, onExitToHub: () -> Unit) {
@@ -82,7 +83,7 @@ fun ResultsScreen(teams: List<Team>, onPlayAgain: () -> Unit, onExitToHub: () ->
                                 rounds.forEachIndexed { rIdx, round ->
                                     val score = team.scoresPerRound.getOrElse(rIdx) { 0 }
                                     val words = team.correctWordsPerRound.getOrElse(rIdx) { emptyList() }
-                                    val roundAccent = when (round) { RoundType.DESCRIBE -> extras.gold; RoundType.ONE_WORD -> BlueAccent; else -> PurpleAccent }
+                                    val roundAccent = when (round) { RoundType.DESCRIBE -> extras.gold; RoundType.ONE_WORD -> accentBlue; else -> accentPurple }
                                     if (rIdx > 0) HorizontalDivider(color = extras.glassBorder, thickness = 0.5.dp, modifier = Modifier.padding(vertical = 6.dp))
                                     Text("${round.persianTitle.substringBefore(":")}: $score کلمه", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = roundAccent, modifier = Modifier.padding(top = 4.dp))
                                     if (words.isNotEmpty()) {

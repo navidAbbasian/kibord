@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.esmfamil.ui.screens
 
+import com.navidabbasian.kibord.core.ui.theme.kiTilt
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -31,7 +33,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -141,7 +143,7 @@ fun EfLetterScreen(
             style = MaterialTheme.typography.labelLarge,
             color = accent,
             modifier = Modifier
-                .background(accent.copy(alpha = 0.15f), RoundedCornerShape(50))
+                .background(accent.copy(alpha = 0.15f), kiShapePercent(50))
                 .padding(horizontal = 14.dp, vertical = 5.dp)
         )
         Spacer(modifier = Modifier.height(14.dp))
@@ -168,7 +170,7 @@ fun EfLetterScreen(
                                 if (!used) Modifier.breathing(intensity = 0.03f, periodMs = 2400, phase = i * 0.4f)
                                 else Modifier
                             )
-                            .graphicsLayer { rotationZ = if (i % 2 == 0) -2f else 2f }
+                            .graphicsLayer { rotationZ = kiTilt(if (i % 2 == 0) -2f else 2f) }
                             .background(
                                 if (used) Brush.verticalGradient(listOf(extras.glass, extras.glass))
                                 else Brush.radialGradient(listOf(lerp(accent, Color.White, 0.2f), accent)),
@@ -247,7 +249,7 @@ fun EfCountdownScreen(state: EsmFamilUiState) {
             modifier = Modifier
                 .size(160.dp)
                 .breathing(intensity = 0.05f, periodMs = 1200)
-                .graphicsLayer { rotationZ = -4f }
+                .graphicsLayer { rotationZ = kiTilt(-4f) }
                 .background(
                     Brush.radialGradient(listOf(lerp(accent, Color.White, 0.2f), accent)),
                     rememberMorphingBlobShape()
@@ -331,7 +333,7 @@ fun EfPlayScreen(
             Box(
                 modifier = Modifier
                     .size(76.dp)
-                    .graphicsLayer { rotationZ = -4f }
+                    .graphicsLayer { rotationZ = kiTilt(-4f) }
                     .background(
                         Brush.radialGradient(listOf(lerp(accent, Color.White, 0.18f), accent)),
                         rememberMorphingBlobShape()
@@ -711,7 +713,7 @@ fun EfJudgeScreen(
                                             modifier = Modifier
                                                 .background(
                                                     if (answer.rejected) extras.danger else extras.success,
-                                                    RoundedCornerShape(50)
+                                                    kiShapePercent(50)
                                                 )
                                                 .padding(horizontal = 10.dp, vertical = 3.dp)
                                         )
@@ -746,13 +748,13 @@ fun EfJudgeScreen(
                                                     modifier = Modifier
                                                         .background(
                                                             if (selected) optionColor else extras.glass,
-                                                            RoundedCornerShape(50)
+                                                            kiShapePercent(50)
                                                         )
                                                         .border(
                                                             1.5.dp,
                                                             if (selected) Color.White.copy(alpha = 0.5f)
                                                             else optionColor.copy(alpha = 0.6f),
-                                                            RoundedCornerShape(50)
+                                                            kiShapePercent(50)
                                                         )
                                                         .clickable(
                                                             interactionSource = remember { MutableInteractionSource() },
@@ -845,7 +847,7 @@ private fun EfAnswerRow(
             fontWeight = FontWeight.Black,
             color = Color.White,
             modifier = Modifier
-                .background(scoreColor, RoundedCornerShape(50))
+                .background(scoreColor, kiShapePercent(50))
                 .padding(horizontal = 10.dp, vertical = 3.dp)
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -860,9 +862,9 @@ private fun EfAnswerRow(
                 modifier = Modifier
                     .background(
                         if (iVotedReject) extras.danger else extras.glass,
-                        RoundedCornerShape(50)
+                        kiShapePercent(50)
                     )
-                    .border(1.dp, extras.glassBorder, RoundedCornerShape(50))
+                    .border(1.dp, extras.glassBorder, kiShapePercent(50))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,

@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.kalamz.ui.screens
 
+import com.navidabbasian.kibord.core.ui.theme.kiRound
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +23,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -154,7 +155,7 @@ private fun GlassSettingCard(
                 FilledIconButton(
                     onClick = { sound?.playButtonClick(); onDecrease() },
                     modifier = Modifier.size(48.dp),
-                    shape = CircleShape,
+                    shape = kiRound,
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = kiExtras.glassStrong,
                         contentColor = MaterialTheme.colorScheme.onSurface
@@ -173,7 +174,7 @@ private fun GlassSettingCard(
                 FilledIconButton(
                     onClick = { sound?.playButtonClick(); onIncrease() },
                     modifier = Modifier.size(48.dp),
-                    shape = CircleShape,
+                    shape = kiRound,
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = kiExtras.glassStrong,
                         contentColor = MaterialTheme.colorScheme.onSurface

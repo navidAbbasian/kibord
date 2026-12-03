@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.navidabbasian.kibord.core.ui.theme.KiStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -34,6 +35,7 @@ class SettingsRepository(context: Context) {
         val MUSIC = booleanPreferencesKey("music_enabled")
         val VIBRATION = booleanPreferencesKey("vibration_enabled")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val UI_STYLE = stringPreferencesKey("ui_style")
         val DOR_CUSTOM_WORDS = stringPreferencesKey("dor_custom_words")
     }
 
@@ -42,6 +44,9 @@ class SettingsRepository(context: Context) {
     val vibrationEnabled: Flow<Boolean> = store.data.map { it[Keys.VIBRATION] ?: true }
     val themeMode: Flow<ThemeMode> = store.data.map { ThemeMode.fromKey(it[Keys.THEME_MODE]) }
 
+    /** سبک بصری (سوئیسی/کلاسیک) — پیش‌فرض سوئیسی؛ کاربرانِ قدیمی هم می‌توانند به کلاسیک برگردند */
+    val uiStyle: Flow<KiStyle> = store.data.map { KiStyle.fromKey(it[Keys.UI_STYLE]) }
+
     /** کلمات سفارشی دور به‌صورت JSON (فهرست DorWord سریال‌شده) */
     val dorCustomWordsJson: Flow<String> = store.data.map { it[Keys.DOR_CUSTOM_WORDS] ?: "" }
 
@@ -49,6 +54,7 @@ class SettingsRepository(context: Context) {
     suspend fun setMusicEnabled(enabled: Boolean) = store.edit { it[Keys.MUSIC] = enabled }
     suspend fun setVibrationEnabled(enabled: Boolean) = store.edit { it[Keys.VIBRATION] = enabled }
     suspend fun setThemeMode(mode: ThemeMode) = store.edit { it[Keys.THEME_MODE] = mode.key }
+    suspend fun setUiStyle(style: KiStyle) = store.edit { it[Keys.UI_STYLE] = style.key }
     suspend fun setDorCustomWordsJson(json: String) = store.edit { it[Keys.DOR_CUSTOM_WORDS] = json }
 }
 

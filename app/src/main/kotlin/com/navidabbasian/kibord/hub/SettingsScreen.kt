@@ -1,5 +1,10 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.kiTilt
+import com.navidabbasian.kibord.core.ui.theme.brandAccentDeep
+import com.navidabbasian.kibord.core.ui.theme.brandAccent
+import com.navidabbasian.kibord.core.ui.theme.kiShape
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -31,7 +36,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,6 +65,10 @@ import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.settings.LocalSettingsRepository
 import com.navidabbasian.kibord.core.stats.GameStats
 import com.navidabbasian.kibord.core.settings.ThemeMode
+import com.navidabbasian.kibord.core.ui.theme.KiStyle
+import com.navidabbasian.kibord.core.ui.components.KiIcon
+import com.navidabbasian.kibord.core.ui.components.KiIcons
+import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
 import com.navidabbasian.kibord.core.ui.components.KButton
 import com.navidabbasian.kibord.core.ui.components.StickerTitle
@@ -86,6 +95,7 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
     val musicEnabled by (repo?.musicEnabled ?: MutableStateFlow(true)).collectAsState(true)
     val vibrationEnabled by (repo?.vibrationEnabled ?: MutableStateFlow(true)).collectAsState(true)
     val themeMode by (repo?.themeMode ?: MutableStateFlow(ThemeMode.SYSTEM)).collectAsState(ThemeMode.SYSTEM)
+    val uiStyle by (repo?.uiStyle ?: MutableStateFlow(KiStyle.Default)).collectAsState(KiStyle.Default)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -100,9 +110,11 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                     .padding(top = 20.dp, bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                BobbingEmoji(emoji = "⚙️", fontSize = 52.sp)
-                Spacer(modifier = Modifier.height(8.dp))
-                StickerTitle(text = "تنظیمات", accent = VioletPrimary, rotation = -2f)
+                if (!isSwissStyle) {
+                    BobbingEmoji(emoji = "⚙️", fontSize = 52.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                StickerTitle(text = "تنظیمات", accent = brandAccent, rotation = -2f)
             }
         }
 
@@ -202,6 +214,25 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                 }
             )
         }
+        item {
+            Text(
+                text = "سبک طراحی",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp, top = 8.dp)
+            )
+        }
+        item {
+            StyleChoice(
+                current = uiStyle,
+                onSelect = { picked ->
+                    sound?.playButtonClick()
+                    Analytics.track("setting_change", "key" to "ui_style", "value" to picked.key)
+                    scope.launch { repo?.setUiStyle(picked) }
+                }
+            )
+        }
 
         // ---- آمار و نشان‌ها ----
         item {
@@ -258,7 +289,7 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 10.dp),
-                accent = VioletPrimary,
+                accent = brandAccent,
                 tilt = 1.2f
             ) {
                 Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
@@ -282,8 +313,10 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                     .padding(top = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                BobbingEmoji(emoji = "❤️", fontSize = 26.sp)
-                Spacer(modifier = Modifier.height(6.dp))
+                if (!isSwissStyle) {
+                    BobbingEmoji(emoji = "❤️", fontSize = 26.sp)
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
                 Text(
                     text = "ساخته شده با عشق برای شب‌نشینی‌های ایرانی",
                     style = MaterialTheme.typography.bodyMedium,
@@ -312,10 +345,10 @@ private fun BlobToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .offset(x = if (index % 2 == 0) (-5).dp else 5.dp)
-            .graphicsLayer { rotationZ = tilt }
+            .offset(x = if (isSwissStyle) 0.dp else if (index % 2 == 0) (-5).dp else 5.dp)
+            .graphicsLayer { rotationZ = kiTilt(tilt) }
             .background(extras.glassStrong, shape)
-            .border(1.5.dp, if (checked) VioletPrimary.copy(alpha = 0.55f) else extras.glassBorder, shape)
+            .border(1.5.dp, if (checked && !isSwissStyle) brandAccent.copy(alpha = 0.55f) else extras.glassBorder, shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -323,14 +356,14 @@ private fun BlobToggleRow(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
+        if (!isSwissStyle) Box(
             modifier = Modifier
                 .size(42.dp)
-                .graphicsLayer { rotationZ = -tilt * 5f }
+                .graphicsLayer { rotationZ = kiTilt(-tilt * 5f) }
                 .background(
                     if (checked) {
                         Brush.radialGradient(
-                            colors = listOf(lerp(VioletPrimary, Color.White, 0.25f), VioletPrimary),
+                            colors = listOf(lerp(brandAccent, Color.White, 0.25f), brandAccent),
                             center = Offset(0.3f, 0.25f),
                             radius = 130f
                         )
@@ -343,7 +376,7 @@ private fun BlobToggleRow(
         ) {
             Text(text = emoji, fontSize = 20.sp)
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        if (!isSwissStyle) Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
@@ -371,7 +404,7 @@ private fun BlobSwitch(checked: Boolean, seed: Int) {
             .then(if (checked) Modifier.breathing(intensity = 0.03f, periodMs = 2000, phase = seed * 1f) else Modifier)
             .background(
                 if (checked) {
-                    Brush.horizontalGradient(listOf(VioletPrimary, VioletDeep))
+                    Brush.horizontalGradient(listOf(brandAccent, brandAccentDeep))
                 } else {
                     Brush.horizontalGradient(listOf(extras.glass, extras.glass))
                 },
@@ -395,7 +428,7 @@ private fun BlobSwitch(checked: Boolean, seed: Int) {
                 text = if (checked) "✓" else "",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Black,
-                color = VioletDeep
+                color = brandAccentDeep
             )
         }
     }
@@ -413,6 +446,14 @@ private fun ThemePebbles(
         Triple(ThemeMode.LIGHT, "☀️", "روشن"),
         Triple(ThemeMode.DARK, "🌙", "تیره"),
     )
+    if (isSwissStyle) {
+        SwissSegmented(
+            labels = options.map { it.third },
+            selectedIndex = options.indexOfFirst { it.first == current },
+            onSelect = { onSelect(options[it].first) },
+        )
+        return
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)
@@ -430,7 +471,7 @@ private fun ThemePebbles(
                 modifier = Modifier
                     .offset(y = if (i == 1) 10.dp else 0.dp)
                     .graphicsLayer {
-                        rotationZ = if (i % 2 == 0) -2.5f else 2.5f
+                        rotationZ = kiTilt(if (i % 2 == 0) -2.5f else 2.5f)
                         scaleX = scale
                         scaleY = scale
                     }
@@ -438,7 +479,7 @@ private fun ThemePebbles(
                     .background(
                         if (selected) {
                             Brush.radialGradient(
-                                colors = listOf(lerp(VioletPrimary, Color.White, 0.2f), VioletPrimary, VioletDeep),
+                                colors = listOf(lerp(brandAccent, Color.White, 0.2f), brandAccent, brandAccentDeep),
                                 center = Offset(0.35f, 0.25f),
                                 radius = 260f
                             )
@@ -489,7 +530,7 @@ private fun AccountCard(onOpen: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .background(extras.glassStrong, shape)
-            .border(1.5.dp, if (profile != null) VioletPrimary.copy(alpha = 0.55f) else extras.glassBorder, shape)
+            .border(1.5.dp, if (profile != null) brandAccent.copy(alpha = 0.55f) else extras.glassBorder, shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -503,7 +544,7 @@ private fun AccountCard(onOpen: () -> Unit) {
                 .background(
                     if (profile != null) {
                         Brush.radialGradient(
-                            colors = listOf(lerp(VioletPrimary, Color.White, 0.25f), VioletPrimary),
+                            colors = listOf(lerp(brandAccent, Color.White, 0.25f), brandAccent),
                             center = Offset(0.3f, 0.25f),
                             radius = 130f
                         )
@@ -514,7 +555,9 @@ private fun AccountCard(onOpen: () -> Unit) {
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = if (profile != null) "🎖️" else "👤", fontSize = 20.sp)
+            if (isSwissStyle) {
+                KiIcon(icon = KiIcons.User, tint = if (profile != null) Color.White else MaterialTheme.colorScheme.onSurface, size = 22.dp)
+            } else Text(text = if (profile != null) "🎖️" else "👤", fontSize = 20.sp)
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -561,7 +604,9 @@ private fun LeaderboardCard(onOpen: () -> Unit) {
                 .background(Brush.radialGradient(listOf(extras.glass, extras.glass)), blobShape(seed = 47)),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = "🏆", fontSize = 20.sp)
+            if (isSwissStyle) {
+                KiIcon(icon = KiIcons.Trophy, tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
+            } else Text(text = "🏆", fontSize = 20.sp)
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -600,8 +645,8 @@ private fun FeedbackSection() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(extras.glassStrong, RoundedCornerShape(24.dp))
-            .border(1.5.dp, extras.glassBorder, RoundedCornerShape(24.dp))
+            .background(extras.glassStrong, kiShape(24.dp))
+            .border(1.5.dp, extras.glassBorder, kiShape(24.dp))
             .padding(14.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -627,12 +672,12 @@ private fun FeedbackSection() {
             textStyle = MaterialTheme.typography.bodyLarge.copy(
                 color = MaterialTheme.colorScheme.onSurface,
             ),
-            cursorBrush = SolidColor(VioletPrimary),
+            cursorBrush = SolidColor(brandAccent),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 110.dp)
-                .background(extras.glass, RoundedCornerShape(18.dp))
-                .border(1.5.dp, extras.glassBorder, RoundedCornerShape(18.dp))
+                .background(extras.glass, kiShape(18.dp))
+                .border(1.5.dp, extras.glassBorder, kiShape(18.dp))
                 .padding(14.dp),
             decorationBox = { inner ->
                 if (message.isEmpty()) {
@@ -684,14 +729,14 @@ private fun FeedbackPill(text: String, selected: Boolean, onClick: () -> Unit) {
         color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .background(
-                if (selected) Brush.verticalGradient(listOf(lerp(VioletPrimary, Color.White, 0.12f), VioletPrimary))
+                if (selected) Brush.verticalGradient(listOf(lerp(brandAccent, Color.White, 0.12f), brandAccent))
                 else Brush.verticalGradient(listOf(extras.glass, extras.glass)),
-                RoundedCornerShape(50)
+                kiShapePercent(50)
             )
             .border(
                 1.5.dp,
                 if (selected) Color.White.copy(alpha = 0.5f) else extras.glassBorder,
-                RoundedCornerShape(50)
+                kiShapePercent(50)
             )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -805,8 +850,8 @@ private fun StatsSection() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(kiExtras.glassStrong, RoundedCornerShape(24.dp))
-            .border(1.5.dp, kiExtras.glassBorder, RoundedCornerShape(24.dp))
+            .background(kiExtras.glassStrong, kiShape(24.dp))
+            .border(1.5.dp, kiExtras.glassBorder, kiShape(24.dp))
             .padding(14.dp)
     ) {
         if (total == 0) {
@@ -872,13 +917,13 @@ private fun StatsSection() {
                             .weight(1f)
                             .graphicsLayer { alpha = if (badge.unlocked) 1f else 0.38f }
                             .background(
-                                if (badge.unlocked) VioletPrimary.copy(alpha = 0.16f) else kiExtras.glass,
-                                RoundedCornerShape(16.dp)
+                                if (badge.unlocked) brandAccent.copy(alpha = 0.16f) else kiExtras.glass,
+                                kiShape(16.dp)
                             )
                             .border(
                                 1.5.dp,
-                                if (badge.unlocked) VioletPrimary.copy(alpha = 0.5f) else kiExtras.glassBorder,
-                                RoundedCornerShape(16.dp)
+                                if (badge.unlocked) brandAccent.copy(alpha = 0.5f) else kiExtras.glassBorder,
+                                kiShape(16.dp)
                             )
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -915,7 +960,7 @@ private fun StatPebble(value: String, label: String) {
             text = value,
             fontSize = 26.sp,
             fontWeight = FontWeight.Black,
-            color = VioletPrimary,
+            color = brandAccent,
         )
         Text(
             text = label,
@@ -923,5 +968,99 @@ private fun StatPebble(value: String, label: String) {
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/**
+ * انتخابگر قطعه‌ایِ سوئیسی: چند خانه‌ی هم‌عرض، خانه‌ی انتخاب‌شده پُر با رنگ برند.
+ * (برای تیره/روشن/سیستم)
+ */
+@Composable
+private fun SwissSegmented(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+) {
+    val extras = kiExtras
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.5.dp, extras.glassBorderStrong)
+    ) {
+        labels.forEachIndexed { i, label ->
+            val selected = i == selectedIndex
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .background(if (selected) brandAccent else Color.Transparent)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onSelect(i) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            if (i < labels.lastIndex) {
+                Box(modifier = Modifier.width(1.5.dp).height(48.dp).background(extras.glassBorderStrong))
+            }
+        }
+    }
+}
+
+/**
+ * انتخاب سبک طراحی اپ: «سوئیسی» (جدید) یا «کلاسیک» (ظاهر قدیمی بنفش).
+ * خودِ کارت‌های انتخاب از سبک فعال پیروی می‌کنند تا در هر دو حالت یکدست دیده شوند.
+ */
+@Composable
+private fun StyleChoice(
+    current: KiStyle,
+    onSelect: (KiStyle) -> Unit,
+) {
+    val extras = kiExtras
+    val options = listOf(
+        Triple(KiStyle.SWISS, "سوئیسی", "مینیمال و تخت؛ سیاه، سفید و قرمز"),
+        Triple(KiStyle.CLASSIC, "کلاسیک", "همان ظاهر قبلی؛ بنفش و حباب‌دار"),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        options.forEach { (style, title, sub) ->
+            val selected = style == current
+            val shape = kiShape(18.dp)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .background(if (selected) brandAccent else extras.glassStrong, shape)
+                    .border(
+                        if (selected) 0.dp else 1.5.dp,
+                        if (selected) Color.Transparent else extras.glassBorder,
+                        shape
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onSelect(style) }
+                    .padding(14.dp)
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Black,
+                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = sub,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                    color = if (selected) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }

@@ -2,6 +2,9 @@ package com.navidabbasian.kibord.core.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -26,6 +29,8 @@ data class KiBordExtras(
     val danger: Color,
     val gold: Color,
     val teamColors: List<Color>,
+    /** سبک سوئیسی فعال است؟ (سطوح تخت، بدون جلوه‌ی شیشه‌ای) */
+    val swiss: Boolean = false,
 )
 
 private val DarkExtras = KiBordExtras(
@@ -52,6 +57,35 @@ private val LightExtras = KiBordExtras(
     danger = DangerRedDeep,
     gold = Color(0xFFDFA943),
     teamColors = teamColorsOnLight,
+)
+
+// ---- سوئیسی: سطوح تخت و مات؛ «شیشه» همان خاکستریِ تخت است و مرز، خط مویی ----
+private val SwissLightExtras = KiBordExtras(
+    isDark = false,
+    glass = SwissPaperDim,
+    glassStrong = SwissPaper,
+    glassBorder = Color(0x26111111),
+    glassBorderStrong = SwissInk,
+    success = Color(0xFF1C9A62),
+    warning = Color(0xFFE5A400),
+    danger = SwissRedDeep,
+    gold = SwissInk,
+    teamColors = teamColorsSwissLight,
+    swiss = true,
+)
+
+private val SwissDarkExtras = KiBordExtras(
+    isDark = true,
+    glass = SwissNightRaised,
+    glassStrong = SwissNightHigh,
+    glassBorder = Color(0x33FFFFFF),
+    glassBorderStrong = Color(0xFFF5F5F3),
+    success = Color(0xFF34C985),
+    warning = Color(0xFFFFC21F),
+    danger = Color(0xFFFF6B5E),
+    gold = Color(0xFFF5F5F3),
+    teamColors = teamColorsSwissDark,
+    swiss = true,
 )
 
 val LocalKiBordExtras = staticCompositionLocalOf { DarkExtras }
@@ -99,22 +133,120 @@ private val LightScheme = lightColorScheme(
     outline = Color(0xFFCFC5E2),
 )
 
+private val SwissLightScheme = lightColorScheme(
+    primary = SwissRed,
+    onPrimary = Color.White,
+    primaryContainer = SwissPaperDim,
+    onPrimaryContainer = SwissInk,
+    secondary = SwissInk,
+    onSecondary = Color.White,
+    tertiary = Color(0xFF1C9A62),
+    onTertiary = Color.White,
+    background = SwissPaper,
+    onBackground = SwissInk,
+    surface = SwissPaper,
+    onSurface = SwissInk,
+    surfaceVariant = SwissPaperDim,
+    onSurfaceVariant = SwissGrey,
+    error = SwissRedDeep,
+    onError = Color.White,
+    outline = SwissStone,
+)
+
+private val SwissDarkScheme = darkColorScheme(
+    primary = SwissRedBright,
+    onPrimary = Color.White,
+    primaryContainer = SwissNightHigh,
+    onPrimaryContainer = Color(0xFFF5F5F3),
+    secondary = Color(0xFFF5F5F3),
+    onSecondary = SwissInk,
+    tertiary = Color(0xFF34C985),
+    onTertiary = SwissInk,
+    background = SwissNight,
+    onBackground = Color(0xFFF5F5F3),
+    surface = SwissNightRaised,
+    onSurface = Color(0xFFF5F5F3),
+    surfaceVariant = SwissNightHigh,
+    onSurfaceVariant = Color(0xFFA3A3A0),
+    error = Color(0xFFFF6B5E),
+    onError = SwissInk,
+    outline = Color(0xFF3A3A3A),
+)
+
+/** در سبک سوئیسی هیچ ظرفی گرد نیست: دیالوگ، کارت، منو و ... همه تیز */
+private val SwissShapes = Shapes(
+    extraSmall = RoundedCornerShape(0.dp),
+    small = RoundedCornerShape(0.dp),
+    medium = RoundedCornerShape(0.dp),
+    large = RoundedCornerShape(0.dp),
+    extraLarge = RoundedCornerShape(0.dp),
+)
+
 @Composable
 fun KiBordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    style: KiStyle = KiStyle.Default,
     content: @Composable () -> Unit
 ) {
+    // پیش از ساخته‌شدن فرزندان، سبک غیرکامپوزی هم هم‌گام می‌شود ([kiShape] و مشابه)
+    KiStyleHolder.current = style
+    val swiss = style == KiStyle.SWISS
+    val extras = when {
+        swiss && darkTheme -> SwissDarkExtras
+        swiss -> SwissLightExtras
+        darkTheme -> DarkExtras
+        else -> LightExtras
+    }
+    val scheme = when {
+        swiss && darkTheme -> SwissDarkScheme
+        swiss -> SwissLightScheme
+        darkTheme -> DarkScheme
+        else -> LightScheme
+    }
     CompositionLocalProvider(
-        LocalKiBordExtras provides if (darkTheme) DarkExtras else LightExtras
+        LocalKiStyle provides style,
+        LocalKiBordExtras provides extras,
+        // اکسنت پیش‌فرضِ هاب و صفحه‌های بدون بازی؛ بازی‌ها در KiBordApp اکسنت خودشان را می‌دهند
+        LocalGameAccent provides when {
+            !swiss -> VioletPrimary
+            darkTheme -> SwissRedBright
+            else -> SwissRed
+        },
     ) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkScheme else LightScheme,
-            typography = KiBordTypography,
+            colorScheme = scheme,
+            typography = if (swiss) SwissTypography else KiBordTypography,
+            shapes = if (swiss) SwissShapes else Shapes(),
             content = content
         )
     }
 }
 
+/**
+ * رنگ اکسنت مؤثر: در سبک سوئیسی همه‌ی بازی‌ها یک قرمزِ برند دارند
+ * (قرمز روشن‌تر در حالت تیره)، در کلاسیک رنگ اختصاصیِ هر بازی.
+ */
+@Composable
+fun gameAccentFor(classicAccent: Color): Color {
+    if (LocalKiStyle.current != KiStyle.SWISS) return classicAccent
+    return if (LocalKiBordExtras.current.isDark) SwissRedBright else SwissRed
+}
+
 /** دسترسی کوتاه به توکن‌های تکمیلی تم */
 val kiExtras: KiBordExtras
     @Composable get() = LocalKiBordExtras.current
+
+/** رنگ برندِ اپ برای عناصر هاب: بنفشِ برند در کلاسیک، قرمز در سوئیسی */
+val brandAccent: Color
+    @Composable get() = gameAccentFor(VioletPrimary)
+
+/** نسخه‌ی عمیق‌ترِ [brandAccent] برای انتهای گرادیان‌ها و متن روی زمینه‌ی روشن */
+val brandAccentDeep: Color
+    @Composable get() = if (LocalKiStyle.current == KiStyle.SWISS) SwissRedDeep else VioletDeep
+
+/** رنگ‌های مرحله‌ایِ کلمز و مشابه: آبی و بنفش پاستلی در کلاسیک، کبالت و مشکیِ تخت در سوئیسی */
+val accentBlue: Color
+    @Composable get() = if (LocalKiStyle.current == KiStyle.SWISS) Color(0xFF1E50D6) else Color(0xFF64B5F6)
+
+val accentPurple: Color
+    @Composable get() = if (LocalKiStyle.current == KiStyle.SWISS) MaterialTheme.colorScheme.onBackground else Color(0xFFBA68C8)

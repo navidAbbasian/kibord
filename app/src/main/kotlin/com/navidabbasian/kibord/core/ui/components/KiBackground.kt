@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.lerp
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
+import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
 import kotlin.math.cos
 import kotlin.math.sin
@@ -62,6 +63,11 @@ fun KiBackground(
     content: @Composable BoxScope.() -> Unit
 ) {
     val background = MaterialTheme.colorScheme.background
+    // سوئیسی: زمینه‌ی تخت و ساکن — بدون گرادیان، گوی شناور و ستاره
+    if (isSwissStyle) {
+        Box(modifier = modifier.fillMaxSize().background(background)) { content() }
+        return
+    }
     val extras = kiExtras
     val dark = extras.isDark
     val bottom = lerp(background, accent, if (dark) 0.30f else 0.16f)

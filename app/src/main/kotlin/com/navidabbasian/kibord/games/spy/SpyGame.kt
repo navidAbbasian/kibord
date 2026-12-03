@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.spy
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -462,7 +463,7 @@ private fun SpyPlayerCountScreen(onSelected: (Int) -> Unit) {
                         accent = kiExtras.teamColors.teamColorFor(i + 1),
                         tilt = if (zig) -3f else 3f,
                         phase = i * 1.3f,
-                        modifier = Modifier.offset(y = if (zig) 0.dp else 14.dp),
+                        modifier = Modifier.kiOffset(y = if (zig) 0.dp else 14.dp),
                         onClick = { onSelected(count) }
                     )
                 }
@@ -566,7 +567,7 @@ private fun SpySettingsScreen(
                     else kiExtras.teamColors.teamColorFor(i + 1),
                     tilt = if (i % 2 == 0) -3f else 3f,
                     phase = i * 1.2f,
-                    modifier = Modifier.offset(y = if (i == 1) 18.dp else 0.dp),
+                    modifier = Modifier.kiOffset(y = if (i == 1) 18.dp else 0.dp),
                     onClick = { onMinutes(m) }
                 )
             }

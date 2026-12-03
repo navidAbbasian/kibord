@@ -29,6 +29,7 @@ import com.navidabbasian.kibord.core.settings.LocalSettingsRepository
 import com.navidabbasian.kibord.core.settings.SettingsRepository
 import com.navidabbasian.kibord.core.settings.ThemeMode
 import com.navidabbasian.kibord.core.ui.theme.KiBordTheme
+import com.navidabbasian.kibord.core.ui.theme.KiStyle
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val themeMode by settingsRepository.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+            val uiStyle by settingsRepository.uiStyle.collectAsState(initial = KiStyle.Default)
             val darkTheme = when (themeMode) {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
@@ -77,7 +79,7 @@ class MainActivity : ComponentActivity() {
                 controller.isAppearanceLightNavigationBars = !darkTheme
             }
 
-            KiBordTheme(darkTheme = darkTheme) {
+            KiBordTheme(darkTheme = darkTheme, style = uiStyle) {
                 CompositionLocalProvider(
                     LocalSoundManager provides soundManager,
                     LocalSettingsRepository provides settingsRepository,

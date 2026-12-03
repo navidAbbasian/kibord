@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.games.dor.ui.screens
 
+import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,7 +94,7 @@ fun DorPlayerNamesScreen(
                     badge = (i + 1).toPersianDigits(),
                     tilt = if (i % 2 == 0) -1f else 1f,
                     phase = i * 1.2f,
-                    modifier = Modifier.offset(x = if (i % 2 == 0) (-6).dp else 6.dp)
+                    modifier = Modifier.kiOffset(x = if (i % 2 == 0) (-6).dp else 6.dp)
                 )
             }
         }

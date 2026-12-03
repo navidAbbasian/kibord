@@ -1,9 +1,9 @@
 package com.navidabbasian.kibord.core.ui.components
 
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,7 +21,7 @@ fun ComingSoonBadge(modifier: Modifier = Modifier) {
         fontWeight = FontWeight.Bold,
         color = Color(0xFF3D2E00),
         modifier = modifier
-            .background(kiExtras.warning, RoundedCornerShape(50))
+            .background(kiExtras.warning, kiShapePercent(50))
             .padding(horizontal = 10.dp, vertical = 3.dp)
     )
 }

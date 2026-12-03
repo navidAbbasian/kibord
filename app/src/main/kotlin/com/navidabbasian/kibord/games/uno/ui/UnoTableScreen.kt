@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.uno.ui
 
+import com.navidabbasian.kibord.core.ui.theme.kiRound
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -28,7 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -197,7 +199,7 @@ fun UnoTableScreen(
                                     .align(Alignment.TopCenter)
                                     .offset(y = (-24).dp)
                                     .breathing(intensity = 0.08f, periodMs = 900)
-                                    .background(extras.danger, RoundedCornerShape(14.dp))
+                                    .background(extras.danger, kiShape(14.dp))
                                     .padding(horizontal = 12.dp, vertical = 4.dp),
                             ) {
                                 Text(
@@ -268,8 +270,8 @@ fun UnoTableScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .background(extras.glassStrong, RoundedCornerShape(18.dp))
-                    .border(1.5.dp, accent.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
+                    .background(extras.glassStrong, kiShape(18.dp))
+                    .border(1.5.dp, accent.copy(alpha = 0.5f), kiShape(18.dp))
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Text(
@@ -435,11 +437,11 @@ private fun OpponentChip(
                 modifier = Modifier
                     .size(52.dp)
                     .then(if (active) Modifier.breathing(intensity = 0.06f, periodMs = 1400) else Modifier)
-                    .background(if (active) accent else extras.glassStrong, CircleShape)
+                    .background(if (active) accent else extras.glassStrong, kiRound)
                     .border(
                         2.5.dp,
                         if (active) Color.White.copy(alpha = 0.85f) else extras.glassBorderStrong,
-                        CircleShape,
+                        kiRound,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -456,8 +458,8 @@ private fun OpponentChip(
                     .align(Alignment.BottomEnd)
                     .offset(x = 6.dp, y = 4.dp)
                     .size(24.dp)
-                    .background(extras.danger, CircleShape)
-                    .border(1.5.dp, Color.White.copy(alpha = 0.8f), CircleShape),
+                    .background(extras.danger, kiRound)
+                    .border(1.5.dp, Color.White.copy(alpha = 0.8f), kiRound),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -472,7 +474,7 @@ private fun OpponentChip(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .offset(x = 12.dp, y = (-10).dp)
-                        .background(unoColorOf(UnoColor.RED), RoundedCornerShape(10.dp))
+                        .background(unoColorOf(UnoColor.RED), kiShape(10.dp))
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 ) {
                     Text(text = "اونو!", fontSize = 12.sp, fontWeight = FontWeight.Black, color = Color.White)

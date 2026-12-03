@@ -23,8 +23,8 @@ android {
         applicationId = "com.navidabbasian.kibord"
         minSdk = 21
         targetSdk = 36
-        versionCode = 26
-        versionName = "1.4.0"
+        versionCode = 27
+        versionName = "1.5.0"
 
         // کلیدهای Supabase از local.properties خوانده می‌شوند تا در گیت نروند.
         // اگر نبودند، رشته‌ی خالی می‌ماند و اپ فقط آفلاین کار می‌کند.

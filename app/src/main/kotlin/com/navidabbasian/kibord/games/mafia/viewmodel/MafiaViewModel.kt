@@ -16,10 +16,8 @@ import com.navidabbasian.kibord.core.net.online.OnlineSessionStore
 import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.games.mafia.net.decodeMfMessage
 import com.navidabbasian.kibord.games.mafia.net.encode
-import com.navidabbasian.kibord.games.esmfamil.model.nameKey
 import com.navidabbasian.kibord.games.esmfamil.model.sameName
-import com.navidabbasian.kibord.games.mafia.model.MF_MAX_PLAYERS
-import com.navidabbasian.kibord.games.mafia.model.MF_MIN_PLAYERS
+import com.navidabbasian.kibord.games.mafia.engine.MfEngine
 import com.navidabbasian.kibord.games.mafia.model.MfPhase
 import com.navidabbasian.kibord.games.mafia.model.MfPlayer
 import com.navidabbasian.kibord.games.mafia.model.MfRole
@@ -395,35 +393,14 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
 
     /** بررسی ورود مهمان جدید — تهی یعنی پذیرفته شد */
     private fun acceptJoin(name: String): String? {
-        val snapshot = _uiState.value.snapshot
-        val existing = snapshot.player(name)
-        return when {
-            name.isBlank() -> "اسم خالی است"
-            existing != null && !existing.connected -> {
-                // برگشتِ بازیکن قطع‌شده با همان اسم
-                mutateSnapshot { s ->
-                    s.copy(players = s.players.map { if (sameName(it.name, name)) it.copy(connected = true) else it })
-                }
-                null
-            }
-
-            existing != null -> "این اسم الان توی بازیه — یک اسم دیگر انتخاب کن"
-            snapshot.phase != MfPhase.LOBBY -> "بازی شروع شده — منتظر دست بعدی باش"
-            snapshot.players.size >= MF_MAX_PLAYERS -> "ظرفیت بازی پر است"
-            else -> {
-                mutateSnapshot { s ->
-                    s.copy(players = s.players + MfPlayer(name = name, colorIndex = s.players.size))
-                }
-                null
-            }
-        }
+        val result = MfEngine.acceptJoin(_uiState.value.snapshot, name)
+        if (result.error == null) mutateSnapshot { result.snapshot }
+        return result.error
     }
 
     private fun handleDisconnect(name: String) {
         if (_uiState.value.role != MfNetRole.HOST) return
-        mutateSnapshot { s ->
-            s.copy(players = s.players.map { if (sameName(it.name, name)) it.copy(connected = false) else it })
-        }
+        mutateSnapshot { MfEngine.markDisconnected(it, name) }
         // با رفتن یک نفر، شرط «همه دیدند/همه اقدام کردند» شاید همین حالا برقرار شود
         maybeFinishReveal()
         maybeResolveNight()
@@ -434,38 +411,10 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startGame() = hostOnly {
         val s = _uiState.value.snapshot
-        val connected = s.players.filter { it.connected }
-        if (connected.size < MF_MIN_PLAYERS) return@hostOnly
-        // قرعه‌ی نقش‌ها: مافیا(ها)، دکتر، کارآگاه و بقیه شهروند
-        val shuffled = connected.shuffled()
-        val mafiaCount = mafiaCountFor(connected.size)
-        Analytics.gameSetup("players" to connected.size, "mafia_count" to mafiaCount)
-        val roles = mutableMapOf<String, MfRole>()
-        shuffled.forEachIndexed { i, p ->
-            roles[p.name] = when {
-                i < mafiaCount -> MfRole.MAFIA
-                i == mafiaCount -> MfRole.DOCTOR
-                i == mafiaCount + 1 -> MfRole.DETECTIVE
-                else -> MfRole.CITIZEN
-            }
-        }
-        mutateSnapshot { snap ->
-            snap.copy(
-                phase = MfPhase.ROLE_REVEAL,
-                players = snap.players.map { it.copy(alive = it.connected) },
-                roles = roles,
-                nightIndex = 1,
-                seen = emptyList(),
-                mafiaVotes = emptyMap(),
-                doctorSave = "",
-                detectiveCheck = "",
-                lastKilled = "",
-                lastSaved = false,
-                dayVotes = emptyMap(),
-                lastLynched = "",
-                winner = MfWinner.NONE,
-            )
-        }
+        val started = MfEngine.start(s) ?: return@hostOnly
+        val connected = s.players.count { it.connected }
+        Analytics.gameSetup("players" to connected, "mafia_count" to mafiaCountFor(connected))
+        mutateSnapshot { started }
     }
 
     // ================= پیوستن مهمان =================
@@ -574,7 +523,7 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
     fun proceedFromDayResult() = hostOnly {
         val s = _uiState.value.snapshot
         if (s.phase != MfPhase.DAY_RESULT) return@hostOnly
-        val winner = computeWinner(s)
+        val winner = MfEngine.computeWinner(s)
         if (winner != MfWinner.NONE) {
             mutateSnapshot { it.copy(phase = MfPhase.GAME_OVER, winner = winner) }
         } else {
@@ -628,134 +577,41 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun hostMarkSeen(playerName: String) {
-        val s = _uiState.value.snapshot
-        if (s.phase != MfPhase.ROLE_REVEAL) return
-        mutateSnapshot { snap ->
-            snap.copy(seen = snap.seen.filterNot { sameName(it, playerName) } + playerName)
-        }
+        val next = MfEngine.markSeen(_uiState.value.snapshot, playerName) ?: return
+        mutateSnapshot { next }
         maybeFinishReveal()
     }
 
     private fun maybeFinishReveal() {
         if (_uiState.value.role != MfNetRole.HOST) return
         val s = _uiState.value.snapshot
-        if (s.phase != MfPhase.ROLE_REVEAL) return
-        val waiting = s.players.filter { it.alive && it.connected && !s.hasSeen(it.name) }
-        if (waiting.isEmpty()) {
-            mutateSnapshot { it.copy(phase = MfPhase.NIGHT) }
-        }
+        val next = MfEngine.advanceReveal(s)
+        if (next !== s) mutateSnapshot { next }
     }
 
     private fun hostNightAction(playerName: String, target: String) {
-        val s = _uiState.value.snapshot
-        if (s.phase != MfPhase.NIGHT) return
-        val actor = s.player(playerName) ?: return
-        val victim = s.player(target) ?: return
-        if (!actor.alive || !victim.alive) return
-        when (s.roleOf(playerName)) {
-            MfRole.MAFIA -> {
-                if (sameName(target, playerName)) return
-                mutateSnapshot { snap ->
-                    snap.copy(mafiaVotes = snap.mafiaVotes.filterKeys { !sameName(it, playerName) } + (playerName to target))
-                }
-            }
-
-            MfRole.DOCTOR -> mutateSnapshot { it.copy(doctorSave = target) }
-
-            MfRole.DETECTIVE -> {
-                if (sameName(target, playerName)) return
-                mutateSnapshot { it.copy(detectiveCheck = target) }
-            }
-
-            else -> return
-        }
+        val next = MfEngine.nightAction(_uiState.value.snapshot, playerName, target) ?: return
+        mutateSnapshot { next }
         maybeResolveNight()
     }
 
     /** وقتی همه‌ی نقش‌های فعالِ زنده اقدام کردند، شب جمع‌بندی می‌شود */
     private fun maybeResolveNight() {
         if (_uiState.value.role != MfNetRole.HOST) return
-        val s = _uiState.value.snapshot
-        if (s.phase != MfPhase.NIGHT) return
-
-        fun aliveConnectedWith(role: MfRole) =
-            s.players.filter { it.alive && it.connected && s.roleOf(it.name) == role }
-
-        val mafiaPending = aliveConnectedWith(MfRole.MAFIA).any { s.mafiaVoteOf(it.name) == null }
-        val doctorPending = aliveConnectedWith(MfRole.DOCTOR).isNotEmpty() && s.doctorSave.isBlank()
-        val detectivePending = aliveConnectedWith(MfRole.DETECTIVE).isNotEmpty() && s.detectiveCheck.isBlank()
-        if (mafiaPending || doctorPending || detectivePending) return
-        if (s.mafiaVotes.isEmpty()) return
-
-        // قربانی: بیشترین رای مافیا؛ تساوی → اولین انتخاب بین پررای‌ترین‌ها
-        val tally = s.mafiaVotes.values.groupingBy { nameKey(it) }.eachCount()
-        val maxVotes = tally.values.max()
-        val topKeys = tally.filterValues { it == maxVotes }.keys
-        val victimKey = s.mafiaVotes.values.map { nameKey(it) }.first { it in topKeys }
-        val victim = s.players.firstOrNull { nameKey(it.name) == victimKey }?.name ?: return
-        val saved = s.doctorSave.isNotBlank() && sameName(s.doctorSave, victim)
-
-        mutateSnapshot { snap ->
-            snap.copy(
-                phase = MfPhase.DAY_ANNOUNCE,
-                lastKilled = if (saved) "" else victim,
-                lastSaved = saved,
-                players = if (saved) snap.players
-                else snap.players.map { if (sameName(it.name, victim)) it.copy(alive = false) else it },
-            )
-        }
-
-        // شاید مافیا با همین کشتن برنده شده باشد
-        val after = _uiState.value.snapshot
-        val winner = computeWinner(after)
-        if (winner != MfWinner.NONE) {
-            mutateSnapshot { it.copy(phase = MfPhase.GAME_OVER, winner = winner) }
-        }
+        val next = MfEngine.resolveNight(_uiState.value.snapshot) ?: return
+        mutateSnapshot { next }
     }
 
     private fun hostApplyDayVote(voter: String, target: String) {
-        val s = _uiState.value.snapshot
-        if (s.phase != MfPhase.DAY_VOTE || sameName(voter, target)) return
-        val v = s.player(voter) ?: return
-        val t = s.player(target) ?: return
-        if (!v.alive || !t.alive) return
-        mutateSnapshot { snap ->
-            snap.copy(dayVotes = snap.dayVotes.filterKeys { !sameName(it, voter) } + (voter to target))
-        }
+        val next = MfEngine.dayVote(_uiState.value.snapshot, voter, target) ?: return
+        mutateSnapshot { next }
         maybeFinishDayVote()
     }
 
     private fun maybeFinishDayVote() {
         if (_uiState.value.role != MfNetRole.HOST) return
-        val s = _uiState.value.snapshot
-        if (s.phase != MfPhase.DAY_VOTE) return
-        val waiting = s.players.filter { it.alive && it.connected && s.dayVoteOf(it.name) == null }
-        if (waiting.isNotEmpty()) return
-
-        // اکثریت نسبی؛ تساوی یعنی امروز کسی اعدام نمی‌شود
-        val tally = s.dayVotes.values.groupingBy { nameKey(it) }.eachCount()
-        val top = tally.maxByOrNull { it.value }
-        val lynchedKey = top?.takeIf { t -> tally.count { it.value == t.value } == 1 }?.key ?: ""
-        val lynched = s.players.firstOrNull { nameKey(it.name) == lynchedKey }?.name ?: ""
-
-        mutateSnapshot { snap ->
-            snap.copy(
-                phase = MfPhase.DAY_RESULT,
-                lastLynched = lynched,
-                players = if (lynched.isBlank()) snap.players
-                else snap.players.map { if (sameName(it.name, lynched)) it.copy(alive = false) else it },
-            )
-        }
-    }
-
-    private fun computeWinner(s: MfSnapshot): MfWinner {
-        val aliveMafia = s.players.count { it.alive && s.roleOf(it.name) == MfRole.MAFIA }
-        val aliveOthers = s.players.count { it.alive && s.roleOf(it.name) != MfRole.MAFIA }
-        return when {
-            aliveMafia == 0 -> MfWinner.CITIZENS
-            aliveMafia >= aliveOthers -> MfWinner.MAFIA
-            else -> MfWinner.NONE
-        }
+        val next = MfEngine.resolveDayVote(_uiState.value.snapshot) ?: return
+        mutateSnapshot { next }
     }
 
     // ================= هسته‌ی همگام‌سازی =================

@@ -13,7 +13,12 @@ import android.graphics.Typeface
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import com.navidabbasian.kibord.R
+import androidx.compose.ui.graphics.toArgb
+import com.navidabbasian.kibord.core.ui.theme.KiPalette
+import com.navidabbasian.kibord.core.ui.theme.KiStyle
 import com.navidabbasian.kibord.core.ui.theme.KiStyleHolder
+import com.navidabbasian.kibord.core.ui.theme.bestContent
+import com.navidabbasian.kibord.core.ui.theme.paletteFor
 import java.io.File
 
 /**
@@ -51,7 +56,7 @@ object WinnerCard {
         }
     }
 
-    private fun draw(
+    internal fun draw(
         context: Context,
         gameTitle: String,
         gameEmoji: String,
@@ -66,6 +71,11 @@ object WinnerCard {
         val canvas = Canvas(bitmap)
         if (KiStyleHolder.swiss) {
             drawSwiss(canvas, black, bold, medium, gameTitle, winnerText, scoreLines)
+            return bitmap
+        }
+        // سبک‌های پوسته‌دار (رترو، پیکسلی، گرافیتی): پالت و قابِ همان سبک؛ حالت تیره/روشن از تنظیم اپ
+        paletteFor(KiStyleHolder.current, isDarkMode(context))?.let { palette ->
+            drawSkinned(canvas, palette, KiStyleHolder.current, black, bold, gameTitle, winnerText, scoreLines)
             return bitmap
         }
 
@@ -142,6 +152,99 @@ object WinnerCard {
         canvas.drawText("🎲 «کی برد؟» — بازی‌های دورهمی ایرانی", center, H - 90f, footer)
 
         return bitmap
+    }
+
+    /** حالت تیره‌ی اپ: تنظیم کاربر (یا سیستم)؛ برای کارت اشتراک همان چیزی که کاربر روی صفحه می‌بیند */
+    private fun isDarkMode(context: Context): Boolean {
+        val night = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        return night == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    }
+
+    /**
+     * کارت بردِ سبک‌های پوسته‌دار: زمینه‌ی پالت، بلوک اکسنت با قابِ ضخیم و سایه‌ی سخت،
+     * جدول امتیاز روی سطح مات. فرمِ گوشه از سبک می‌آید (گرد، پله‌ای، بریده).
+     */
+    private fun drawSkinned(
+        canvas: Canvas,
+        p: KiPalette,
+        skin: KiStyle,
+        black: Typeface,
+        bold: Typeface,
+        gameTitle: String,
+        winnerText: String,
+        scoreLines: List<Pair<String, String>>,
+    ) {
+        val center = W / 2f
+        val ink = p.ink.toArgb()
+        val shadow = p.shadow.toArgb()
+        val frame = 14f
+        val lift = 22f
+
+        canvas.drawRect(0f, 0f, W.toFloat(), H.toFloat(), Paint().apply { color = p.background.toArgb() })
+
+        // یک «جعبه»: سایه‌ی سخت، پُرکننده و قاب — با گوشه‌ی سبک
+        fun box(r: RectF, fill: Int) {
+            fun path(rect: RectF): android.graphics.Path = android.graphics.Path().apply {
+                when (skin) {
+                    KiStyle.PIXEL -> {
+                        val u = 12f
+                        moveTo(rect.left, rect.top + 2 * u); lineTo(rect.left + u, rect.top + 2 * u); lineTo(rect.left + u, rect.top + u)
+                        lineTo(rect.left + 2 * u, rect.top + u); lineTo(rect.left + 2 * u, rect.top); lineTo(rect.right - 2 * u, rect.top)
+                        lineTo(rect.right - 2 * u, rect.top + u); lineTo(rect.right - u, rect.top + u); lineTo(rect.right - u, rect.top + 2 * u)
+                        lineTo(rect.right, rect.top + 2 * u); lineTo(rect.right, rect.bottom - 2 * u); lineTo(rect.right - u, rect.bottom - 2 * u)
+                        lineTo(rect.right - u, rect.bottom - u); lineTo(rect.right - 2 * u, rect.bottom - u); lineTo(rect.right - 2 * u, rect.bottom)
+                        lineTo(rect.left + 2 * u, rect.bottom); lineTo(rect.left + 2 * u, rect.bottom - u); lineTo(rect.left + u, rect.bottom - u)
+                        lineTo(rect.left + u, rect.bottom - 2 * u); lineTo(rect.left, rect.bottom - 2 * u); close()
+                    }
+                    KiStyle.GRAFFITI -> {
+                        val c = 44f
+                        moveTo(rect.left + c, rect.top); lineTo(rect.right - c, rect.top); lineTo(rect.right, rect.top + c)
+                        lineTo(rect.right, rect.bottom - c); lineTo(rect.right - c, rect.bottom); lineTo(rect.left + c, rect.bottom)
+                        lineTo(rect.left, rect.bottom - c); lineTo(rect.left, rect.top + c); close()
+                    }
+                    else -> addRoundRect(rect, 34f, 34f, android.graphics.Path.Direction.CW)
+                }
+            }
+            val sh = RectF(r.left + lift, r.top + lift, r.right + lift, r.bottom + lift)
+            canvas.drawPath(path(sh), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = shadow })
+            canvas.drawPath(path(r), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill })
+            canvas.drawPath(
+                path(RectF(r.left + frame / 2, r.top + frame / 2, r.right - frame / 2, r.bottom - frame / 2)),
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink; style = Paint.Style.STROKE; strokeWidth = frame },
+            )
+        }
+        fun text(t: String, x: Float, y: Float, size: Float, face: Typeface, color: Int, align: Paint.Align) {
+            canvas.drawText(t, x, y, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = face; textSize = size; this.color = color; textAlign = align
+            })
+        }
+
+        val accent = p.accents[0]
+        val onAccent = bestContent(accent).toArgb()
+
+        // سربرگ: بلوک اکسنت با نام اپ
+        box(RectF(70f, 80f, W - 100f, 400f), accent.toArgb())
+        text("کی برد؟", center - 14f, 270f, 130f, black, onAccent, Paint.Align.CENTER)
+        text(clip(gameTitle, 24), center - 14f, 355f, 52f, bold, onAccent, Paint.Align.CENTER)
+
+        // کارت برنده
+        val top = 480f
+        val bottom = (top + 260f + scoreLines.take(8).size * 86f + 30f).coerceAtMost(H - 200f)
+        box(RectF(70f, top, W - 100f, bottom), p.surface.toArgb())
+        text("برنده شد:", center - 14f, top + 95f, 44f, bold, p.textSoft.toArgb(), Paint.Align.CENTER)
+        text(clip(winnerText, 20), center - 14f, top + 200f, 86f, black, p.text.toArgb(), Paint.Align.CENTER)
+
+        var y = top + 300f
+        scoreLines.take(8).forEach { (name, score) ->
+            if (y < bottom - 30f) {
+                text(clip(name, 18), W - 150f, y, 46f, bold, p.text.toArgb(), Paint.Align.RIGHT)
+                text(score, 150f, y, 46f, black, p.accents[0].toArgb().let { if (bestContent(p.surface) == androidx.compose.ui.graphics.Color.White) p.secondary.toArgb() else it }, Paint.Align.LEFT)
+                y += 86f
+            }
+        }
+
+        // پانوشت
+        text("«کی برد؟» — بازی‌های دورهمی ایرانی", center, H - 90f, 44f, bold, p.text.toArgb(), Paint.Align.CENTER)
     }
 
     /**

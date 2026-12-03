@@ -2,6 +2,7 @@ package com.navidabbasian.kibord.hub
 
 import com.navidabbasian.kibord.core.ui.theme.kiTilt
 import com.navidabbasian.kibord.core.ui.theme.brandAccentDeep
+import com.navidabbasian.kibord.core.ui.theme.bestContent
 import com.navidabbasian.kibord.core.ui.theme.brandAccent
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
@@ -1015,8 +1016,8 @@ private fun SwissSegmented(
 }
 
 /**
- * انتخاب سبک طراحی اپ: «سوئیسی» (جدید) یا «کلاسیک» (ظاهر قدیمی بنفش).
- * خودِ کارت‌های انتخاب از سبک فعال پیروی می‌کنند تا در هر دو حالت یکدست دیده شوند.
+ * انتخاب سبک طراحی اپ: سوئیسی، کلاسیک، رترو، پیکسلی و گرافیتی. هر کارت سه نقطه‌رنگِ
+ * پیش‌نمایش دارد؛ خودِ کارت‌ها از سبک فعال پیروی می‌کنند تا در هر سبک یکدست دیده شوند.
  */
 @Composable
 private fun StyleChoice(
@@ -1024,43 +1025,66 @@ private fun StyleChoice(
     onSelect: (KiStyle) -> Unit,
 ) {
     val extras = kiExtras
+    // (سبک، عنوان، توضیح، سه رنگِ پیش‌نمایش)
     val options = listOf(
-        Triple(KiStyle.SWISS, "سوئیسی", "مینیمال و تخت؛ سیاه، سفید و قرمز"),
-        Triple(KiStyle.CLASSIC, "کلاسیک", "همان ظاهر قبلی؛ بنفش و حباب‌دار"),
+        StyleOption(KiStyle.SWISS, "سوئیسی", "مینیمال و تخت؛ سیاه، سفید و قرمز", listOf(Color(0xFFE63B2E), Color(0xFF111111), Color(0xFFF4F4F2))),
+        StyleOption(KiStyle.CLASSIC, "کلاسیک", "همان ظاهر قبلی؛ بنفش و حباب‌دار", listOf(Color(0xFFA78BFA), Color(0xFFF98BA0), Color(0xFF63D8C7))),
+        StyleOption(KiStyle.RETRO, "رترو", "دهه‌ی ۷۰؛ کرم، نارنجی و سبزآبی", listOf(Color(0xFFC13B14), Color(0xFFE9A820), Color(0xFF177268))),
+        StyleOption(KiStyle.PIXEL, "پیکسلی", "۸ بیتی؛ گوشه‌ی پله‌ای و رنگ‌های کنسولی", listOf(Color(0xFFFF2E6A), Color(0xFFFFEC27), Color(0xFF00E436))),
+        StyleOption(KiStyle.GRAFFITI, "گرافیتی", "خیابانی؛ دیوار آجری و اسپری نئونی", listOf(Color(0xFFFF2E93), Color(0xFFC6FF00), Color(0xFF00E5FF))),
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        options.forEach { (style, title, sub) ->
-            val selected = style == current
-            val shape = kiShape(18.dp)
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .background(if (selected) brandAccent else extras.glassStrong, shape)
-                    .border(
-                        if (selected) 0.dp else 1.5.dp,
-                        if (selected) Color.Transparent else extras.glassBorder,
-                        shape
-                    )
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { onSelect(style) }
-                    .padding(14.dp)
-            ) {
-                Text(
-                    text = title,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Black,
-                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = sub,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    color = if (selected) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        options.chunked(2).forEach { rowOptions ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                rowOptions.forEach { option ->
+                    val selected = option.style == current
+                    val shape = kiShape(18.dp)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(if (selected) brandAccent else extras.glassStrong, shape)
+                            .border(
+                                if (selected) 0.dp else 1.5.dp,
+                                if (selected) Color.Transparent else extras.glassBorder,
+                                shape
+                            )
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { onSelect(option.style) }
+                            .padding(14.dp)
+                    ) {
+                        Text(
+                            text = option.title,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Black,
+                            color = if (selected) bestContent(brandAccent) else MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = option.subtitle,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            color = if (selected) bestContent(brandAccent).copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            option.swatches.forEach { c ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .background(c, kiShape(4.dp))
+                                        .border(1.dp, Color.Black.copy(alpha = 0.25f), kiShape(4.dp))
+                                )
+                            }
+                        }
+                    }
+                }
+                // ردیفِ آخرِ تک‌گزینه‌ای: ستون خالی تا کارت نیم‌عرض بماند
+                if (rowOptions.size == 1) Spacer(modifier = Modifier.weight(1f))
             }
         }
     }
 }
+
+private data class StyleOption(val style: KiStyle, val title: String, val subtitle: String, val swatches: List<Color>)

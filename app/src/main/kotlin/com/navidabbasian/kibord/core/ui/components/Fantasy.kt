@@ -16,6 +16,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -42,8 +43,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
+import com.navidabbasian.kibord.core.ui.theme.bestContent
+import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
 import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
+import com.navidabbasian.kibord.core.ui.theme.kiHardShadow
+import com.navidabbasian.kibord.core.ui.theme.kiShape
+import com.navidabbasian.kibord.core.ui.theme.kiSkin
+import com.navidabbasian.kibord.core.ui.theme.kiTilt
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
+import com.navidabbasian.kibord.core.ui.theme.shadowColor
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -190,6 +198,28 @@ fun StickerTitle(
                         .background(accent, RectangleShape)
                 )
             }
+        }
+        return
+    }
+    if (isSkinnedStyle) {
+        // پوسته‌دار: برچسب تخت با قابِ ضخیم و سایه‌ی سخت (کجیِ خودِ سبک)
+        val skin = kiSkin
+        val ink = kiExtras.glassBorderStrong
+        val shape = kiShape(14.dp)
+        Box(
+            modifier = modifier
+                .graphicsLayer { rotationZ = kiTilt(rotation) }
+                .kiHardShadow(shape, kiExtras.shadowColor, skin.shadowOffset)
+                .background(accent, shape)
+                .border(skin.borderWidth, ink, shape)
+                .padding(horizontal = 22.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.displayMedium.copy(fontSize = fontSize),
+                color = bestContent(accent),
+                textAlign = TextAlign.Center
+            )
         }
         return
     }

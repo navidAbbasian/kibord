@@ -32,8 +32,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import com.navidabbasian.kibord.core.ui.theme.bestContent
+import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
 import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
+import com.navidabbasian.kibord.core.ui.theme.kiHardShadow
+import com.navidabbasian.kibord.core.ui.theme.kiShape
+import com.navidabbasian.kibord.core.ui.theme.kiSkin
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
+import com.navidabbasian.kibord.core.ui.theme.shadowColor
 
 enum class KButtonStyle { Primary, Glass, Outline, Danger }
 
@@ -54,6 +60,15 @@ fun KButton(
     val extras = kiExtras
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+
+    if (isSkinnedStyle) {
+        SkinnedButton(
+            text = text, onClick = onClick, modifier = modifier,
+            style = style, enabled = enabled, accent = accent,
+            interaction = interaction, pressed = pressed,
+        )
+        return
+    }
 
     if (isSwissStyle) {
         SwissButton(
@@ -223,5 +238,74 @@ private fun SwissButton(
             color = content,
             maxLines = 1,
         )
+    }
+}
+
+/**
+ * دکمه‌ی سبک‌های پوسته‌دار (رترو، پیکسلی، گرافیتی): بدنه‌ی تخت با قابِ ضخیمِ «جوهر» و
+ * سایه‌ی سخت؛ با لمس بدنه روی سایه می‌نشیند (مثل دکمه‌ی فیزیکی کنسول).
+ */
+@Composable
+private fun SkinnedButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    style: KButtonStyle,
+    enabled: Boolean,
+    accent: Color,
+    interaction: MutableInteractionSource,
+    pressed: Boolean,
+) {
+    val sound = LocalSoundManager.current
+    val extras = kiExtras
+    val scheme = MaterialTheme.colorScheme
+    val skin = kiSkin
+    val ink = extras.glassBorderStrong
+    val shape = kiShape(16.dp)
+
+    val fill: Color
+    val content: Color
+    when (style) {
+        KButtonStyle.Primary -> { fill = accent; content = bestContent(accent) }
+        KButtonStyle.Danger -> { fill = extras.danger; content = bestContent(extras.danger) }
+        KButtonStyle.Glass -> { fill = extras.glassStrong; content = scheme.onSurface }
+        // سایه‌ی سخت از پشتِ بدنه‌ی شفاف دیده می‌شد؛ «خط‌دار» پس زمینه‌ی صفحه را پُر می‌کند
+        KButtonStyle.Outline -> { fill = scheme.background; content = scheme.onSurface }
+    }
+    val rest = skin.shadowOffset
+    val shift = if (pressed && enabled) rest else 0.dp
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(56.dp + rest)
+            .padding(bottom = rest)
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .offset { IntOffset(shift.roundToPx(), shift.roundToPx()) }
+                .kiHardShadow(shape, extras.shadowColor.copy(alpha = if (enabled) 1f else 0.35f), rest - shift)
+                .background(fill, shape)
+                .border(skin.borderWidth, if (enabled) ink else ink.copy(alpha = 0.35f), shape)
+                .then(if (!enabled) Modifier.background(scheme.background.copy(alpha = 0.55f), shape) else Modifier)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    enabled = enabled,
+                    onClick = {
+                        sound?.playButtonClick()
+                        onClick()
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 18.sp),
+                color = if (enabled) content else content.copy(alpha = 0.5f),
+                maxLines = 1,
+            )
+        }
     }
 }

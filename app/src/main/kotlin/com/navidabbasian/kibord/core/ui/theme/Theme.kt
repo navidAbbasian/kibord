@@ -1,9 +1,15 @@
 package com.navidabbasian.kibord.core.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Shapes
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -31,6 +37,8 @@ data class KiBordExtras(
     val teamColors: List<Color>,
     /** سبک سوئیسی فعال است؟ (سطوح تخت، بدون جلوه‌ی شیشه‌ای) */
     val swiss: Boolean = false,
+    /** رنگ سایه‌ی سخت در سبک‌های پوسته‌دار؛ نامشخص یعنی همان رنگ قاب */
+    val hardShadow: Color = Color.Unspecified,
 )
 
 private val DarkExtras = KiBordExtras(
@@ -87,6 +95,91 @@ private val SwissDarkExtras = KiBordExtras(
     teamColors = teamColorsSwissDark,
     swiss = true,
 )
+
+// ---- سبک‌های پوسته‌دار (رترو، پیکسلی، گرافیتی): همه از یک [KiPalette] ساخته می‌شوند ----
+// «شیشه» همان سطحِ مات است و قابِ قوی همان «جوهر» تا کارت‌ها قابِ ضخیم و واضح بگیرند
+private fun skinnedExtras(p: KiPalette) = KiBordExtras(
+    isDark = p.dark,
+    glass = p.surface,
+    glassStrong = p.surfaceHigh,
+    glassBorder = p.ink.copy(alpha = 0.55f),
+    glassBorderStrong = p.ink,
+    success = p.success,
+    warning = p.warning,
+    danger = p.danger,
+    gold = p.gold,
+    teamColors = p.teamColors,
+    hardShadow = p.shadow,
+)
+
+private fun skinnedScheme(p: KiPalette): ColorScheme {
+    val base = if (p.dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = p.primary,
+        onPrimary = p.onPrimary,
+        primaryContainer = p.surfaceHigh,
+        onPrimaryContainer = p.text,
+        secondary = p.secondary,
+        onSecondary = p.onSecondary,
+        tertiary = p.tertiary,
+        onTertiary = p.onTertiary,
+        background = p.background,
+        onBackground = p.text,
+        surface = p.surface,
+        onSurface = p.text,
+        surfaceVariant = p.surfaceHigh,
+        onSurfaceVariant = p.textSoft,
+        error = p.danger,
+        onError = p.onDanger,
+        outline = p.ink,
+    )
+}
+
+/**
+ * ظرف‌های متریال (دیالوگ، منو، ...) با گوشه‌ی سبک فعال. متریال فقط شکل‌های گوشه‌ای
+ * می‌پذیرد، پس «پیکسلی» این‌جا با گوشه‌ی بریده (نزدیک‌ترین فرم) نشان داده می‌شود.
+ */
+private fun skinnedShapes(): Shapes {
+    val skin = KiStyleHolder.skin
+    fun c(r: Int): CornerBasedShape = when (skin.shapeKind) {
+        KiShapeKind.ROUND -> RoundedCornerShape((r * skin.radiusScale).dp)
+        KiShapeKind.SQUARE -> RoundedCornerShape(0.dp)
+        KiShapeKind.PIXEL -> CutCornerShape((r / 3).coerceAtLeast(3).dp)
+        KiShapeKind.CUT -> CutCornerShape((r * skin.radiusScale).dp)
+    }
+    return Shapes(extraSmall = c(6), small = c(12), medium = c(16), large = c(24), extraLarge = c(32))
+}
+
+private fun skinnedTypography(style: KiStyle): Typography = when (style) {
+    KiStyle.GRAFFITI -> KiBordTypography.copy(
+        displayLarge = KiBordTypography.displayLarge.copy(fontWeight = FontWeight.Black),
+        displayMedium = KiBordTypography.displayMedium.copy(fontWeight = FontWeight.Black),
+        headlineLarge = KiBordTypography.headlineLarge.copy(fontWeight = FontWeight.Black),
+        headlineMedium = KiBordTypography.headlineMedium.copy(fontWeight = FontWeight.Black),
+        titleLarge = KiBordTypography.titleLarge.copy(fontWeight = FontWeight.Black),
+        titleMedium = KiBordTypography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+        labelLarge = KiBordTypography.labelLarge.copy(fontWeight = FontWeight.Black),
+    )
+    KiStyle.RETRO -> KiBordTypography.copy(
+        displayLarge = KiBordTypography.displayLarge.copy(fontWeight = FontWeight.Black),
+        displayMedium = KiBordTypography.displayMedium.copy(fontWeight = FontWeight.Black),
+        headlineLarge = KiBordTypography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
+        headlineMedium = KiBordTypography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+        titleLarge = KiBordTypography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+        titleMedium = KiBordTypography.titleMedium.copy(fontWeight = FontWeight.Bold),
+        labelLarge = KiBordTypography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+    )
+    else -> KiBordTypography.copy(
+        // پیکسلی: وزن یکدست و سنگین، مثل متن کنسول‌های قدیمی
+        displayLarge = KiBordTypography.displayLarge.copy(fontWeight = FontWeight.ExtraBold),
+        displayMedium = KiBordTypography.displayMedium.copy(fontWeight = FontWeight.ExtraBold),
+        headlineLarge = KiBordTypography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
+        headlineMedium = KiBordTypography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+        titleLarge = KiBordTypography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+        titleMedium = KiBordTypography.titleMedium.copy(fontWeight = FontWeight.Bold),
+        labelLarge = KiBordTypography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+    )
+}
 
 val LocalKiBordExtras = staticCompositionLocalOf { DarkExtras }
 
@@ -191,13 +284,16 @@ fun KiBordTheme(
     // پیش از ساخته‌شدن فرزندان، سبک غیرکامپوزی هم هم‌گام می‌شود ([kiShape] و مشابه)
     KiStyleHolder.current = style
     val swiss = style == KiStyle.SWISS
+    val palette = paletteFor(style, darkTheme)
     val extras = when {
+        palette != null -> skinnedExtras(palette)
         swiss && darkTheme -> SwissDarkExtras
         swiss -> SwissLightExtras
         darkTheme -> DarkExtras
         else -> LightExtras
     }
     val scheme = when {
+        palette != null -> skinnedScheme(palette)
         swiss && darkTheme -> SwissDarkScheme
         swiss -> SwissLightScheme
         darkTheme -> DarkScheme
@@ -208,6 +304,7 @@ fun KiBordTheme(
         LocalKiBordExtras provides extras,
         // اکسنت پیش‌فرضِ هاب و صفحه‌های بدون بازی؛ بازی‌ها در KiBordApp اکسنت خودشان را می‌دهند
         LocalGameAccent provides when {
+            palette != null -> palette.accents[0]
             !swiss -> VioletPrimary
             darkTheme -> SwissRedBright
             else -> SwissRed
@@ -215,38 +312,59 @@ fun KiBordTheme(
     ) {
         MaterialTheme(
             colorScheme = scheme,
-            typography = if (swiss) SwissTypography else KiBordTypography,
-            shapes = if (swiss) SwissShapes else Shapes(),
+            typography = when {
+                palette != null -> skinnedTypography(style)
+                swiss -> SwissTypography
+                else -> KiBordTypography
+            },
+            shapes = when {
+                palette != null -> skinnedShapes()
+                swiss -> SwissShapes
+                else -> Shapes()
+            },
             content = content
         )
     }
 }
 
+/** پالتِ فعال برای سبک‌های پوسته‌دار؛ برای سوئیسی و کلاسیک تهی */
+@Composable
+fun currentPalette(): KiPalette? = paletteFor(LocalKiStyle.current, LocalKiBordExtras.current.isDark)
+
 /**
  * رنگ اکسنت مؤثر: در سبک سوئیسی همه‌ی بازی‌ها یک قرمزِ برند دارند
- * (قرمز روشن‌تر در حالت تیره)، در کلاسیک رنگ اختصاصیِ هر بازی.
+ * (قرمز روشن‌تر در حالت تیره)، در سبک‌های پوسته‌دار اکسنت بازی به پالتِ سبک نگاشت می‌شود،
+ * و در کلاسیک رنگ اختصاصیِ هر بازی.
  */
 @Composable
 fun gameAccentFor(classicAccent: Color): Color {
+    currentPalette()?.let { return it.accentFor(classicAccent) }
     if (LocalKiStyle.current != KiStyle.SWISS) return classicAccent
     return if (LocalKiBordExtras.current.isDark) SwissRedBright else SwissRed
 }
+
+/** رنگ سایه‌ی سخت: رنگ اختصاصی سبک، وگرنه همان رنگ قاب */
+val KiBordExtras.shadowColor: Color
+    get() = if (hardShadow == Color.Unspecified) glassBorderStrong else hardShadow
 
 /** دسترسی کوتاه به توکن‌های تکمیلی تم */
 val kiExtras: KiBordExtras
     @Composable get() = LocalKiBordExtras.current
 
-/** رنگ برندِ اپ برای عناصر هاب: بنفشِ برند در کلاسیک، قرمز در سوئیسی */
+/** رنگ برندِ اپ برای عناصر هاب: بنفشِ برند در کلاسیک، قرمز در سوئیسی، رنگ اصلی پالت در سبک‌های پوسته‌دار */
 val brandAccent: Color
-    @Composable get() = gameAccentFor(VioletPrimary)
+    @Composable get() = currentPalette()?.accents?.get(0) ?: gameAccentFor(VioletPrimary)
 
 /** نسخه‌ی عمیق‌ترِ [brandAccent] برای انتهای گرادیان‌ها و متن روی زمینه‌ی روشن */
 val brandAccentDeep: Color
-    @Composable get() = if (LocalKiStyle.current == KiStyle.SWISS) SwissRedDeep else VioletDeep
+    @Composable get() = currentPalette()?.let { lerp(it.accents[0], it.ink, if (it.dark) 0.0f else 0.25f) }
+        ?: if (LocalKiStyle.current == KiStyle.SWISS) SwissRedDeep else VioletDeep
 
-/** رنگ‌های مرحله‌ایِ کلمز و مشابه: آبی و بنفش پاستلی در کلاسیک، کبالت و مشکیِ تخت در سوئیسی */
+/** رنگ‌های مرحله‌ایِ کلمز و مشابه: آبی و بنفش پاستلی در کلاسیک، کبالت و مشکیِ تخت در سوئیسی، از پالت در سبک‌های پوسته‌دار */
 val accentBlue: Color
-    @Composable get() = if (LocalKiStyle.current == KiStyle.SWISS) Color(0xFF1E50D6) else Color(0xFF64B5F6)
+    @Composable get() = currentPalette()?.accents?.get(5)
+        ?: if (LocalKiStyle.current == KiStyle.SWISS) Color(0xFF1E50D6) else Color(0xFF64B5F6)
 
 val accentPurple: Color
-    @Composable get() = if (LocalKiStyle.current == KiStyle.SWISS) MaterialTheme.colorScheme.onBackground else Color(0xFFBA68C8)
+    @Composable get() = currentPalette()?.accents?.get(6)
+        ?: if (LocalKiStyle.current == KiStyle.SWISS) MaterialTheme.colorScheme.onBackground else Color(0xFFBA68C8)

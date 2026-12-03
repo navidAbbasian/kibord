@@ -1,5 +1,14 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.shadowColor
+import com.navidabbasian.kibord.core.ui.theme.kiTilt
+import com.navidabbasian.kibord.core.ui.theme.kiSkin
+import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
+import com.navidabbasian.kibord.core.ui.theme.kiShape
+import com.navidabbasian.kibord.core.ui.theme.kiHardShadow
+import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
+import com.navidabbasian.kibord.core.ui.theme.gameAccentFor
+import com.navidabbasian.kibord.core.ui.theme.bestContent
 import com.navidabbasian.kibord.core.ui.theme.brandAccent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -268,8 +277,14 @@ private fun GameTile(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
         label = "press"
     )
-    val tilt = if (index % 2 == 0) -1.4f else 1.4f
-    val shape = RoundedCornerShape(26.dp)
+    val skinned = isSkinnedStyle
+    val skin = kiSkin
+    val extras = kiExtras
+    val tilt = kiTilt(if (index % 2 == 0) -1.4f else 1.4f)
+    val shape = if (skinned) kiShape(26.dp) else RoundedCornerShape(26.dp)
+    // سبک‌های پوسته‌دار: اکسنت بازی به پالتِ سبک نگاشت می‌شود و کاشی تخت با قابِ ضخیم و سایه‌ی سخت است
+    val tileAccent = if (skinned) gameAccentFor(game.accent) else game.accent
+    val onTile = if (skinned) bestContent(tileAccent) else Color.White
 
     Box(
         modifier = Modifier
@@ -280,9 +295,11 @@ private fun GameTile(
                 scaleX = pressScale
                 scaleY = pressScale
             }
+            .then(if (skinned) Modifier.kiHardShadow(shape, extras.shadowColor, skin.shadowOffset) else Modifier)
             .clip(shape)
             .background(
-                Brush.linearGradient(
+                if (skinned) Brush.linearGradient(listOf(tileAccent, tileAccent))
+                else Brush.linearGradient(
                     listOf(
                         lerp(game.accent, Color.White, 0.10f),
                         game.accent,
@@ -290,27 +307,33 @@ private fun GameTile(
                     )
                 )
             )
-            .border(2.5.dp, Color.White.copy(alpha = 0.4f), shape)
-            .shineSweep(periodMs = 3600 + index * 500, phase = index * 0.45f)
+            .border(
+                if (skinned) skin.borderWidth else 2.5.dp,
+                if (skinned) extras.glassBorderStrong else Color.White.copy(alpha = 0.4f),
+                shape
+            )
+            .then(if (skinned) Modifier else Modifier.shineSweep(periodMs = 3600 + index * 500, phase = index * 0.45f))
             .clickable(interactionSource = interaction, indication = null) {
                 sound?.playButtonClick()
                 game.route?.let(onOpenGame)
             }
     ) {
-        // حباب‌های تزئینی گوشه‌ها
-        Box(
-            modifier = Modifier
-                .size(96.dp)
-                .offset(x = (-18).dp, y = 120.dp)
-                .background(Color.White.copy(alpha = 0.10f), CircleShape)
-        )
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .align(Alignment.TopEnd)
-                .offset(x = 12.dp, y = (-12).dp)
-                .background(Color.White.copy(alpha = 0.12f), CircleShape)
-        )
+        // حباب‌های تزئینی گوشه‌ها (سبک‌های پوسته‌دار تخت‌اند و حباب ندارند)
+        if (!skinned) {
+            Box(
+                modifier = Modifier
+                    .size(96.dp)
+                    .offset(x = (-18).dp, y = 120.dp)
+                    .background(Color.White.copy(alpha = 0.10f), CircleShape)
+            )
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .align(Alignment.TopEnd)
+                    .offset(x = 12.dp, y = (-12).dp)
+                    .background(Color.White.copy(alpha = 0.12f), CircleShape)
+            )
+        }
 
         Column(
             modifier = Modifier
@@ -326,7 +349,7 @@ private fun GameTile(
                 style = MaterialTheme.typography.titleLarge,
                 fontSize = 25.2.sp,
                 fontWeight = FontWeight.Black,
-                color = Color.White,
+                color = onTile,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
             )
@@ -335,7 +358,7 @@ private fun GameTile(
                 text = game.tagline,
                 style = MaterialTheme.typography.labelMedium,
                 fontSize = 14.7.sp,
-                color = Color.White.copy(alpha = 0.92f),
+                color = onTile.copy(alpha = 0.92f),
                 textAlign = TextAlign.Center,
                 lineHeight = 18.9.sp,
                 maxLines = taglineMaxLines
@@ -345,11 +368,11 @@ private fun GameTile(
                 text = "👥 ${game.players}",
                 fontSize = 12.6.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = onTile,
                 maxLines = 1,
                 modifier = Modifier
                     .graphicsLayer { rotationZ = -tilt * 1.5f }
-                    .background(Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
+                    .background(onTile.copy(alpha = if (skinned) 0.16f else 0.22f), if (skinned) kiShapePercent(50) else RoundedCornerShape(50))
                     .padding(horizontal = 10.dp, vertical = 2.dp)
             )
         }
@@ -370,8 +393,12 @@ private fun MoreGamesTile(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
         label = "more_press"
     )
-    val tilt = if (index % 2 == 0) -1.4f else 1.4f
-    val shape = RoundedCornerShape(26.dp)
+    val skinned = isSkinnedStyle
+    val skin = kiSkin
+    val extras = kiExtras
+    val tilt = kiTilt(if (index % 2 == 0) -1.4f else 1.4f)
+    val shape = if (skinned) kiShape(26.dp) else RoundedCornerShape(26.dp)
+    val onTile = if (skinned) bestContent(brandAccent) else Color.White
 
     Box(
         modifier = Modifier
@@ -382,10 +409,12 @@ private fun MoreGamesTile(
                 scaleX = pressScale
                 scaleY = pressScale
             }
+            .then(if (skinned) Modifier.kiHardShadow(shape, extras.shadowColor, skin.shadowOffset) else Modifier)
             .clip(shape)
             .background(
-                // گرادیانِ مورب بنفش: هم‌خانواده‌ی کارت بازی‌ها ولی سرزنده‌تر
-                Brush.linearGradient(
+                // گرادیانِ مورب بنفش: هم‌خانواده‌ی کارت بازی‌ها ولی سرزنده‌تر (پوسته‌دارها: تخت)
+                if (skinned) Brush.linearGradient(listOf(brandAccent, brandAccent))
+                else Brush.linearGradient(
                     listOf(
                         lerp(brandAccent, Color.White, 0.24f),
                         brandAccent,
@@ -393,28 +422,34 @@ private fun MoreGamesTile(
                     )
                 )
             )
-            .border(2.5.dp, Color.White.copy(alpha = 0.45f), shape)
-            .shineSweep(periodMs = 3400, phase = 0.7f)
+            .border(
+                if (skinned) skin.borderWidth else 2.5.dp,
+                if (skinned) extras.glassBorderStrong else Color.White.copy(alpha = 0.45f),
+                shape
+            )
+            .then(if (skinned) Modifier else Modifier.shineSweep(periodMs = 3400, phase = 0.7f))
             .clickable(interactionSource = interaction, indication = null) {
                 sound?.playButtonClick()
                 onOpenGame(Routes.MORE_GAMES)
             }
     ) {
-        // حباب‌های تزئینی — همان امضای بصریِ کاشی‌های بازی
-        Box(
-            modifier = Modifier
-                .size(92.dp)
-                .align(Alignment.BottomStart)
-                .offset(x = (-22).dp, y = 24.dp)
-                .background(Color.White.copy(alpha = 0.12f), CircleShape)
-        )
-        Box(
-            modifier = Modifier
-                .size(52.dp)
-                .align(Alignment.TopEnd)
-                .offset(x = 14.dp, y = (-14).dp)
-                .background(Color.White.copy(alpha = 0.14f), CircleShape)
-        )
+        // حباب‌های تزئینی — همان امضای بصریِ کاشی‌های بازی (پوسته‌دارها بدون حباب)
+        if (!skinned) {
+            Box(
+                modifier = Modifier
+                    .size(92.dp)
+                    .align(Alignment.BottomStart)
+                    .offset(x = (-22).dp, y = 24.dp)
+                    .background(Color.White.copy(alpha = 0.12f), CircleShape)
+            )
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .align(Alignment.TopEnd)
+                    .offset(x = 14.dp, y = (-14).dp)
+                    .background(Color.White.copy(alpha = 0.14f), CircleShape)
+            )
+        }
 
         Column(
             modifier = Modifier
@@ -430,7 +465,7 @@ private fun MoreGamesTile(
                 style = MaterialTheme.typography.titleLarge,
                 fontSize = 19.95.sp,
                 fontWeight = FontWeight.Black,
-                color = Color.White,
+                color = onTile,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
             )
@@ -439,11 +474,11 @@ private fun MoreGamesTile(
                 text = "🎁 ${moreGamesCatalog.size.toPersianDigits()} بازی",
                 fontSize = 12.6.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = onTile,
                 maxLines = 1,
                 modifier = Modifier
                     .graphicsLayer { rotationZ = -tilt * 1.5f }
-                    .background(Color.White.copy(alpha = 0.24f), RoundedCornerShape(50))
+                    .background(onTile.copy(alpha = if (skinned) 0.16f else 0.24f), if (skinned) kiShapePercent(50) else RoundedCornerShape(50))
                     .padding(horizontal = 12.dp, vertical = 3.dp)
             )
         }

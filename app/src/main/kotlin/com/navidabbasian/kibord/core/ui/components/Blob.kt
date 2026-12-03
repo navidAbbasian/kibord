@@ -40,7 +40,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.shape.CutCornerShape
+import com.navidabbasian.kibord.core.ui.theme.KiShapeKind
+import com.navidabbasian.kibord.core.ui.theme.KiStyle
 import com.navidabbasian.kibord.core.ui.theme.KiStyleHolder
+import com.navidabbasian.kibord.core.ui.theme.PixelShape
+import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
+import com.navidabbasian.kibord.core.ui.theme.kiSkin
+import com.navidabbasian.kibord.core.ui.theme.kiTilt
 import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
 import kotlin.math.abs
@@ -51,7 +58,16 @@ import kotlin.math.sin
  * نه دایره‌ی کامل، نه مستطیل؛ هر seed یک فرم یکتا می‌دهد.
  */
 fun blobShape(seed: Int): Shape {
-    if (KiStyleHolder.swiss) return RectangleShape // سوئیسی: فرم هندسیِ تیز
+    when (KiStyleHolder.skin.shapeKind) {
+        KiShapeKind.SQUARE -> return RectangleShape // سوئیسی: فرم هندسیِ تیز
+        KiShapeKind.PIXEL -> return PixelShape(steps = 3)
+        // رترو: مربع‌گردِ دهه‌ی ۷۰ به‌جای سنگریزه؛ گرافیتی: ورقه‌ی بریده با گوشه‌های نامتقارن
+        KiShapeKind.ROUND -> if (KiStyleHolder.current == KiStyle.RETRO) return RoundedCornerShape(26)
+        KiShapeKind.CUT -> {
+            fun cut(k: Int): Int = 12 + abs((seed * 31 + k * 17) % 22) // ۱۲ تا ۳۳ درصد
+            return CutCornerShape(cut(1), cut(2), cut(3), cut(4))
+        }
+    }
     fun pct(k: Int): Int = 34 + abs((seed * 31 + k * 17) % 29) // ۳۴ تا ۶۲ درصد
     return RoundedCornerShape(
         topStartPercent = pct(1),
@@ -71,6 +87,8 @@ fun rememberMorphingBlobShape(
     periodMs: Int = 5600,
 ): Shape {
     if (isSwissStyle) return RectangleShape
+    // پوسته‌دارها: شکل ثابت (پیکسلی/گرافیتی/رترو دگردیسی ندارند)
+    if (isSkinnedStyle) return blobShape(phase.toInt() + 1)
     val transition = rememberInfiniteTransition(label = "blob")
     val t by transition.animateFloat(
         initialValue = 0f,
@@ -123,11 +141,11 @@ fun BlobTextField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer { rotationZ = if (swiss) 0f else tilt }
+            .graphicsLayer { rotationZ = if (swiss) 0f else kiTilt(tilt) }
             .background(extras.glassStrong, shape)
             .border(
-                if (swiss) 1.5.dp else 2.dp,
-                if (swiss) extras.glassBorderStrong else color.copy(alpha = 0.65f),
+                if (isSkinnedStyle) kiSkin.borderWidth else if (swiss) 1.5.dp else 2.dp,
+                if (swiss || isSkinnedStyle) extras.glassBorderStrong else color.copy(alpha = 0.65f),
                 shape
             )
             .padding(horizontal = 10.dp, vertical = 8.dp),

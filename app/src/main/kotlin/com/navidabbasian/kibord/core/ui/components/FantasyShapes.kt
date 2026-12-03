@@ -48,8 +48,15 @@ import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
 import androidx.compose.ui.graphics.RectangleShape
+import com.navidabbasian.kibord.core.ui.theme.KiShapeKind
+import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
 import com.navidabbasian.kibord.core.ui.theme.isSwissStyle
+import com.navidabbasian.kibord.core.ui.theme.kiHardShadow
+import com.navidabbasian.kibord.core.ui.theme.kiShape
+import com.navidabbasian.kibord.core.ui.theme.kiSkin
+import com.navidabbasian.kibord.core.ui.theme.kiTilt
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
+import com.navidabbasian.kibord.core.ui.theme.shadowColor
 import com.navidabbasian.kibord.core.ui.theme.teamColorFor
 import com.navidabbasian.kibord.core.util.toPersianDigits
 
@@ -466,8 +473,16 @@ fun TicketCard(
 ) {
     val extras = kiExtras
     val swiss = isSwissStyle
-    val shape: Shape = if (swiss) RectangleShape else TicketShape()
+    val skinned = isSkinnedStyle
+    val skin = kiSkin
+    // پیکسلی بلیت را پله‌ای می‌خواهد؛ رترو و گرافیتی همان بلیتِ بریده‌بریده را نگه می‌دارند
+    val shape: Shape = when {
+        swiss -> RectangleShape
+        skinned && skin.shapeKind == KiShapeKind.PIXEL -> kiShape(24.dp)
+        else -> TicketShape()
+    }
     val borderColor = when {
+        skinned -> extras.glassBorderStrong
         swiss && golden -> MaterialTheme.colorScheme.onBackground
         swiss -> accent
         golden -> extras.gold
@@ -476,9 +491,10 @@ fun TicketCard(
 
     Column(
         modifier = modifier
-            .graphicsLayer { rotationZ = if (swiss) 0f else tilt }
+            .graphicsLayer { rotationZ = if (swiss) 0f else kiTilt(tilt) }
+            .then(if (skinned) Modifier.kiHardShadow(shape, extras.shadowColor, skin.shadowOffset) else Modifier)
             .background(extras.glassStrong, shape)
-            .border(if (swiss) 1.5.dp else 2.dp, borderColor, shape)
+            .border(if (skinned) skin.borderWidth else if (swiss) 1.5.dp else 2.dp, borderColor, shape)
             .then(
                 if (onClick != null) Modifier.clickable { onClick() } else Modifier
             )

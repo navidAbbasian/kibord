@@ -20,4 +20,25 @@ jobs:
           chmod +x gradlew
           ./gradlew testDebugUnitTest --no-daemon
       - name: Android lint
-        run: ./gradlew lintDebug --no-daemon
+        run: |
+          ./gradlew lintDebug --no-daemon || {
+            status=$?
+            # علتِ دقیق به‌صورت annotation نمایش داده می‌شود (بدون نیاز به باز کردن لاگ)
+            report=app/build/reports/lint-results-debug.txt
+            if [ -f "$report" ]; then
+              grep -E ': (Error|Warning):' "$report" | head -25 | while IFS= read -r line; do
+                echo "::error title=lint::${line:0:400}"
+              done
+            else
+              echo "::error title=lint::no lint report was produced (exit $status)"
+            fi
+            exit $status
+          }
+
+      - name: Upload lint report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.*
+          if-no-files-found: ignore

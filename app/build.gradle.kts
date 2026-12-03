@@ -17,6 +17,9 @@ android {
         baseline = file("lint-baseline.xml")
         warningsAsErrors = true
         abortOnError = true
+        // بررسی‌های وابسته به زمان/شبکه (نسخه‌ی تازه‌ی کتابخانه) نباید CI را بی‌دلیل قرمز کنند؛
+        // به‌روزرسانی وابستگی‌ها کارِ جداگانه و آگاهانه است
+        disable += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion", "OldTargetApi")
     }
 
     defaultConfig {

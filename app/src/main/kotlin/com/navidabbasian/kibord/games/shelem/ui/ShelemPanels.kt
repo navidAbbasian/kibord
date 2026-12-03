@@ -161,7 +161,7 @@ private fun BidChip(
             .background(fill, RoundedCornerShape(11.dp))
             .border(1.dp, border, RoundedCornerShape(11.dp))
             .then(
-                if (enabled) Modifier.clickable(interactionSource = MutableInteractionSource(), indication = null, onClick = onClick)
+                if (enabled) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
                 else Modifier,
             ),
         contentAlignment = Alignment.Center,

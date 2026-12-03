@@ -24,6 +24,11 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest --no-daemon
+
       - name: Prepare signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -41,19 +46,8 @@ jobs:
               echo "KIBORD_KEY_PASSWORD=$KEY_PASSWORD"
             } >> "$GITHUB_ENV"
           else
-            echo "No keystore secrets found — generating a temporary signing key"
-            keytool -genkeypair -v \
-              -keystore "$KEYSTORE_FILE" \
-              -storepass kibord-temp \
-              -keypass kibord-temp \
-              -alias kibord \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=KiBord, OU=Games, O=KiBord, L=Tehran, C=IR"
-            {
-              echo "KIBORD_KEYSTORE_PASSWORD=kibord-temp"
-              echo "KIBORD_KEY_ALIAS=kibord"
-              echo "KIBORD_KEY_PASSWORD=kibord-temp"
-            } >> "$GITHUB_ENV"
+            echo "::error::KEYSTORE_BASE64 secret is missing - refusing to ship an APK signed with a throwaway key"
+            exit 1
           fi
           echo "KIBORD_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
 

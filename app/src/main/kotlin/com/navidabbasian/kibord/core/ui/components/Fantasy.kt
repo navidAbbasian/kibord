@@ -96,6 +96,7 @@ fun Modifier.shineSweep(periodMs: Int = 3400, phase: Float = 0f): Modifier = com
  * وارد می‌شود و قبلی کوچک و محو می‌شود. key را کلاسِ فاز بدهید.
  */
 @Composable
+@Suppress("UnusedContentLambdaTargetStateParameter")
 fun PhaseTransition(
     key: Any?,
     modifier: Modifier = Modifier,

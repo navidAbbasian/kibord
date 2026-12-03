@@ -41,6 +41,8 @@ class LanServer<T>(
     private val clients = ConcurrentHashMap<String, Conn>()
     private var serverSocket: ServerSocket? = null
 
+    @Volatile private var stopped = false
+
     var port: Int = 0
         private set
 
@@ -91,6 +93,13 @@ class LanServer<T>(
                 name = hello.hello
                 conn = Conn(socket, writer)
                 clients.put(hello.hello, conn)?.close()
+                // اگر میزبان همین حالا stop کرده، این مهمانِ دیررسیده نباید معلق بماند
+                if (stopped) {
+                    clients.remove(hello.hello, conn)
+                    conn.close()
+                    name = null
+                    return@launch
+                }
 
                 // عکس فعلی وضعیت مستقیم برای همین مهمان — پخشِ لحظه‌ی پیوستن به او نرسیده
                 withContext(Dispatchers.Main) { latestStateFor(hello.hello) }?.let { state ->
@@ -136,6 +145,7 @@ class LanServer<T>(
     }
 
     override fun stop() {
+        stopped = true
         try {
             serverSocket?.close()
         } catch (_: Exception) {

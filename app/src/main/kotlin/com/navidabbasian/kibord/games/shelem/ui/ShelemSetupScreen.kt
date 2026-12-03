@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -182,7 +183,7 @@ private fun ShelemToggle(on: Boolean, onToggle: (Boolean) -> Unit) {
             .height(30.dp)
             .background(track, RoundedCornerShape(15.dp))
             .border(1.dp, extras.glassBorder, RoundedCornerShape(15.dp))
-            .clickable(interactionSource = MutableInteractionSource(), indication = null) { onToggle(!on) }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onToggle(!on) }
             .padding(3.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) {

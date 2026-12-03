@@ -45,11 +45,16 @@ jobs:
               echo "KIBORD_KEY_ALIAS=$KEY_ALIAS"
               echo "KIBORD_KEY_PASSWORD=$KEY_PASSWORD"
             } >> "$GITHUB_ENV"
+            echo "KIBORD_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF_NAME" == *-beta* || "$GITHUB_REF_NAME" == *-alpha* || "$GITHUB_REF_NAME" == *-rc* ]]; then
+            # فقط پیش‌انتشارها: بیلد آزمایشی با کلید موقتِ دیباگ. این APK با نسخه‌های امضاشده‌ی
+            # قبلی هم‌امضا نیست (باید اول نسخه‌ی قبلی پاک شود) و برای کاربران نهایی نیست.
+            echo "::warning::KEYSTORE_BASE64 missing - building a pre-release signed with the debug key (test install only)"
+            echo "UNSIGNED_TEST_BUILD=true" >> "$GITHUB_ENV"
           else
-            echo "::error::KEYSTORE_BASE64 secret is missing - refusing to ship an APK signed with a throwaway key"
+            echo "::error::KEYSTORE_BASE64 secret is missing - refusing to ship a stable release signed with a throwaway key"
             exit 1
           fi
-          echo "KIBORD_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
 
       - name: Build release APK
         # کلیدهای سوپابیس از سیکرت‌های مخزن می‌آیند؛ اگر تعریف نشده باشند
@@ -68,7 +73,8 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: "کی برد؟ ${{ github.ref_name }}"
+          name: "کی برد؟ ${{ github.ref_name }}${{ env.UNSIGNED_TEST_BUILD == 'true' && ' (آزمایشی)' || '' }}"
+          body: ${{ env.UNSIGNED_TEST_BUILD == 'true' && 'نسخه‌ی آزمایشی با کلید موقت؛ فقط برای تست. قبل از نصب نسخه‌ی قبلی «کی برد؟» را پاک کنید.' || '' }}
           files: kibord-${{ github.ref_name }}.apk
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'alpha') || contains(github.ref_name, 'rc') }}

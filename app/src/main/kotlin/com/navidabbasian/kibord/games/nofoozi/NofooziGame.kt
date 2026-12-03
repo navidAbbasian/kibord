@@ -1,21 +1,6 @@
 package com.navidabbasian.kibord.games.nofoozi
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import com.navidabbasian.kibord.core.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,42 +10,42 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.navidabbasian.kibord.core.ui.theme.kiExtras
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.audio.MusicTrack
-import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
+import com.navidabbasian.kibord.core.net.lan.LanServer
 import com.navidabbasian.kibord.core.ui.components.ExitConfirmDialog
-import com.navidabbasian.kibord.core.ui.components.KButton
-import com.navidabbasian.kibord.core.ui.components.KButtonStyle
 import com.navidabbasian.kibord.core.ui.components.GameHelpButton
 import com.navidabbasian.kibord.core.ui.components.KiBackground
 import com.navidabbasian.kibord.core.ui.components.PhaseTransition
-import com.navidabbasian.kibord.core.ui.components.TicketCard
+import com.navidabbasian.kibord.core.ui.net.LobbySeat
+import com.navidabbasian.kibord.core.ui.net.LobbySeatKind
+import com.navidabbasian.kibord.core.ui.net.NetConnectionOverlays
+import com.navidabbasian.kibord.core.ui.net.NetEntryScreen
+import com.navidabbasian.kibord.core.ui.net.NetJoinScreen
+import com.navidabbasian.kibord.core.ui.net.NetLobbyScreen
+import com.navidabbasian.kibord.core.util.toPersianDigits
+import com.navidabbasian.kibord.games.esmfamil.model.sameName
+import com.navidabbasian.kibord.games.nofoozi.model.NF_MAX_PLAYERS
+import com.navidabbasian.kibord.games.nofoozi.model.NF_MIN_PLAYERS
 import com.navidabbasian.kibord.games.nofoozi.model.NfPhase
 import com.navidabbasian.kibord.games.nofoozi.ui.NfDiscussionScreen
-import com.navidabbasian.kibord.games.nofoozi.ui.NfEntryScreen
-import com.navidabbasian.kibord.games.nofoozi.ui.NfHostAwayBanner
-import com.navidabbasian.kibord.games.nofoozi.ui.NfJoinScreen
-import com.navidabbasian.kibord.games.nofoozi.ui.NfLobbyScreen
 import com.navidabbasian.kibord.games.nofoozi.ui.NfRevealScreen
 import com.navidabbasian.kibord.games.nofoozi.ui.NfRoundResultScreen
+import com.navidabbasian.kibord.games.nofoozi.ui.NfRoundsOptions
 import com.navidabbasian.kibord.games.nofoozi.ui.NfVoteScreen
 import com.navidabbasian.kibord.games.nofoozi.ui.NfWinnerScreen
 import com.navidabbasian.kibord.games.nofoozi.viewmodel.NfLocalScreen
 import com.navidabbasian.kibord.games.nofoozi.viewmodel.NofooziViewModel
 
-/** ریشه‌ی کلمه‌ی نفوذی — بازی چندگوشی روی شبکه‌ی محلی */
+/** ریشه‌ی کلمه‌ی نفوذی — بازی چندگوشی (وای‌فای/هات‌اسپات یا اینترنت) */
 @Composable
 fun NofooziGame(
     onExitToHub: () -> Unit,
     viewModel: NofooziViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
+    val net by viewModel.net.collectAsState()
 
     // خروج با دکمه‌ی برگشت سیستم فقط با تاییدِ کاربر
     var pendingExit by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -93,37 +78,57 @@ fun NofooziGame(
             when (state.localScreen) {
                 NfLocalScreen.ENTRY -> {
                     BackHandler { onExitToHub() }
-                    NfEntryScreen(
-                        state = state,
+                    NetEntryScreen(
+                        net = net,
+                        emoji = "🥸",
+                        title = "کلمه‌ی نفوذی",
                         onNameChanged = viewModel::setMyName,
-                        onToggleOnline = viewModel::setOnlineMode,
-                        onHost = {
-                            if (state.onlineMode) viewModel.startHostingOnline()
-                            else viewModel.startHosting()
-                        },
+                        onToggleOnline = viewModel::setOnline,
+                        onHost = viewModel::hostGame,
                         onJoin = viewModel::openJoinScreen,
                         onResume = viewModel::resumeOnline,
                         onDiscardResume = viewModel::discardResume,
+                        subtitle = "هر کس با گوشی خودش — همه یه کلمه می‌گیرن و یکی‌شون کلمه‌ی شبیهِ دیگه‌ای؛ نفوذی رو پیدا کنید!",
+                        hostOptions = {
+                            NfRoundsOptions(rounds = state.pendingRounds, onRounds = viewModel::setTotalRounds)
+                        },
                     )
                 }
 
                 NfLocalScreen.JOIN -> {
                     BackHandler { viewModel.backToEntryFromJoin() }
-                    NfJoinScreen(
-                        state = state,
-                        onJoin = { game -> viewModel.joinGame(game.address, game.port) },
-                        onManualJoin = { address -> viewModel.joinGame(address) },
-                        onJoinOnline = viewModel::joinOnlineRoom,
+                    NetJoinScreen(
+                        net = net,
+                        emoji = "🥸",
+                        onJoin = { game -> viewModel.joinLan(game.address, game.port) },
+                        onManualJoin = { address -> viewModel.joinLan(address, LanServer.BASE_PORT) },
+                        onJoinOnline = viewModel::joinOnline,
+                        hostLabel = { "نفوذیِ $it" },
                     )
                 }
 
                 NfLocalScreen.IN_GAME -> {
-                    BackHandler { pendingExit = { leaveAndExit() } }
+                    BackHandler {
+                        if (snapshot.phase == NfPhase.LOBBY && net.isHost) viewModel.cancelHosting()
+                        else pendingExit = { leaveAndExit() }
+                    }
                     when (snapshot.phase) {
-                        NfPhase.LOBBY -> NfLobbyScreen(
-                            state = state,
-                            onTotalRounds = viewModel::setTotalRounds,
+                        NfPhase.LOBBY -> NetLobbyScreen(
+                            net = net,
+                            emoji = "🥸",
+                            title = "نفوذی",
+                            seats = snapshot.players.map { p ->
+                                LobbySeat(
+                                    name = p.name,
+                                    kind = if (sameName(p.name, snapshot.hostName)) LobbySeatKind.HOST else LobbySeatKind.GUEST,
+                                    connected = p.connected,
+                                )
+                            },
+                            isHost = net.isHost,
+                            canStart = snapshot.players.count { it.connected } >= NF_MIN_PLAYERS,
                             onStart = viewModel::startGame,
+                            summary = "${snapshot.totalRounds.toPersianDigits()} راند",
+                            hint = "حداقل ${NF_MIN_PLAYERS.toPersianDigits()} و حداکثر ${NF_MAX_PLAYERS.toPersianDigits()} بازیکن",
                         )
 
                         NfPhase.REVEAL -> NfRevealScreen(
@@ -160,88 +165,11 @@ fun NofooziGame(
             }
         }
 
-        // ---- مهمان اینترنتی: میزبان لحظه‌ای غایب است، بازی نمی‌پرد ----
-        if (state.localScreen == NfLocalScreen.IN_GAME && state.hostAway && !state.isHost && !state.lostConnection) {
-            NfHostAwayBanner(modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 18.dp))
-        }
-
-        // ---- ارتباط با میزبان قطع شد ----
-        if (state.lostConnection) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.55f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { },
-                contentAlignment = Alignment.Center
-            ) {
-                TicketCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 28.dp),
-                    tilt = -1.5f
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        BobbingEmoji(emoji = "📴", fontSize = 44.sp)
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = "ارتباط با میزبان قطع شد!",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = if (state.onlineMode) {
-                                "اینترنت رو چک کن؛ اگر میزبان برگشته، با همون اسم دوباره وصل شو"
-                            } else {
-                                "وای‌فای رو چک کنید؛ اگر میزبان برگشت، دوباره با همون اسم بپیوندید"
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                        state.connectError?.let {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = kiExtras.danger,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(16.dp))
-                        if (state.onlineMode) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                KButton(
-                                    text = if (state.reconnecting) "یه لحظه…" else "دوباره وصل شو 🔁",
-                                    enabled = !state.reconnecting,
-                                    onClick = viewModel::reconnectOnline,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                KButton(
-                                    text = "ترک بازی",
-                                    onClick = leaveAndExit,
-                                    style = KButtonStyle.Glass,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        } else {
-                            KButton(text = "باشه", onClick = leaveAndExit)
-                        }
-                    }
-                }
-            }
-        }
+        NetConnectionOverlays(
+            net = net,
+            showAwayBanner = state.localScreen == NfLocalScreen.IN_GAME,
+            onReconnect = viewModel::reconnectOnline,
+            onLeave = leaveAndExit,
+        )
     }
 }

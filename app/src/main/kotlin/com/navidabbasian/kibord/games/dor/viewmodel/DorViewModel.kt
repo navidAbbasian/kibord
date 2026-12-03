@@ -12,6 +12,7 @@ import com.navidabbasian.kibord.games.dor.model.DorGameEvent
 import com.navidabbasian.kibord.games.dor.model.DorGameMode
 import com.navidabbasian.kibord.games.dor.model.DorPhase
 import com.navidabbasian.kibord.games.dor.model.DorSeat
+import com.navidabbasian.kibord.games.dor.model.circularSeatOrder
 import com.navidabbasian.kibord.games.dor.model.DorSoundEvent
 import com.navidabbasian.kibord.games.dor.model.DorTeam
 import com.navidabbasian.kibord.games.dor.model.DorUiState
@@ -156,15 +157,7 @@ class DorViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(teams = teams, circularOrder = order, phase = DorPhase.Categories) }
     }
 
-    private fun buildCircularOrder(teams: List<DorTeam>): List<DorSeat> {
-        val order = mutableListOf<DorSeat>()
-        for (slot in 0..1) {
-            for (t in teams.indices) {
-                teams[t].players.getOrNull(slot)?.let { order.add(DorSeat(it, t)) }
-            }
-        }
-        return order
-    }
+    private fun buildCircularOrder(teams: List<DorTeam>): List<DorSeat> = circularSeatOrder(teams)
 
     fun toggleCategory(id: String) {
         _uiState.update { state ->

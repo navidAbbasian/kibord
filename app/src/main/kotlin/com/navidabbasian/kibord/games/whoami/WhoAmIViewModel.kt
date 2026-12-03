@@ -19,6 +19,7 @@ import com.navidabbasian.kibord.games.whoami.model.WA_MAX_PLAYERS
 import com.navidabbasian.kibord.games.whoami.model.WA_MIN_PLAYERS
 import com.navidabbasian.kibord.games.whoami.model.WA_QUESTION_CHOICES
 import com.navidabbasian.kibord.games.whoami.model.WaPhase
+import com.navidabbasian.kibord.games.whoami.engine.WaEngine
 import com.navidabbasian.kibord.games.whoami.model.WaPlayer
 import com.navidabbasian.kibord.games.whoami.model.WaSnapshot
 import com.navidabbasian.kibord.games.whoami.net.WaClient
@@ -295,33 +296,9 @@ class WhoAmIViewModel(application: Application) : AndroidViewModel(application) 
      * برای نفرِ بعدیِ حلقه می‌نویسد — هر نفر دقیقاً یک بار می‌نویسد و
      * دقیقاً یک کلمه می‌گیرد؛ فرد و زوج بودنِ تعداد هیچ فرقی ندارد.
      */
-    private fun buildTargets(names: List<String>): Map<String, List<String>> {
-        if (names.size < 2) return emptyMap()
-        val ring = names.shuffled()
-        val result = mutableMapOf<String, MutableList<String>>()
-        ring.forEachIndexed { i, writer ->
-            result.getOrPut(writer) { mutableListOf() }.add(ring[(i + 1) % ring.size])
-        }
-        return result
-    }
-
     private fun dealRound(roundIndex: Int, resetScores: Boolean = false) {
-        val s = _uiState.value.snapshot
-        val connected = s.connectedPlayers
-        if (connected.size < WA_MIN_PLAYERS) return
-        val targets = buildTargets(connected.map { it.name })
-        mutateSnapshot { snap ->
-            snap.copy(
-                phase = WaPhase.WRITE,
-                roundIndex = roundIndex,
-                players = if (resetScores) snap.players.map { it.copy(totalScore = 0) } else snap.players,
-                targets = targets,
-                assignments = emptyMap(),
-                questionsUsed = emptyMap(),
-                guessedOrder = emptyList(),
-                outPlayers = emptyList(),
-            )
-        }
+        val next = WaEngine.deal(_uiState.value.snapshot, roundIndex, resetScores) ?: return
+        mutateSnapshot { next }
     }
 
     fun updateDraft(text: String) = _uiState.update { it.copy(myDraft = text.take(30)) }
@@ -429,55 +406,28 @@ class WhoAmIViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun maybeFinishWrite() {
         if (_uiState.value.role != WaNetRole.HOST) return
-        val s = _uiState.value.snapshot
-        if (s.phase != WaPhase.WRITE) return
-        // نویسنده‌های وصل که هنوز برای هدفِ وصلی ننوشته‌اند
-        val waiting = s.connectedPlayers.filter { w ->
-            s.pendingTargetsOf(w.name).any { t -> s.player(t)?.connected == true }
-        }
-        if (waiting.isEmpty() && s.assignments.isNotEmpty()) {
-            mutateSnapshot { it.copy(phase = WaPhase.COUNTDOWN) }
-        }
+        val cur = _uiState.value.snapshot
+        val next = WaEngine.advanceWrite(cur)
+        if (next !== cur) mutateSnapshot { next }
     }
 
     private fun hostQuestionUsed(name: String) {
-        val s = _uiState.value.snapshot
-        if (s.phase != WaPhase.PLAY || !s.stillPlaying(name)) return
-        val used = s.questionsUsedOf(name) + 1
-        mutateSnapshot { snap ->
-            snap.copy(
-                questionsUsed = snap.questionsUsed.filterKeys { !sameName(it, name) } + (name to used),
-                // سوال‌ها تمام شد و جواب نداد — این راند را باخت
-                outPlayers = if (used >= snap.questionsTotal) snap.outPlayers + name else snap.outPlayers,
-            )
-        }
+        val next = WaEngine.questionUsed(_uiState.value.snapshot, name) ?: return
+        mutateSnapshot { next }
         maybeFinishRound()
     }
 
     private fun hostMarkGuessed(name: String) {
-        val s = _uiState.value.snapshot
-        if (s.phase != WaPhase.PLAY || !s.stillPlaying(name)) return
-        // سوال کمتر = امتیاز بیشتر: هر سوالِ نپرسیده یک امتیاز است
-        val gained = s.questionsLeftOf(name).coerceAtLeast(1)
-        mutateSnapshot { snap ->
-            snap.copy(
-                guessedOrder = snap.guessedOrder + name,
-                players = snap.players.map { p ->
-                    if (sameName(p.name, name)) p.copy(totalScore = p.totalScore + gained) else p
-                },
-            )
-        }
+        val next = WaEngine.markGuessed(_uiState.value.snapshot, name) ?: return
+        mutateSnapshot { next }
         maybeFinishRound()
     }
 
     private fun maybeFinishRound() {
         if (_uiState.value.role != WaNetRole.HOST) return
-        val s = _uiState.value.snapshot
-        if (s.phase != WaPhase.PLAY) return
-        val waiting = s.connectedPlayers.filter { s.stillPlaying(it.name) }
-        if (waiting.isEmpty()) {
-            mutateSnapshot { it.copy(phase = WaPhase.ROUND_RESULT) }
-        }
+        val cur = _uiState.value.snapshot
+        val next = WaEngine.advanceRound(cur)
+        if (next !== cur) mutateSnapshot { next }
     }
 
     // ================= هسته‌ی همگام‌سازی =================

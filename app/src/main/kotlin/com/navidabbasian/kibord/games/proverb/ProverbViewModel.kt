@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -42,6 +41,24 @@ data class PvShown(
     val end: String,
     val full: String,
 )
+
+private val PROVERB_WHITESPACE = Regex("\\s+")
+
+/**
+ * مثل را به «بخش خواندنی» (۳۵ تا ۴۵ درصد اول) و «ادامه‌ی تیم» می‌شکند؛ دست‌کم یک کلمه
+ * خوانده می‌شود و دست‌کم یک کلمه برای تیم می‌ماند. مثلِ کمتر از دو کلمه شکستنی نیست.
+ */
+fun splitProverb(card: ProverbCard, random: kotlin.random.Random = kotlin.random.Random.Default): PvShown {
+    val words = card.text.trim().split(PROVERB_WHITESPACE)
+    require(words.size >= 2) { "مثل باید دست‌کم دو کلمه داشته باشد" }
+    val fraction = listOf(0.35, 0.40, 0.45).random(random)
+    val show = kotlin.math.round(words.size * fraction).toInt().coerceIn(1, words.size - 1)
+    return PvShown(
+        start = words.take(show).joinToString(" "),
+        end = words.drop(show).joinToString(" "),
+        full = card.text,
+    )
+}
 
 @Serializable
 sealed class PvPhase {
@@ -185,16 +202,7 @@ class ProverbViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** گوینده فقط ۳۵ تا ۴۵ درصد اول مثل را می‌خواند؛ باقی‌اش با تیم است */
-    private fun splitCard(card: ProverbCard): PvShown {
-        val words = card.text.trim().split(WHITESPACE)
-        val fraction = listOf(0.35, 0.40, 0.45).random()
-        val show = (words.size * fraction).roundToInt().coerceIn(1, words.size - 1)
-        return PvShown(
-            start = words.take(show).joinToString(" "),
-            end = words.drop(show).joinToString(" "),
-            full = card.text,
-        )
-    }
+    private fun splitCard(card: ProverbCard): PvShown = splitProverb(card)
 
     // ---- راه‌اندازی ----
 

@@ -113,3 +113,17 @@ enum class DorSoundEvent {
     TEAM_ELIMINATED,
     GAME_OVER,
 }
+
+/**
+ * ترتیب نشستن دورِ میز: نفر اولِ همه‌ی تیم‌ها به‌ترتیب، بعد نفر دومِ همه‌ی تیم‌ها؛
+ * تا هیچ دو هم‌تیمی کنار هم ننشینند (تیم کوچک‌تر جا را برای بقیه خالی می‌گذارد).
+ */
+fun circularSeatOrder(teams: List<DorTeam>): List<DorSeat> {
+    val order = mutableListOf<DorSeat>()
+    for (slot in 0..1) {
+        for (t in teams.indices) {
+            teams[t].players.getOrNull(slot)?.let { order.add(DorSeat(it, t)) }
+        }
+    }
+    return order
+}

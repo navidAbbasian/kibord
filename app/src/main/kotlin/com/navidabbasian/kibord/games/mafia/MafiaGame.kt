@@ -38,7 +38,7 @@ import com.navidabbasian.kibord.games.mafia.ui.MfNightScreen
 import com.navidabbasian.kibord.games.mafia.ui.MfRoleRevealScreen
 import com.navidabbasian.kibord.games.mafia.viewmodel.MafiaViewModel
 import com.navidabbasian.kibord.games.mafia.viewmodel.MfLocalScreen
-/** ریشه‌ی شب مافیا — بازی چندگوشی (وای‌فای/هات‌اسپات یا اینترنت)، بدون گرداننده */
+/** ریشه‌ی شب مافیا — بازی چندگوشی (وای‌فای/هات‌اسپات)، بدون گرداننده */
 @Composable
 fun MafiaGame(
     onExitToHub: () -> Unit,
@@ -83,11 +83,8 @@ fun MafiaGame(
                         emoji = "🌙",
                         title = "شب مافیا",
                         onNameChanged = viewModel::setMyName,
-                        onToggleOnline = viewModel::setOnline,
                         onHost = viewModel::hostGame,
                         onJoin = viewModel::openJoinScreen,
-                        onResume = viewModel::resumeOnline,
-                        onDiscardResume = viewModel::discardResume,
                         subtitle = "هر کس با گوشی خودش — میزبان میز رو می‌چینه و ۴ تا ۷ دوستش می‌پیوندن؛ بدون گرداننده!",
                     )
                 }
@@ -99,7 +96,6 @@ fun MafiaGame(
                         emoji = "🌙",
                         onJoin = { game -> viewModel.joinLan(game.address, game.port) },
                         onManualJoin = { address -> viewModel.joinLan(address, LanServer.BASE_PORT) },
-                        onJoinOnline = viewModel::joinOnline,
                         hostLabel = { "مافیای $it" },
                     )
                 }
@@ -171,8 +167,6 @@ fun MafiaGame(
 
         NetConnectionOverlays(
             net = net,
-            showAwayBanner = state.localScreen == MfLocalScreen.IN_GAME,
-            onReconnect = viewModel::reconnectOnline,
             onLeave = leaveAndExit,
         )
     }

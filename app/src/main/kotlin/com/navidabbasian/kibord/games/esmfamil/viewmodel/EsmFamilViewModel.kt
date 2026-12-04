@@ -3,11 +3,9 @@ package com.navidabbasian.kibord.games.esmfamil.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.net.NetRole
 import com.navidabbasian.kibord.core.net.NetSession
 import com.navidabbasian.kibord.core.net.NetUiState
-import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.games.esmfamil.net.decodeEfMessage
 import com.navidabbasian.kibord.games.esmfamil.net.encode
 import com.navidabbasian.kibord.games.esmfamil.logic.EF_BOT_NAME
@@ -56,19 +54,9 @@ data class EsmFamilUiState(
     val hostAddress: String = "",
     /** ارتباط با میزبان قطع شد */
     val lostConnection: Boolean = false,
-    /** بازی اینترنتی با کد اتاق، به‌جای وای‌فای محلی */
-    val onlineMode: Boolean = false,
-    /** کد اتاق اینترنتی — میزبان آن را ساخته، مهمان با آن وصل شده */
-    val roomCode: String = "",
     /** بازی تک‌نفره با ربات — بدون هیچ شبکه‌ای */
     val botMode: Boolean = false,
     val botLevel: EfBotLevel = EfBotLevel.NORMAL,
-    /** اتاق اینترنتیِ نیمه‌کاره‌ای که روی دیسک مانده و می‌شود ادامه‌اش داد */
-    val resumable: StoredOnlineRoom? = null,
-    /** (مهمان) میزبان لحظه‌ای غایب شده — منتظر برگشتش هستیم */
-    val hostAway: Boolean = false,
-    /** (مهمان) بعد از قطع ارتباط داریم دوباره به همان اتاق وصل می‌شویم */
-    val reconnecting: Boolean = false,
 ) {
     val isHost: Boolean get() = role == EfRole.HOST
     val me: EfPlayer? get() = snapshot.player(myName)
@@ -133,15 +121,10 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
                             NetRole.NONE -> EfRole.NONE
                         },
                         myName = n.myName.trim(),
-                        onlineMode = n.online,
-                        roomCode = n.roomCode,
                         hostAddress = n.hostAddress,
                         connecting = n.connecting,
                         connectError = n.connectError,
                         lostConnection = n.lostConnection,
-                        hostAway = n.hostAway,
-                        reconnecting = n.reconnecting,
-                        resumable = n.resumable,
                     )
                 }
             }
@@ -152,26 +135,10 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
 
     fun setMyName(name: String) = session.setMyName(name)
 
-    fun setOnlineMode(on: Boolean) {
-        session.setOnline(on)
-    }
-
-    /** میزبان شو — روی وای‌فای یا اینترنت، بسته به سوییچ */
+    /** میزبان شو — روی وای‌فای یا هات‌اسپات */
     fun hostGame() {
-        if (session.current.online) session.hostOnline() else session.hostLan()
+        session.hostLan()
     }
-
-    /** پیوستن اینترنتی با کد اتاق */
-    fun joinOnline(code: String) = session.joinOnline(code)
-
-    /** (مهمان) بعد از «ارتباط قطع شد»: با همان اسم به همان اتاق برگرد */
-    fun reconnectOnline() = session.reconnectOnline()
-
-    /** ادامه‌ی بازی اینترنتی‌ای که روی دیسک مانده — با همان کد و همان اسم */
-    fun resumeOnline() = session.resumeOnline()
-
-    /** بی‌خیالِ اتاق نیمه‌کاره */
-    fun discardResume() = session.discardResume()
 
     /** بعد از بازیابیِ وضعیت میزبان، کارهای زمان‌دارِ فاز جاری از نو راه می‌افتند */
     private fun resumeHostTimers(s: EfSnapshot) {
@@ -241,27 +208,6 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
             setSnapshot(lobbyOf(name))
         }
 
-        /** وضعیت ذخیره‌شده برمی‌گردد؛ بقیه تا دوباره join نزنند «قطع» حساب می‌شوند */
-        override fun onResumeHost(stored: StoredOnlineRoom, decoded: EfMessage?) {
-            val name = stored.name
-            val saved = (decoded as? EfMessage.State)?.snapshot
-            val restored = saved?.copy(
-                hostName = name,
-                players = saved.players.map { p -> p.copy(connected = sameName(p.name, name)) },
-            )?.let { snap ->
-                // نوبتِ انتخاب حرف نباید روی کسی بماند که هنوز برنگشته
-                if (snap.phase == EfPhase.LETTER_PICK && snap.player(snap.pickerName)?.connected != true) {
-                    snap.copy(pickerName = nextConnectedAfter(snap, snap.pickerName))
-                } else snap
-            }
-            _uiState.update { it.copy(localScreen = EfLocalScreen.IN_GAME) }
-            setSnapshot(restored ?: lobbyOf(name))
-            if (restored != null) resumeHostTimers(restored)
-        }
-
-        override fun onRoomFailed() {
-            _uiState.update { it.copy(localScreen = EfLocalScreen.ENTRY) }
-        }
     }
 
     /** مهمان: هرچه میزبان فرستاد، همان حقیقت است */
@@ -399,14 +345,6 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
         val s = _uiState.value.snapshot
         if (s.players.count { it.connected } < MIN_PLAYERS) return@hostOnly
         if (s.settings.topics.size < 2) return@hostOnly
-        Analytics.gameSetup(
-            "players" to s.players.count { it.connected },
-            "rounds" to s.settings.totalRounds,
-            "timer_s" to s.settings.roundSeconds,
-            "topics" to s.settings.topics.size,
-            "stop_enabled" to s.settings.stopEnabled,
-            "bot" to _uiState.value.botMode,
-        )
         mutateSnapshot { snap ->
             snap.copy(
                 phase = EfPhase.LETTER_PICK,
@@ -536,7 +474,6 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
 
     /** میزبان: بازی دوباره با همان جمع */
     fun playAgain() = hostOnly {
-        Analytics.gameReplay()
         mutateSnapshot { s ->
             s.copy(
                 phase = EfPhase.LOBBY,
@@ -731,7 +668,7 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
 
     // ================= هسته‌ی همگام‌سازی =================
 
-    /** میزبانِ شبکه: وضعیت تازه برای همه‌ی مهمان‌ها (و روی دیسک برای اتاق اینترنتی) */
+    /** میزبانِ شبکه: وضعیت تازه برای همه‌ی مهمان‌ها  */
     private fun pushState() {
         if (!session.current.isHost) return
         val host = session.current.myName.trim()
@@ -776,7 +713,7 @@ class EsmFamilViewModel(application: Application) : AndroidViewModel(application
 
     // ================= خروج و پاک‌سازی =================
 
-    /** خروجِ خواسته‌ی بازیکن: شبکه بسته و اتاق اینترنتیِ ذخیره‌شده هم فراموش می‌شود */
+    /** خروجِ خواسته‌ی بازیکن: شبکه بسته می‌شود */
     fun leaveGame() {
         session.leave()
         stopEverything()

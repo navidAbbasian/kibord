@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.content.ContentBank
 import com.navidabbasian.kibord.core.session.SessionStore
 import com.navidabbasian.kibord.core.settings.GamePrefs
@@ -273,12 +272,6 @@ class ForeheadViewModel(application: Application) : AndroidViewModel(application
         _uiState.value.let { s ->
             // فقط اولین نوبتِ بازی = لحظه‌ی شروع واقعی با تنظیمات نهایی
             if (s.roundIndex == 1 && s.currentTeam == 0) {
-                Analytics.gameSetup(
-                    "teams" to s.teamCount,
-                    "rounds" to s.totalRounds,
-                    "timer_s" to s.turnSeconds,
-                    "category" to s.selectedCategory,
-                )
             }
         }
         deck = ArrayDeque(fresh.shuffled())

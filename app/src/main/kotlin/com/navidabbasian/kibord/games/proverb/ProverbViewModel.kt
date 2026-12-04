@@ -10,7 +10,6 @@ import com.navidabbasian.kibord.core.content.ContentBank
 import com.navidabbasian.kibord.core.settings.GamePrefs
 import com.navidabbasian.kibord.core.content.PlayedContentStore
 import com.navidabbasian.kibord.core.session.SessionStore
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -225,7 +224,6 @@ class ProverbViewModel(application: Application) : AndroidViewModel(application)
         GamePrefs.setNames(app, "proverb_names", s.teamNames)
         GamePrefs.setInt(app, "proverb_seconds", s.turnSeconds)
         GamePrefs.setInt(app, "proverb_rounds", s.totalRounds)
-        Analytics.gameSetup("teams" to 2, "rounds" to s.totalRounds, "timer_s" to s.turnSeconds)
         deck = ArrayDeque(prepareDeck())
         _uiState.update {
             it.copy(
@@ -335,7 +333,6 @@ class ProverbViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun playAgain() {
-        Analytics.gameReplay()
         tickerJob?.cancel()
         clearSession()
         val old = _uiState.value

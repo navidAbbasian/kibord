@@ -155,11 +155,8 @@ fun LudoGame(
                         emoji = "🎯",
                         title = "منچ چند گوشی",
                         onNameChanged = viewModel::setMyName,
-                        onToggleOnline = viewModel::setOnline,
                         onHost = viewModel::hostGame,
                         onJoin = viewModel::openJoin,
-                        onResume = viewModel::resumeOnline,
-                        onDiscardResume = viewModel::discardResume,
                         subtitle = "هر کدوم با گوشی خودتون — میزبان قرمزه، دوستات به ترتیب سبز و زرد و آبی می‌شن؛ صندلی‌های خالی ربات",
                         hostOptions = {
                             Column(modifier = Modifier.fillMaxWidth()) {
@@ -190,7 +187,6 @@ fun LudoGame(
                         emoji = "🎯",
                         onJoin = { g -> viewModel.joinLan(g.address, g.port) },
                         onManualJoin = { address -> viewModel.joinLan(address, LanServer.BASE_PORT) },
-                        onJoinOnline = viewModel::joinOnline,
                         hostLabel = { "منچِ $it" },
                     )
                 }
@@ -247,8 +243,6 @@ fun LudoGame(
         }
         NetConnectionOverlays(
             net = net,
-            showAwayBanner = state.stage == LudoStage.Playing,
-            onReconnect = viewModel::reconnectOnline,
             onLeave = leaveAndExit,
         )
     }

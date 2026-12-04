@@ -44,15 +44,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.net.NetUiState
 import com.navidabbasian.kibord.core.net.lan.LanDiscoveredGame
-import com.navidabbasian.kibord.core.net.online.OnlineRooms
-import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.core.ui.components.BlobTextField
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
 import com.navidabbasian.kibord.core.ui.components.ChoiceBubble
 import com.navidabbasian.kibord.core.ui.components.GlassCard
 import com.navidabbasian.kibord.core.ui.components.KButton
 import com.navidabbasian.kibord.core.ui.components.KButtonStyle
-import com.navidabbasian.kibord.core.ui.components.OnlineIdentityField
 import com.navidabbasian.kibord.core.ui.components.StickerTitle
 import com.navidabbasian.kibord.core.ui.components.TicketCard
 import com.navidabbasian.kibord.core.ui.components.breathing
@@ -62,8 +59,8 @@ import com.navidabbasian.kibord.core.util.toPersianDigits
 
 /**
  * صفحه‌های مشترکِ بازیِ چندگوشی — همان چیزی که تخته‌نرد دارد، برای همه‌ی
- * بازی‌ها: ورود (اسم + میزبان/بپیوند + سوییچ اینترنتی)، پیوستن (کشف خودکار
- * یا کد اتاق)، لابی (صندلی‌ها) و پرده‌های قطعی. هر بازی فقط ایموجی و
+ * بازی‌ها: ورود (اسم + میزبان/بپیوند)، پیوستن (کشف خودکار
+ * یا آدرس دستی)، لابی (صندلی‌ها) و پرده‌های قطعی. هر بازی فقط ایموجی و
  * تیتر و لیست صندلی‌های خودش را می‌دهد.
  */
 
@@ -104,7 +101,7 @@ fun NetModeBubbles(
         )
         ChoiceBubble(
             main = "چند گوشی",
-            sub = "هات‌اسپات یا\nاینترنتی با دوستان",
+            sub = "وای‌فای یا هات‌اسپات\nبا دوستان",
             emoji = "📶",
             size = 148.dp,
             mainFontSize = 22.sp,
@@ -118,7 +115,7 @@ fun NetModeBubbles(
 
 /** کارت پهنِ «چند گوشی» زیر گزینه‌های محلیِ صفحه‌ی تنظیمات هر بازی */
 @Composable
-fun NetModeCard(onClick: () -> Unit, modifier: Modifier = Modifier, sub: String = "با دوستات روی هات‌اسپات یا اینترنت — هر کس با گوشی خودش") {
+fun NetModeCard(onClick: () -> Unit, modifier: Modifier = Modifier, sub: String = "با دوستات روی وای‌فای یا هات‌اسپات — هر کس با گوشی خودش") {
     GlassCard(modifier = modifier.fillMaxWidth(), cornerRadius = 22.dp, strong = true, onClick = onClick, tilt = -0.6f) {
         Row(
             modifier = Modifier
@@ -141,7 +138,6 @@ fun NetModeCard(onClick: () -> Unit, modifier: Modifier = Modifier, sub: String 
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(text = "🌐", fontSize = 20.sp)
         }
     }
 }
@@ -153,11 +149,8 @@ fun NetEntryScreen(
     emoji: String,
     title: String,
     onNameChanged: (String) -> Unit,
-    onToggleOnline: (Boolean) -> Unit,
     onHost: () -> Unit,
     onJoin: () -> Unit,
-    onResume: () -> Unit,
-    onDiscardResume: () -> Unit,
     subtitle: String = "هر کدوم با گوشی خودتون — یکی میزبان می‌شه و بقیه بهش می‌پیوندن",
     /** تنظیمات خاص بازی (تعداد بازیکن، هدف…) که فقط میزبان انتخاب می‌کند */
     hostOptions: (@Composable () -> Unit)? = null,
@@ -189,14 +182,7 @@ fun NetEntryScreen(
         )
         Spacer(modifier = Modifier.height(24.dp))
 
-        net.resumable?.let { stored ->
-            NetResumeCard(stored = stored, busy = net.connecting, onResume = onResume, onDiscard = onDiscardResume)
-            Spacer(modifier = Modifier.height(18.dp))
-        }
-
-        if (net.online) {
-            OnlineIdentityField(username = net.myName)
-        } else BlobTextField(
+        BlobTextField(
             value = net.myName,
             onValueChange = {
                 onNameChanged(it)
@@ -239,9 +225,6 @@ fun NetEntryScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(40.dp))
-        NetOnlineSwitch(online = net.online, onToggle = onToggleOnline)
-
         if (showNameError && net.myName.isBlank()) {
             Spacer(modifier = Modifier.height(40.dp))
             Box(modifier = Modifier.breathing(intensity = 0.04f, periodMs = 1100)) {
@@ -256,134 +239,15 @@ fun NetEntryScreen(
     }
 }
 
-/** سوییچ راهِ بازی: وای‌فای/هات‌اسپات محلی یا اینترنت با کد اتاق */
-@Composable
-private fun NetOnlineSwitch(online: Boolean, onToggle: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .kiPanel(kiShape(18.dp), highlight = if (online) LocalGameAccent.current else null)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onToggle(!online) }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = if (online) "🌐" else "📶", fontSize = 22.sp)
-        Spacer(modifier = Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "بازی اینترنتی",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = if (online) "با کد اتاق — دوستات هر جای دنیا باشن" else "الان: وای‌فای یا هات‌اسپات مشترک",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(text = if (online) "✅" else "⬜", fontSize = 20.sp)
-    }
-}
-
-/** کارت «بازی اینترنتی نیمه‌کاره داری» */
-@Composable
-fun NetResumeCard(
-    stored: StoredOnlineRoom,
-    busy: Boolean,
-    onResume: () -> Unit,
-    onDiscard: () -> Unit,
-    error: String? = null,
-) {
-    TicketCard(modifier = Modifier.fillMaxWidth(), tilt = -1f) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = "🔁 بازی اینترنتی نیمه‌کاره داری",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "اتاق ${stored.code} — ${if (stored.isHost) "میزبان بودی" else "مهمان بودی"}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            error?.let {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(text = it, style = MaterialTheme.typography.labelLarge, color = kiExtras.danger, textAlign = TextAlign.Center)
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KButton(text = if (busy) "یه لحظه…" else "ادامه بده", enabled = !busy, onClick = onResume, modifier = Modifier.weight(1f))
-                KButton(text = "بی‌خیال", style = KButtonStyle.Glass, enabled = !busy, onClick = onDiscard, modifier = Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-/** پیوستن: بازی‌های پیداشده در شبکه + اتصال دستی، یا کد اتاق اینترنتی */
+/** پیوستن: بازی‌های پیداشده در شبکه + اتصال دستی */
 @Composable
 fun NetJoinScreen(
     net: NetUiState,
     emoji: String,
     onJoin: (LanDiscoveredGame) -> Unit,
     onManualJoin: (String) -> Unit,
-    onJoinOnline: (String) -> Unit,
     hostLabel: (hostName: String) -> String = { "میزِ $it" },
 ) {
-    var roomCode by rememberSaveable { mutableStateOf("") }
-
-    if (net.online) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .imePadding()
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(modifier = Modifier.height(40.dp))
-            BobbingEmoji(emoji = "🌐", fontSize = 52.sp)
-            Spacer(modifier = Modifier.height(10.dp))
-            StickerTitle(text = "کد اتاق رو بزن", rotation = 2f, fontSize = 24.sp)
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = "میزبان بعد از ساختن بازی یه کد ${OnlineRooms.CODE_LENGTH.toPersianDigits()} حرفی می‌بینه — ازش بگیر و همین‌جا بنویس",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-            BlobTextField(
-                value = roomCode,
-                onValueChange = { roomCode = it.uppercase().take(OnlineRooms.CODE_LENGTH) },
-                placeholder = "مثلاً H7KQ2M",
-                badge = "🔑",
-                tilt = -1f,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            KButton(
-                text = if (net.connecting) "در حال اتصال…" else "برو تو اتاق!",
-                enabled = !net.connecting && roomCode.length == OnlineRooms.CODE_LENGTH,
-                onClick = { onJoinOnline(roomCode) },
-            )
-            net.connectError?.let {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(text = it, style = MaterialTheme.typography.labelLarge, color = kiExtras.danger, textAlign = TextAlign.Center)
-            }
-        }
-        return
-    }
-
     var manualAddress by rememberSaveable { mutableStateOf("") }
 
     Column(
@@ -532,25 +396,7 @@ fun NetLobbyScreen(
         }
         Spacer(modifier = Modifier.height(18.dp))
 
-        if (net.roomCode.isNotBlank()) {
-            Text(
-                text = "این کد رو به دوستات بگو:",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = net.roomCode,
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 6.sp,
-                color = LocalGameAccent.current,
-                modifier = Modifier
-                    .kiPanel(kiShape(14.dp), highlight = LocalGameAccent.current.copy(alpha = 0.6f))
-                    .padding(horizontal = 18.dp, vertical = 6.dp),
-            )
-            Spacer(modifier = Modifier.height(18.dp))
-        } else if (net.hostAddress.isNotBlank()) {
+        if (net.hostAddress.isNotBlank()) {
             Text(
                 text = "اتصال دستی دوستات: ${net.hostAddress}",
                 style = MaterialTheme.typography.labelMedium,
@@ -574,11 +420,7 @@ fun NetLobbyScreen(
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = if (net.roomCode.isNotBlank()) {
-                    "منتظر حریفیم…\nتا با کد وارد شد، بازی خودش شروع می‌شه"
-                } else {
-                    "منتظر حریفیم…\nروی یک وای‌فای یا هات‌اسپات باشید تا پیدات کنه"
-                },
+                text = "منتظر حریفیم…\nروی یک وای‌فای یا هات‌اسپات باشید تا پیدات کنه",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -587,11 +429,7 @@ fun NetLobbyScreen(
             KButton(text = "شروع بازی 🎮", enabled = canStart, onClick = onStart)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = hint ?: if (net.roomCode.isNotBlank()) {
-                    "دوستات با کد وارد می‌شن؛ صندلی‌های خالی موقع شروع با ربات پر می‌شه"
-                } else {
-                    "همه روی یک وای‌فای یا هات‌اسپات باشید؛ صندلی‌های خالی موقع شروع با ربات پر می‌شه"
-                },
+                text = hint ?: "همه روی یک وای‌فای یا هات‌اسپات باشید؛ صندلی‌های خالی موقع شروع با ربات پر می‌شه",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -653,53 +491,15 @@ private fun LobbySeatRow(index: Int, seat: LobbySeat, onTap: (() -> Unit)? = nul
     }
 }
 
-/** بنر کوچکِ «میزبان لحظه‌ای قطع شده» — سمت مهمان اینترنتی، بازی را نمی‌بندد */
-@Composable
-fun NetHostAwayBanner(modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .kiPanel(kiShape(14.dp), borderWidth = 1.dp)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Box(modifier = Modifier.breathing(intensity = 0.06f, periodMs = 1400)) {
-            Text(text = "⏳", fontSize = 18.sp)
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = "میزبان لحظه‌ای قطع شده — منتظر برگشتش…",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
 /**
- * پرده‌های وضعیت اتصال روی بازی: بنر غیبت میزبان و پرده‌ی «ارتباط قطع شد».
+ * پرده‌ی «ارتباط قطع شد» روی بازی.
  * داخل [com.navidabbasian.kibord.core.ui.components.KiBackground] بعد از محتوای صفحه صدا زده می‌شود.
  */
 @Composable
 fun NetConnectionOverlays(
     net: NetUiState,
-    showAwayBanner: Boolean,
-    onReconnect: () -> Unit,
     onLeave: () -> Unit,
 ) {
-    if (net.hostAway && !net.lostConnection && showAwayBanner) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 18.dp),
-            contentAlignment = Alignment.BottomCenter,
-        ) {
-            NetHostAwayBanner()
-        }
-    }
-
     if (net.lostConnection) {
         Box(
             modifier = Modifier
@@ -730,11 +530,7 @@ fun NetConnectionOverlays(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = if (net.online) {
-                            "اینترنت رو چک کن؛ اتاق هنوز هست — می‌تونی با همون اسم دوباره وصل شی"
-                        } else {
-                            "وای‌فای رو چک کنید؛ اگر میزبان برگشت، دوباره با همون اسم بپیوندید"
-                        },
+                        text = "وای‌فای رو چک کنید؛ اگر میزبان برگشت، دوباره با همون اسم بپیوندید",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -744,17 +540,7 @@ fun NetConnectionOverlays(
                         Text(text = it, style = MaterialTheme.typography.labelLarge, color = kiExtras.danger, textAlign = TextAlign.Center)
                     }
                     Spacer(modifier = Modifier.height(16.dp))
-                    if (net.online && net.roomCode.isNotBlank()) {
-                        KButton(
-                            text = if (net.reconnecting) "یه لحظه…" else "دوباره وصل شو 🔁",
-                            enabled = !net.reconnecting,
-                            onClick = onReconnect,
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        KButton(text = "ترک بازی", style = KButtonStyle.Glass, onClick = onLeave)
-                    } else {
-                        KButton(text = "باشه", onClick = onLeave)
-                    }
+                    KButton(text = "باشه", onClick = onLeave)
                 }
             }
         }

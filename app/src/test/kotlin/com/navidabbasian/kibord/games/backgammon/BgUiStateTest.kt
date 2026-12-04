@@ -107,7 +107,6 @@ class BgUiStateTest {
         val guest = base().copy(netRole = BgNetRole.CLIENT)
         assertTrue(guest.roomHealthy)
         assertFalse(guest.copy(lostConnection = true).roomHealthy)
-        assertFalse(guest.copy(hostAway = true).roomHealthy)
     }
 
     private fun clocked(runner: BgPlayer? = BgPlayer.WHITE, phase: BgPhase = BgPhase.MOVING): BgUiState {

@@ -3,12 +3,10 @@ package com.navidabbasian.kibord.games.shelem
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.cards.Card
 import com.navidabbasian.kibord.core.cards.Suit
 import com.navidabbasian.kibord.core.net.NetSession
 import com.navidabbasian.kibord.core.net.NetUiState
-import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.core.settings.GamePrefs
 import com.navidabbasian.kibord.games.shelem.engine.ShelemBot
 import com.navidabbasian.kibord.games.shelem.engine.ShelemEngine
@@ -165,7 +163,6 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
     fun startMatch() {
         val s = _uiState.value
         savePrefs()
-        Analytics.gameSetup("target" to s.target, "shelem_bonus" to s.shelemBonus)
         launchMatch()
     }
 
@@ -195,7 +192,6 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
             session.send(ShelemMessage.PlayAgain)
             return
         }
-        Analytics.gameReplay()
         launchMatch()
     }
 
@@ -235,13 +231,9 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setMyName(name: String) = session.setMyName(name)
 
-    fun setOnline(on: Boolean) {
-        session.setOnline(on)
-    }
-
     fun hostGame() {
         savePrefs()
-        if (session.current.online) session.hostOnline() else session.hostLan()
+        session.hostLan()
     }
 
     fun openJoin() {
@@ -251,8 +243,6 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun joinLan(address: String, port: Int) = session.joinLan(address, port)
-
-    fun joinOnline(code: String) = session.joinOnline(code)
 
     fun backFromJoin() {
         session.backFromJoin()
@@ -265,12 +255,6 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(stage = ShelemStage.NetEntry, netMode = false, netSeats = emptyList(), mySeat = SHELEM_HUMAN, game = null) }
     }
 
-    fun resumeOnline() = session.resumeOnline()
-
-    fun discardResume() = session.discardResume()
-
-    fun reconnectOnline() = session.reconnectOnline()
-
     /** میزبان: شروع بازی چندگوشی — صندلی‌های خالی ربات می‌شوند */
     fun startNetGame() {
         val s = _uiState.value
@@ -280,12 +264,6 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
             if (seat.kind == ShelemNetSeatKind.EMPTY) ShelemNetSeat(name = bots.next(), kind = ShelemNetSeatKind.BOT) else seat
         }
         _uiState.update { it.copy(netSeats = seats) }
-        Analytics.gameSetup(
-            "humans" to seats.count { it.isHuman },
-            "net" to session.analyticsNet,
-            "target" to s.target,
-            "shelem_bonus" to s.shelemBonus,
-        )
         launchMatch()
     }
 
@@ -423,29 +401,6 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
 
-        override fun onResumeHost(stored: StoredOnlineRoom, decoded: ShelemMessage?) {
-            botJob?.cancel()
-            val room = (decoded as? ShelemMessage.State)?.room
-            if (room == null) {
-                _uiState.update {
-                    it.copy(
-                        stage = ShelemStage.NetLobby,
-                        netMode = true,
-                        netSeats = listOf(ShelemNetSeat(name = stored.name, kind = ShelemNetSeatKind.HOST)) + List(3) { ShelemNetSeat() },
-                        mySeat = 0,
-                        game = null,
-                    )
-                }
-                return
-            }
-            val seats = room.seats.map { if (it.kind == ShelemNetSeatKind.GUEST) it.copy(connected = false) else it }
-            applyRoom(room.copy(seats = seats, thinkingSeat = null, dealing = false), asHost = true)
-            if (_uiState.value.game != null) runBots()
-        }
-
-        override fun onRoomFailed() {
-            _uiState.update { it.copy(stage = ShelemStage.NetEntry, netMode = false, game = null) }
-        }
     }
 
     /** مهمان: هرچه میزبان فرستاد، همان حقیقت است */
@@ -692,7 +647,7 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
         mutate { it.copy(thinkingSeat = null) }
     }
 
-    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود ولی اتاقِ اینترنتی ذخیره می‌ماند */
+    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود */
     override fun onCleared() {
         botJob?.cancel()
         session.release()

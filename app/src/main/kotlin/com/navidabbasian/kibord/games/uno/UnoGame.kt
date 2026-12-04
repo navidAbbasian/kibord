@@ -109,11 +109,8 @@ fun UnoGame(
                         emoji = "🌈",
                         title = "اونو چند گوشی",
                         onNameChanged = viewModel::setMyName,
-                        onToggleOnline = viewModel::setOnline,
                         onHost = viewModel::hostGame,
                         onJoin = viewModel::openJoin,
-                        onResume = viewModel::resumeOnline,
-                        onDiscardResume = viewModel::discardResume,
                         subtitle = "هر کدوم با گوشی خودتون — میزبان میز رو می‌چینه، دوستات می‌پیوندن؛ صندلی‌های خالی ربات می‌شن",
                         hostOptions = {
                             UnoMatchOptions(
@@ -133,7 +130,6 @@ fun UnoGame(
                         emoji = "🌈",
                         onJoin = { g -> viewModel.joinLan(g.address, g.port) },
                         onManualJoin = { address -> viewModel.joinLan(address, LanServer.BASE_PORT) },
-                        onJoinOnline = viewModel::joinOnline,
                         hostLabel = { "اونوی $it" },
                     )
                 }
@@ -185,8 +181,6 @@ fun UnoGame(
         }
         NetConnectionOverlays(
             net = net,
-            showAwayBanner = state.stage == UnoStage.Playing,
-            onReconnect = viewModel::reconnectOnline,
             onLeave = leaveAndExit,
         )
     }

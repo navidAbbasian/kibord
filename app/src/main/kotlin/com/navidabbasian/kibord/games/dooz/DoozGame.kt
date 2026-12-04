@@ -70,7 +70,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.ui.components.BlobTextField
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
@@ -190,11 +189,8 @@ fun DoozGame(
                         emoji = "⭕",
                         title = "دوز چند گوشی",
                         onNameChanged = viewModel::setMyName,
-                        onToggleOnline = viewModel::setOnline,
                         onHost = viewModel::hostGame,
                         onJoin = viewModel::openJoin,
-                        onResume = viewModel::resumeOnline,
-                        onDiscardResume = viewModel::discardResume,
                         subtitle = "هر کدوم با گوشی خودتون — یکی میزبان می‌شه (❌) و اون یکی بهش می‌پیونده (⭕)",
                         hostOptions = {
                             DoozTargetPills(selected = state.targetWins, onTarget = viewModel::setTargetWins)
@@ -209,7 +205,6 @@ fun DoozGame(
                         emoji = "⭕",
                         onJoin = { g -> viewModel.joinLan(g.address, g.port) },
                         onManualJoin = { address -> viewModel.joinLan(address, LanServer.BASE_PORT) },
-                        onJoinOnline = viewModel::joinOnline,
                         hostLabel = { "دوزِ $it" },
                     )
                 }
@@ -246,7 +241,7 @@ fun DoozGame(
                     BackHandler { viewModel.backToSetup() }
                     DoozWinnerScreen(
                         state = state,
-                        onPlayAgain = { Analytics.gameReplay(); viewModel.playAgain() },
+                        onPlayAgain = { viewModel.playAgain() },
                         onSettings = viewModel::backToSetup,
                         onExitToHub = leaveAndExit,
                     )
@@ -258,8 +253,6 @@ fun DoozGame(
         }
         NetConnectionOverlays(
             net = net,
-            showAwayBanner = state.phase == DoozPhase.Play,
-            onReconnect = viewModel::reconnectOnline,
             onLeave = leaveAndExit,
         )
     }

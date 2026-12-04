@@ -3,10 +3,8 @@ package com.navidabbasian.kibord.games.mafia.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.net.NetSession
 import com.navidabbasian.kibord.core.net.NetUiState
-import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.core.util.sameName
 import com.navidabbasian.kibord.games.mafia.engine.MfEngine
 import com.navidabbasian.kibord.games.mafia.model.MfPhase
@@ -57,7 +55,7 @@ data class MafiaUiState(
  * میزبان: مرجع حقیقت؛ نقش‌ها را قرعه می‌زند، شب را جمع‌بندی و رای روز را می‌شمارد
  * (همه‌ی قوانین در [MfEngine] است) و برای هر مهمان عکسِ سانسورشده‌ی خودش را می‌فرستد.
  * مهمان: فرمان می‌فرستد و هرچه از میزبان رسید همان را نشان می‌دهد.
- * شبکه (محلی و اینترنتی، اتاق پایدار و وصل‌شدن دوباره) کارِ [NetSession] مشترک است.
+ * شبکه (محلی، با کشف خودکار) کارِ [NetSession] مشترک است.
  */
 class MafiaViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -93,13 +91,9 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setMyName(name: String) = session.setMyName(name)
 
-    fun setOnline(on: Boolean) {
-        session.setOnline(on)
-    }
-
-    /** میزبان شو — روی وای‌فای یا اینترنت، بسته به سوییچ */
+    /** میزبان شو — روی وای‌فای یا هات‌اسپات */
     fun hostGame() {
-        if (session.current.online) session.hostOnline() else session.hostLan()
+        session.hostLan()
     }
 
     fun openJoinScreen() {
@@ -109,8 +103,6 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun joinLan(address: String, port: Int) = session.joinLan(address, port)
-
-    fun joinOnline(code: String) = session.joinOnline(code)
 
     fun backToEntryFromJoin() {
         session.backFromJoin()
@@ -123,23 +115,12 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.value = MafiaUiState(myName = session.current.myName)
     }
 
-    fun resumeOnline() = session.resumeOnline()
-
-    fun discardResume() = session.discardResume()
-
-    fun reconnectOnline() = session.reconnectOnline()
-
     // ================= شروع و فرمان‌های داخل بازی =================
 
     fun startGame() = hostOnly {
         val s = _uiState.value.snapshot
         val started = MfEngine.start(s) ?: return@hostOnly
         val connected = s.players.count { it.connected }
-        Analytics.gameSetup(
-            "players" to connected,
-            "mafia_count" to mafiaCountFor(connected),
-            "net" to session.analyticsNet,
-        )
         mutateSnapshot { started }
     }
 
@@ -197,7 +178,6 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
 
     /** میزبان: بازی دوباره با همان جمع */
     fun playAgain() = hostOnly {
-        Analytics.gameReplay()
         mutateSnapshot { s ->
             s.copy(
                 phase = MfPhase.LOBBY,
@@ -331,23 +311,6 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(localScreen = MfLocalScreen.IN_GAME, snapshot = lobbyOf(name)) }
         }
 
-        override fun onResumeHost(stored: StoredOnlineRoom, decoded: MfMessage?) {
-            val name = stored.name
-            val saved = (decoded as? MfMessage.State)?.snapshot
-                ?.takeIf { it.players.any { p -> sameName(p.name, name) } }
-            // بقیه را «قطع» علامت می‌زنیم تا با join دوباره‌شان وصل شوند
-            val snapshot = (saved ?: lobbyOf(name)).let { s ->
-                s.copy(
-                    hostName = name,
-                    players = s.players.map { p -> p.copy(connected = sameName(p.name, name)) },
-                )
-            }
-            _uiState.update { it.copy(localScreen = MfLocalScreen.IN_GAME, snapshot = snapshot) }
-        }
-
-        override fun onRoomFailed() {
-            _uiState.update { it.copy(localScreen = MfLocalScreen.ENTRY) }
-        }
     }
 
     /** مهمان: هرچه میزبان فرستاد، همان حقیقت است */
@@ -360,13 +323,13 @@ class MafiaViewModel(application: Application) : AndroidViewModel(application) {
 
     // ================= خروج و پاک‌سازی =================
 
-    /** خروجِ خواسته‌ی بازیکن: شبکه بسته و اتاق اینترنتیِ ذخیره‌شده هم پاک می‌شود */
+    /** خروجِ خواسته‌ی بازیکن: شبکه بسته می‌شود */
     fun leaveGame() {
         session.leave()
         _uiState.value = MafiaUiState()
     }
 
-    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود ولی اتاقِ اینترنتی ذخیره می‌ماند */
+    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود */
     override fun onCleared() {
         super.onCleared()
         session.release()

@@ -3,12 +3,10 @@ package com.navidabbasian.kibord.games.hokm
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.cards.Card
 import com.navidabbasian.kibord.core.cards.Suit
 import com.navidabbasian.kibord.core.net.NetSession
 import com.navidabbasian.kibord.core.net.NetUiState
-import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.core.settings.GamePrefs
 import com.navidabbasian.kibord.games.hokm.engine.AceDeal
 import com.navidabbasian.kibord.games.hokm.engine.HokmBot
@@ -241,10 +239,8 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
         val s = _uiState.value
         savePrefs()
         if (s.variant == HokmVariant.THREE) {
-            Analytics.gameSetup("variant" to "mordabadi", "debt_limit" to s.debtLimit)
             beginMordabadi()
         } else {
-            Analytics.gameSetup("variant" to s.variant.analyticsName, "target" to s.target)
             beginAceDeal()
         }
     }
@@ -355,13 +351,9 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setMyName(name: String) = session.setMyName(name)
 
-    fun setOnline(on: Boolean) {
-        session.setOnline(on)
-    }
-
     fun hostGame() {
         savePrefs()
-        if (session.current.online) session.hostOnline() else session.hostLan()
+        session.hostLan()
     }
 
     fun openJoin() {
@@ -371,8 +363,6 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun joinLan(address: String, port: Int) = session.joinLan(address, port)
-
-    fun joinOnline(code: String) = session.joinOnline(code)
 
     fun backFromJoin() {
         session.backFromJoin()
@@ -385,12 +375,6 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(stage = HokmStage.NetEntry, netMode = false, netSeats = emptyList(), mySeat = 0, game = null) }
     }
 
-    fun resumeOnline() = session.resumeOnline()
-
-    fun discardResume() = session.discardResume()
-
-    fun reconnectOnline() = session.reconnectOnline()
-
     /** میزبان: شروع بازی چندگوشی — صندلی‌های خالی ربات می‌شوند */
     fun startNetGame() {
         val s = _uiState.value
@@ -400,12 +384,6 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
             if (seat.kind == HokmNetSeatKind.EMPTY) HokmNetSeat(name = bots.next(), kind = HokmNetSeatKind.BOT) else seat
         }
         _uiState.update { it.copy(netSeats = seats) }
-        Analytics.gameSetup(
-            "variant" to if (s.variant == HokmVariant.THREE) "mordabadi" else s.variant.analyticsName,
-            "humans" to seats.count { it.isHuman },
-            "net" to session.analyticsNet,
-            "target" to s.target,
-        )
         if (s.variant == HokmVariant.THREE) beginMordabadi() else beginAceDeal()
     }
 
@@ -579,36 +557,6 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        override fun onResumeHost(stored: StoredOnlineRoom, decoded: HokmMessage?) {
-            driver?.cancel()
-            fxJob?.cancel()
-            val room = (decoded as? HokmMessage.State)?.room
-            if (room == null) {
-                _uiState.update {
-                    it.copy(
-                        stage = HokmStage.NetLobby,
-                        netMode = true,
-                        netSeats = listOf(HokmNetSeat(name = stored.name, kind = HokmNetSeatKind.HOST)) + List(it.variant.playerCount - 1) { HokmNetSeat() },
-                        mySeat = 0,
-                        game = null,
-                    )
-                }
-                return
-            }
-            val seats = room.seats.map { if (it.kind == HokmNetSeatKind.GUEST) it.copy(connected = false) else it }
-            applyRoom(room.copy(seats = seats, sweeping = false, exchangeFx = null, receivedCard = null, collectionBanner = false), asHost = true)
-            collectionIntroDone = true
-            lastExchangeAt = 0L
-            when (_uiState.value.stage) {
-                HokmStage.AceDeal -> runAceDeal()
-                HokmStage.Playing -> drive()
-                else -> Unit
-            }
-        }
-
-        override fun onRoomFailed() {
-            _uiState.update { it.copy(stage = HokmStage.NetEntry, netMode = false, game = null) }
-        }
     }
 
     /** مهمان: هرچه میزبان فرستاد، همان حقیقت است */
@@ -976,7 +924,6 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
             session.send(HokmMessage.PlayAgain)
             return
         }
-        Analytics.gameReplay()
         if (_uiState.value.variant == HokmVariant.THREE) beginMordabadi() else beginAceDeal()
     }
 
@@ -1009,7 +956,7 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود ولی اتاقِ اینترنتی ذخیره می‌ماند */
+    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود */
     override fun onCleared() {
         driver?.cancel()
         noticeJob?.cancel()

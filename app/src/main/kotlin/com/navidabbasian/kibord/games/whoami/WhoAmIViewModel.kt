@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.net.HostKeepAlive
 import com.navidabbasian.kibord.core.settings.GamePrefs
 import com.navidabbasian.kibord.core.util.sameName
@@ -283,11 +282,6 @@ class WhoAmIViewModel(application: Application) : AndroidViewModel(application) 
     fun startGame() = hostOnly {
         val s = _uiState.value.snapshot
         if (s.players.count { it.connected } < WA_MIN_PLAYERS) return@hostOnly
-        Analytics.gameSetup(
-            "players" to s.players.count { it.connected },
-            "rounds" to s.totalRounds,
-            "questions" to s.questionsTotal,
-        )
         dealRound(roundIndex = 1, resetScores = true)
     }
 
@@ -362,7 +356,6 @@ class WhoAmIViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun playAgain() = hostOnly {
-        Analytics.gameReplay()
         mutateSnapshot { s ->
             s.copy(
                 phase = WaPhase.LOBBY,

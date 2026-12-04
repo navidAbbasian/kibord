@@ -4,11 +4,9 @@ import android.app.Application
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.net.NetRole
 import com.navidabbasian.kibord.core.net.NetSession
 import com.navidabbasian.kibord.core.net.NetUiState
-import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.games.backgammon.engine.BgEngine
 import com.navidabbasian.kibord.games.backgammon.engine.BgGameEnd
 import com.navidabbasian.kibord.games.backgammon.engine.BgMatch
@@ -90,16 +88,6 @@ data class BgUiState(
     val hostAddress: String = "",
     /** ارتباط با میزبان قطع شد (سمت مهمان) */
     val lostConnection: Boolean = false,
-    /** بازی اینترنتی با کد اتاق، به‌جای وای‌فای محلی */
-    val onlineMode: Boolean = false,
-    /** کد اتاق اینترنتی — برای میزبان کدِ ساخته‌شده، برای مهمان کدی که با آن وصل شده */
-    val roomCode: String = "",
-    /** اتاق اینترنتیِ نیمه‌کاره‌ای که روی دیسک مانده و می‌شود ادامه‌اش داد */
-    val resumable: StoredOnlineRoom? = null,
-    /** میزبان لحظه‌ای غایب شده (سمت مهمان) — منتظر برگشتش هستیم */
-    val hostAway: Boolean = false,
-    /** مهمان دارد دوباره به همان اتاق وصل می‌شود */
-    val reconnecting: Boolean = false,
 
     // ---- مسابقه، مکعب، ساعت، چت ----
     /** وضعیت مسابقه‌ی جاری: امتیازها، مکعب دوبل، کرافورد و بانک ساعت‌ها */
@@ -159,7 +147,7 @@ data class BgUiState(
         get() = when (netRole) {
             BgNetRole.NONE -> true
             BgNetRole.HOST -> room.guestConnected
-            BgNetRole.CLIENT -> !lostConnection && !hostAway
+            BgNetRole.CLIENT -> !lostConnection
         }
 
     /** ساعت‌ها باید این لحظه کم شوند؟ */
@@ -193,7 +181,7 @@ data class BgUiState(
 
 /**
  * موتورگردان تخته‌نرد — سه راه بازی:
- * دو نفر روی همین گوشی، شبکه‌ی محلی (وای‌فای/هات‌اسپات) و اینترنتی با کد اتاق.
+ * دو نفر روی همین گوشی، شبکه‌ی محلی (وای‌فای/هات‌اسپات).
  * در شبکه میزبان مرجع حقیقت است: فرمان مهمان را با موتور می‌سنجد، اعمال می‌کند
  * و وضعیت کامل را پخش می‌کند؛ مهمان فقط همان را نقاشی می‌کند.
  */
@@ -239,15 +227,10 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
                             NetRole.NONE -> BgNetRole.NONE
                         },
                         myName = n.myName.trim(),
-                        onlineMode = n.online,
-                        roomCode = n.roomCode,
                         hostAddress = n.hostAddress,
                         connecting = n.connecting,
                         connectError = n.connectError,
                         lostConnection = n.lostConnection,
-                        hostAway = n.hostAway,
-                        reconnecting = n.reconnecting,
-                        resumable = n.resumable,
                     )
                 }
             }
@@ -277,18 +260,11 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         engine = e
         currentMoves = emptyList()
         val st = _uiState.value
-        Analytics.gameSetup(
-            "variant" to variant.analyticsName,
-            "net" to "local",
-            "match_len" to st.matchLength,
-            "clock_min" to st.clockMinutes,
-        )
         _uiState.value = BgUiState(
             stage = BgStage.Playing,
             variant = variant,
             game = e.createGame(),
             myName = st.myName,
-            resumable = st.resumable,
             matchLength = st.matchLength,
             // نرد ایرانی ساعت ندارد — وقت آزاد
             clockMinutes = if (variant == BgVariant.IRANI) 0 else st.clockMinutes,
@@ -320,10 +296,6 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
 
     fun setMyName(name: String) = session.setMyName(name)
 
-    fun setOnlineMode(on: Boolean) {
-        session.setOnline(on)
-    }
-
     fun backFromModeSelect() {
         _uiState.value = _uiState.value.copy(stage = BgStage.VariantSelect)
     }
@@ -339,7 +311,7 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.value = _uiState.value.copy(stage = BgStage.NetEntry)
     }
 
-    /** میزبان از لابی منصرف شد — سرور جمع می‌شود و اتاقِ ذخیره‌شده هم می‌رود */
+    /** میزبان از لابی منصرف شد — سرور جمع می‌شود */
     fun cancelHosting() {
         session.cancelHosting()
         _uiState.value = _uiState.value.copy(
@@ -350,21 +322,12 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         )
     }
 
-    // ================= اتاق پایدار و اتصال (کارِ NetSession مشترک) =================
+    // ================= اتصال (کارِ NetSession مشترک) =================
 
-    /** «بی‌خیال» — اتاق نیمه‌کاره فراموش می‌شود */
-    fun discardResume() = session.discardResume()
-
-    /** «ادامه بده» — میزبان با همان کد اتاق را دوباره می‌سازد، مهمان دوباره می‌پیوندد */
-    fun resumeOnline() = session.resumeOnline()
-
-    /** مهمان روی صفحه‌ی «ارتباط قطع شد»: دوباره به همان اتاق با همان اسم وصل شو */
-    fun reconnectOnline() = session.reconnectOnline()
-
-    /** میزبان شو — روی وای‌فای یا اینترنت، بسته به سوییچ */
+    /** میزبان شو — روی وای‌فای یا هات‌اسپات */
     fun hostGame() {
         if (_uiState.value.variant == null) return
-        if (session.current.online) session.hostOnline() else session.hostLan()
+        session.hostLan()
     }
 
     /** باز کردن صفحه‌ی پیوستن؛ در حالت محلی کشف خودکار شروع می‌شود */
@@ -376,9 +339,6 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
 
     /** پیوستن محلی با آدرس (از کشف خودکار یا دستی) */
     fun joinLan(address: String, port: Int) = session.joinLan(address, port)
-
-    /** پیوستن اینترنتی با کد اتاق */
-    fun joinOnline(code: String) = session.joinOnline(code)
 
     /** برپایی مشترک میزبان: بازی ساخته می‌شود و به لابی انتظار می‌رویم */
     private fun becomeHost(name: String, variant: BgVariant) {
@@ -425,12 +385,6 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
                 name.trim() == st.myName.trim() -> "این اسم مالِ میزبانه — یه اسم دیگه انتخاب کن"
                 guest.isBlank() -> {
                     // اولین مهمان: صندلی سیاه مال اوست و بازی خودکار شروع می‌شود
-                    Analytics.gameSetup(
-                        "variant" to st.room.variant.analyticsName,
-                        "net" to session.analyticsNet,
-                        "match_len" to st.match.length,
-                        "clock_min" to (st.match.clockTotalMs / 60_000L).toInt(),
-                    )
                     _uiState.value = _uiState.value.copy(
                         stage = BgStage.Playing,
                         room = st.room.copy(guestName = name, guestConnected = true),
@@ -471,55 +425,7 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
          * میزبان برمی‌گردد: موقعیت، نوبت و تاس‌ها دقیقاً از وضعیت ذخیره‌شده، حریف تا
          * برگشتنش «قطع» حساب می‌شود؛ اتاق با همان کد قبلی را NetSession بالا می‌آورد.
          */
-        override fun onResumeHost(stored: StoredOnlineRoom, decoded: BgMessage?) {
-            val name = stored.name
-            val room = (decoded as? BgMessage.State)?.room
-            val before = _uiState.value
-            if (room == null) {
-                // وضعیت خوانا نبود: لابیِ تازه با همان کد
-                becomeHost(name, before.variant ?: BgVariant.STANDARD)
-                return
-            }
-            // همان قواعدِ قبلی: روش بازی از خودِ وضعیت ذخیره‌شده می‌آید
-            val e = BgEngine(BgRules.of(room.variant))
-            engine = e
-            rematchCount = room.rematchCount
-            currentMoves = emptyList()
-            _uiState.value = before.copy(
-                stage = if (room.guestName.isNotBlank()) BgStage.Playing else BgStage.NetLobby,
-                variant = room.variant,
-                game = room.game ?: e.createGame(),
-                netRole = BgNetRole.HOST,
-                myName = name,
-                room = room.copy(hostName = name, guestConnected = false),
-                skipMessage = room.skipMessage,
-                selectedSource = null,
-                sourcesAbs = emptySet(),
-                entryIsSource = false,
-                destsAbs = emptySet(),
-                offIsDest = false,
-                match = room.match,
-                matchLength = room.match.length,
-                clockMinutes = (room.match.clockTotalMs / 60_000L).toInt(),
-                clockStampMs = SystemClock.elapsedRealtime(),
-                chatBubbles = emptyMap(),
-                chatOpen = false,
-            )
-            refreshMoves()
-            startClockTicker()
-        }
 
-        /** برگرد به صفحه‌ی ورود؛ کارت «ادامه بده» می‌ماند تا دوباره امتحان کند */
-        override fun onRoomFailed() {
-            engine = null
-            currentMoves = emptyList()
-            _uiState.value = _uiState.value.copy(
-                stage = BgStage.NetEntry,
-                netRole = BgNetRole.NONE,
-                room = BgRoomSnapshot(),
-                game = null,
-            )
-        }
     }
 
     /** مهمان: هرچه میزبان فرستاد، همان حقیقت است */
@@ -900,7 +806,6 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
             return
         }
         val e = engine ?: return
-        Analytics.gameReplay()
         currentMoves = emptyList()
         rematchCount++
         val st = _uiState.value
@@ -922,17 +827,13 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
     /** برگشت به صفحه‌ی انتخاب روش — هر اتصال شبکه‌ای بسته می‌شود */
     fun backToVariants() {
         val st = _uiState.value
-        // ترکِ خواسته‌ی یک بازی اینترنتی: اتاق ذخیره‌شده هم پاک می‌شود
-        // (بازی محلی یا وای‌فای به اتاقِ نیمه‌کاره‌ی قبلی دست نمی‌زند)
-        val leavingOnline = st.isNetPlay && st.onlineMode
-        session.leave(keepStoredRoom = !leavingOnline)
+        session.leave()
         clockJob?.cancel()
         clockJob = null
         engine = null
         currentMoves = emptyList()
         _uiState.value = BgUiState(
             myName = st.myName,
-            resumable = if (leavingOnline) null else st.resumable,
             matchLength = st.matchLength,
             clockMinutes = st.clockMinutes,
         )
@@ -1035,7 +936,7 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         )
     }
 
-    /** اگر میزبانیم، وضعیت تازه برای مهمان پخش می‌شود (و در اینترنتی روی دیسک هم می‌ماند) */
+    /** اگر میزبانیم، وضعیت تازه برای مهمان پخش می‌شود */
     private fun pushState() {
         if (_uiState.value.netRole != BgNetRole.HOST) return
         // بانک ساعت‌ها تا همین لحظه تسویه می‌شود تا عکسِ پخش‌شده تازه باشد
@@ -1175,14 +1076,14 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
 
     // ================= خروج و پاک‌سازی =================
 
-    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود ولی اتاقِ ذخیره‌شده می‌ماند تا ادامه بدهد */
+    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود تا ادامه بدهد */
     override fun onCleared() {
         super.onCleared()
         session.release()
     }
 
     companion object {
-        /** شناسه‌ی بازی در حافظه‌ی اتاق‌های اینترنتی */
+        /** شناسه‌ی بازی در سرویس محلی */
         const val GAME_ID = "backgammon"
 
         /** فاصله‌ی تیک ساعت‌ها */

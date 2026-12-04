@@ -3,10 +3,8 @@ package com.navidabbasian.kibord.games.dooz
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.net.NetSession
 import com.navidabbasian.kibord.core.net.NetUiState
-import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.core.settings.GamePrefs
 import com.navidabbasian.kibord.games.dooz.engine.DoozBoard
 import com.navidabbasian.kibord.games.dooz.engine.DoozBot
@@ -27,7 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
-/** دو نفره روی یک گوشی، با ربات، یا چند گوشی (شبکه‌ی محلی / اینترنت) */
+/** دو نفره روی یک گوشی، با ربات، یا چند گوشی (شبکه‌ی محلی) */
 enum class DoozMode { PVP, BOT, NET }
 
 /** مرحله‌ی صفحه */
@@ -171,11 +169,6 @@ class DoozViewModel(application: Application) : AndroidViewModel(application) {
         val app = getApplication<Application>()
         GamePrefs.setString(app, KEY_NAME_X, s.names[0].trim())
         GamePrefs.setString(app, KEY_NAME_O, s.names[1].trim())
-        Analytics.gameSetup(
-            "variant" to if (s.isBotGame) "bot" else "pvp",
-            "difficulty" to if (s.isBotGame) s.difficulty.name.lowercase() else null,
-            "target_wins" to s.targetWins,
-        )
         beginSeries()
     }
 
@@ -219,13 +212,9 @@ class DoozViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setMyName(name: String) = session.setMyName(name)
 
-    fun setOnline(on: Boolean) {
-        session.setOnline(on)
-    }
-
-    /** میزبان شو — روی وای‌فای یا اینترنت، بسته به سوییچ */
+    /** میزبان شو — روی وای‌فای یا هات‌اسپات */
     fun hostGame() {
-        if (session.current.online) session.hostOnline() else session.hostLan()
+        session.hostLan()
     }
 
     fun openJoin() {
@@ -235,8 +224,6 @@ class DoozViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun joinLan(address: String, port: Int) = session.joinLan(address, port)
-
-    fun joinOnline(code: String) = session.joinOnline(code)
 
     fun backFromJoin() {
         session.backFromJoin()
@@ -249,12 +236,6 @@ class DoozViewModel(application: Application) : AndroidViewModel(application) {
         cancelJobs()
         _uiState.update { it.copy(phase = DoozPhase.NetEntry, names = listOf(it.names[0], ""), myMark = null) }
     }
-
-    fun resumeOnline() = session.resumeOnline()
-
-    fun discardResume() = session.discardResume()
-
-    fun reconnectOnline() = session.reconnectOnline()
 
     /** میزبان: عکس فعلی میز */
     private fun snapshot(): DoozRoomSnapshot {
@@ -281,7 +262,7 @@ class DoozViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    /** اگر میزبانیم، وضعیت تازه برای مهمان (و در اینترنتی روی دیسک) */
+    /** اگر میزبانیم، وضعیت تازه برای مهمان */
     private fun pushState() {
         if (!isHost) return
         val guest = _uiState.value.names[1]
@@ -345,7 +326,6 @@ class DoozViewModel(application: Application) : AndroidViewModel(application) {
                 name.isBlank() -> "اسم خالی است"
                 name.trim() == s.names[0].trim() -> "این اسم مالِ میزبانه — یه اسم دیگه انتخاب کن"
                 guest.isBlank() -> {
-                    Analytics.gameSetup("variant" to "net", "net" to session.analyticsNet, "target_wins" to s.targetWins)
                     _uiState.update { it.copy(names = listOf(it.names[0], name), opponentConnected = true) }
                     // اولین حریف: بازی خودکار شروع می‌شود
                     beginSeries()
@@ -404,24 +384,6 @@ class DoozViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        override fun onResumeHost(stored: StoredOnlineRoom, decoded: DoozMessage?) {
-            cancelJobs()
-            val room = (decoded as? DoozMessage.State)?.room
-            if (room == null) {
-                _uiState.update {
-                    it.copy(phase = DoozPhase.NetLobby, mode = DoozMode.NET, names = listOf(stored.name, ""), myMark = DoozMark.X, opponentConnected = false)
-                }
-                return
-            }
-            applyRoom(room.copy(hostName = stored.name, guestConnected = false), asHost = true)
-            // اگر دست تمام شده بود و کارتش هنوز نیامده، زمان‌بندش دوباره روشن شود
-            val s = _uiState.value
-            if (s.roundResult != null && !s.resultShown) scheduleResultCard(s.seriesWinner != null)
-        }
-
-        override fun onRoomFailed() {
-            _uiState.update { it.copy(phase = DoozPhase.NetEntry) }
-        }
     }
 
     /** مهمان: هرچه میزبان فرستاد، همان حقیقت است */
@@ -602,7 +564,7 @@ class DoozViewModel(application: Application) : AndroidViewModel(application) {
         resultJob = null
     }
 
-    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود ولی اتاقِ اینترنتی ذخیره می‌ماند */
+    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود */
     override fun onCleared() {
         super.onCleared()
         cancelJobs()

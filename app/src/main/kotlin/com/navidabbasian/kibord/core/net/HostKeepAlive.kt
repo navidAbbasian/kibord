@@ -2,7 +2,6 @@ package com.navidabbasian.kibord.core.net
 
 import android.annotation.SuppressLint
 import android.content.Context
-import com.navidabbasian.kibord.core.analytics.Analytics
 import android.net.wifi.WifiManager
 import android.os.PowerManager
 
@@ -20,9 +19,8 @@ class HostKeepAlive(context: Context) {
     private var wifiLock: WifiManager.WifiLock? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
-    /** [lan] = میزبانی روی وای‌فای محلی (برای آمار)؛ میزبان اینترنتی هم همین قفل‌ها را می‌خواهد */
-    fun acquire(lan: Boolean = true) {
-        if (lan) Analytics.lanHosted()
+    /** قفل وای‌فای و CPU برای میزبانی محلی */
+    fun acquire() {
         if (wifiLock != null || wakeLock != null) return
         try {
             val wifi = appContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager

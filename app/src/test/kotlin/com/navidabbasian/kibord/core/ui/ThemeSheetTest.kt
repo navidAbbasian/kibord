@@ -57,10 +57,8 @@ import com.navidabbasian.kibord.games.spy.SpyGame
 import com.navidabbasian.kibord.games.taboo.TabooGame
 import com.navidabbasian.kibord.games.uno.UnoGame
 import com.navidabbasian.kibord.games.whoami.WhoAmIGame
-import com.navidabbasian.kibord.hub.AccountScreen
 import com.navidabbasian.kibord.hub.HowToPlayScreen
 import com.navidabbasian.kibord.hub.HubScreen
-import com.navidabbasian.kibord.hub.LeaderboardScreen
 import com.navidabbasian.kibord.hub.MoreGamesScreen
 import com.navidabbasian.kibord.hub.OnboardingScreen
 import com.navidabbasian.kibord.hub.SettingsScreen
@@ -156,8 +154,6 @@ class ThemeSheetTest {
         "hub2" to listOf(
             { OnboardingScreen(onDone = {}) },
             { TeamPickerScreen() },
-            { AccountScreen(onBack = {}) },
-            { LeaderboardScreen(onBack = {}) },
         ),
         "games1" to listOf(
             { DoozGame(onExitToHub = noop) },

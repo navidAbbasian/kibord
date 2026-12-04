@@ -4,10 +4,8 @@ import android.app.Application
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.net.NetSession
 import com.navidabbasian.kibord.core.net.NetUiState
-import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import com.navidabbasian.kibord.core.settings.GamePrefs
 import com.navidabbasian.kibord.games.ludo.engine.LudoBot
@@ -223,12 +221,6 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
         val s = _uiState.value
         if (!s.canStart) return
         savePrefs()
-        Analytics.gameSetup(
-            "players" to s.activeSeatCount,
-            "bots" to s.botCount,
-            "triple_six_rule" to s.tripleSixRule,
-            "safe_start" to s.safeStart,
-        )
         launchGame(localSeats())
     }
 
@@ -259,7 +251,6 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
             session.send(LudoMessage.PlayAgain)
             return
         }
-        Analytics.gameReplay()
         launchGame(if (_uiState.value.netMode) netSeatsAsGame() else localSeats())
     }
 
@@ -325,12 +316,8 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setMyName(name: String) = session.setMyName(name)
 
-    fun setOnline(on: Boolean) {
-        session.setOnline(on)
-    }
-
     fun hostGame() {
-        if (session.current.online) session.hostOnline() else session.hostLan()
+        session.hostLan()
     }
 
     fun openJoin() {
@@ -340,8 +327,6 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun joinLan(address: String, port: Int) = session.joinLan(address, port)
-
-    fun joinOnline(code: String) = session.joinOnline(code)
 
     fun backFromJoin() {
         session.backFromJoin()
@@ -353,12 +338,6 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
         session.cancelHosting()
         _uiState.update { it.copy(stage = LudoStage.NetEntry, netMode = false, netSeats = List(4) { LudoNetSeat() }, myColor = null, game = null) }
     }
-
-    fun resumeOnline() = session.resumeOnline()
-
-    fun discardResume() = session.discardResume()
-
-    fun reconnectOnline() = session.reconnectOnline()
 
     /** میزبان در لابی: صندلی خالی ↔ ربات */
     fun toggleLobbySeat(index: Int) {
@@ -378,13 +357,6 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
     fun startNetGame() {
         val s = _uiState.value
         if (!isHost || s.stage != LudoStage.NetLobby || !s.netCanStart) return
-        Analytics.gameSetup(
-            "players" to s.netSeats.count { it.isHuman },
-            "bots" to s.netSeats.count { it.kind == LudoNetSeatKind.BOT },
-            "net" to session.analyticsNet,
-            "triple_six_rule" to s.tripleSixRule,
-            "safe_start" to s.safeStart,
-        )
         launchGame(netSeatsAsGame())
     }
 
@@ -537,37 +509,6 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        override fun onResumeHost(stored: StoredOnlineRoom, decoded: LudoMessage?) {
-            flowJob?.cancel()
-            val room = (decoded as? LudoMessage.State)?.room
-            if (room == null) {
-                _uiState.update {
-                    it.copy(
-                        stage = LudoStage.NetLobby,
-                        netMode = true,
-                        netSeats = listOf(LudoNetSeat(name = stored.name, kind = LudoNetSeatKind.HOST)) + List(3) { LudoNetSeat() },
-                        myColor = LudoColor.RED,
-                        game = null,
-                    )
-                }
-                return
-            }
-            val seats = room.seats.map { if (it.kind == LudoNetSeatKind.GUEST) it.copy(connected = false) else it }
-            applyRoom(room.copy(seats = seats, rolling = false, busy = false), asHost = true)
-            val g = _uiState.value.game ?: return
-            // جریان از همان‌جا که مانده بود ادامه می‌یابد
-            runFlow {
-                when (g.phase) {
-                    LudoPhase.ROLLING -> onTurnStart(announce = false)
-                    LudoPhase.MOVING, LudoPhase.PASSING -> resolveAfterRoll()
-                    LudoPhase.FINISHED -> Unit
-                }
-            }
-        }
-
-        override fun onRoomFailed() {
-            _uiState.update { it.copy(stage = LudoStage.NetEntry, netMode = false, game = null) }
-        }
     }
 
     /** مهمان: هرچه میزبان فرستاد، همان حقیقت است */
@@ -754,7 +695,7 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
         runFlow { onTurnStart() }
     }
 
-    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود ولی اتاقِ اینترنتی ذخیره می‌ماند */
+    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود */
     override fun onCleared() {
         flowJob?.cancel()
         session.release()

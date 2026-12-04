@@ -57,19 +57,11 @@ jobs:
           fi
 
       - name: Build release APK
-        # کلیدهای سوپابیس از سیکرت‌های مخزن می‌آیند؛ اگر تعریف نشده باشند
-        # رشته‌ی خالی می‌رسد و اپ فقط آفلاین کار می‌کند (بدون خطا)
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
       - name: Build release AAB (Play Store)
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: ./gradlew bundleRelease --no-daemon
 
       - name: Rename APK with tag

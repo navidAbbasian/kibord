@@ -31,16 +31,14 @@
 ./gradlew lintDebug              # لینت (هشدار تازه = شکست؛ هشدارهای قدیمی در app/lint-baseline.xml)
 ```
 
-بخش آنلاین اختیاری است. بدون کلید، اپ آفلاین (و LAN) کار می‌کند. برای فعال‌کردنش
-`SUPABASE_URL` و `SUPABASE_ANON_KEY` را در `local.properties` یا متغیر محیطی بگذارید و
-فایل‌های `supabase/*.sql` را به ترتیب `schema.sql` ← `online_stats.sql` ← `analytics.sql` ←
-`hardening.sql` اجرا کنید.
+این اپ **آفلاین و شبکه‌ی محلی** است: هیچ سروری، حسابی یا آنالیتیکسی ندارد. بازی‌های چندگوشی با
+وای‌فای یا هات‌اسپات (سوکت + کشف خودکار NSD) کار می‌کنند. بخش آنلاینِ جدید جدا طراحی می‌شود.
 
 ## معماری
 
 ```
 app/src/main/kotlin/com/navidabbasian/kibord/
-├── core/          کدهای مشترک: net، cloud (Supabase)، cards، content، ui، stats، analytics
+├── core/          کدهای مشترک: net (سوکت محلی)، cards، content، ui، stats
 └── games/<بازی>/  هر بازی در پکیج خودش
     ├── engine/    قوانین بازی؛ توابع خالص، بدون اندروید و شبکه (قابل تست)
     ├── model/     داده‌ها و عکس وضعیت (Serializable)

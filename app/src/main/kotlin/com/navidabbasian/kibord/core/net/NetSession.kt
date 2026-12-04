@@ -1,18 +1,10 @@
 package com.navidabbasian.kibord.core.net
 
 import android.app.Application
-import com.navidabbasian.kibord.core.analytics.Analytics
-import com.navidabbasian.kibord.core.cloud.AccountRepository
-import com.navidabbasian.kibord.core.cloud.Cloud
 import com.navidabbasian.kibord.core.net.lan.LanClient
 import com.navidabbasian.kibord.core.net.lan.LanDiscoveredGame
 import com.navidabbasian.kibord.core.net.lan.LanNsd
 import com.navidabbasian.kibord.core.net.lan.LanServer
-import com.navidabbasian.kibord.core.net.online.OnlineClient
-import com.navidabbasian.kibord.core.net.online.OnlineHost
-import com.navidabbasian.kibord.core.net.online.OnlineRooms
-import com.navidabbasian.kibord.core.net.online.OnlineSessionStore
-import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,23 +20,14 @@ enum class NetRole { NONE, HOST, CLIENT }
  */
 data class NetUiState(
     val role: NetRole = NetRole.NONE,
-    /** راه اینترنتی (کد اتاق) به‌جای وای‌فای محلی */
-    val online: Boolean = false,
     val myName: String = "",
-    /** کد شش‌حرفی اتاق اینترنتی (خالی در حالت محلی) */
-    val roomCode: String = "",
-    /** آدرس محلی میزبان برای اتصال دستی (خالی در حالت اینترنتی) */
+    /** آدرس محلی میزبان برای اتصال دستی  */
     val hostAddress: String = "",
     val discovered: List<LanDiscoveredGame> = emptyList(),
     val connecting: Boolean = false,
     val connectError: String? = null,
     /** مهمان: ارتباط با میزبان قطع شد */
     val lostConnection: Boolean = false,
-    /** مهمان اینترنتی: میزبان لحظه‌ای غایب است */
-    val hostAway: Boolean = false,
-    val reconnecting: Boolean = false,
-    /** اتاق اینترنتیِ نیمه‌کاره‌ای که می‌شود ادامه‌اش داد */
-    val resumable: StoredOnlineRoom? = null,
 ) {
     val isNetPlay: Boolean get() = role != NetRole.NONE
     val isHost: Boolean get() = role == NetRole.HOST
@@ -62,7 +45,7 @@ data class NetUiState(
 class NetSession<T>(
     private val app: Application,
     private val scope: CoroutineScope,
-    /** شناسه‌ی بازی در حافظه‌ی اتاق‌های اینترنتی و پیشوند سرویس محلی */
+    /** شناسه‌ی بازی و پیشوند سرویس محلی */
     private val gameId: String,
     private val encode: (T) -> String,
     private val decode: (String) -> T?,
@@ -81,18 +64,9 @@ class NetSession<T>(
         /** عکس وضعیت از دیدِ همین مهمان (برای پنهان ماندنِ دست بقیه) */
         fun stateFor(name: String): T?
 
-        /** اتاق بالا آمد (محلی یا اینترنتی) — وقتِ رفتن به لابی */
+        /** اتاق بالا آمد  — وقتِ رفتن به لابی */
         fun onRoomReady()
 
-        /**
-         * ادامه‌ی بازی اینترنتی: وضعیت ذخیره‌شده‌ی میزبان (همان رشته‌ی
-         * [persistHostState]) یا تهی اگر خوانا نبود. بعدش اتاق با همان کد
-         * دوباره ساخته می‌شود.
-         */
-        fun onResumeHost(stored: StoredOnlineRoom, decoded: T?)
-
-        /** اتاق ساخته نشد یا دوباره ساخته نشد — وی‌مدل برگردد به ورود */
-        fun onRoomFailed()
     }
 
     interface GuestCallbacks<T> {
@@ -100,9 +74,7 @@ class NetSession<T>(
         fun onMessage(msg: T)
     }
 
-    private val _state = MutableStateFlow(
-        NetUiState(resumable = OnlineSessionStore.load(app, gameId)),
-    )
+    private val _state = MutableStateFlow(NetUiState())
     val state: StateFlow<NetUiState> = _state.asStateFlow()
 
     private val nsd = LanNsd(app, namePrefix = "$gameId-")
@@ -119,24 +91,7 @@ class NetSession<T>(
     // ================= هویت و راه =================
 
     fun setMyName(name: String) {
-        // در حالت اینترنتی اسم قفل است: همان یوزرنیم حساب
-        if (current.online) return
         update { it.copy(myName = name.take(16)) }
-    }
-
-    /** نتیجه: تهی یعنی انجام شد؛ وگرنه پیام خطا (بدون حساب) */
-    fun setOnline(on: Boolean): String? {
-        if (!on) {
-            update { it.copy(online = false, connectError = null) }
-            return null
-        }
-        val me = AccountRepository.onlineIdentity()
-        if (me == null) {
-            update { it.copy(online = false, connectError = AccountRepository.NEED_ACCOUNT_MESSAGE) }
-            return AccountRepository.NEED_ACCOUNT_MESSAGE
-        }
-        update { it.copy(online = true, myName = me, connectError = null) }
-        return null
     }
 
     fun clearError() = update { it.copy(connectError = null, connecting = false) }
@@ -167,7 +122,6 @@ class NetSession<T>(
             it.copy(
                 role = NetRole.HOST,
                 myName = name,
-                roomCode = "",
                 hostAddress = LanNsd.localIpAddress() ?: "",
                 connecting = false,
                 connectError = null,
@@ -178,88 +132,10 @@ class NetSession<T>(
         return true
     }
 
-    /** میزبانی اینترنتی: به‌جای سوکت محلی، اتاقی با کد شش‌حرفی ساخته می‌شود */
-    fun hostOnline() {
-        if (!Cloud.isConfigured) {
-            update { it.copy(connectError = "بخش آنلاین روی این نسخه فعال نیست") }
-            return
-        }
-        val name = AccountRepository.onlineIdentity() ?: run {
-            update { it.copy(connectError = AccountRepository.NEED_ACCOUNT_MESSAGE) }
-            return
-        }
-        update { it.copy(myName = name, online = true, connecting = true, connectError = null) }
-        startOnlineHost(name = name, roomCode = null, resumed = false)
-    }
-
-    private fun startOnlineHost(name: String, roomCode: String?, resumed: Boolean) {
-        val onlineHost = OnlineHost(
-            scope = scope,
-            encode = encode,
-            onClientJoin = host::acceptJoin,
-            onCommand = host::onCommand,
-            onClientDisconnected = host::onDisconnected,
-            latestState = { host.stateFor("") },
-            decode = decode,
-            roomCode = roomCode ?: OnlineRooms.newCode(),
-            onClientRejoined = host::onRejoined,
-            latestStateFor = host::stateFor,
-        )
-        onlineHost.start { ok ->
-            if (!ok) {
-                update {
-                    it.copy(
-                        role = NetRole.NONE,
-                        roomCode = "",
-                        connecting = false,
-                        connectError = if (resumed) "اتاق دوباره ساخته نشد — اینترنت رو چک کن" else "اتاق ساخته نشد — اینترنت رو چک کن",
-                    )
-                }
-                host.onRoomFailed()
-                return@start
-            }
-            server = onlineHost
-            keepAlive.acquire(lan = false)
-            update {
-                it.copy(
-                    role = NetRole.HOST,
-                    myName = name,
-                    roomCode = onlineHost.roomCode,
-                    hostAddress = "",
-                    connecting = false,
-                    connectError = null,
-                    resumable = null,
-                    lostConnection = false,
-                )
-            }
-            if (!resumed) host.onRoomReady()
-            // اتاق روی دیسک می‌ماند تا با بسته شدن اپ یا قفل گوشی از دست نرود
-            OnlineSessionStore.save(
-                app,
-                StoredOnlineRoom(
-                    gameId = gameId,
-                    role = "host",
-                    code = onlineHost.roomCode,
-                    name = name,
-                    savedAt = System.currentTimeMillis(),
-                    hostState = host.stateFor("")?.let(encode),
-                ),
-            )
-        }
-    }
-
-    /** میزبان اینترنتی بعد از هر تغییر وضعیت — ارزان است */
-    fun persistHostState() {
-        if (!current.isHost || server !is OnlineHost<*>) return
-        val encoded = host.stateFor("")?.let(encode) ?: return
-        OnlineSessionStore.saveHostState(app, gameId, encoded)
-    }
-
     /** میزبان: وضعیت تازه برای همه (هر مهمان عکسِ خودش را می‌گیرد) */
     fun pushToAll(names: Collection<String>) {
         val srv = server ?: return
         names.forEach { n -> host.stateFor(n)?.let { srv.sendTo(n, it) } }
-        persistHostState()
     }
 
     /** میزبان: یک پیامِ یکسان برای همه (مثلاً چت) */
@@ -276,18 +152,16 @@ class NetSession<T>(
         client?.send(msg)
     }
 
-    /** میزبان از لابی منصرف شد — سرور جمع می‌شود و اتاقِ ذخیره‌شده هم می‌رود */
+    /** میزبان از لابی منصرف شد — سرور جمع می‌شود */
     fun cancelHosting() {
         stopNetworking()
-        clearStoredRoom()
-        update { it.copy(role = NetRole.NONE, roomCode = "", hostAddress = "", connecting = false) }
+        update { it.copy(role = NetRole.NONE, hostAddress = "", connecting = false) }
     }
 
     // ================= پیوستن =================
 
     fun startDiscovery() {
         update { it.copy(discovered = emptyList(), connectError = null) }
-        if (current.online) return // اینترنتی: با کد می‌آیند
         nsd.discover(
             onFound = { game ->
                 update { st -> st.copy(discovered = st.discovered.filter { it.hostName != game.hostName } + game) }
@@ -303,17 +177,12 @@ class NetSession<T>(
     /** مهمان از صفحه‌ی پیوستن برگشت — اگر وصل شده بود، این خروجِ خواسته است */
     fun backFromJoin() {
         nsd.stopDiscovery()
-        if (current.isClient) {
-            stopNetworking()
-            clearStoredRoom()
-        }
+        if (current.isClient) stopNetworking()
         update {
             it.copy(
                 role = NetRole.NONE,
                 connectError = null,
                 connecting = false,
-                reconnecting = false,
-                hostAway = false,
                 lostConnection = false,
             )
         }
@@ -331,7 +200,6 @@ class NetSession<T>(
             onMessage = guest::onMessage,
             onDisconnected = {
                 if (current.isClient) {
-                    Analytics.netConnectionLost(online = false, hostAway = false)
                     update { it.copy(lostConnection = true) }
                 }
             },
@@ -340,126 +208,23 @@ class NetSession<T>(
         c.connect(address, port, name) { error ->
             if (error != null) {
                 client = null
-                Analytics.lanJoinResult(ok = false, reason = error)
                 update { it.copy(connecting = false, connectError = error) }
             } else {
                 nsd.stopDiscovery()
-                Analytics.lanJoinResult(ok = true)
                 update { it.copy(role = NetRole.CLIENT, connecting = false, connectError = null) }
             }
         }
     }
 
-    /** پیوستن اینترنتی با کد اتاق */
-    fun joinOnline(code: String) {
-        val name = AccountRepository.onlineIdentity() ?: run {
-            update { it.copy(connectError = AccountRepository.NEED_ACCOUNT_MESSAGE) }
-            return
-        }
-        connectOnline(code = OnlineRooms.normalizeCode(code), name = name)
-    }
-
-    private fun connectOnline(code: String, name: String, onDone: (error: String?) -> Unit = {}) {
-        update { it.copy(myName = name, online = true, connecting = true, connectError = null) }
-        val c = OnlineClient(
-            scope = scope,
-            encode = encode,
-            decode = decode,
-            onMessage = guest::onMessage,
-            onDisconnected = {
-                if (current.isClient) {
-                    Analytics.netConnectionLost(online = true, hostAway = false)
-                    update { it.copy(lostConnection = true, hostAway = false) }
-                }
-            },
-            onHostAway = { away ->
-                if (away) Analytics.netConnectionLost(online = true, hostAway = true)
-                update { it.copy(hostAway = away) }
-            },
-        )
-        client = c
-        c.connect(code, name) { error ->
-            if (error != null) {
-                client = null
-                update { it.copy(connecting = false, connectError = error) }
-            } else {
-                update {
-                    it.copy(
-                        role = NetRole.CLIENT,
-                        roomCode = code,
-                        connecting = false,
-                        connectError = null,
-                        lostConnection = false,
-                        hostAway = false,
-                    )
-                }
-                OnlineSessionStore.save(
-                    app,
-                    StoredOnlineRoom(gameId = gameId, role = "guest", code = code, name = name, savedAt = System.currentTimeMillis()),
-                )
-            }
-            onDone(error)
-        }
-    }
-
-    /** مهمان روی صفحه‌ی «ارتباط قطع شد»: دوباره به همان اتاق با همان اسم وصل شو */
-    fun reconnectOnline() {
-        val st = current
-        if (!st.online || st.roomCode.isBlank() || st.myName.isBlank() || st.reconnecting) return
-        client?.close()
-        client = null
-        update { it.copy(lostConnection = false, reconnecting = true, connectError = null, hostAway = false) }
-        connectOnline(code = st.roomCode, name = st.myName) { error ->
-            Analytics.netReconnect(online = true, ok = error == null)
-            update {
-                if (error != null) it.copy(reconnecting = false, connecting = false, lostConnection = true, connectError = error)
-                else it.copy(reconnecting = false)
-            }
-        }
-    }
-
-    // ================= اتاق پایدار =================
-
-    fun discardResume() = clearStoredRoom()
-
-    /** «ادامه بده» — میزبان با همان کد اتاق را دوباره می‌سازد، مهمان دوباره می‌پیوندد */
-    fun resumeOnline() {
-        val stored = current.resumable ?: return
-        if (current.connecting) return
-        if (!Cloud.isConfigured) {
-            update { it.copy(connectError = "بخش آنلاین روی این نسخه فعال نیست") }
-            return
-        }
-        update { it.copy(online = true, myName = stored.name, connectError = null, connecting = true) }
-        if (stored.isHost) {
-            host.onResumeHost(stored, stored.hostState?.let(decode))
-            startOnlineHost(name = stored.name, roomCode = stored.code, resumed = true)
-        } else {
-            connectOnline(code = stored.code, name = stored.name) { error ->
-                if (error == null) update { it.copy(resumable = null) }
-            }
-        }
-    }
-
-    private fun clearStoredRoom() {
-        OnlineSessionStore.clear(app)
-        update { it.copy(resumable = null) }
-    }
-
     // ================= خروج و پاک‌سازی =================
 
-    /**
-     * خروجِ خواسته‌ی بازیکن: شبکه جمع می‌شود و اتاق ذخیره‌شده هم پاک.
-     * [keepStoredRoom]: برای خروج از بازیِ محلی/وای‌فای که نباید به اتاق اینترنتیِ نیمه‌کاره‌ی قبلی دست بزند.
-     */
-    fun leave(keepStoredRoom: Boolean = false) {
-        val keep = if (keepStoredRoom) current.resumable else null
+    /** خروجِ خواسته‌ی بازیکن: شبکه جمع می‌شود و وضعیت به حالت اول برمی‌گردد */
+    fun leave() {
         stopNetworking()
-        if (!keepStoredRoom) clearStoredRoom()
-        _state.value = NetUiState(resumable = keep)
+        _state.value = NetUiState()
     }
 
-    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود ولی اتاقِ ذخیره‌شده می‌ماند تا ادامه بدهد */
+    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود */
     fun release() = stopNetworking()
 
     private fun stopNetworking() {
@@ -471,9 +236,4 @@ class NetSession<T>(
         keepAlive.release()
     }
 
-    /** برای گزارش‌گیری: راهِ بازی */
-    val analyticsNet: String get() = if (current.online) "online" else "lan"
-
-    @Suppress("unused")
-    private val analytics = Analytics
 }

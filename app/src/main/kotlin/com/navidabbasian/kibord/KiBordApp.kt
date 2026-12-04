@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
-import com.navidabbasian.kibord.core.analytics.Analytics
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +26,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.navidabbasian.kibord.core.net.online.OnlineSessionStore
 import com.navidabbasian.kibord.hub.gameCatalog
 import com.navidabbasian.kibord.hub.moreGamesCatalog
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
@@ -78,8 +76,6 @@ import com.navidabbasian.kibord.games.esmramz.EsmRamzGame
 import com.navidabbasian.kibord.games.spy.SpyGame
 import com.navidabbasian.kibord.games.whoami.WhoAmIGame
 import com.navidabbasian.kibord.games.taboo.TabooGame
-import com.navidabbasian.kibord.hub.AccountScreen
-import com.navidabbasian.kibord.hub.LeaderboardScreen
 import com.navidabbasian.kibord.hub.HubShell
 import com.navidabbasian.kibord.hub.MoreGamesScreen
 import com.navidabbasian.kibord.hub.TeamPickerScreen
@@ -142,81 +138,18 @@ fun KiBordApp() {
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     KButton(text = "بفرست 📧", onClick = {
-                        Analytics.track("crash_report", "result" to "sent")
                         CrashReporter.sendByEmail(context, report)
                         CrashReporter.clear(context)
                         crashReport = null
                     })
                     Spacer(modifier = Modifier.height(8.dp))
                     KButton(text = "بی‌خیال", style = KButtonStyle.Glass, onClick = {
-                        Analytics.track("crash_report", "result" to "dismissed")
                         CrashReporter.clear(context)
                         crashReport = null
                     })
                 }
             }
         }
-    }
-
-    // بازی اینترنتیِ نیمه‌کاره: اگر اپ بسته/کشته شده بود، یک بار در هاب پیشنهاد ادامه
-    var pendingRoom by remember { mutableStateOf(OnlineSessionStore.current(context)) }
-    val backStack by navController.currentBackStackEntryAsState()
-    val room = pendingRoom
-    if (room != null && backStack?.destination?.route == Routes.HUB) {
-        val game = remember(room.gameId) { (gameCatalog + moreGamesCatalog).firstOrNull { it.id == room.gameId } }
-        Dialog(onDismissRequest = { pendingRoom = null }) {
-            TicketCard(modifier = Modifier.fillMaxWidth(), tilt = 1.5f) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    BobbingEmoji(emoji = game?.emoji ?: "🌐", fontSize = 44.sp)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "یه بازی اینترنتی نیمه‌کاره داری!",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "${game?.title ?: room.gameId} — اتاق ${room.code}" +
-                            if (room.isHost) " (میزبان بودی)" else " (مهمان بودی)",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    KButton(text = "برو ادامه بده 🔁", onClick = {
-                        pendingRoom = null
-                        game?.route?.let { navController.navigate(it) }
-                    })
-                    Spacer(modifier = Modifier.height(8.dp))
-                    KButton(text = "بی‌خیالش", style = KButtonStyle.Glass, onClick = {
-                        OnlineSessionStore.clear(context)
-                        pendingRoom = null
-                    })
-                }
-            }
-        }
-    }
-
-    // گزارش ناشناس: ورود/خروج مسیرهای بازی → شروع، پایان یا رها شدن
-    DisposableEffect(navController) {
-        val listener = androidx.navigation.NavController.OnDestinationChangedListener { _, destination, _ ->
-            val route = destination.route.orEmpty()
-            if (route.startsWith("game/")) {
-                Analytics.gameEntered(route.removePrefix("game/"))
-            } else {
-                Analytics.gameLeft()
-                // صفحه‌های غیر بازی: هاب، بازی‌های بیشتر، حساب، رتبه‌بندی، تیم‌کشی…
-                Analytics.track("screen_view", "screen" to route)
-            }
-        }
-        navController.addOnDestinationChangedListener(listener)
-        onDispose { navController.removeOnDestinationChangedListener(listener) }
     }
 
     NavHost(
@@ -230,17 +163,6 @@ fun KiBordApp() {
         composable(Routes.TEAM_PICKER) {
             LaunchedEffect(Unit) { sound?.switchMusic(MusicTrack.HUB) }
             TeamPickerScreen()
-        }
-        composable(Routes.ACCOUNT) {
-            LaunchedEffect(Unit) { sound?.switchMusic(MusicTrack.HUB) }
-            AccountScreen(
-                onBack = { navController.popBackStack() },
-                onOpenLeaderboard = { navController.navigate(Routes.LEADERBOARD) },
-            )
-        }
-        composable(Routes.LEADERBOARD) {
-            LaunchedEffect(Unit) { sound?.switchMusic(MusicTrack.HUB) }
-            LeaderboardScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.MORE_GAMES) {
             LaunchedEffect(Unit) { sound?.switchMusic(MusicTrack.HUB) }

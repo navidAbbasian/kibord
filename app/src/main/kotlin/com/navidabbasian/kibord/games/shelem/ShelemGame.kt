@@ -100,11 +100,8 @@ fun ShelemGame(
                         emoji = "🂡",
                         title = "شلم چند گوشی",
                         onNameChanged = viewModel::setMyName,
-                        onToggleOnline = viewModel::setOnline,
                         onHost = viewModel::hostGame,
                         onJoin = viewModel::openJoin,
-                        onResume = viewModel::resumeOnline,
-                        onDiscardResume = viewModel::discardResume,
                         subtitle = "هر کدوم با گوشی خودتون — میزبان میز رو می‌چینه؛ دوستِ دوم یارِ میزبانه و صندلی‌های خالی ربات می‌شن",
                         hostOptions = {
                             ShelemMatchOptions(state = state, onTarget = viewModel::setTarget, onShelemBonus = viewModel::setShelemBonus)
@@ -119,7 +116,6 @@ fun ShelemGame(
                         emoji = "🂡",
                         onJoin = { g -> viewModel.joinLan(g.address, g.port) },
                         onManualJoin = { address -> viewModel.joinLan(address, LanServer.BASE_PORT) },
-                        onJoinOnline = viewModel::joinOnline,
                         hostLabel = { "شلمِ $it" },
                     )
                 }
@@ -168,8 +164,6 @@ fun ShelemGame(
         }
         NetConnectionOverlays(
             net = net,
-            showAwayBanner = state.stage == ShelemStage.Playing,
-            onReconnect = viewModel::reconnectOnline,
             onLeave = leaveAndExit,
         )
     }

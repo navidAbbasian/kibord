@@ -272,27 +272,7 @@ fun EfLobbyScreen(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            if (state.roomCode.isNotBlank()) {
-                // ---- بازی اینترنتی: کد اتاق را بلند و خوانا نشان بده ----
-                Text(
-                    text = "این کد رو به رفقات بگو:",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = state.roomCode,
-                    fontSize = 34.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 6.sp,
-                    color = LocalGameAccent.current,
-                    modifier = Modifier
-                        .kiPanel(kiShape(14.dp), strong = true, classicBorder = false)
-                        .border(1.5.dp, LocalGameAccent.current.copy(alpha = 0.6f), kiShape(14.dp))
-                        .padding(horizontal = 18.dp, vertical = 6.dp),
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-            } else if (state.hostAddress.isNotBlank()) {
+            if (state.hostAddress.isNotBlank()) {
                 Text(
                     text = "اتصال دستی مهمان‌ها: ${state.hostAddress}",
                     style = MaterialTheme.typography.labelMedium,

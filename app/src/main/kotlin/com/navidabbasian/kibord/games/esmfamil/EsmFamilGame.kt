@@ -79,11 +79,8 @@ fun EsmFamilGame(
                         emoji = "✍️",
                         title = "اسم فامیل",
                         onNameChanged = viewModel::setMyName,
-                        onToggleOnline = viewModel::setOnlineMode,
                         onHost = viewModel::hostGame,
                         onJoin = viewModel::openJoinScreen,
-                        onResume = viewModel::resumeOnline,
-                        onDiscardResume = viewModel::discardResume,
                         subtitle = "هر کس با گوشی خودش — میزبان حرف و موضوع‌ها رو می‌چینه؛ یا تک‌نفره با ربات تمرین کن",
                         hostOptions = {
                             KButton(
@@ -103,7 +100,6 @@ fun EsmFamilGame(
                         emoji = "✍️",
                         onJoin = { game -> viewModel.joinLan(game.address, game.port) },
                         onManualJoin = { address -> viewModel.joinLan(address, LanServer.BASE_PORT) },
-                        onJoinOnline = viewModel::joinOnline,
                         hostLabel = { "اسم‌فامیلِ $it" },
                     )
                 }
@@ -170,8 +166,6 @@ fun EsmFamilGame(
 
         NetConnectionOverlays(
             net = net,
-            showAwayBanner = state.localScreen == EfLocalScreen.IN_GAME,
-            onReconnect = viewModel::reconnectOnline,
             onLeave = leaveAndExit,
         )
     }

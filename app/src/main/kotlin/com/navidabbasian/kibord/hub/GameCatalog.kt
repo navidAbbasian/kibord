@@ -71,8 +71,6 @@ object Routes {
     const val ESM_FAMIL = "game/esm_famil"
     const val MORE_GAMES = "more_games"
     const val TEAM_PICKER = "team_picker"
-    const val ACCOUNT = "account"
-    const val LEADERBOARD = "leaderboard"
     const val TABOO = "game/taboo"
     const val SPY = "game/spy"
     const val FOREHEAD = "game/forehead"
@@ -253,7 +251,7 @@ val moreGamesCatalog = listOf(
         emoji = "🎲",
         accent = BackgammonAccent,
         accentDark = BackgammonAccentDark,
-        players = "۲ نفر — حضوری یا آنلاین",
+        players = "۲ نفر — حضوری یا هات‌اسپات",
         route = Routes.BACKGAMMON,
     ),
     GameInfo(
@@ -263,7 +261,7 @@ val moreGamesCatalog = listOf(
         emoji = "🎯",
         accent = LudoAccent,
         accentDark = LudoAccentDark,
-        players = "۲ تا ۴ نفر — با ربات، هات‌اسپات یا آنلاین",
+        players = "۲ تا ۴ نفر — با ربات یا هات‌اسپات",
         route = Routes.LUDO,
     ),
     GameInfo(
@@ -273,7 +271,7 @@ val moreGamesCatalog = listOf(
         emoji = "⭕",
         accent = DoozAccent,
         accentDark = DoozAccentDark,
-        players = "۲ نفر — با ربات، هات‌اسپات یا آنلاین",
+        players = "۲ نفر — با ربات یا هات‌اسپات",
         route = Routes.DOOZ,
     ),
     GameInfo(
@@ -283,7 +281,7 @@ val moreGamesCatalog = listOf(
         emoji = "🃏",
         accent = HokmAccent,
         accentDark = HokmAccentDark,
-        players = "۲ تا ۴ نفر — با ربات، هات‌اسپات یا آنلاین",
+        players = "۲ تا ۴ نفر — با ربات یا هات‌اسپات",
         route = Routes.HOKM,
     ),
     GameInfo(
@@ -293,7 +291,7 @@ val moreGamesCatalog = listOf(
         emoji = "♠️",
         accent = ShelemAccent,
         accentDark = ShelemAccentDark,
-        players = "۴ نفر — با ربات، هات‌اسپات یا آنلاین",
+        players = "۴ نفر — با ربات یا هات‌اسپات",
         route = Routes.SHELEM,
     ),
     GameInfo(
@@ -303,7 +301,7 @@ val moreGamesCatalog = listOf(
         emoji = "🌈",
         accent = UnoAccent,
         accentDark = UnoAccentDark,
-        players = "۲ تا ۴ نفر — با ربات، هات‌اسپات یا آنلاین",
+        players = "۲ تا ۴ نفر — با ربات یا هات‌اسپات",
         route = Routes.UNO,
     ),
     GameInfo(

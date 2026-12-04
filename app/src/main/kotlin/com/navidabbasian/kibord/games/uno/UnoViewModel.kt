@@ -3,10 +3,8 @@ package com.navidabbasian.kibord.games.uno
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.net.NetSession
 import com.navidabbasian.kibord.core.net.NetUiState
-import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.core.settings.GamePrefs
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import com.navidabbasian.kibord.games.uno.engine.UnoBot
@@ -188,11 +186,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
     fun startMatch() {
         val s = _uiState.value
         savePrefs()
-        Analytics.gameSetup(
-            "variant" to s.mode.name.lowercase(),
-            "players" to s.players,
-            "target" to s.target,
-        )
         launchMatch()
     }
 
@@ -220,7 +213,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
             session.send(UnoMessage.PlayAgain)
             return
         }
-        Analytics.gameReplay()
         launchMatch()
     }
 
@@ -260,13 +252,9 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setMyName(name: String) = session.setMyName(name)
 
-    fun setOnline(on: Boolean) {
-        session.setOnline(on)
-    }
-
     fun hostGame() {
         savePrefs()
-        if (session.current.online) session.hostOnline() else session.hostLan()
+        session.hostLan()
     }
 
     fun openJoin() {
@@ -276,8 +264,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun joinLan(address: String, port: Int) = session.joinLan(address, port)
-
-    fun joinOnline(code: String) = session.joinOnline(code)
 
     fun backFromJoin() {
         session.backFromJoin()
@@ -290,12 +276,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(stage = UnoStage.NetEntry, netMode = false, netSeats = emptyList(), mySeat = UNO_HUMAN, game = null) }
     }
 
-    fun resumeOnline() = session.resumeOnline()
-
-    fun discardResume() = session.discardResume()
-
-    fun reconnectOnline() = session.reconnectOnline()
-
     /** میزبان: شروع بازی چندگوشی — صندلی‌های خالی ربات می‌شوند */
     fun startNetGame() {
         val s = _uiState.value
@@ -305,13 +285,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
             if (seat.kind == UnoNetSeatKind.EMPTY) UnoNetSeat(name = bots.next(), kind = UnoNetSeatKind.BOT) else seat
         }
         _uiState.update { it.copy(netSeats = seats) }
-        Analytics.gameSetup(
-            "variant" to s.mode.name.lowercase(),
-            "players" to s.players,
-            "humans" to seats.count { it.isHuman },
-            "net" to session.analyticsNet,
-            "target" to s.target,
-        )
         launchMatch()
     }
 
@@ -457,30 +430,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        override fun onResumeHost(stored: StoredOnlineRoom, decoded: UnoMessage?) {
-            botJob?.cancel()
-            val room = (decoded as? UnoMessage.State)?.room
-            if (room == null) {
-                _uiState.update {
-                    it.copy(
-                        stage = UnoStage.NetLobby,
-                        netMode = true,
-                        netSeats = listOf(UnoNetSeat(name = stored.name, kind = UnoNetSeatKind.HOST)) + List(it.players - 1) { UnoNetSeat() },
-                        mySeat = 0,
-                        game = null,
-                    )
-                }
-                return
-            }
-            val seats = room.seats.map { if (it.kind == UnoNetSeatKind.GUEST) it.copy(connected = false) else it }
-            applyRoom(room.copy(seats = seats, thinkingSeat = null, dealing = false), asHost = true)
-            animId = maxOf(animId, room.handAnim?.id ?: 0)
-            if (_uiState.value.game != null) runBots()
-        }
-
-        override fun onRoomFailed() {
-            _uiState.update { it.copy(stage = UnoStage.NetEntry, netMode = false, game = null) }
-        }
     }
 
     /** مهمان: هرچه میزبان فرستاد، همان حقیقت است */
@@ -865,7 +814,7 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
         mutate { it.copy(thinkingSeat = null) }
     }
 
-    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود ولی اتاقِ اینترنتی ذخیره می‌ماند */
+    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود */
     override fun onCleared() {
         botJob?.cancel()
         unoTimerJob?.cancel()

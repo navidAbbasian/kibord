@@ -58,14 +58,11 @@ class NetSessionTest {
         val commands = CopyOnWriteArrayList<Pair<String, String>>()
         val left = CopyOnWriteArrayList<String>()
         @Volatile var ready = 0
-        @Volatile var failed = 0
         override fun acceptJoin(name: String): String? = acceptError(name).also { if (it == null) joins += name }
         override fun onCommand(name: String, msg: String) { commands += name to msg }
         override fun onDisconnected(name: String) { left += name }
         override fun stateFor(name: String): String? = "state-for-${name.ifBlank { "disk" }}"
         override fun onRoomReady() { ready++ }
-        override fun onResumeHost(stored: com.navidabbasian.kibord.core.net.online.StoredOnlineRoom, decoded: String?) {}
-        override fun onRoomFailed() { failed++ }
     }
 
     private class GuestRec : NetSession.GuestCallbacks<String> {
@@ -114,7 +111,6 @@ class NetSessionTest {
         assertTrue(s.current.isHost)
         assertEquals("علی", s.current.myName)
         assertEquals(1, h.ready)
-        assertFalse(s.current.online)
     }
 
     @Test fun hostLanRefusesBlankName() {
@@ -191,14 +187,6 @@ class NetSessionTest {
         assertEquals("", s.current.hostAddress)
         s.leave()
         assertEquals("", s.current.myName)
-    }
-
-    @Test fun setOnlineWithoutAccountIsRefused() {
-        val (s, _, _) = newSession("g4")
-        val err = s.setOnline(true)
-        assertNotNull(err)
-        assertFalse(s.current.online)
-        assertNull(s.setOnline(false))
     }
 
     @Test fun broadcastReachesAllGuests() {

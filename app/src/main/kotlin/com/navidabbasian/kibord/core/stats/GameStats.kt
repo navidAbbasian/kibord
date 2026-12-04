@@ -1,14 +1,11 @@
 package com.navidabbasian.kibord.core.stats
 
 import android.content.Context
-import com.navidabbasian.kibord.core.analytics.Analytics
 import android.os.SystemClock
 
 /**
  * دفترچه‌ی محلیِ این گوشی: فقط شمار بازی‌های انجام‌شده (برای نشان‌ها و
- * پیشنهاد امتیازدهی). آمارِ بازیکن‌ها — برد و باخت هر آدم — فقط در بازی
- * اینترنتی و روی حساب آنلاینش ثبت می‌شود؛ بازی آفلاین چیزی برای کسی
- * نمی‌نویسد چون اسم‌هایش دستی است.
+ * پیشنهاد امتیازدهی). هیچ‌چیز از این گوشی بیرون نمی‌رود.
  */
 object GameStats {
 
@@ -67,7 +64,6 @@ object GameStats {
         e.putStringSet(KEY_GAME_IDS, (p.getStringSet(KEY_GAME_IDS, emptySet()) ?: emptySet()) + gameId)
         e.apply()
         // این تنها جایی است که یک بازی «واقعاً تمام‌شده» شناخته می‌شود
-        Analytics.gameFinished(gameId)
         return true
     }
 

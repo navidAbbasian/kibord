@@ -53,7 +53,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
 import androidx.compose.foundation.layout.fillMaxHeight
 import com.navidabbasian.kibord.core.ui.components.ComingSoonBadge
@@ -402,7 +401,7 @@ val gameGuides = listOf(
             "قهرمان سِری" to "هرکی زودتر به تعداد بردِ هدف برسه قهرمانه؛ پز بده، یا «دوباره بازی» بزن.",
         ),
         tips = listOf(
-            "دو گوشی؟ «چند گوشی» رو بزن — میزبان ❌ می‌شه و دوستت با هات‌اسپات یا کد اتاق اینترنتی ⭕ می‌شینه.",
+            "دو گوشی؟ «چند گوشی» رو بزن — میزبان ❌ می‌شه و دوستت با هات‌اسپات ⭕ می‌شینه.",
             "خونه‌ی وسط رو اول بگیر — بیشترین خط‌ها ازش رد می‌شن.",
             "اگه حریف دوتا کنار هم داره، اول سدش کن، بعد به فکر حمله باش.",
             "با دو تا تهدید هم‌زمان (فورک) حریف نمی‌تونه هر دو رو بگیره.",
@@ -529,7 +528,6 @@ private fun GuideCard(game: GameInfo, guide: GameGuide?, index: Int) {
                     enabled = available
                 ) {
                     sound?.playButtonClick()
-                    if (!expanded) Analytics.track("guide_open", "game_id" to game.id)
                     expanded = !expanded
                 }
                 .padding(horizontal = 16.dp, vertical = 14.dp),

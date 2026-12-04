@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.R
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
 import com.navidabbasian.kibord.core.ui.components.KButton
 import com.navidabbasian.kibord.core.util.toPersianDigits
@@ -67,7 +66,7 @@ private val onboardSteps = listOf(
     OnboardStep(
         emoji = "📵",
         title = "آفلاین، بدون اجبار به اکانت",
-        body = "همه‌ی بازی‌ها بدون اینترنت و بدون ثبت‌نام کار می‌کنن؛ بازی‌های چندگوشی هم با وای‌فای یا هات‌اسپاتِ خودتون.\n\nبرای بازی اینترنتی یه حساب می‌سازی؛ اسمت همون یوزرنیمته و بردهات توی رتبه‌بندی می‌ره. یه آمار ناشناس هم از اینکه کدوم بازی‌ها بیشتر بازی می‌شن جمع می‌کنیم تا اپ بهتر شه — بدون اطلاعات شخصی، و از تنظیمات خاموش می‌شه.",
+        body = "همه‌ی بازی‌ها بدون اینترنت و بدون ثبت‌نام کار می‌کنن؛ بازی‌های چندگوشی هم با وای‌فای یا هات‌اسپاتِ خودتون.\n\nهیچ حسابی لازم نیست و هیچ آمار یا اطلاعاتی از شما جمع نمی‌شه.",
     ),
     OnboardStep(
         emoji = "👨‍👩‍👧‍👦",
@@ -178,7 +177,6 @@ fun OnboardingScreen(onDone: () -> Unit) {
                     onClick = {
                         sound?.playButtonClick()
                         if (isLast) {
-                            Analytics.track("onboarding_done", "skipped" to false)
                             onDone()
                         }
                         else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
@@ -198,7 +196,6 @@ fun OnboardingScreen(onDone: () -> Unit) {
                             indication = null,
                         ) {
                             sound?.playButtonClick()
-                            Analytics.track("onboarding_done", "skipped" to true)
                             onDone()
                         }
                         .padding(6.dp),

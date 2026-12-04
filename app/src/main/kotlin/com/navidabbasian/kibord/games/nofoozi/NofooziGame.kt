@@ -38,7 +38,7 @@ import com.navidabbasian.kibord.games.nofoozi.ui.NfWinnerScreen
 import com.navidabbasian.kibord.games.nofoozi.viewmodel.NfLocalScreen
 import com.navidabbasian.kibord.games.nofoozi.viewmodel.NofooziViewModel
 
-/** ریشه‌ی کلمه‌ی نفوذی — بازی چندگوشی (وای‌فای/هات‌اسپات یا اینترنت) */
+/** ریشه‌ی کلمه‌ی نفوذی — بازی چندگوشی (وای‌فای/هات‌اسپات) */
 @Composable
 fun NofooziGame(
     onExitToHub: () -> Unit,
@@ -83,11 +83,8 @@ fun NofooziGame(
                         emoji = "🥸",
                         title = "کلمه‌ی نفوذی",
                         onNameChanged = viewModel::setMyName,
-                        onToggleOnline = viewModel::setOnline,
                         onHost = viewModel::hostGame,
                         onJoin = viewModel::openJoinScreen,
-                        onResume = viewModel::resumeOnline,
-                        onDiscardResume = viewModel::discardResume,
                         subtitle = "هر کس با گوشی خودش — همه یه کلمه می‌گیرن و یکی‌شون کلمه‌ی شبیهِ دیگه‌ای؛ نفوذی رو پیدا کنید!",
                         hostOptions = {
                             NfRoundsOptions(rounds = state.pendingRounds, onRounds = viewModel::setTotalRounds)
@@ -102,7 +99,6 @@ fun NofooziGame(
                         emoji = "🥸",
                         onJoin = { game -> viewModel.joinLan(game.address, game.port) },
                         onManualJoin = { address -> viewModel.joinLan(address, LanServer.BASE_PORT) },
-                        onJoinOnline = viewModel::joinOnline,
                         hostLabel = { "نفوذیِ $it" },
                     )
                 }
@@ -167,8 +163,6 @@ fun NofooziGame(
 
         NetConnectionOverlays(
             net = net,
-            showAwayBanner = state.localScreen == NfLocalScreen.IN_GAME,
-            onReconnect = viewModel::reconnectOnline,
             onLeave = leaveAndExit,
         )
     }

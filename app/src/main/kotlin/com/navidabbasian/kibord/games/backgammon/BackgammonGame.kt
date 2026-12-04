@@ -53,7 +53,7 @@ internal fun bgGameEndLabel(match: BgMatch, game: BgState): String {
     return "$how (${points.toPersianDigits()} امتیاز)"
 }
 
-/** ریشه‌ی بازی تخته‌نرد — سه روش؛ روی یک گوشی، شبکه‌ی محلی یا اینترنتی */
+/** ریشه‌ی بازی تخته‌نرد — سه روش؛ روی یک گوشی، شبکه‌ی محلی */
 @Composable
 fun BackgammonGame(
     onExitToHub: () -> Unit,
@@ -117,8 +117,6 @@ fun BackgammonGame(
                     BgVariantSelectScreen(
                         state = state,
                         onPick = viewModel::chooseVariant,
-                        onResume = viewModel::resumeOnline,
-                        onDiscardResume = viewModel::discardResume,
                     )
                 }
 
@@ -140,11 +138,8 @@ fun BackgammonGame(
                         emoji = "🎲",
                         title = variantName(state.variant),
                         onNameChanged = viewModel::setMyName,
-                        onToggleOnline = viewModel::setOnlineMode,
                         onHost = viewModel::hostGame,
                         onJoin = viewModel::openJoinScreen,
-                        onResume = viewModel::resumeOnline,
-                        onDiscardResume = viewModel::discardResume,
                         subtitle = "هر کدوم با گوشی خودتون — یکی میزبان می‌شه و اون یکی بهش می‌پیونده",
                     )
                 }
@@ -156,7 +151,6 @@ fun BackgammonGame(
                         emoji = "🎲",
                         onJoin = { g -> viewModel.joinLan(g.address, g.port) },
                         onManualJoin = { address -> viewModel.joinLan(address, LanServer.BASE_PORT) },
-                        onJoinOnline = viewModel::joinOnline,
                         hostLabel = { "تخته‌نردِ $it" },
                     )
                 }
@@ -209,8 +203,6 @@ fun BackgammonGame(
 
         NetConnectionOverlays(
             net = net,
-            showAwayBanner = state.stage == BgStage.Playing,
-            onReconnect = viewModel::reconnectOnline,
             onLeave = leaveAndExit,
         )
     }

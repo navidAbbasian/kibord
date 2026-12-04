@@ -68,7 +68,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.navidabbasian.kibord.core.cloud.AccountViewModel
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.settings.LocalSettingsRepository
 import com.navidabbasian.kibord.core.stats.GameStats
@@ -84,7 +83,6 @@ import com.navidabbasian.kibord.core.ui.components.rememberMorphingBlobShape
 import com.navidabbasian.kibord.core.ui.theme.VioletDeep
 import com.navidabbasian.kibord.core.ui.theme.VioletPrimary
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -130,7 +128,6 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                 index = 0,
                 onCheckedChange = {
                     sound?.playButtonClick()
-                    Analytics.track("setting_change", "key" to "sound", "value" to it)
                     scope.launch { repo?.setSoundEnabled(it) }
                 }
             )
@@ -143,7 +140,6 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                 index = 1,
                 onCheckedChange = {
                     sound?.playButtonClick()
-                    Analytics.track("setting_change", "key" to "music", "value" to it)
                     scope.launch { repo?.setMusicEnabled(it) }
                 }
             )
@@ -156,45 +152,9 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                 index = 2,
                 onCheckedChange = {
                     if (it) sound?.vibrate(40)
-                    Analytics.track("setting_change", "key" to "vibration", "value" to it)
                     scope.launch { repo?.setVibrationEnabled(it) }
                 }
             )
-        }
-
-        item {
-            val context = LocalContext.current
-            val analyticsOn = remember { mutableStateOf(!Analytics.isOptedOut(context)) }
-            BlobToggleRow(
-                emoji = "📊",
-                label = "ارسال آمار ناشناس استفاده",
-                checked = analyticsOn.value,
-                index = 3,
-                onCheckedChange = {
-                    sound?.playButtonClick()
-                    analyticsOn.value = it
-                    // آخرین رویداد قبل از خاموش شدن: تا بدانیم چند نفر خاموش می‌کنند
-                    Analytics.track("setting_change", "key" to "analytics", "value" to it)
-                    Analytics.setOptOut(context, !it)
-                }
-            )
-        }
-
-        // ---- حساب کاربری ----
-        item {
-            Text(
-                text = "حساب کاربری",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp, top = 8.dp)
-            )
-        }
-        item {
-            AccountCard(onOpen = { onOpenRoute(Routes.ACCOUNT) })
-        }
-        item {
-            LeaderboardCard(onOpen = { onOpenRoute(Routes.LEADERBOARD) })
         }
 
         // ---- ظاهر: سه سنگریزه‌ی تم ----
@@ -212,7 +172,6 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                 current = themeMode,
                 onSelect = { mode ->
                     sound?.playButtonClick()
-                    Analytics.track("setting_change", "key" to "theme", "value" to mode.name.lowercase())
                     scope.launch { repo?.setThemeMode(mode) }
                 }
             )
@@ -231,7 +190,6 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
                 current = uiStyle,
                 onSelect = { picked ->
                     sound?.playButtonClick()
-                    Analytics.track("setting_change", "key" to "ui_style", "value" to picked.key)
                     scope.launch { repo?.setUiStyle(picked) }
                 }
             )
@@ -564,123 +522,7 @@ private fun ThemePebbles(
     }
 }
 
-/**
- * کارت حساب در تنظیمات: اگر وارد شده باشد یوزرنیمش را نشان می‌دهد،
- * وگرنه دعوت به ساختن حساب می‌کند. بازی‌ها به این وابسته نیستند.
- */
-@Composable
-private fun AccountCard(onOpen: () -> Unit) {
-    val extras = kiExtras
-    val viewModel: AccountViewModel = viewModel()
-    val state by viewModel.uiState.collectAsState()
-    val profile = state.profile
 
-    // هر بار که به تنظیمات برمی‌گردیم، وضعیت تازه خوانده می‌شود
-    LaunchedEffect(Unit) { viewModel.refreshProfile() }
-
-    val skinned = isSkinnedStyle
-    val shape = if (skinned) kiShape(18.dp) else rememberMorphingBlobShape(phase = 3.3f)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(end = if (skinned) kiSkin.shadowOffset else 0.dp, bottom = if (skinned) kiSkin.shadowOffset else 0.dp)
-            .kiPanel(shape, highlight = if (profile != null && !skinned) brandAccent.copy(alpha = 0.55f) else null)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { onOpen() }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .kiBadge(
-                    fill = if (profile != null) brandAccent else extras.glass,
-                    classicShape = blobShape(seed = 91),
-                    classicBrush = if (profile != null) {
-                        Brush.radialGradient(
-                            colors = listOf(lerp(brandAccent, Color.White, 0.25f), brandAccent),
-                            center = Offset(0.3f, 0.25f),
-                            radius = 130f
-                        )
-                    } else {
-                        Brush.radialGradient(listOf(extras.glass, extras.glass))
-                    },
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(text = if (profile != null) "🎖️" else "👤", fontSize = 20.sp)
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = profile?.let { "\u200E@${it.username}" } ?: "ورود یا ثبت‌نام",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = if (profile != null) {
-                    "بازی اینترنتی با همین یوزرنیم؛ بردهات توی رتبه‌بندی می‌ره"
-                } else {
-                    "برای بازی اینترنتی و رتبه‌بندی لازمه"
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(text = "‹", fontSize = 22.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** ردیف رتبه‌بندی: لیدربورد هر بازی (فقط بازی‌های اینترنتی) */
-@Composable
-private fun LeaderboardCard(onOpen: () -> Unit) {
-    val extras = kiExtras
-    val skinned = isSkinnedStyle
-    val shape = if (skinned) kiShape(18.dp) else rememberMorphingBlobShape(phase = 5.1f)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(end = if (skinned) kiSkin.shadowOffset else 0.dp, bottom = if (skinned) kiSkin.shadowOffset else 0.dp)
-            .kiPanel(shape)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { onOpen() }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .kiBadge(
-                    fill = extras.gold,
-                    classicShape = blobShape(seed = 47),
-                    classicBrush = Brush.radialGradient(listOf(extras.glass, extras.glass)),
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(text = "🏆", fontSize = 20.sp)
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "رتبه‌بندی بازی‌ها",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = "پرافتخارترین بازیکن‌های هر بازی اینترنتی",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(text = "‹", fontSize = 22.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
 
 /** مقصد پیام‌های بازیکن‌ها */
 private const val FEEDBACK_EMAIL = "abbasian.navid@gmail.com"

@@ -34,7 +34,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
-import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
 import com.navidabbasian.kibord.core.ui.components.ChoiceBubble
 import com.navidabbasian.kibord.core.ui.components.ConfettiOverlay
@@ -53,13 +52,11 @@ import com.navidabbasian.kibord.games.backgammon.engine.BgState
 import com.navidabbasian.kibord.games.backgammon.engine.BgVariant
 
 
-/** صفحه‌ی انتخاب روش: کلاسیک، هلندی، هایپرگامون (+ پیشنهاد ادامه‌ی بازی اینترنتیِ نیمه‌کاره) */
+/** صفحه‌ی انتخاب روش: کلاسیک، هلندی، هایپرگامون */
 @Composable
 internal fun BgVariantSelectScreen(
     state: BgUiState,
     onPick: (BgVariant) -> Unit,
-    onResume: () -> Unit,
-    onDiscardResume: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         GameHelpButton(gameId = "backgammon", modifier = Modifier.align(Alignment.TopStart))
@@ -83,17 +80,6 @@ internal fun BgVariantSelectScreen(
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(24.dp))
-            state.resumable?.let { stored ->
-                // بازی اینترنتی نیمه‌کاره: همین اول کار پیشنهاد ادامه بده
-                BgResumeCard(
-                    stored = stored,
-                    busy = state.connecting,
-                    error = state.connectError,
-                    onResume = onResume,
-                    onDiscard = onDiscardResume,
-                )
-                Spacer(modifier = Modifier.height(18.dp))
-            }
             BgVariantCard(
                 emoji = "🏛️",
                 title = "تخته‌نرد کلاسیک",
@@ -153,68 +139,6 @@ internal fun BgVariantCard(emoji: String, title: String, desc: String, onClick: 
                     text = desc,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-/** کارتِ «بازی اینترنتی نیمه‌کاره داری» — ادامه بده یا بی‌خیال */
-@Composable
-internal fun BgResumeCard(
-    stored: StoredOnlineRoom,
-    busy: Boolean,
-    error: String?,
-    onResume: () -> Unit,
-    onDiscard: () -> Unit,
-) {
-    TicketCard(modifier = Modifier.fillMaxWidth(), tilt = -1f) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = "🔁 بازی اینترنتی نیمه‌کاره داری",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "اتاق ${stored.code} — ${if (stored.isHost) "میزبان بودی" else "مهمان بودی"}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            error?.let {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = kiExtras.danger,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                KButton(
-                    text = if (busy) "یه لحظه…" else "ادامه بده",
-                    enabled = !busy,
-                    onClick = onResume,
-                    modifier = Modifier.weight(1f),
-                )
-                KButton(
-                    text = "بی‌خیال",
-                    style = KButtonStyle.Glass,
-                    enabled = !busy,
-                    onClick = onDiscard,
-                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -288,7 +212,7 @@ internal fun BgModeSelectScreen(
             )
             ChoiceBubble(
                 main = "دو گوشی",
-                sub = "شبکه‌ی محلی\nیا اینترنتی",
+                sub = "وای‌فای یا\nهات‌اسپات",
                 emoji = "📶",
                 size = 148.dp,
                 mainFontSize = 22.sp,

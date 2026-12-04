@@ -383,7 +383,7 @@ private fun BgPlayerHeader(
         !state.isNetPlay -> true
         state.myPlayer == player -> true
         state.netRole == BgNetRole.HOST -> state.room.guestConnected
-        else -> !state.lostConnection && !state.hostAway
+        else -> !state.lostConnection
     }
 
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {

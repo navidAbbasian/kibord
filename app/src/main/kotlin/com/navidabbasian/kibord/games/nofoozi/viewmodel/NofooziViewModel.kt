@@ -3,12 +3,10 @@ package com.navidabbasian.kibord.games.nofoozi.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.navidabbasian.kibord.core.analytics.Analytics
 import com.navidabbasian.kibord.core.content.ContentBank
 import com.navidabbasian.kibord.core.content.PlayedContentStore
 import com.navidabbasian.kibord.core.net.NetSession
 import com.navidabbasian.kibord.core.net.NetUiState
-import com.navidabbasian.kibord.core.net.online.StoredOnlineRoom
 import com.navidabbasian.kibord.core.util.sameName
 import com.navidabbasian.kibord.games.nofoozi.engine.NfEngine
 import com.navidabbasian.kibord.games.nofoozi.model.NF_MIN_PLAYERS
@@ -53,7 +51,7 @@ data class NofooziUiState(
  * میزبان: مرجع حقیقت؛ قوانین در [NfEngine] است و برای هر مهمان عکسِ سانسورشده‌ی
  * خودش فرستاده می‌شود (کلمه‌ی بقیه و هویت نفوذی تا نتیجه‌ی راند از شبکه رد نمی‌شود).
  * مهمان: فرمان می‌فرستد و هرچه از میزبان رسید همان را نشان می‌دهد.
- * شبکه (محلی و اینترنتی، اتاق پایدار، وصل‌شدن دوباره) کارِ [NetSession] مشترک است.
+ * شبکه (محلی، با کشف خودکار) کارِ [NetSession] مشترک است.
  */
 class NofooziViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -97,10 +95,6 @@ class NofooziViewModel(application: Application) : AndroidViewModel(application)
 
     fun setMyName(name: String) = session.setMyName(name)
 
-    fun setOnline(on: Boolean) {
-        session.setOnline(on)
-    }
-
     /** تعداد راند: پیش از ساخت اتاق، و در لابی هم قابل تغییر */
     fun setTotalRounds(rounds: Int) {
         val r = rounds.coerceIn(1, 10)
@@ -110,9 +104,9 @@ class NofooziViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /** میزبان شو — روی وای‌فای یا اینترنت، بسته به سوییچ */
+    /** میزبان شو — روی وای‌فای یا هات‌اسپات */
     fun hostGame() {
-        if (session.current.online) session.hostOnline() else session.hostLan()
+        session.hostLan()
     }
 
     fun openJoinScreen() {
@@ -122,8 +116,6 @@ class NofooziViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun joinLan(address: String, port: Int) = session.joinLan(address, port)
-
-    fun joinOnline(code: String) = session.joinOnline(code)
 
     fun backToEntryFromJoin() {
         session.backFromJoin()
@@ -136,24 +128,12 @@ class NofooziViewModel(application: Application) : AndroidViewModel(application)
         _uiState.update { NofooziUiState(myName = session.current.myName, pendingRounds = it.pendingRounds) }
     }
 
-    fun resumeOnline() = session.resumeOnline()
-
-    fun discardResume() = session.discardResume()
-
-    fun reconnectOnline() = session.reconnectOnline()
-
     // ================= شروع و فرمان‌های داخل بازی =================
 
     fun startGame() = hostOnly {
         val s = _uiState.value.snapshot
         val playerCount = s.players.count { it.connected }
         if (playerCount < NF_MIN_PLAYERS) return@hostOnly
-        Analytics.gameSetup(
-            "players" to playerCount,
-            "rounds" to s.totalRounds,
-            "undercovers" to undercoverCountFor(playerCount),
-            "net" to session.analyticsNet,
-        )
         val next = NfEngine.deal(s, drawPair() ?: return@hostOnly, roundIndex = 1, resetScores = true) ?: return@hostOnly
         mutateSnapshot { next }
     }
@@ -199,7 +179,6 @@ class NofooziViewModel(application: Application) : AndroidViewModel(application)
 
     /** میزبان: بازی دوباره با همان جمع */
     fun playAgain() = hostOnly {
-        Analytics.gameReplay()
         mutateSnapshot { NfEngine.playAgain(it) }
     }
 
@@ -306,23 +285,6 @@ class NofooziViewModel(application: Application) : AndroidViewModel(application)
             _uiState.update { it.copy(localScreen = NfLocalScreen.IN_GAME, snapshot = lobbyOf(name, rounds)) }
         }
 
-        override fun onResumeHost(stored: StoredOnlineRoom, decoded: NfMessage?) {
-            val name = stored.name
-            val saved = (decoded as? NfMessage.State)?.snapshot
-                ?.takeIf { it.players.any { p -> sameName(p.name, name) } }
-            // بقیه را «قطع» علامت می‌زنیم تا با join دوباره‌شان وصل شوند
-            val snapshot = (saved ?: lobbyOf(name, _uiState.value.pendingRounds)).let { s ->
-                s.copy(
-                    hostName = name,
-                    players = s.players.map { p -> p.copy(connected = sameName(p.name, name)) },
-                )
-            }
-            _uiState.update { it.copy(localScreen = NfLocalScreen.IN_GAME, snapshot = snapshot) }
-        }
-
-        override fun onRoomFailed() {
-            _uiState.update { it.copy(localScreen = NfLocalScreen.ENTRY) }
-        }
     }
 
     /** مهمان: هرچه میزبان فرستاد، همان حقیقت است */
@@ -335,13 +297,13 @@ class NofooziViewModel(application: Application) : AndroidViewModel(application)
 
     // ================= خروج و پاک‌سازی =================
 
-    /** خروجِ خواسته‌ی بازیکن: شبکه بسته و اتاق اینترنتیِ ذخیره‌شده هم پاک می‌شود */
+    /** خروجِ خواسته‌ی بازیکن: شبکه بسته می‌شود */
     fun leaveGame() {
         session.leave()
         _uiState.update { NofooziUiState(pendingRounds = it.pendingRounds) }
     }
 
-    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود ولی اتاقِ اینترنتی ذخیره می‌ماند */
+    /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود */
     override fun onCleared() {
         super.onCleared()
         session.release()

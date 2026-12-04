@@ -19,7 +19,8 @@ RUN sed -i '/include(":app")/d' settings.gradle.kts \
  && ./gradlew :server:installDist --no-daemon -x test \
       -Dorg.gradle.jvmargs="-Xmx768m -Dfile.encoding=UTF-8" -Pkotlin.compiler.execution.strategy=in-process --console=plain
 
-FROM ${BASE_REGISTRY}eclipse-temurin:17-jre
+# همان ایمیج ساخت (JDK) برای اجرا هم استفاده می‌شود: آینه‌ی ایرانی دانلود لایه‌ی دومِ JRE را گاهی با ۵۰۲ رد می‌کند
+FROM ${BASE_REGISTRY}eclipse-temurin:17-jdk
 RUN useradd --system --uid 10001 --create-home kibord
 WORKDIR /app
 COPY --from=build /src/server/build/install/server /app

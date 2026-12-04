@@ -1,6 +1,9 @@
 # ساخت سرور بخش آنلاین «کی برد؟». زمینه‌ی ساخت (context) باید ریشه‌ی مخزن باشد:
 #   docker build -f server/Dockerfile .
-FROM eclipse-temurin:17-jdk AS build
+# Docker Hub از ایران بسته است؛ روی سرور ایرانی با --build-arg BASE_REGISTRY=docker.arvancloud.ir/ ساخته می‌شود.
+ARG BASE_REGISTRY=""
+
+FROM ${BASE_REGISTRY}eclipse-temurin:17-jdk AS build
 WORKDIR /src
 
 # فقط آنچه سرور لازم دارد: ماژول‌های :engine و :server. اپ اندروید (و SDK آن) در این تصویر نیست،
@@ -13,11 +16,11 @@ COPY server ./server
 RUN sed -i '/include(":app")/d' settings.gradle.kts \
  && printf 'plugins {\n    alias(libs.plugins.kotlin.jvm) apply false\n    alias(libs.plugins.kotlin.serialization) apply false\n}\n' > build.gradle.kts \
  && chmod +x gradlew \
- && ./gradlew :server:installDist --no-daemon -x test
+ && ./gradlew :server:installDist --no-daemon -x test \
+      -Dorg.gradle.jvmargs="-Xmx768m -Dfile.encoding=UTF-8" -Pkotlin.compiler.execution.strategy=in-process --console=plain
 
-FROM eclipse-temurin:17-jre
-RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* \
- && useradd --system --uid 10001 --create-home kibord
+FROM ${BASE_REGISTRY}eclipse-temurin:17-jre
+RUN useradd --system --uid 10001 --create-home kibord
 WORKDIR /app
 COPY --from=build /src/server/build/install/server /app
 USER kibord
@@ -26,5 +29,7 @@ USER kibord
 ENV JAVA_OPTS="-Xms64m -Xmx384m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m"
 ENV PORT=8080
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 CMD curl -fs http://localhost:8080/health || exit 1
+# بدون curl تا ساخت به مخزن بسته‌های سیستم عامل (apt) نیاز نداشته باشد
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/${PORT:-8080} && printf "GET /health HTTP/1.0\r\n\r\n" >&3 && grep -q "200 OK" <&3' || exit 1
 ENTRYPOINT ["/app/bin/server"]

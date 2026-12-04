@@ -1,0 +1,4 @@
+o08:55:19.717 INFO  io.ktor.test - No ktor.deployment.watch patterns specified, automatic reload is not active.
+H08:55:19.812 INFO  io.ktor.test - Application started in 0.112 seconds.
+D08:55:19.814 INFO  io.ktor.test - Responding at http://localhost:80
+F08:55:19.815 INFO  io.ktor.test - Responding at https://localhost:443

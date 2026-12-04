@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.server.SupportTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:55:21.523Z" hostname="396e6440042a" time="0.209">
+  <properties/>
+  <testcase name="passwordHashIsSalted" classname="com.navidabbasian.kibord.server.SupportTest" time="0.123"/>
+  <testcase name="rateLimiterAllowsThenBlocksThenRecovers" classname="com.navidabbasian.kibord.server.SupportTest" time="0.001"/>
+  <testcase name="validation" classname="com.navidabbasian.kibord.server.SupportTest" time="0.001"/>
+  <testcase name="configRefusesUnsafeSecretsInProduction" classname="com.navidabbasian.kibord.server.SupportTest" time="0.0"/>
+  <testcase name="passwordHashVerifies" classname="com.navidabbasian.kibord.server.SupportTest" time="0.083"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

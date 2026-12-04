@@ -27,7 +27,7 @@ jobs:
       - name: Unit tests
         run: |
           chmod +x gradlew
-          ./gradlew :engine:test testDebugUnitTest --no-daemon
+          ./gradlew :engine:test :server:test testDebugUnitTest --no-daemon
 
       - name: Prepare signing keystore
         env:

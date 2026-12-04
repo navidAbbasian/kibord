@@ -1,0 +1,172 @@
+package com.navidabbasian.kibord.server
+
+import io.ktor.http.HttpStatusCode
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.application.Application
+import io.ktor.server.application.install
+import io.ktor.server.auth.Authentication
+import io.ktor.server.auth.authenticate
+import io.ktor.server.auth.jwt.JWTPrincipal
+import io.ktor.server.auth.jwt.jwt
+import io.ktor.server.auth.principal
+import io.ktor.server.plugins.calllogging.CallLogging
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.request.receive
+import io.ktor.server.response.respond
+import io.ktor.server.routing.RoutingCall
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.route
+import io.ktor.server.routing.routing
+import io.ktor.server.websocket.WebSockets
+import io.ktor.server.websocket.pingPeriod
+import io.ktor.server.websocket.timeout
+import io.ktor.server.websocket.webSocket
+import io.ktor.websocket.CloseReason
+import io.ktor.websocket.Frame
+import io.ktor.websocket.close
+import io.ktor.websocket.readText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import org.slf4j.LoggerFactory
+import java.security.SecureRandom
+import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
+
+/** وابستگی‌های سرور — در تست‌ها نسخه‌ی درون‌حافظه تزریق می‌شود. */
+class Deps(
+    val config: ServerConfig,
+    val users: UserRepository,
+    val jwt: JwtService = JwtService(config),
+    val authLimiter: RateLimiter = RateLimiter(limit = 10, windowMs = 60_000),
+    val guestLimiter: RateLimiter = RateLimiter(limit = 5, windowMs = 60_000),
+    val connections: ConnectionRegistry = ConnectionRegistry(),
+)
+
+private val log = LoggerFactory.getLogger("kibord.server")
+
+/** یک رمز ساختگی تا زمان پاسخ برای «کاربر ناموجود» با «رمز غلط» یکی باشد (جلوگیری از شناسایی یوزرنیم‌ها) */
+private val DUMMY_HASH: String by lazy { PasswordHasher.hash("dummy-password") }
+
+private val guestRandom = SecureRandom()
+
+private fun RoutingCall.clientIp(): String =
+    // پشت Traefik هستیم؛ آخرین مقدار را پروکسیِ خودمان اضافه کرده و قابل جعل نیست
+    request.headers["X-Forwarded-For"]?.substringAfterLast(',')?.trim()?.takeIf { it.isNotEmpty() }
+        ?: request.local.remoteHost
+
+private suspend fun RoutingCall.fail(status: HttpStatusCode, code: String, message: String) =
+    respond(status, ErrorResponse(error = message, code = code))
+
+fun Application.module(deps: Deps) {
+    install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true; encodeDefaults = true }) }
+    install(CallLogging)
+    install(StatusPages) {
+        exception<Throwable> { call, cause ->
+            log.error("خطای پیش‌بینی‌نشده", cause)
+            call.respond(HttpStatusCode.InternalServerError, ErrorResponse("خطای داخلی سرور", "internal"))
+        }
+    }
+    install(WebSockets) {
+        pingPeriod = 20.seconds
+        timeout = 60.seconds
+        maxFrameSize = 64 * 1024
+    }
+    install(Authentication) {
+        jwt("auth") {
+            verifier(deps.jwt.verifier)
+            validate { cred -> if (runCatching { UUID.fromString(cred.payload.subject) }.isSuccess) JWTPrincipal(cred.payload) else null }
+            challenge { _, _ -> call.respond(HttpStatusCode.Unauthorized, ErrorResponse("ورود لازم است", "unauthorized")) }
+        }
+    }
+
+    routing {
+        get("/health") {
+            val db = withContext(Dispatchers.IO) { deps.users.ping() }
+            call.respond(
+                if (db) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
+                mapOf("status" to if (db) "ok" else "degraded", "db" to db.toString(), "online" to deps.connections.count().toString()),
+            )
+        }
+
+        route("/api/v1") {
+            route("/auth") {
+                get("/username-available") {
+                    val u = Validation.normalizeUsername(call.request.queryParameters["u"].orEmpty())
+                    if (!deps.authLimiter.allow("avail:" + call.clientIp())) return@get call.fail(HttpStatusCode.TooManyRequests, "rate_limited", "کمی بعد دوباره امتحان کن")
+                    val ok = Validation.username(u) == null && !withContext(Dispatchers.IO) { deps.users.usernameTaken(u) }
+                    call.respond(AvailabilityResponse(ok))
+                }
+
+                post("/register") {
+                    if (!deps.authLimiter.allow("reg:" + call.clientIp())) return@post call.fail(HttpStatusCode.TooManyRequests, "rate_limited", "تلاش‌های زیاد؛ کمی بعد دوباره امتحان کن")
+                    val req = call.receive<RegisterRequest>()
+                    val username = Validation.normalizeUsername(req.username)
+                    Validation.username(username)?.let { return@post call.fail(HttpStatusCode.BadRequest, "bad_username", it) }
+                    Validation.password(req.password)?.let { return@post call.fail(HttpStatusCode.BadRequest, "bad_password", it) }
+                    val hash = withContext(Dispatchers.Default) { PasswordHasher.hash(req.password) }
+                    val user = withContext(Dispatchers.IO) {
+                        deps.users.create(username, Validation.displayName(req.displayName, username), hash, isGuest = false)
+                    } ?: return@post call.fail(HttpStatusCode.Conflict, "taken", "این یوزرنیم قبلاً گرفته شده")
+                    call.respond(HttpStatusCode.Created, AuthResponse(deps.jwt.issue(user), user.toDto()))
+                }
+
+                post("/login") {
+                    if (!deps.authLimiter.allow("login:" + call.clientIp())) return@post call.fail(HttpStatusCode.TooManyRequests, "rate_limited", "تلاش‌های زیاد؛ کمی بعد دوباره امتحان کن")
+                    val req = call.receive<LoginRequest>()
+                    val found = withContext(Dispatchers.IO) { deps.users.findByUsername(Validation.normalizeUsername(req.username)) }
+                    val ok = withContext(Dispatchers.Default) { PasswordHasher.verify(req.password, found?.passwordHash ?: DUMMY_HASH) }
+                    if (found == null || found.passwordHash == null || !ok) {
+                        return@post call.fail(HttpStatusCode.Unauthorized, "invalid_credentials", "یوزرنیم یا رمز اشتباه است")
+                    }
+                    withContext(Dispatchers.IO) { deps.users.touch(found.user.id) }
+                    call.respond(AuthResponse(deps.jwt.issue(found.user), found.user.toDto()))
+                }
+
+                post("/guest") {
+                    if (!deps.guestLimiter.allow("guest:" + call.clientIp())) return@post call.fail(HttpStatusCode.TooManyRequests, "rate_limited", "تلاش‌های زیاد؛ کمی بعد دوباره امتحان کن")
+                    repeat(5) {
+                        val tag = (1..8).map { "abcdefghijklmnopqrstuvwxyz0123456789"[guestRandom.nextInt(36)] }.joinToString("")
+                        val user = withContext(Dispatchers.IO) {
+                            deps.users.create("guest_$tag", "مهمان ${guestRandom.nextInt(9000) + 1000}", null, isGuest = true)
+                        }
+                        if (user != null) return@post call.respond(HttpStatusCode.Created, AuthResponse(deps.jwt.issue(user), user.toDto()))
+                    }
+                    call.fail(HttpStatusCode.InternalServerError, "internal", "ساخت حساب مهمان انجام نشد")
+                }
+            }
+
+            authenticate("auth") {
+                get("/me") {
+                    val id = UUID.fromString(call.principal<JWTPrincipal>()!!.subject)
+                    val user = withContext(Dispatchers.IO) { deps.users.findById(id) }
+                        ?: return@get call.fail(HttpStatusCode.Unauthorized, "unauthorized", "حساب پیدا نشد")
+                    call.respond(user.toDto())
+                }
+            }
+        }
+
+        /** اتصال زنده‌ی بازی. توکن در هدر Authorization یا پارامتر ?token بیاید. فعلاً فقط سلام و پینگ؛ پروتکل بازی بعداً اضافه می‌شود. */
+        webSocket("/ws/v1") {
+            val token = call.request.headers["Authorization"]?.removePrefix("Bearer ")?.trim()
+                ?: call.request.queryParameters["token"]
+            val userId = token?.let(deps.jwt::userIdOf)
+            val user = userId?.let { withContext(Dispatchers.IO) { deps.users.findById(it) } }
+            if (user == null) {
+                close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized"))
+                return@webSocket
+            }
+            val handle = deps.connections.add(user.id, this)
+            try {
+                send(Frame.Text("""{"type":"hello","userId":"${user.id}","username":"${user.username}"}"""))
+                for (frame in incoming) {
+                    if (frame is Frame.Text && frame.readText() == "ping") send(Frame.Text("pong"))
+                }
+            } finally {
+                deps.connections.remove(handle)
+            }
+        }
+    }
+}

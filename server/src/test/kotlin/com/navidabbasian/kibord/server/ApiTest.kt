@@ -1,0 +1,141 @@
+package com.navidabbasian.kibord.server
+
+import io.ktor.client.call.body
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.websocket.WebSockets
+import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.testing.ApplicationTestBuilder
+import io.ktor.server.testing.testApplication
+import io.ktor.websocket.Frame
+import io.ktor.websocket.readText
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ApiTest {
+    private val config = ServerConfig(port = 0, dbUrl = "", dbUser = "", dbPassword = "", jwtSecret = "x".repeat(40))
+
+    private fun fresh(limit: Int = 100) = Deps(
+        config, InMemoryUserRepository(),
+        authLimiter = RateLimiter(limit, 60_000), guestLimiter = RateLimiter(limit, 60_000),
+    )
+
+    private fun run(deps: Deps = fresh(), block: suspend ApplicationTestBuilder.(io.ktor.client.HttpClient) -> Unit) = testApplication {
+        application { module(deps) }
+        val client = createClient {
+            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
+            install(WebSockets)
+        }
+        block(client)
+    }
+
+    private suspend fun register(c: io.ktor.client.HttpClient, u: String = "ali_1", p: String = "secret1") =
+        c.post("/api/v1/auth/register") { contentType(ContentType.Application.Json); setBody(RegisterRequest(u, p, "علی")) }
+
+    @Test fun healthIsOk() = run { c ->
+        val r = c.get("/health")
+        assertEquals(HttpStatusCode.OK, r.status)
+        assertTrue(r.bodyAsText().contains("\"status\":\"ok\""))
+    }
+
+    @Test fun registerThenMe() = run { c ->
+        val r = register(c)
+        assertEquals(HttpStatusCode.Created, r.status)
+        val auth = r.body<AuthResponse>()
+        assertEquals("ali_1", auth.user.username)
+        assertFalse(auth.user.isGuest)
+        val me = c.get("/api/v1/me") { header("Authorization", "Bearer ${auth.token}") }
+        assertEquals(HttpStatusCode.OK, me.status)
+        assertEquals("ali_1", me.body<UserDto>().username)
+    }
+
+    @Test fun usernameIsCaseInsensitiveAndUnique() = run { c ->
+        assertEquals(HttpStatusCode.Created, register(c, "Sara_9").status)
+        assertEquals(HttpStatusCode.Conflict, register(c, "sara_9").status)
+        assertEquals(HttpStatusCode.Conflict, register(c, "  SARA_9 ").status)
+    }
+
+    @Test fun validationRejectsBadInput() = run { c ->
+        assertEquals(HttpStatusCode.BadRequest, register(c, "ab").status)        // کوتاه
+        assertEquals(HttpStatusCode.BadRequest, register(c, "با فارسی").status)   // نویسه‌ی غیرمجاز
+        assertEquals(HttpStatusCode.BadRequest, register(c, "admin").status)     // رزرو
+        assertEquals(HttpStatusCode.BadRequest, register(c, "guest_abc").status) // پیشوند مهمان
+        assertEquals(HttpStatusCode.BadRequest, register(c, "good_name", "123").status) // رمز کوتاه
+    }
+
+    @Test fun loginWorksAndWrongPasswordFails() = run { c ->
+        register(c)
+        val ok = c.post("/api/v1/auth/login") { contentType(ContentType.Application.Json); setBody(LoginRequest("ALI_1", "secret1")) }
+        assertEquals(HttpStatusCode.OK, ok.status)
+        val bad = c.post("/api/v1/auth/login") { contentType(ContentType.Application.Json); setBody(LoginRequest("ali_1", "wrong!!")) }
+        assertEquals(HttpStatusCode.Unauthorized, bad.status)
+        val missing = c.post("/api/v1/auth/login") { contentType(ContentType.Application.Json); setBody(LoginRequest("nobody", "secret1")) }
+        assertEquals(HttpStatusCode.Unauthorized, missing.status)
+        // پیام برای «کاربر نبود» و «رمز غلط» یکی است (شناسایی یوزرنیم ممکن نشود)
+        assertEquals(bad.bodyAsText(), missing.bodyAsText())
+    }
+
+    @Test fun guestGetsATokenButCannotLoginWithPassword() = run { c ->
+        val r = c.post("/api/v1/auth/guest")
+        assertEquals(HttpStatusCode.Created, r.status)
+        val auth = r.body<AuthResponse>()
+        assertTrue(auth.user.isGuest)
+        assertTrue(auth.user.username.startsWith("guest_"))
+        val me = c.get("/api/v1/me") { header("Authorization", "Bearer ${auth.token}") }
+        assertEquals(HttpStatusCode.OK, me.status)
+        val login = c.post("/api/v1/auth/login") { contentType(ContentType.Application.Json); setBody(LoginRequest(auth.user.username, "anything")) }
+        assertEquals(HttpStatusCode.Unauthorized, login.status)
+    }
+
+    @Test fun meNeedsAValidToken() = run { c ->
+        assertEquals(HttpStatusCode.Unauthorized, c.get("/api/v1/me").status)
+        assertEquals(HttpStatusCode.Unauthorized, c.get("/api/v1/me") { header("Authorization", "Bearer not.a.token") }.status)
+    }
+
+    @Test fun usernameAvailability() = run { c ->
+        assertTrue(c.get("/api/v1/auth/username-available?u=free_one").body<AvailabilityResponse>().available)
+        register(c, "free_one")
+        assertFalse(c.get("/api/v1/auth/username-available?u=free_one").body<AvailabilityResponse>().available)
+        assertFalse(c.get("/api/v1/auth/username-available?u=ab").body<AvailabilityResponse>().available)
+    }
+
+    @Test fun authEndpointsAreRateLimited() = run(fresh(limit = 3)) { c ->
+        repeat(3) { c.post("/api/v1/auth/login") { contentType(ContentType.Application.Json); setBody(LoginRequest("x_user", "wrong!!")) } }
+        val r = c.post("/api/v1/auth/login") { contentType(ContentType.Application.Json); setBody(LoginRequest("x_user", "wrong!!")) }
+        assertEquals(HttpStatusCode.TooManyRequests, r.status)
+    }
+
+    @Test fun websocketSaysHelloAndPongs() = run { c ->
+        val token = register(c).body<AuthResponse>().token
+        c.webSocket("/ws/v1", request = { header("Authorization", "Bearer $token") }) {
+            val hello = withTimeout(5_000) { (incoming.receive() as Frame.Text).readText() }
+            assertTrue(hello.contains("\"type\":\"hello\""))
+            send(Frame.Text("ping"))
+            assertEquals("pong", withTimeout(5_000) { (incoming.receive() as Frame.Text).readText() })
+        }
+    }
+
+    @Test fun websocketRejectsMissingToken() = run { c ->
+        var closed = false
+        runCatching {
+            c.webSocket("/ws/v1") {
+                val f = withTimeout(5_000) { incoming.receiveCatching().getOrNull() }
+                closed = f == null || f is Frame.Close
+            }
+        }.onFailure { closed = true }
+        assertTrue(closed)
+    }
+}

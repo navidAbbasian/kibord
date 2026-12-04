@@ -1,0 +1,38 @@
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
+    application
+}
+
+/**
+ * سرور بخش آنلاین «کی برد؟» — Ktor + Postgres.
+ * موتور بازی‌ها از :engine می‌آید (همان قوانینی که اپ دارد)، پس سرور تنها داور بازی است.
+ */
+kotlin {
+    jvmToolchain(17)
+}
+
+application {
+    mainClass.set("com.navidabbasian.kibord.server.MainKt")
+}
+
+dependencies {
+    implementation(project(":engine"))
+    implementation(libs.ktor.server.core)
+    implementation(libs.ktor.server.netty)
+    implementation(libs.ktor.server.content.negotiation)
+    implementation(libs.ktor.serialization.json)
+    implementation(libs.ktor.server.websockets)
+    implementation(libs.ktor.server.auth)
+    implementation(libs.ktor.server.auth.jwt)
+    implementation(libs.ktor.server.status.pages)
+    implementation(libs.ktor.server.call.logging)
+    implementation(libs.logback.classic)
+    implementation(libs.hikari)
+    implementation(libs.postgresql)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.ktor.server.test.host)
+    testImplementation(libs.ktor.client.content.negotiation)
+    testImplementation(libs.ktor.client.websockets)
+}

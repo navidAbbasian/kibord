@@ -542,7 +542,10 @@ private fun humanHint(state: ShelemUiState, game: ShelemState, humanTurn: Boolea
     game.phase == ShelemPhase.DISCARDING -> if (humanTurn) "۴ کارت انتخاب کن بخوابونی" else "${state.seatName(game.declarer!!)} داره می‌خوابونه…"
     game.phase == ShelemPhase.TRUMP -> if (humanTurn) "حکم رو انتخاب کن" else "${state.seatName(game.declarer!!)} داره حکم می‌کنه…"
     game.phase == ShelemPhase.PLAYING -> when {
-        game.trickWinner != null -> "دست رو ${state.seatName(game.trickWinner)} برد" + if (ShelemRules.teamOf(game.trickWinner) == state.myTeam) " 🎉" else ""
+        game.trickWinner != null -> game.trickWinner.let { w ->
+            val winner = w ?: 0
+            "دست رو ${state.seatName(winner)} برد" + if (ShelemRules.teamOf(winner) == state.myTeam) " 🎉" else ""
+        }
         humanTurn -> if (game.trick.isEmpty()) "نوبت توئه — شروع کن!" else "نوبت توئه!"
         else -> "نوبت ${state.seatName(game.turn)}"
     }

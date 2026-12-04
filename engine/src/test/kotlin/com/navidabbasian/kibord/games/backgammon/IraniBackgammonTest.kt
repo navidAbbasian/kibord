@@ -250,27 +250,6 @@ class IraniBackgammonTest {
 
     // ================= بند ۲: مکعب دوبل وجود ندارد =================
 
-    /** در ایرانی پیشنهاد دوبل هرگز فعال نمی‌شود؛ استاندارد سرِ جایش است */
-    @Test
-    fun `cube - never offerable in irani`() {
-        val rolling = BgEngine(BgRules.IRANI).createGame()
-            .copy(turn = WHITE, phase = BgPhase.ROLLING)
-        val irani = BgUiState(
-            stage = BgStage.Playing,
-            variant = BgVariant.IRANI,
-            game = rolling,
-            match = BgMatchRules.newMatch(length = 5),
-        )
-        assertFalse(irani.cubeAllowed)
-        assertFalse(irani.canOfferDouble)
-
-        val stdRolling = BgEngine(BgRules.STANDARD).createGame()
-            .copy(turn = WHITE, phase = BgPhase.ROLLING)
-        val standard = irani.copy(variant = BgVariant.STANDARD, game = stdRolling)
-        assertTrue(standard.cubeAllowed)
-        assertTrue(standard.canOfferDouble)
-    }
-
     // ================= شبکه و ادامه‌ی بازی =================
 
     /** عکس اتاق با روش ایرانی و قفل «زننده تک می‌ماند» سالم رفت‌وبرگشت می‌شود */

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" tests="22" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:47:02.727Z" hostname="396e6440042a" time="0.122">
+  <properties/>
+  <testcase name="score - made bid scores actual points, not just the bid" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.004"/>
+  <testcase name="bot play - legal over 300+ random tricks" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.067"/>
+  <testcase name="bid - only 5-steps between 100 and 165 are valid" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.001"/>
+  <testcase name="bid - bots always reach a declarer and bot bids are legal" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.01"/>
+  <testcase name="score - shelem doubles when toggle on, not when off" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.0"/>
+  <testcase name="kitty - declarer takes 4, must discard exactly 4 own cards, then picks trump" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.001"/>
+  <testcase name="bid - 165 ends the bidding immediately" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.0"/>
+  <testcase name="kitty - discarded point cards count for the declarer's team" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.0"/>
+  <testcase name="score - failed bid is minus the bid, opponents keep what they took" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.0"/>
+  <testcase name="play - trump beats led suit" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.0"/>
+  <testcase name="points - full deck is 160 card points, hand total 165 with last trick" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.001"/>
+  <testcase name="bot bidding - strong hand bids higher than a weak hand" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.002"/>
+  <testcase name="score - last trick bonus of 5 goes to the team that took the last trick" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.0"/>
+  <testcase name="match - first team to target wins, tie goes to the bidder's team" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.0"/>
+  <testcase name="match - full bot match ends with a winner and scores are consistent" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.013"/>
+  <testcase name="deal - each player gets 12 cards and kitty has 4, no duplicates" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.001"/>
+  <testcase name="score - bidding 165 and making it doubles even with toggle off" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.0"/>
+  <testcase name="bid - once passed you stay out and highest bidder becomes declarer" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.001"/>
+  <testcase name="bot discard - never discards trump or aces when it has junk" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.0"/>
+  <testcase name="play - must follow suit, and trick winner leads next" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.0"/>
+  <testcase name="bid - dealer is forced to take at least 100 when everyone else passes" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.0"/>
+  <testcase name="points - every hand ends with 165 total between the two teams" classname="com.navidabbasian.kibord.games.shelem.ShelemEngineTest" time="0.02"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

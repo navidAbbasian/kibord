@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" tests="28" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:47:02.644Z" hostname="396e6440042a" time="0.03">
+  <properties/>
+  <testcase name="collection order is hakem then five then three quota" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.002"/>
+  <testcase name="void debtor gives any card of their own choosing" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.001"/>
+  <testcase name="duel excludes the human when the human is eliminated" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.001"/>
+  <testcase name="bot at quota ducks cheaply and bot below quota plays to win" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.001"/>
+  <testcase name="trump demand costs three credits and clears three debts" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <testcase name="positions rotate three to five to nine regardless of results" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <testcase name="creditor cannot target a non debtor" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.001"/>
+  <testcase name="player is eliminated when accumulated debt reaches the limit" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <testcase name="void bot debtor gives its worst non trump card automatically" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.001"/>
+  <testcase name="bot collector targets the biggest debtor and picks its weakest suit" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <testcase name="final duel uses two player rules and decides the winner" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.001"/>
+  <testcase name="new match removes exactly one random two for the whole match" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.001"/>
+  <testcase name="deal gives everyone nine then seventeen from a 51 card deck" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <testcase name="quotas are a random permutation of 3 5 9 and hakem holds nine" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.001"/>
+  <testcase name="full simulated match reaches elimination and the duel crowns a winner" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.011"/>
+  <testcase name="mordabadi state serialization round trips" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.003"/>
+  <testcase name="double cross eliminates the bigger debtor and ties go to the three quota seat" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <testcase name="full dealt hand plays exactly seventeen tricks" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <testcase name="creditor must hold a card of the chosen suit" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.001"/>
+  <testcase name="collection is skipped entirely when nobody has credit" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <testcase name="exchange swaps collectors lowest for debtors highest of the chosen suit" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.001"/>
+  <testcase name="settlement adds tricks minus quota to balance and tracks accumulated debt" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <testcase name="trump demand needs at least three credit and three debt" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.001"/>
+  <testcase name="three player variant is labeled mordabadi" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <testcase name="settlement credits and debts always net to zero" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <testcase name="hand does not stop at seven tricks" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <testcase name="bot with big credit and big target debt demands trump" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <testcase name="accumulated debt is never reduced by exchanges but balance is" classname="com.navidabbasian.kibord.games.hokm.MordabadiRulesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

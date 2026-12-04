@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:47:01.346Z" hostname="396e6440042a" time="0.004">
+  <properties/>
+  <testcase name="bar priority - no legal entry means no moves at all" classname="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" time="0.001"/>
+  <testcase name="start - fifteen checkers each, empty bar and off" classname="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" time="0.0"/>
+  <testcase name="rule ten - when only one die is playable the higher one is forced" classname="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" time="0.0"/>
+  <testcase name="block - point with two enemy checkers is illegal" classname="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" time="0.001"/>
+  <testcase name="hit - landing on enemy blot sends it to bar" classname="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" time="0.0"/>
+  <testcase name="bear off - exact roll takes checker off the board" classname="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" time="0.0"/>
+  <testcase name="rule ten - only sequences consuming maximum dice survive" classname="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" time="0.0"/>
+  <testcase name="hit during bear off - bearing disabled while on bar" classname="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" time="0.001"/>
+  <testcase name="doubles - four-four gives four dice uses" classname="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" time="0.0"/>
+  <testcase name="backgammon - loser checker in winner home scores three" classname="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" time="0.0"/>
+  <testcase name="bar priority - only entry moves while bar is occupied" classname="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" time="0.0"/>
+  <testcase name="bear off - big die takes from highest point when nothing higher exists" classname="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" time="0.0"/>
+  <testcase name="gammon - loser with zero borne off scores two" classname="com.navidabbasian.kibord.games.backgammon.StandardBackgammonTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

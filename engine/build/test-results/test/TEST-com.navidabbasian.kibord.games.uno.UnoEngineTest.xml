@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.games.uno.UnoEngineTest" tests="26" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:47:02.860Z" hostname="396e6440042a" time="0.035">
+  <properties/>
+  <testcase name="wild start card asks first player for color" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.007"/>
+  <testcase name="bots play 500 legal turns in every mode without losing a card" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.022"/>
+  <testcase name="new match deals 7 cards each and start card is never wild draw four" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.002"/>
+  <testcase name="classic mode forbids stacking a draw two" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="skip jumps over the next player" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.001"/>
+  <testcase name="single hand target ends the match after one round" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="going out with a draw card still charges the next player before scoring" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="next round keeps totals and rotates the first player" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="drawn unplayable card passes the turn" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="drawn playable card can be played immediately or kept" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="plus four stacks only on plus four and respects the color restriction" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="seven and zero are plain numbers in classic mode" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="zero rotates all hands one step in play direction" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="symbol matches symbol across colors" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="reverse flips direction with three players" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="match ends when the winner reaches the target" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="uncalled uno costs two penalty cards" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.001"/>
+  <testcase name="deck has 108 cards with exact composition" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="playing down to one card opens the uno window and calling closes it" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="wild draw four is legal only without cards of the current color" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.001"/>
+  <testcase name="seven lets the player swap hands with a chosen player" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="merciless stacks accumulate and the loser draws the whole pile" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="draw two builds a pending penalty and resolving draws and skips" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="round scoring sums opponents hands with action and wild values" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="legality matrix on a red 5 top" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <testcase name="reverse acts as skip with two players" classname="com.navidabbasian.kibord.games.uno.UnoEngineTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

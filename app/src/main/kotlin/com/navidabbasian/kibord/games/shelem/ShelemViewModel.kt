@@ -610,7 +610,8 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
                             delay(1150)
                             val next = runCatching { ShelemEngine.collectTrick(g) }.getOrNull() ?: return@launch
                             mutate { it.copy(game = next) }
-                            val won = ShelemRules.teamOf(g.trickWinner) == ui.myTeam
+                            val winner = g.trickWinner ?: return@launch
+                            val won = ShelemRules.teamOf(winner) == ui.myTeam
                             emit(if (won) ShelemSoundEvent.TRICK_WON else ShelemSoundEvent.TRICK_LOST)
                             if (next.phase == ShelemPhase.HAND_OVER || next.phase == ShelemPhase.MATCH_OVER) {
                                 delay(350)

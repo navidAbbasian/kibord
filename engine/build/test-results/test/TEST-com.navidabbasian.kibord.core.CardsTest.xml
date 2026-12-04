@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.core.CardsTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:46:59.994Z" hostname="396e6440042a" time="0.429">
+  <properties/>
+  <testcase name="legalPlaysFollowSuitOtherwiseAnything" classname="com.navidabbasian.kibord.core.CardsTest" time="0.191"/>
+  <testcase name="fullDeckHas52UniqueCards" classname="com.navidabbasian.kibord.core.CardsTest" time="0.099"/>
+  <testcase name="highestTrumpWins" classname="com.navidabbasian.kibord.core.CardsTest" time="0.001"/>
+  <testcase name="trumpBeatsLeadSuit" classname="com.navidabbasian.kibord.core.CardsTest" time="0.0"/>
+  <testcase name="handSortPutsTrumpFirstAndHighToLow" classname="com.navidabbasian.kibord.core.CardsTest" time="0.014"/>
+  <testcase name="highestLeadSuitWinsWithoutTrump" classname="com.navidabbasian.kibord.core.CardsTest" time="0.001"/>
+  <testcase name="offSuitNeverWinsAndLeaderKeepsTie" classname="com.navidabbasian.kibord.core.CardsTest" time="0.001"/>
+  <testcase name="idsRoundTripForEveryCard" classname="com.navidabbasian.kibord.core.CardsTest" time="0.054"/>
+  <testcase name="shuffleIsDeterministicPerSeedAndKeepsCards" classname="com.navidabbasian.kibord.core.CardsTest" time="0.023"/>
+  <testcase name="parseRejectsGarbage" classname="com.navidabbasian.kibord.core.CardsTest" time="0.019"/>
+  <testcase name="idsAreUnique" classname="com.navidabbasian.kibord.core.CardsTest" time="0.0"/>
+  <testcase name="shuffledWithoutRemovesExcluded" classname="com.navidabbasian.kibord.core.CardsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

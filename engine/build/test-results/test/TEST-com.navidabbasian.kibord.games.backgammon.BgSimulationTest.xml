@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.games.backgammon.BgSimulationTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:47:00.610Z" hostname="396e6440042a" time="0.542">
+  <properties/>
+  <testcase name="hyper games finish with conserved checkers" classname="com.navidabbasian.kibord.games.backgammon.BgSimulationTest" time="0.059"/>
+  <testcase name="standard games finish with conserved checkers" classname="com.navidabbasian.kibord.games.backgammon.BgSimulationTest" time="0.216"/>
+  <testcase name="dutch games finish with conserved checkers" classname="com.navidabbasian.kibord.games.backgammon.BgSimulationTest" time="0.267"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

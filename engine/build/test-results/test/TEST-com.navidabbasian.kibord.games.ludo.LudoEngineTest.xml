@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.games.ludo.LudoEngineTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:47:02.678Z" hostname="396e6440042a" time="0.045">
+  <properties/>
+  <testcase name="tokens in the home column are private and cannot be captured" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.013"/>
+  <testcase name="game is over when only one player is left unranked" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.002"/>
+  <testcase name="bringing the fourth token home finishes the player and the game continues for others" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.0"/>
+  <testcase name="bot escapes a threatened token and otherwise advances the leading safe token" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.002"/>
+  <testcase name="ranking lists finishers first then others by progress" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.0"/>
+  <testcase name="a six on the track also grants an extra roll while other numbers end the turn" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.0"/>
+  <testcase name="a six brings a token to the start square and grants another roll" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.001"/>
+  <testcase name="entering the goal needs the exact number" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.0"/>
+  <testcase name="two opponent tokens form a block that cannot be landed on" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.001"/>
+  <testcase name="three sixes in a row lose the turn when the rule is on" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.0"/>
+  <testcase name="bot prefers capture over goal over leaving the base" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.0"/>
+  <testcase name="without a six no token can leave the base and the turn passes" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.001"/>
+  <testcase name="safe start squares prevent captures when enabled" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.001"/>
+  <testcase name="landing on a lone opponent sends it home and grants an extra roll" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.0"/>
+  <testcase name="bot never picks an illegal move in a random simulation and games terminate" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.022"/>
+  <testcase name="three sixes are playable when the rule is off" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.0"/>
+  <testcase name="turn order skips empty seats" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.001"/>
+  <testcase name="own tokens may stack and are never captured by each other" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.0"/>
+  <testcase name="geometry maps every color's last track square into its own home column" classname="com.navidabbasian.kibord.games.ludo.LudoEngineTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

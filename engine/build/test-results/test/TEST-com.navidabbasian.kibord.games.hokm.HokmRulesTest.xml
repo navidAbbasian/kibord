@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.games.hokm.HokmRulesTest" tests="24" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:47:02.581Z" hostname="396e6440042a" time="0.059">
+  <properties/>
+  <testcase name="any card is legal when void in led suit" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.007"/>
+  <testcase name="full simulated matches always finish with a winner" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.012"/>
+  <testcase name="off-suit non-trump card never wins" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="hakem rotates to next seat of winning team on loss and stays on win" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="bot trumps when void and trick is not won by partner" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.001"/>
+  <testcase name="bot chooses the strongest suit as trump" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="hand ends as soon as a team reaches seven tricks" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="kot seven to zero scores two points" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="bot dumps lowest when partner is already winning as last player" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="bot follows suit and wins cheaply when last to play" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.001"/>
+  <testcase name="bot never plays an illegal card over many random tricks" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.027"/>
+  <testcase name="playing out of turn is illegal" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.001"/>
+  <testcase name="lowest trump beats highest of led suit" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="two player hakem kot and hakem switch" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="choose trump is rejected outside the trump phase" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.001"/>
+  <testcase name="hakem kot scores three points and hakem passes to next seat" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="highest of led suit wins when no trump played" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.001"/>
+  <testcase name="match ends when a team reaches the target" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="four player deal gives 13 cards each and hakem sees 5 first" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="two player deal gives 13 each and leaves 26 unused" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="first hakem deal stops at the first ace" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="next hand after hand over deals fresh cards with the new hakem" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="trick card remembers its owner" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.0"/>
+  <testcase name="must follow suit when able" classname="com.navidabbasian.kibord.games.hokm.HokmRulesTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

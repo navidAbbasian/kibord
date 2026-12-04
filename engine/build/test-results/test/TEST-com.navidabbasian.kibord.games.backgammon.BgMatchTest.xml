@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.games.backgammon.BgMatchTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:47:00.467Z" hostname="396e6440042a" time="0.076">
+  <properties/>
+  <testcase name="cube - beginGame recenters the cube" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.024"/>
+  <testcase name="clock - remainingNow interpolates only for the running player" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.002"/>
+  <testcase name="cube - drop ends the game for the offerer at current cube value" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.025"/>
+  <testcase name="clock - disabled clocks never run" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.001"/>
+  <testcase name="cube - take doubles the cube and gives it to the taker" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.001"/>
+  <testcase name="clock - settle deducts only from the running player" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.001"/>
+  <testcase name="resign - opponent wins the game at cube value" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.0"/>
+  <testcase name="cube - value is capped at 64" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.001"/>
+  <testcase name="pip count - dutch off-board checkers count 25 each" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.002"/>
+  <testcase name="match scoring - game points are cube value times result" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.0"/>
+  <testcase name="crawford - offerDouble is a no-op" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.0"/>
+  <testcase name="match scoring - away counts" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.0"/>
+  <testcase name="match scoring - points accumulate until N is reached" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.0"/>
+  <testcase name="crawford - first game at one-away has no doubling, then doubling resumes" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.0"/>
+  <testcase name="pip count - standard opening is 167 for both" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.0"/>
+  <testcase name="crawford - single-point match never allows doubling" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.001"/>
+  <testcase name="clock - timeout loses the game at cube value" classname="com.navidabbasian.kibord.games.backgammon.BgMatchTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

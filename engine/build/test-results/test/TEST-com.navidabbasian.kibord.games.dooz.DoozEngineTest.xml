@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.games.dooz.DoozEngineTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:47:01.354Z" hostname="396e6440042a" time="1.223">
+  <properties/>
+  <testcase name="hard bot versus hard bot always draws" classname="com.navidabbasian.kibord.games.dooz.DoozEngineTest" time="0.58"/>
+  <testcase name="easy bot always returns a legal move" classname="com.navidabbasian.kibord.games.dooz.DoozEngineTest" time="0.02"/>
+  <testcase name="full board without a line is a draw" classname="com.navidabbasian.kibord.games.dooz.DoozEngineTest" time="0.001"/>
+  <testcase name="placing on an occupied cell is rejected and board is immutable" classname="com.navidabbasian.kibord.games.dooz.DoozEngineTest" time="0.002"/>
+  <testcase name="medium bot takes an immediate win over a block" classname="com.navidabbasian.kibord.games.dooz.DoozEngineTest" time="0.0"/>
+  <testcase name="win on every row is detected with the right line" classname="com.navidabbasian.kibord.games.dooz.DoozEngineTest" time="0.0"/>
+  <testcase name="win on every column is detected" classname="com.navidabbasian.kibord.games.dooz.DoozEngineTest" time="0.0"/>
+  <testcase name="hard bot never loses against random play over 200 games" classname="com.navidabbasian.kibord.games.dooz.DoozEngineTest" time="0.616"/>
+  <testcase name="win on both diagonals is detected" classname="com.navidabbasian.kibord.games.dooz.DoozEngineTest" time="0.0"/>
+  <testcase name="immediateWin helper finds winning cell" classname="com.navidabbasian.kibord.games.dooz.DoozEngineTest" time="0.0"/>
+  <testcase name="medium bot blocks an immediate threat" classname="com.navidabbasian.kibord.games.dooz.DoozEngineTest" time="0.0"/>
+  <testcase name="hard bot finds the fork-proof reply and blocks" classname="com.navidabbasian.kibord.games.dooz.DoozEngineTest" time="0.002"/>
+  <testcase name="empty board has no winner and is not over" classname="com.navidabbasian.kibord.games.dooz.DoozEngineTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

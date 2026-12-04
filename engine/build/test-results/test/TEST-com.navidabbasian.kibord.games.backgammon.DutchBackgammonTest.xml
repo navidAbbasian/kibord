@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.games.backgammon.DutchBackgammonTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:47:01.156Z" hostname="396e6440042a" time="0.021">
+  <properties/>
+  <testcase name="hit enabled - after own home entry hitting becomes legal" classname="com.navidabbasian.kibord.games.backgammon.DutchBackgammonTest" time="0.002"/>
+  <testcase name="forced entry - normal move allowed only when no entry is possible" classname="com.navidabbasian.kibord.games.backgammon.DutchBackgammonTest" time="0.002"/>
+  <testcase name="forced entry - normal moves illegal while entry is possible" classname="com.navidabbasian.kibord.games.backgammon.DutchBackgammonTest" time="0.001"/>
+  <testcase name="reaching own home sets the sticky flag" classname="com.navidabbasian.kibord.games.backgammon.DutchBackgammonTest" time="0.0"/>
+  <testcase name="simple scoring - no backgammon score in dutch" classname="com.navidabbasian.kibord.games.backgammon.DutchBackgammonTest" time="0.0"/>
+  <testcase name="all entered - entering phase ends when off board hits zero" classname="com.navidabbasian.kibord.games.backgammon.DutchBackgammonTest" time="0.0"/>
+  <testcase name="early hit forbidden - blot untouchable before reaching own home" classname="com.navidabbasian.kibord.games.backgammon.DutchBackgammonTest" time="0.001"/>
+  <testcase name="opening winner rerolls - first real roll belongs to the winner" classname="com.navidabbasian.kibord.games.backgammon.DutchBackgammonTest" time="0.002"/>
+  <testcase name="start - board empty and fifteen checkers off board" classname="com.navidabbasian.kibord.games.backgammon.DutchBackgammonTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

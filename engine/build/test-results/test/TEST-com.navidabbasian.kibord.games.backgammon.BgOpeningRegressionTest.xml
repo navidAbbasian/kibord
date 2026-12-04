@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.games.backgammon.BgOpeningRegressionTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:47:00.549Z" hostname="396e6440042a" time="0.05">
+  <properties/>
+  <testcase name="rolling in the wrong phase is rejected" classname="com.navidabbasian.kibord.games.backgammon.BgOpeningRegressionTest" time="0.047"/>
+  <testcase name="opening roll never moves checkers in any variant" classname="com.navidabbasian.kibord.games.backgammon.BgOpeningRegressionTest" time="0.0"/>
+  <testcase name="opening tie keeps the opening phase and the board" classname="com.navidabbasian.kibord.games.backgammon.BgOpeningRegressionTest" time="0.001"/>
+  <testcase name="standard opening - winner starts moving with exactly the two opening dice" classname="com.navidabbasian.kibord.games.backgammon.BgOpeningRegressionTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

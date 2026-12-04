@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-04T08:47:01.213Z" hostname="396e6440042a" time="0.13">
+  <properties/>
+  <testcase name="seg mars - loser checker in winner home scores three" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.001"/>
+  <testcase name="mars - loser borne off none scores two" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.0"/>
+  <testcase name="hit in own home - others may stack on it and hitter may go to empty point" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.0"/>
+  <testcase name="snapshot round-trip - irani variant and home hit lock survive" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.126"/>
+  <testcase name="hit outside own home - no lock, hitter may stack" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.0"/>
+  <testcase name="hit in own home - hitter cannot stack on own point" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.001"/>
+  <testcase name="last checker - standard variant keeps plain max-dice behaviour" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.0"/>
+  <testcase name="last checker - must bear off with higher die immediately" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.0"/>
+  <testcase name="single - loser with any borne off scores one" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.001"/>
+  <testcase name="single playable die - higher die forced" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.0"/>
+  <testcase name="full-roll priority - lock lifted when full roll otherwise unplayable" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.0"/>
+  <testcase name="irani rules - flags and standard layout" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.001"/>
+  <testcase name="seg mars - loser checker on the bar scores three" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.0"/>
+  <testcase name="last checker - higher die first then bear off with the lower" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.0"/>
+  <testcase name="home hit lock - cleared at end of turn" classname="com.navidabbasian.kibord.games.backgammon.IraniBackgammonTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -6,6 +6,7 @@ plugins {
 kotlin { jvmToolchain(17) }
 
 dependencies {
+    api(project(":engine"))
     api(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
 }

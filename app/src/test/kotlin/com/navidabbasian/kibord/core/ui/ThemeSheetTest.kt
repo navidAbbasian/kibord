@@ -26,6 +26,8 @@ import com.navidabbasian.kibord.hub.KiBordBottomNav
 import com.navidabbasian.kibord.online.AccountState
 import com.navidabbasian.kibord.online.ui.AccountContent
 import com.navidabbasian.kibord.protocol.*
+import com.navidabbasian.kibord.online.ArenaUi
+import com.navidabbasian.kibord.online.ui.ArenaContent
 import com.navidabbasian.kibord.online.DoozUi
 import com.navidabbasian.kibord.online.ui.DoozContent
 import android.graphics.Canvas
@@ -168,6 +170,16 @@ class ThemeSheetTest {
     }
 
     private val sheets: Map<String, List<@Composable () -> Unit>> = mapOf(
+        "arena" to listOf(
+            { ArenaContent(player,ArenaUi(ArenaState(wallet=Wallet(coins=70)),true),{},noop) },
+            { ArenaContent(player,ArenaUi(ArenaState(queue=QueueView(GameKind.HOKM,4,true,33,2,400)),true),{},noop) },
+            { ArenaContent(player,ArenaUi(ArenaState(match=GameView("1",GameKind.HOKM,true,
+                listOf("سارا","نیما","ربات ۱","ربات ۲").map { Person("",it) },0,0,1,25,
+                Scene("حکم دل · دست‌ها ۲ و ۱",listOf(Choice("HA","♥ A")),listOf("♥ A","♠ J","♣ 9","♦ 7"),
+                    listOf("۲ · ♥ ۸","۳ · ♥ ۹")))),true),{},noop) },
+            { ArenaContent(player,ArenaUi(ArenaState(standings=Standings(GameKind.LUDO,false,false,false,
+                DoozTable(false,listOf(DoozRank("سارا",score,1,true)),DoozRank("سارا",score,1,true),1))),true),{},noop) }
+        ),
         "dooz" to listOf(
             { Dooz(DoozState(score)) },
             { Dooz(DoozState(score, waiting = DoozWaiting(true, 35, 400))) },
@@ -269,6 +281,9 @@ class ThemeSheetTest {
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    @Test fun arena_retro_light() = shoot("arena", KiStyle.RETRO, false)
+    @Test fun arena_pixel_dark() = shoot("arena", KiStyle.PIXEL, true)
+    @Test fun arena_classic_light() = shoot("arena", KiStyle.CLASSIC, false)
     @Test fun dooz_retro_light() = shoot("dooz", KiStyle.RETRO, false)
     @Test fun dooz_pixel_dark() = shoot("dooz", KiStyle.PIXEL, true)
     @Test fun dooz_classic_light() = shoot("dooz", KiStyle.CLASSIC, false)

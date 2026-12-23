@@ -43,6 +43,10 @@ class AccountViewModel internal constructor(
 
     init { restore() }
 
+    fun createDooz(userId: String) = DoozViewModel {
+        token?.takeIf { current.value.user?.id == userId }?.let { DoozSocket(it) }
+    }
+
     fun clearError() {
         if (!current.value.retryRestore) current.value = current.value.copy(error = null, availableName = null)
     }

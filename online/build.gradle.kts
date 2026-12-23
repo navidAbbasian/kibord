@@ -20,6 +20,7 @@ dependencies {
     api(project(":protocol"))
     api(libs.lifecycle.viewmodel.ktx)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.okhttp)
     // سرور برای تست انتها به انتها فقط در فرایند تست اجرا می‌شود.
     testImplementation(project(":server"))
     testImplementation(libs.ktor.server.core)

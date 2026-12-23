@@ -19,6 +19,7 @@ postgres = "42.7.7"
 androidx-test-core = "1.6.1"
 
 [libraries]
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version = "4.12.0" }
 lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
 ktor-server-core = { group = "io.ktor", name = "ktor-server-core-jvm", version.ref = "ktor" }
 ktor-server-netty = { group = "io.ktor", name = "ktor-server-netty-jvm", version.ref = "ktor" }

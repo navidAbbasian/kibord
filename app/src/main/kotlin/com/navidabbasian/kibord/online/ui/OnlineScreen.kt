@@ -46,17 +46,25 @@ import com.navidabbasian.kibord.online.AccountViewModel
 import com.navidabbasian.kibord.protocol.UserDto
 
 @Composable
-fun OnlineScreen(onHome: () -> Unit) {
+fun OnlineScreen(onHome: () -> Unit, doozOpen: Boolean, onDooz: (Boolean) -> Unit) {
     val application = LocalContext.current.applicationContext as Application
     val account = viewModel<AccountViewModel> { AccountViewModel(application) }
     val state by account.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        if (state.user != null || state.retryRestore) account.restore()
+        if (!doozOpen && (state.user != null || state.retryRestore)) account.restore()
+    }
+    val player = state.user
+    if (doozOpen && player != null) {
+        DoozScreen(player, account) { onDooz(false) }
+        return
+    }
+    LaunchedEffect(doozOpen, state.busy, player) {
+        if (doozOpen && state.busy == null && player == null) onDooz(false)
     }
     AccountContent(
         state, onLogin = account::login, onRegister = account::register, onCheck = account::checkUsername,
         onGuest = account::guest, onLogout = account::logout, onRetry = account::restore,
-        onEdit = account::clearError, onHome = onHome,
+        onEdit = account::clearError, onHome = onHome, onDooz = { onDooz(true) },
     )
 }
 
@@ -71,6 +79,7 @@ internal fun AccountContent(
     onRetry: () -> Unit,
     onEdit: () -> Unit,
     onHome: () -> Unit,
+    onDooz: () -> Unit = {},
 ) {
     val user = state.user
     var switchGuest by remember(user?.id) { mutableStateOf(false) }
@@ -138,7 +147,7 @@ internal fun AccountContent(
                     LogoutButton(user, onLogout)
                 }
                 user != null && !switchGuest -> {
-                    Profile(user, state, onHome, onLogout, onSwitch = { onEdit(); switchGuest = true })
+                    Profile(user, state, onHome, onLogout, onDooz, onSwitch = { onEdit(); switchGuest = true })
                 }
                 else -> AccountForm(
                     state, onLogin, onRegister, onCheck, onGuest, onEdit,
@@ -277,7 +286,7 @@ private fun AccountPrivacy() {
 }
 
 @Composable
-private fun Profile(user: UserDto, state: AccountState, onHome: () -> Unit, onLogout: () -> Unit, onSwitch: () -> Unit) {
+private fun Profile(user: UserDto, state: AccountState, onHome: () -> Unit, onLogout: () -> Unit, onDooz: () -> Unit, onSwitch: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier.fillMaxWidth().kiPanel(kiShape(18.dp), strong = false).padding(16.dp),
@@ -293,9 +302,9 @@ private fun Profile(user: UserDto, state: AccountState, onHome: () -> Unit, onLo
     }
     ErrorNotice(state.error)
     if (state.temporary) Help("ورود فقط تا بسته شدن برنامه روی این دستگاه باقی می‌مونه.")
-    Help("اولین بازی آنلاین، دوز، هنوز آماده نیست. فعلاً می‌تونی از خانه بازی‌های محلی رو شروع کنی.")
-    if (user.isGuest) KButton("ورود یا ساخت حساب", onSwitch, accent = brandAccent)
-    KButton("برگشت به خانه", onHome, style = if (user.isGuest) KButtonStyle.Glass else KButtonStyle.Primary, accent = brandAccent)
+    KButton("دوز آنلاین", onDooz, accent = brandAccent)
+    if (user.isGuest) KButton("ورود یا ساخت حساب", onSwitch, style = KButtonStyle.Glass, accent = brandAccent)
+    KButton("برگشت به خانه", onHome, style = KButtonStyle.Glass, accent = brandAccent)
     LogoutButton(user, onLogout)
 }
 

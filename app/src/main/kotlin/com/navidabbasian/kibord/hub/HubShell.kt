@@ -79,6 +79,8 @@ enum class HubTab { SETTINGS, HOME, ONLINE, HOW_TO_PLAY }
 fun HubShell(onOpenGame: (String) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(HubTab.HOME) }
 
+    var doozOpen by rememberSaveable { mutableStateOf(false) }
+
     // راهنمای یک‌باره بعد از خوش‌آمدگویی: چند ثانیه تب آموزش را نشانه می‌گیرد
     val context = LocalContext.current
     var showHowToHint by rememberSaveable {
@@ -97,18 +99,22 @@ fun HubShell(onOpenGame: (String) -> Unit) {
         }
     }
 
-    BackHandler(enabled = tab == HubTab.ONLINE) { tab = HubTab.HOME }
+    BackHandler(enabled = tab == HubTab.ONLINE && !doozOpen) { tab = HubTab.HOME }
 
     KiBackground {
         PhaseTransition(key = tab) {
             when (tab) {
                 HubTab.HOME -> HubScreen(onOpenGame = onOpenGame)
-                HubTab.ONLINE -> OnlineScreen(onHome = { tab = HubTab.HOME })
+                HubTab.ONLINE -> OnlineScreen(
+                    onHome = { doozOpen = false; tab = HubTab.HOME },
+                    doozOpen = doozOpen,
+                    onDooz = { doozOpen = it },
+                )
                 HubTab.HOW_TO_PLAY -> HowToPlayScreen()
                 HubTab.SETTINGS -> SettingsScreen(onOpenRoute = onOpenGame)
             }
         }
-        KiBordBottomNav(
+        if (!doozOpen) KiBordBottomNav(
             currentTab = tab,
             onTabSelected = {
                 if (it != HubTab.HOME) dismissHint()
@@ -121,7 +127,7 @@ fun HubShell(onOpenGame: (String) -> Unit) {
                 .padding(bottom = 12.dp)
         )
         // حباب راهنما و انگشتی که به تب آموزش اشاره می‌کند
-        if (showHowToHint) {
+        if (showHowToHint && !doozOpen) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

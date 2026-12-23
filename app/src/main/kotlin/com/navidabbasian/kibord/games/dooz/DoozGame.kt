@@ -105,7 +105,7 @@ private const val GAME_ID = "dooz"
 
 /** رنگ هر مهره: ضربدر قرمزِ اپ، دایره آبیِ دوز */
 @Composable
-private fun markColor(mark: DoozMark): Color = when (mark) {
+internal fun markColor(mark: DoozMark): Color = when (mark) {
     DoozMark.X -> kiExtras.danger
     DoozMark.O -> LocalGameAccent.current
 }
@@ -739,7 +739,7 @@ private fun TurnLine(state: DoozUiState) {
  * مختصات صفحه قرینه است، پس راست‌چین بودن اپ تاثیری ندارد.
  */
 @Composable
-private fun DoozBoardCanvas(
+internal fun DoozBoardCanvas(
     board: DoozBoard,
     roundNo: Int,
     winLine: List<Int>?,
@@ -786,7 +786,7 @@ private fun DoozBoardCanvas(
     val dim by animateFloatAsState(targetValue = if (winLine != null) 0.3f else 1f, label = "dim")
 
     Canvas(
-        modifier = modifier.pointerInput(enabled) {
+        modifier = modifier.pointerInput(enabled, board, roundNo) {
             if (!enabled) return@pointerInput
             detectTapGestures { offset ->
                 val s = min(size.width, size.height).toFloat()

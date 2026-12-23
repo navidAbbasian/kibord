@@ -3,6 +3,7 @@ package com.navidabbasian.kibord.server
 import com.navidabbasian.kibord.protocol.DoozRank
 import com.navidabbasian.kibord.protocol.DoozScore
 import com.navidabbasian.kibord.protocol.DoozTable
+import com.navidabbasian.kibord.protocol.GameKind
 import java.sql.Connection
 import java.util.UUID
 import javax.sql.DataSource
@@ -68,7 +69,7 @@ class PgDoozStore(private val ds: DataSource) : DoozStore {
             st.executeQuery().use { rs ->
                 check(rs.next())
                 if (rs.getTimestamp(1) != null) {
-                    return if (!duel.ranked) emptyMap()
+                    return if (!duel.ranked || rs.getObject(2) == null) emptyMap()
                     else mapOf(duel.x.id to rs.getInt(2), duel.o!!.id to rs.getInt(3))
                 }
             }
@@ -82,7 +83,9 @@ class PgDoozStore(private val ds: DataSource) : DoozStore {
             }
         }
         val after = mutableMapOf<UUID, Int>()
-        val changes = settle(duel, outcome, { id, period -> read(c, id, period) }) { id, period, score ->
+        val capped = duel.ranked && c.frequentPair(GameKind.DOOZ, listOf(duel.x, requireNotNull(duel.o)))
+        if (capped) c.write("update dooz_matches set ranked=false where id=?",duel.id)
+        val changes = if (capped) emptyMap() else settle(duel, outcome, { id, period -> read(c, id, period) }) { id, period, score ->
             write(c, id, period, score)
             if (period == duel.season) after[id] = score.elo
         }

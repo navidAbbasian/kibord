@@ -1,0 +1,486 @@
+package com.navidabbasian.kibord.server
+
+import com.navidabbasian.kibord.protocol.*
+import kotlinx.coroutines.channels.Channel
+import org.slf4j.LoggerFactory
+import java.sql.SQLException
+import java.util.UUID
+import kotlin.math.abs
+
+/** Single-process lobby. Commands and timer events are ordered before snapshots leave the server. */
+class ArenaService internal constructor(
+    private val store: ArenaStore,
+    private val users: UserRepository,
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
+) {
+    class Client(val user: User) {
+        val id get() = user.id
+        val out = Channel<ArenaState>(Channel.CONFLATED)
+        var contacts = Contacts()
+        var wallet = Wallet()
+        var ratings = emptyMap<GameKind,DoozScore>()
+        var invitations = emptyList<Invite>()
+        var board: Standings? = null
+        var found: Person? = null
+        var previous: ArenaState? = null
+        var lastChat: Long? = null
+        var blocked = emptySet<String>()
+        fun person() = user.person(frame = wallet.wearing)
+    }
+
+    private data class Ticket(val game: GameKind,val size: Int,val ranked: Boolean,val since: Long,
+                              val room: String = "", val host: Boolean = false) {
+        fun seconds(t: Long) = ((t - since) / 1000).toInt()
+        fun window(t: Long) = minOf(400, 100 + seconds(t) / 5 * 50)
+        fun canFill(t: Long) = !game.party && (host || (room.isEmpty() && seconds(t) >= if (game.teams) 60 else 30))
+    }
+
+    private class Table(val game: GameKind, val members: List<User?>, val players: List<Person>,
+                        val ranked: Boolean, t: Long) {
+        val id = UUID.randomUUID()
+        val period = season()
+        val round = round(game, players.map { it.name })
+        val ids = members.map { it?.id }
+        val humans = ids.filterNotNull()
+        val bots = members.indices.filter { members[it] == null }.toMutableSet()
+        val grace = LongArray(players.size) { 60_000L }
+        val away = mutableMapOf<Int,Long>()
+        var paused: Long? = null
+        val replaced = mutableSetOf<Int>()
+        var seq = 0
+        var deadline = t + round.turnSeconds*1000L
+        var botAt = t + 800
+        var ending: Completed? = null
+        var awards: Map<UUID,Award>? = null
+        var ended = 0L
+        val again = mutableSetOf<Int>()
+        val chat = ArrayDeque<Pair<String,String>>()
+
+        fun resume(seat: Int, t: Long) {
+            val since = away.remove(seat) ?: return
+            grace[seat] = maxOf(0L,grace[seat]-(t-since))
+            if (away.isEmpty()) {
+                deadline += t - requireNotNull(paused)
+                paused = null
+            }
+        }
+
+        fun next(t: Long, previous: Int) {
+            seq++
+            if (previous != round.turn || game != GameKind.BACKGAMMON) deadline = t + round.turnSeconds*1000L
+            botAt = t + 800
+        }
+    }
+
+    private val log = LoggerFactory.getLogger(ArenaService::class.java)
+    private val online = mutableMapOf<UUID,Client>()
+    private val pending = linkedMapOf<UUID,Ticket>()
+    private val active = mutableMapOf<UUID,Table>()
+    private var day = today()
+    private val starts = RateLimiter(60,3_600_000,clock)
+
+    private fun load(c: Client) {
+        c.contacts = store.contacts(c.user)
+        c.blocked = c.contacts.blocked.map { it.username }.toSet()
+        c.wallet = store.wallet(c.user)
+        c.ratings = store.ratings(c.id)
+    }
+
+    internal fun allowed(id: UUID) = store.allowed(id)
+
+    @Synchronized fun open(c: Client) {
+        if (!store.allowed(c.id)) {
+            c.out.trySend(ArenaState(note="حساب در دسترس نیست.",terminal=true))
+            return
+        }
+        val t = clock()
+        val table = active[c.id]
+        if (table != null) advance(table,t)
+        store.awardSeason(c.user)
+        load(c)
+        online.put(c.id,c)?.let { previous ->
+            c.invitations = previous.invitations
+            previous.out.trySend(ArenaState(note="حساب روی دستگاه دیگه باز شد.",terminal=true))
+            previous.out.close()
+        }
+        if (table != null) {
+            table.resume(table.ids.indexOf(c.id),t)
+            publish(table,t)
+        } else emit(c,t)
+        notifyFriends(c,t)
+    }
+
+    @Synchronized fun close(c: Client) {
+        c.out.close()
+        if (!online.remove(c.id,c)) return
+        val t = clock()
+        cancel(c.id,t)
+        active[c.id]?.let { table ->
+            advance(table,t)
+            val seat = table.ids.indexOf(c.id)
+            table.again.remove(seat)
+            if (table.ending == null && seat !in table.bots) {
+                if (table.away.isEmpty()) table.paused = t
+                table.away[seat] = t
+            }
+            publish(table,t)
+        }
+        notifyFriends(c,t)
+    }
+
+    private fun notifyFriends(c: Client,t: Long) {
+        val names = c.contacts.friends.map { it.username }.toSet()
+        online.values.filter { it.user.username in names }.forEach { emit(it,t,changedOnly=true) }
+    }
+
+    @Synchronized fun command(c: Client, cmd: Command) {
+        if (online[c.id] !== c) return
+        val t = clock()
+        try {
+            val table = active[c.id]
+            if (table != null) advance(table,t)
+            val ticket = pending[c.id]
+            when {
+                cmd.op == Op.OPEN -> { c.board = null; c.found = null; emit(c,t) }
+                cmd.op == Op.DECLINE -> {
+                    c.invitations = c.invitations.filterNot { it.code == cmd.value }
+                    emit(c,t)
+                }
+                cmd.op in listOf(Op.REPORT,Op.BLOCK) -> community(c,cmd,t)
+                table != null -> play(c,table,cmd,t)
+                cmd.op == Op.CANCEL -> { cancel(c.id,t); emit(c,t); notifyFriends(c,t) }
+                cmd.op == Op.INVITE && ticket?.host == true -> invite(c,ticket,cmd,t)
+                cmd.op == Op.FILL && ticket != null && ticket.canFill(t) -> {
+                    val people = if (ticket.host) room(ticket.room) else listOf(c)
+                    start(people,ticket.copy(ranked=false),t)
+                }
+                ticket != null -> emit(c,t,"اول از صف خارج شو.")
+                cmd.op == Op.QUEUE || cmd.op == Op.HOST -> {
+                    require(cmd.size in cmd.game.seats)
+                    val host = cmd.op == Op.HOST
+                    require(!cmd.ranked || (!c.user.isGuest && !cmd.game.party && !host))
+                    if (!starts.allow(c.id.toString())) return emit(c,t,"کمی بعد بازی تازه بساز.")
+                    val ticketNew = Ticket(cmd.game,cmd.size,cmd.ranked,t,if (host) code() else "",host)
+                    c.board = null
+                    pending[c.id] = ticketNew
+                    notifyFriends(c,t)
+                    if (!host) pair(t)
+                    if (c.id in pending) emit(c,t)
+                }
+                cmd.op == Op.JOIN -> {
+                    val code = cmd.value.trim().uppercase()
+                    val host = pending.values.find { it.host && it.room == code }
+                        ?: return emit(c,t,"اتاق پیدا نشد یا بازی شروع شده.")
+                    val players = room(code)
+                    require(players.none { blocked(c,it) } && players.size < host.size)
+                    c.board = null
+                    c.invitations = c.invitations.filterNot { it.code == code }
+                    pending[c.id] = host.copy(host=false,since=t)
+                    notifyFriends(c,t)
+                    if (players.size+1 == host.size) start(players+c,host,t)
+                    else (players+c).forEach { emit(it,t) }
+                }
+                cmd.op == Op.RANK -> { c.board = store.ranking(c.user,cmd); emit(c,t) }
+                cmd.op in listOf(Op.BUY,Op.DAILY,Op.WEAR) -> {
+                    store.shop(c.user,cmd.op,cmd.value)
+                    c.wallet = store.wallet(c.user)
+                    emit(c,t,"انجام شد.")
+                }
+                cmd.op == Op.DELETE -> {
+                    if (!c.user.isGuest) {
+                        val record = users.findByUsername(c.user.username)
+                        require(record?.user?.id == c.id && PasswordHasher.verify(cmd.value,requireNotNull(record.passwordHash)))
+                    }
+                    store.erase(c.user)
+                    c.out.trySend(ArenaState(note="deleted",terminal=true))
+                    online.remove(c.id)
+                    online.values.filter { it.contacts.friends.any { f -> f.username == c.user.username } }.forEach {
+                        it.contacts=store.contacts(it.user)
+                        emit(it,t)
+                    }
+                }
+                else -> community(c,cmd,t)
+            }
+        } catch (_: IllegalArgumentException) {
+            emit(c,t,"درخواست معتبر نیست. اطلاعات و وضعیت بازی رو بررسی کن.")
+        } catch (e: SQLException) {
+            log.warn("Arena operation failed: {}",cmd.op,e)
+            emit(c,t,"سرور مشغوله. دوباره امتحان کن.")
+        }
+    }
+
+    private fun community(c: Client,cmd: Command,t: Long) {
+        val person = users.findByUsername(Validation.normalizeUsername(cmd.target))?.user
+        if (person == null || person.id == c.id) {
+            c.found = null
+            return emit(c,t,"بازیکن پیدا نشد.")
+        }
+        if (cmd.op == Op.SEARCH) {
+            c.found = person.takeUnless { it.isGuest || store.blocked(c.id,it.id) }?.person()
+            return emit(c,t,if (c.found == null) "بازیکن پیدا نشد." else null)
+        }
+        if (cmd.op == Op.REPORT && cmd.id.isNotBlank()) {
+            val table = requireNotNull(active[c.id])
+            require(cmd.id==table.id.toString() && person.id in table.ids)
+        }
+        require(cmd.op in listOf(Op.REPORT,Op.BLOCK,Op.UNBLOCK,Op.FRIEND,Op.ACCEPT,Op.REMOVE))
+        store.community(c.user,person,cmd)
+        if (cmd.op == Op.REPORT) return emit(c,t,"گزارش برای بررسی ثبت شد.")
+        c.found = null
+        listOfNotNull(c,online[person.id]).forEach { peer ->
+            peer.contacts = store.contacts(peer.user)
+            peer.blocked = peer.contacts.blocked.map { it.username }.toSet()
+            peer.invitations = peer.invitations.filter { inv -> peer.contacts.friends.any { it.username == inv.host } }
+            emit(peer,t,if (peer == c) "انجام شد." else null)
+        }
+    }
+
+    private fun blocked(a: Client,b: Client) = a.user.username in b.blocked || b.user.username in a.blocked
+
+    private fun invite(c: Client,ticket: Ticket,cmd: Command,t: Long) {
+        require(c.contacts.friends.any { it.username == cmd.target })
+        val guest = online.values.find { it.user.username==cmd.target }
+            ?: return emit(c,t,"دوستت الان آنلاین نیست.")
+        require(!blocked(c,guest) && guest.id !in active && guest.id !in pending)
+        val invitation = Invite(c.user.username,ticket.room,ticket.game)
+        guest.invitations = (guest.invitations + invitation).distinct().takeLast(10)
+        emit(guest,t)
+        emit(c,t,"دعوت فرستاده شد.")
+    }
+
+    private fun code(): String {
+        var key: String
+        do {
+            key = buildString { repeat(6) { append("ABCDEFGHJKLMNPQRSTUVWXYZ".random(shuffle)) } }
+        } while (pending.values.any { it.room==key })
+        return key
+    }
+    private fun room(code: String) = pending.filterValues { it.room == code }.keys.mapNotNull { online[it] }
+    private fun clearInvites(code: String,t: Long) {
+        if (code.isEmpty()) return
+        online.values.filter { c -> c.invitations.any { it.code==code } }.forEach { guest ->
+            guest.invitations = guest.invitations.filterNot { it.code==code }
+            emit(guest,t)
+        }
+    }
+
+    private fun cancel(id: UUID,t: Long) {
+        val ticket = pending.remove(id) ?: return
+        if (ticket.room.isEmpty()) return
+        val rest = room(ticket.room)
+        if (ticket.host) {
+            rest.forEach { pending.remove(it.id); emit(it,t,"میزبان اتاق رو بست."); notifyFriends(it,t) }
+            clearInvites(ticket.room,t)
+        } else rest.forEach { emit(it,t) }
+    }
+
+    private fun pair(t: Long) {
+        for ((id,ticket) in pending.toMap()) {
+            if (ticket.room.isNotEmpty() || id !in pending) continue
+            val first = online.getValue(id)
+            fun elo(c: Client) = c.ratings[ticket.game]?.elo ?: 1200
+            val players = mutableListOf(first)
+            val options = pending.filter { (uid,other) ->
+                uid!=id && other.room.isEmpty() && other.game==ticket.game &&
+                    other.size==ticket.size && other.ranked==ticket.ranked
+            }.keys.map { online.getValue(it) }.sortedBy { abs(elo(it)-elo(first)) }
+            for (p in options) {
+                if (players.any { q -> blocked(p,q) || (ticket.ranked && abs(elo(p)-elo(q)) >
+                        minOf(pending.getValue(p.id).window(t),pending.getValue(q.id).window(t))) }) continue
+                players += p
+                if (players.size==ticket.size) break
+            }
+            if (players.size == ticket.size) start(players,ticket,t)
+            else if (ticket.game.teams && ticket.seconds(t)>=60 && players.size>=2 &&
+                players.all { pending.getValue(it.id).seconds(t)>=60 }) start(players,ticket.copy(ranked=false),t)
+        }
+    }
+
+    private fun start(people: List<Client>,ticket: Ticket,t: Long) {
+        val humans = people.shuffled(shuffle)
+        val peopleAt = List(ticket.size) { humans.getOrNull(it) }
+        val waited = people.mapNotNull { pending[it.id]?.seconds(t) }.maxOrNull() ?: 0
+        log.info("Arena start game={} wait_s={} seats={} robots={}",ticket.game,waited,ticket.size,ticket.size-people.size)
+        val players = peopleAt.mapIndexed { i,c -> c?.person() ?: Person("","ربات ${i+1}","ربات") }
+        val table = Table(ticket.game,peopleAt.map { it?.user },players,ticket.ranked && ticket.size==humans.size,t)
+        people.forEach {
+            pending.remove(it.id)
+            active[it.id] = table
+            it.board = null
+            it.invitations = emptyList()
+        }
+        clearInvites(ticket.room,t)
+        publish(table,t)
+        people.forEach { notifyFriends(it,t) }
+    }
+
+    private fun play(c: Client,table: Table,cmd: Command,t: Long) {
+        val seat = table.ids.indexOf(c.id)
+        if (cmd.id!=table.id.toString()) return emit(c,t,"وضعیت بازی تغییر کرده.")
+        when {
+            cmd.op == Op.QUICK -> {
+                require(cmd.value in ArenaWire.phrases)
+                if (c.lastChat?.let { t-it<1500 }==true) return emit(c,t)
+                c.lastChat=t
+                table.chat.addLast(c.user.username to cmd.value)
+                if (table.chat.size>4) table.chat.removeFirst()
+                publish(table,t)
+            }
+            table.awards != null -> when (cmd.op) {
+                Op.LEAVE -> {
+                    active.remove(c.id)
+                    table.again.clear()
+                    emit(c,t)
+                    publish(table,t)
+                    notifyFriends(c,t)
+                }
+                Op.AGAIN -> {
+                    require(canReplay(table))
+                    table.again.add(seat)
+                    if (table.again.size == table.humans.size)
+                        start(table.humans.map { online.getValue(it) },Ticket(table.game,table.players.size,false,t),t)
+                    else publish(table,t)
+                }
+                else -> emit(c,t)
+            }
+            table.ending != null -> emit(c,t,"نتیجه در حال ثبت است.")
+            cmd.op == Op.RESIGN && seat !in table.bots -> forfeit(table,seat,"تسلیم",t)
+            cmd.op == Op.PLAY && seat !in table.bots && table.away.isEmpty() && cmd.seq == table.seq+1 -> {
+                table.round.act(seat,cmd.value,cmd.target)
+                table.next(t,seat)
+                completedTurn(table,t)
+            }
+            else -> emit(c,t,"نوبت یا شمارهٔ حرکت تغییر کرده.")
+        }
+    }
+
+    private fun canReplay(table: Table) = table.replaced.isEmpty() && table.humans.all { it in online && active[it] === table }
+    private fun completedTurn(table: Table,t: Long) {
+        val winners = table.round.winners
+        if (winners == null) publish(table,t)
+        else finish(table,winners,if (winners.isEmpty()) "مساوی" else "پایان بازی",emptySet(),t)
+    }
+
+    private fun forfeit(table: Table,seat: Int,reason: String,t: Long) {
+        val winners = table.players.indices.filter { if (table.game.teams) it%2 != seat%2 else it != seat }
+        finish(table,winners,reason,setOf(seat),t)
+    }
+
+    private fun finish(table: Table,winners: List<Int>,reason: String,quit: Set<Int>,t: Long) {
+        log.info("Arena finish game={} left={} actions={}",table.game,quit.isNotEmpty(),table.seq)
+        table.ending = Completed(table.id,table.game,table.members,table.ranked,table.period,winners - table.replaced,quit + table.replaced,reason,today(),table.replaced.isNotEmpty())
+        save(table,t)
+    }
+
+    private fun save(table: Table,t: Long) {
+        try {
+            val awards = store.settle(requireNotNull(table.ending))
+            table.humans.mapNotNull { online[it] }.forEach { load(it) }
+            table.awards = awards
+            table.ended = t
+            publish(table,t)
+        } catch (e: SQLException) {
+            log.warn("Retrying settlement {}",table.id,e)
+            table.humans.mapNotNull { online[it] }.forEach { emit(it,t,"در حال ثبت نتیجه…") }
+        }
+    }
+
+    @Synchronized fun tick() {
+        val t = clock()
+        active.values.toSet().forEach { table ->
+            advance(table,t)
+            if (table.awards!=null && t-table.ended>300_000) {
+                table.humans.filter { it !in online }.forEach { active.remove(it,table) }
+            } else if (table.ending==null) publish(table,t,true)
+        }
+        if (day!=today()) {
+            online.values.forEach { store.awardSeason(it.user); load(it); emit(it,t) }
+            day=today()
+        }
+        pair(t)
+        pending.keys.forEach { emit(online.getValue(it),t,changedOnly=true) }
+    }
+
+    private fun advance(table: Table,t: Long) {
+        val seat = table.round.turn
+        when {
+            table.awards!=null -> return
+            table.ending!=null -> save(table,t)
+            table.away.isNotEmpty() -> {
+                val missing = table.away.keys.minBy { table.away.getValue(it)+table.grace[it] }
+                if (t >= table.away.getValue(missing)+table.grace[missing]) {
+                    if (!table.ranked && !table.game.party && table.players.size>2 &&
+                        table.humans.any { it in online && table.ids.indexOf(it) !in table.bots }) {
+                        table.bots += missing
+                        table.replaced += missing
+                        table.resume(missing,t)
+                        table.again.clear()
+                        publish(table,t)
+                    } else forfeit(table,missing,"قطع ارتباط",t)
+                }
+            }
+            seat in table.bots -> if (t>=table.botAt) {
+                table.round.stepBot()
+                table.next(t,seat)
+                completedTurn(table,t)
+            }
+            t>=table.deadline -> {
+                val actions=table.round.view(seat).moves
+                if (actions.any { it.key=="call" }) {
+                    table.round.act(seat,"penalty")
+                    table.next(t,seat)
+                    completedTurn(table,t)
+                } else forfeit(table,seat,"پایان مهلت",t)
+            }
+        }
+    }
+
+    private fun publish(table: Table,t: Long,changedOnly: Boolean=false) {
+        table.humans.filter { active[it]===table }.forEach { id ->
+            online[id]?.let { emit(it,t,changedOnly=changedOnly) }
+        }
+    }
+
+    private fun emit(c: Client,t: Long,note: String?=null,changedOnly: Boolean=false) {
+        val table = active[c.id]
+        val wait = pending[c.id]?.let { q ->
+            val participants = if (q.room.isNotEmpty()) room(q.room) else pending.filterValues {
+                it.room.isEmpty() && it.game==q.game && it.ranked==q.ranked && it.size==q.size
+            }.keys.mapNotNull { online[it] }
+            QueueView(q.game,q.size,q.ranked,q.seconds(t),participants.size,q.window(t),q.room,q.host,
+                q.canFill(t),if (q.room.isNotEmpty()) participants.map { it.user.displayName } else emptyList())
+        }
+        val contacts = c.contacts.copy(friends=c.contacts.friends.map { person ->
+            val peer = online.values.find { it.user.username==person.username }
+            person.copy(status=when {
+                peer==null -> "آفلاین"
+                peer.id in active -> "در بازی"
+                peer.id in pending -> "در صف"
+                else -> "آنلاین"
+            })
+        })
+        val state = ArenaState(c.wallet,c.ratings,wait,table?.let { view(c,it,t) },c.board,contacts,c.invitations,c.found,note)
+        if (!changedOnly || state!=c.previous) c.out.trySend(state)
+        c.previous=state
+    }
+
+    private fun view(c: Client,table: Table,t: Long): GameView {
+        val seat=table.ids.indexOf(c.id)
+        val missing=table.away.keys.minByOrNull { table.away.getValue(it)+table.grace[it] }
+        val deadline=if (missing==null) table.deadline else table.away.getValue(missing)+table.grace[missing]
+        val finish=table.awards?.get(c.id)?.let { award ->
+            val result=requireNotNull(table.ending)
+            val reason = if (table.ranked && award.change==null) result.reason+" · سقف بازی با حریف تکراری" else result.reason
+            Finish(result.winners,reason,award.change,award.coins,table.again.toList(),canReplay(table))
+        }
+        val paused=if (finish==null) missing?.let { table.players[it].name } else null
+        val scene=table.round.view(seat)
+        val players=table.players.mapIndexed { i,p -> if (i in table.replaced) p.copy(name="ربات جایگزین",username="",frame="") else p }
+        val chat=table.chat.filterNot { it.first in c.blocked }.map { (sender,message) ->
+            table.players.first { it.username==sender }.name+" · "+message
+        }
+        return GameView(table.id.toString(),table.game,table.ranked,players,seat,table.round.turn,table.seq,
+            if (table.ending==null) ((deadline-t+999).coerceAtLeast(0)/1000).toInt() else 0,
+            if (paused!=null || table.ending!=null || seat in table.bots) scene.copy(moves=emptyList()) else scene, paused,chat,finish)
+    }
+}

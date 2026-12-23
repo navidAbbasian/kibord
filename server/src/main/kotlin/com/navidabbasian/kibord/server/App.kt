@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.server
 
+import com.navidabbasian.kibord.protocol.ArenaWire
 import com.navidabbasian.kibord.protocol.DoozRequest
 import com.navidabbasian.kibord.protocol.DoozWire
 import io.ktor.server.application.ApplicationStopping
@@ -57,6 +58,8 @@ class Deps(
     val authLimiter: RateLimiter = RateLimiter(limit = 10, windowMs = 60_000),
     val guestLimiter: RateLimiter = RateLimiter(limit = 5, windowMs = 60_000),
     val dooz: DoozService = DoozService(MemoryDoozStore()),
+    val arena: ArenaService? = null,
+    val deleteLimiter: RateLimiter = RateLimiter(4, 60_000),
     val moves: RateLimiter = RateLimiter(40, 5_000),
     val connections: ConnectionRegistry = ConnectionRegistry(),
 )
@@ -103,8 +106,12 @@ fun Application.module(deps: Deps) {
             delay(500)
             try {
                 deps.dooz.tick()
+                deps.arena?.tick()
             } catch (e: SQLException) {
-                log.warn("Dooz storage temporarily unavailable", e)
+                log.warn("Game storage temporarily unavailable", e)
+            } catch (e: RuntimeException) {
+                if (!isActive) throw e
+                log.error("Game timer event failed",e)
             }
         }
     }
@@ -115,7 +122,7 @@ fun Application.module(deps: Deps) {
             val db = withContext(Dispatchers.IO) { deps.users.ping() }
             call.respond(
                 if (db) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
-                mapOf("dooz" to "1", "status" to if (db) "ok" else "degraded", "db" to db.toString(), "online" to deps.connections.count().toString()),
+                mapOf("arena" to if (deps.arena == null) "0" else "2", "dooz" to "1", "status" to if (db) "ok" else "degraded", "db" to db.toString(), "online" to deps.connections.count().toString()),
             )
         }
 
@@ -134,9 +141,11 @@ fun Application.module(deps: Deps) {
                     val username = Validation.normalizeUsername(req.username)
                     Validation.username(username)?.let { return@post call.fail(HttpStatusCode.BadRequest, "bad_username", it) }
                     Validation.password(req.password)?.let { return@post call.fail(HttpStatusCode.BadRequest, "bad_password", it) }
+                    Validation.displayNameError(req.displayName)?.let { return@post call.fail(HttpStatusCode.BadRequest, "bad_display_name", it) }
+                    val guest = call.request.headers["Authorization"]?.removePrefix("Bearer ")?.trim()?.let(deps.jwt::userIdOf)
                     val hash = withContext(Dispatchers.Default) { PasswordHasher.hash(req.password) }
                     val user = withContext(Dispatchers.IO) {
-                        deps.users.create(username, Validation.displayName(req.displayName, username), hash, isGuest = false)
+                        deps.users.register(username, Validation.displayName(req.displayName, username), hash,guest)
                     } ?: return@post call.fail(HttpStatusCode.Conflict, "taken", "این یوزرنیم قبلاً گرفته شده")
                     call.respond(HttpStatusCode.Created, AuthResponse(deps.jwt.issue(user), user.toDto()))
                 }
@@ -176,12 +185,53 @@ fun Application.module(deps: Deps) {
             }
         }
 
+        deps.arena?.let { arena ->
+            webSocket("/ws/v2") {
+                val id = call.request.headers["Authorization"]?.removePrefix("Bearer ")?.trim()?.let(deps.jwt::userIdOf)
+                val user = id?.let { withContext(Dispatchers.IO) { deps.users.findById(it) } }
+                if (user == null) {
+                    close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized"))
+                    return@webSocket
+                }
+                val c = ArenaService.Client(user)
+                val handle = deps.connections.add(user.id,this)
+                val writer = launch {
+                    for (state in c.out) {
+                        send(Frame.Text(ArenaWire.encode(state)))
+                        if (state.terminal) {
+                            close(CloseReason(CloseReason.Codes.NORMAL,"closed"))
+                            break
+                        }
+                    }
+                }
+                try {
+                    withContext(Dispatchers.IO) { arena.open(c) }
+                    for (frame in incoming) {
+                        if (frame !is Frame.Text) continue
+                        val cmd = runCatching { ArenaWire.command(frame.readText()) }.getOrNull()
+                        if (cmd==null || !deps.moves.allow(user.id.toString()) ||
+                            (cmd.op == com.navidabbasian.kibord.protocol.Op.DELETE && !deps.deleteLimiter.allow(user.id.toString()))) {
+                            close(CloseReason(CloseReason.Codes.VIOLATED_POLICY,"invalid_request"))
+                            break
+                        }
+                        withContext(Dispatchers.IO) { arena.command(c,cmd) }
+                    }
+                } finally {
+                    writer.cancel()
+                    deps.connections.remove(handle)
+                    withContext(NonCancellable + Dispatchers.IO) { arena.close(c) }
+                }
+            }
+        }
+
         // Keep the existing hello/ping handshake. Only dooz.open claims a seat.
         webSocket("/ws/v1") {
             val token = call.request.headers["Authorization"]?.removePrefix("Bearer ")?.trim()
                 ?: call.request.queryParameters["token"]
             val userId = token?.let(deps.jwt::userIdOf)
-            val user = userId?.let { withContext(Dispatchers.IO) { deps.users.findById(it) } }
+            val user = userId?.let { id -> withContext(Dispatchers.IO) {
+                if (deps.arena?.allowed(id) == false) null else deps.users.findById(id)
+            } }
             if (user == null) {
                 close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized"))
                 return@webSocket

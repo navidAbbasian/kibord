@@ -8,6 +8,8 @@ import javax.sql.DataSource
 interface UserRepository {
     /** تهی یعنی یوزرنیم قبلاً گرفته شده */
     fun create(username: String, displayName: String, passwordHash: String?, isGuest: Boolean): User?
+    fun register(username: String, displayName: String, hash: String, guest: UUID?): User? =
+        create(username,displayName,hash,false)
     fun findByUsername(username: String): UserWithHash?
     fun findById(id: UUID): User?
     fun usernameTaken(username: String): Boolean
@@ -32,6 +34,21 @@ class PgUserRepository(private val ds: DataSource) : UserRepository {
             User(id, username, displayName, isGuest)
         } catch (e: SQLException) {
             if (e.sqlState == "23505") null else throw e // 23505 = unique_violation
+        }
+    }
+
+    override fun register(username: String, displayName: String, hash: String, guest: UUID?): User? {
+        if (guest == null) return create(username,displayName,hash,false)
+        return ds.tx {
+            val user=User(UUID.randomUUID(),username,displayName,false)
+            val added=write("""insert into users(id,username,display_name,password_hash,is_guest)
+                values(?,?,?,?,false) on conflict(username) do nothing""",user.id,username,displayName,hash)
+            if (added!=1) return@tx null
+            if (rows("select from users where id=? and is_guest for update",guest) { true }.isNotEmpty()) {
+                // Use a fresh ID so a guest token can never authorize the new account.
+                write("update arena_players set user_id=? where user_id=?",user.id,guest)
+            }
+            user
         }
     }
 

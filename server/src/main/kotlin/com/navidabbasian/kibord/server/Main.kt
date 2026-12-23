@@ -9,7 +9,7 @@ fun main() {
     val config = ServerConfig.fromEnv()
     val ds = Db.dataSource(config)
     Db.migrate(ds)
-    val deps = Deps(config, PgUserRepository(ds))
+    val deps = Deps(config, PgUserRepository(ds), dooz = DoozService(PgDoozStore(ds)))
     log.info("سرور روی پورت {} بالا می‌آید", config.port)
     embeddedServer(Netty, port = config.port, host = "0.0.0.0") { module(deps) }.start(wait = true)
 }

@@ -1,5 +1,13 @@
 package com.navidabbasian.kibord.server
 
+import com.navidabbasian.kibord.protocol.DoozRequest
+import com.navidabbasian.kibord.protocol.DoozWire
+import io.ktor.server.application.ApplicationStopping
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.sql.SQLException
 import com.navidabbasian.kibord.protocol.AuthResponse
 import com.navidabbasian.kibord.protocol.AvailabilityResponse
 import com.navidabbasian.kibord.protocol.ErrorResponse
@@ -48,6 +56,8 @@ class Deps(
     val jwt: JwtService = JwtService(config),
     val authLimiter: RateLimiter = RateLimiter(limit = 10, windowMs = 60_000),
     val guestLimiter: RateLimiter = RateLimiter(limit = 5, windowMs = 60_000),
+    val dooz: DoozService = DoozService(MemoryDoozStore()),
+    val moves: RateLimiter = RateLimiter(40, 5_000),
     val connections: ConnectionRegistry = ConnectionRegistry(),
 )
 
@@ -76,9 +86,9 @@ fun Application.module(deps: Deps) {
         }
     }
     install(WebSockets) {
-        pingPeriod = 20.seconds
-        timeout = 60.seconds
-        maxFrameSize = 64 * 1024
+        pingPeriod = 4.seconds
+        timeout = 6.seconds
+        maxFrameSize = 4096
     }
     install(Authentication) {
         jwt("auth") {
@@ -88,12 +98,24 @@ fun Application.module(deps: Deps) {
         }
     }
 
+    val timer = launch(Dispatchers.IO) {
+        while (isActive) {
+            delay(500)
+            try {
+                deps.dooz.tick()
+            } catch (e: SQLException) {
+                log.warn("Dooz storage temporarily unavailable", e)
+            }
+        }
+    }
+    monitor.subscribe(ApplicationStopping) { timer.cancel() }
+
     routing {
         get("/health") {
             val db = withContext(Dispatchers.IO) { deps.users.ping() }
             call.respond(
                 if (db) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
-                mapOf("status" to if (db) "ok" else "degraded", "db" to db.toString(), "online" to deps.connections.count().toString()),
+                mapOf("dooz" to "1", "status" to if (db) "ok" else "degraded", "db" to db.toString(), "online" to deps.connections.count().toString()),
             )
         }
 
@@ -154,7 +176,7 @@ fun Application.module(deps: Deps) {
             }
         }
 
-        /** اتصال زنده‌ی بازی. توکن در هدر Authorization یا پارامتر ?token بیاید. فعلاً فقط سلام و پینگ؛ پروتکل بازی بعداً اضافه می‌شود. */
+        // Keep the existing hello/ping handshake. Only dooz.open claims a seat.
         webSocket("/ws/v1") {
             val token = call.request.headers["Authorization"]?.removePrefix("Bearer ")?.trim()
                 ?: call.request.queryParameters["token"]
@@ -165,13 +187,44 @@ fun Application.module(deps: Deps) {
                 return@webSocket
             }
             val handle = deps.connections.add(user.id, this)
+            val seat = DoozService.Seat(user)
+            var opened = false
+            val writer = launch {
+                for (state in seat.updates) {
+                    send(Frame.Text(DoozWire.state(state)))
+                    if (state.error == "replaced") close(CloseReason(CloseReason.Codes.NORMAL, "replaced"))
+                }
+            }
             try {
-                send(Frame.Text("""{"type":"hello","userId":"${user.id}","username":"${user.username}"}"""))
+                send(Frame.Text("""{"type":"hello","dooz":1,"userId":"${user.id}","username":"${user.username}"}"""))
                 for (frame in incoming) {
-                    if (frame is Frame.Text && frame.readText() == "ping") send(Frame.Text("pong"))
+                    if (frame !is Frame.Text) continue
+                    if (!deps.moves.allow(user.id.toString())) {
+                        close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "slow_down"))
+                        break
+                    }
+                    val text = frame.readText()
+                    if (text == "ping") {
+                        send(Frame.Text("pong"))
+                        continue
+                    }
+                    val request = runCatching { DoozWire.readRequest(text) }.getOrNull()
+                    if (!opened && request != DoozRequest.Open) {
+                        close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "open_required"))
+                        break
+                    }
+                    withContext(Dispatchers.IO) {
+                        if (opened) deps.dooz.command(seat, request)
+                        else {
+                            deps.dooz.open(seat)
+                            opened = true
+                        }
+                    }
                 }
             } finally {
+                writer.cancel()
                 deps.connections.remove(handle)
+                withContext(NonCancellable + Dispatchers.IO) { deps.dooz.close(seat) }
             }
         }
     }

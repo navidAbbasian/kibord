@@ -22,4 +22,6 @@ dependencyResolutionManagement {
 rootProject.name = "KiBord"
 include(":app")
 include(":engine")
+include(":protocol")
+include(":online")
 include(":server")

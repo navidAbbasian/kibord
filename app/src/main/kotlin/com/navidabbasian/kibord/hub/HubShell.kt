@@ -22,6 +22,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Public
+import androidx.activity.compose.BackHandler
+import com.navidabbasian.kibord.online.ui.OnlineScreen
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -69,9 +72,9 @@ import com.navidabbasian.kibord.core.ui.theme.VioletDeep
 import com.navidabbasian.kibord.core.ui.theme.VioletPrimary
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
 
-enum class HubTab { SETTINGS, HOME, HOW_TO_PLAY }
+enum class HubTab { SETTINGS, HOME, ONLINE, HOW_TO_PLAY }
 
-/** پوسته‌ی هاب: سه تب + ناوبری پایین شیشه‌ای شناور */
+/** پوسته‌ی هاب: چهار تب + ناوبری پایین شیشه‌ای شناور */
 @Composable
 fun HubShell(onOpenGame: (String) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(HubTab.HOME) }
@@ -94,10 +97,13 @@ fun HubShell(onOpenGame: (String) -> Unit) {
         }
     }
 
+    BackHandler(enabled = tab == HubTab.ONLINE) { tab = HubTab.HOME }
+
     KiBackground {
         PhaseTransition(key = tab) {
             when (tab) {
                 HubTab.HOME -> HubScreen(onOpenGame = onOpenGame)
+                HubTab.ONLINE -> OnlineScreen(onHome = { tab = HubTab.HOME })
                 HubTab.HOW_TO_PLAY -> HowToPlayScreen()
                 HubTab.SETTINGS -> SettingsScreen(onOpenRoute = onOpenGame)
             }
@@ -105,7 +111,7 @@ fun HubShell(onOpenGame: (String) -> Unit) {
         KiBordBottomNav(
             currentTab = tab,
             onTabSelected = {
-                if (it == HubTab.HOW_TO_PLAY) dismissHint()
+                if (it != HubTab.HOME) dismissHint()
                 tab = it
             },
             highlightHowToPlay = showHowToHint,
@@ -136,7 +142,7 @@ fun HubShell(onOpenGame: (String) -> Unit) {
                         fontSize = 16.sp,
                     )
                 }
-                // انگشت با همان چیدمانِ سه‌ستونیِ نوار ناوبری چیده می‌شود تا
+                // انگشت با همان چیدمانِ چهارستونیِ نوار ناوبری چیده می‌شود تا
                 // در هر عرض صفحه دقیقاً وسط تب آموزش بایستد — نه وسط حباب
                 Row(
                     modifier = Modifier
@@ -145,6 +151,7 @@ fun HubShell(onOpenGame: (String) -> Unit) {
                 ) {
                     Spacer(modifier = Modifier.weight(1f)) // جای تب تنظیمات
                     Spacer(modifier = Modifier.weight(1f)) // جای تب خانه
+                    Spacer(modifier = Modifier.weight(1f)) // جای تب آنلاین
                     Box(
                         modifier = Modifier.weight(1f),
                         contentAlignment = Alignment.Center
@@ -202,7 +209,7 @@ fun KiBordBottomNav(
             phase = 1.1f,
             onClick = { onTabSelected(HubTab.SETTINGS) }
         )
-        // خانه ۱۵٪ بزرگ‌تر از دو تب کناری
+        // خانه از تب‌های دیگر بزرگ‌تر است
         NavPebbleItem(
             icon = Icons.Default.Home,
             label = "خانه",
@@ -211,6 +218,15 @@ fun KiBordBottomNav(
             iconSize = 25.dp,
             phase = 2.4f,
             onClick = { onTabSelected(HubTab.HOME) }
+        )
+        NavPebbleItem(
+            icon = Icons.Default.Public,
+            label = "آنلاین",
+            selected = currentTab == HubTab.ONLINE,
+            pebbleSize = 44.dp,
+            iconSize = 21.dp,
+            phase = 3.1f,
+            onClick = { onTabSelected(HubTab.ONLINE) }
         )
         NavPebbleItem(
             icon = Icons.Default.MenuBook,
@@ -336,6 +352,7 @@ private fun SkinnedBottomNav(
     ) {
         SkinnedNavItem(Icons.Default.Settings, "تنظیمات", currentTab == HubTab.SETTINGS, false) { onTabSelected(HubTab.SETTINGS) }
         SkinnedNavItem(Icons.Default.Home, "خانه", currentTab == HubTab.HOME, false) { onTabSelected(HubTab.HOME) }
+        SkinnedNavItem(Icons.Default.Public, "آنلاین", currentTab == HubTab.ONLINE, false) { onTabSelected(HubTab.ONLINE) }
         SkinnedNavItem(Icons.Default.MenuBook, "آموزش", currentTab == HubTab.HOW_TO_PLAY, highlightHowToPlay) { onTabSelected(HubTab.HOW_TO_PLAY) }
     }
 }

@@ -6,14 +6,15 @@ ARG BASE_REGISTRY=""
 FROM ${BASE_REGISTRY}eclipse-temurin:17-jdk AS build
 WORKDIR /src
 
-# فقط آنچه سرور لازم دارد: ماژول‌های :engine و :server. اپ اندروید (و SDK آن) در این تصویر نیست،
+# فقط آنچه سرور لازم دارد: ماژول‌های :engine، :protocol و :server. اپ اندروید (و SDK آن) در این تصویر نیست،
 # پس settings و ریشه‌ی Gradle را سبک می‌کنیم.
 COPY gradlew gradle.properties ./
 COPY gradle ./gradle
 COPY settings.gradle.kts build.gradle.kts ./
 COPY engine ./engine
+COPY protocol ./protocol
 COPY server ./server
-RUN sed -i '/include(":app")/d' settings.gradle.kts \
+RUN sed -i '/include(":app")/d; /include(":online")/d' settings.gradle.kts \
  && printf 'plugins {\n    alias(libs.plugins.kotlin.jvm) apply false\n    alias(libs.plugins.kotlin.serialization) apply false\n}\n' > build.gradle.kts \
  && chmod +x gradlew \
  && ./gradlew :server:installDist --no-daemon -x test \

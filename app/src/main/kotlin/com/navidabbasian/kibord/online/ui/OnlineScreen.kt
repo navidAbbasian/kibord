@@ -1,0 +1,330 @@
+package com.navidabbasian.kibord.online.ui
+
+import android.app.Application
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.PersonOutline
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.navidabbasian.kibord.core.ui.components.*
+import com.navidabbasian.kibord.core.ui.theme.brandAccent
+import com.navidabbasian.kibord.core.ui.theme.kiShape
+import com.navidabbasian.kibord.online.AccountAction
+import com.navidabbasian.kibord.online.AccountState
+import com.navidabbasian.kibord.online.AccountViewModel
+import com.navidabbasian.kibord.protocol.UserDto
+
+@Composable
+fun OnlineScreen(onHome: () -> Unit) {
+    val application = LocalContext.current.applicationContext as Application
+    val account = viewModel<AccountViewModel> { AccountViewModel(application) }
+    val state by account.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (state.user != null || state.retryRestore) account.restore()
+    }
+    AccountContent(
+        state, onLogin = account::login, onRegister = account::register, onCheck = account::checkUsername,
+        onGuest = account::guest, onLogout = account::logout, onRetry = account::restore,
+        onEdit = account::clearError, onHome = onHome,
+    )
+}
+
+@Composable
+internal fun AccountContent(
+    state: AccountState,
+    onLogin: (String, String) -> Unit,
+    onRegister: (String, String, String) -> Unit,
+    onCheck: (String) -> Unit,
+    onGuest: () -> Unit,
+    onLogout: () -> Unit,
+    onRetry: () -> Unit,
+    onEdit: () -> Unit,
+    onHome: () -> Unit,
+) {
+    val user = state.user
+    var switchGuest by remember(user?.id) { mutableStateOf(false) }
+    val form = user == null || switchGuest
+    val accent = brandAccent
+    val colors = MaterialTheme.colorScheme
+    val scroll = rememberScrollState()
+    LaunchedEffect(user?.id, form) { scroll.scrollTo(0) }
+    BackHandler(enabled = switchGuest) { switchGuest = false; onEdit() }
+
+    Column(
+        modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
+            .verticalScroll(scroll).padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 106.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Column(
+            modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth()
+                .kiPanel(kiShape(28.dp)).padding(horizontal = 18.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Box(Modifier.size(54.dp).kiTile(accent, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(
+                        when {
+                            form -> Icons.Default.Public
+                            user?.isGuest == true -> Icons.Default.PersonOutline
+                            else -> Icons.Default.AccountCircle
+                        },
+                        contentDescription = null, tint = tileTextColor(accent), modifier = Modifier.size(32.dp)
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        when {
+                            form -> "کی بُرد؟ آنلاین"
+                            user?.isGuest == true -> "حساب مهمان"
+                            else -> "حساب من"
+                        },
+                        color = colors.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Black,
+                    )
+                    Text(
+                        when {
+                            state.retryRestore -> "ارتباط با سرور قطع شده"
+                            state.busy == AccountAction.RESTORE -> "در حال بررسی حساب…"
+                            form -> "برای بازی‌های حضوری حساب لازم نداری."
+                            else -> "با موفقیت وارد شدی"
+                        },
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                    )
+                }
+            }
+
+            when {
+                state.busy == AccountAction.RESTORE || state.busy == AccountAction.LOGOUT ->
+                    CircularProgressIndicator(color = accent)
+                state.retryRestore -> {
+                    ErrorNotice(state.error)
+                    KButton("تلاش دوباره", onRetry, accent = accent)
+                    LogoutButton(user, onLogout)
+                }
+                user != null && !switchGuest -> {
+                    Profile(user, state, onHome, onLogout, onSwitch = { onEdit(); switchGuest = true })
+                }
+                else -> AccountForm(
+                    state, onLogin, onRegister, onCheck, onGuest, onEdit,
+                    onCancelSwitch = if (switchGuest) ({ switchGuest = false; onEdit() }) else null
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountForm(
+    state: AccountState,
+    onLogin: (String, String) -> Unit,
+    onRegister: (String, String, String) -> Unit,
+    onCheck: (String) -> Unit,
+    onGuest: () -> Unit,
+    onEdit: () -> Unit,
+    onCancelSwitch: (() -> Unit)?,
+) {
+    val busy = state.busy != null
+    var register by remember { mutableStateOf(onCancelSwitch != null) }
+    var username by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }
+    var password by remember(register) { mutableStateOf("") }
+    var reveal by remember(register) { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val submit = {
+        focus.clearFocus()
+        reveal = false
+        if (!busy) {
+            if (register) onRegister(username, password, displayName) else onLogin(username, password)
+        }
+    }
+    val colors = MaterialTheme.colorScheme
+    val latinStyle = MaterialTheme.typography.titleMedium.copy(
+        color = colors.onSurface, textDirection = TextDirection.Ltr, textAlign = TextAlign.Left,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        KiPill("ورود", !register, { if (!busy) { register = false; onEdit() } }, accent = brandAccent)
+        KiPill("ثبت‌نام", register, { if (!busy) { register = true; onEdit() } }, accent = brandAccent)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (register) {
+            BlobTextField(
+                displayName, { if (!busy) { displayName = it; onEdit() } },
+                "نام نمایشی (اختیاری)", color = brandAccent, badge = "👤",
+                fieldModifier = Modifier.semantics { contentDescription = "نام نمایشی" }, enabled = !busy, placeholderAlpha = 0.85f,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            )
+        }
+        BlobTextField(
+            username, { if (!busy) { username = it; onEdit() } }, "نام کاربری",
+            fieldModifier = Modifier.semantics { contentDescription = "نام کاربری" }, enabled = !busy, placeholderAlpha = 0.85f,
+            color = brandAccent, badge = "@", textStyle = latinStyle,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false, imeAction = ImeAction.Next
+            ),
+            trailing = if (!register) null else ({
+                TextButton(enabled = !busy, onClick = { focus.clearFocus(); onCheck(username) }) {
+                    Text("بررسی", color = colors.onSurface)
+                }
+            }),
+        )
+        if (register) {
+            Help(when {
+                state.busy == AccountAction.CHECK_NAME -> "دارم نام کاربری رو بررسی می‌کنم…"
+                state.availableName == username.trim().lowercase() -> "این نام کاربری آزاده."
+                else -> "۳ تا ۲۴ نویسه از حروف انگلیسی، رقم یا زیرخط"
+            })
+        }
+        BlobTextField(
+            password, { if (!busy) { password = it; onEdit() } },
+            if (register) "رمز عبور (حداقل ۶ نویسه)" else "رمز عبور",
+            fieldModifier = Modifier.semantics { contentDescription = "رمز عبور" }, enabled = !busy, placeholderAlpha = 0.85f,
+            textStyle = latinStyle, color = brandAccent,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+            visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
+            trailing = {
+                IconButton(onClick = { reveal = !reveal }, enabled = !busy) {
+                    Icon(
+                        if (reveal) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        if (reveal) "پنهان کردن رمز" else "نمایش رمز", tint = colors.onSurfaceVariant,
+                    )
+                }
+            }
+        )
+    }
+    ErrorNotice(state.error)
+    if (onCancelSwitch != null) Help("با ورود یا ثبت‌نام، دسترسی به این مهمان از دست می‌ره.")
+    if (register) Help("اطلاعات شخصی‌ات رو توی نام نمایشی نذار.")
+    AccountPrivacy()
+    KButton(
+        text = when (state.busy) {
+            AccountAction.LOGIN -> "در حال ورود…"
+            AccountAction.REGISTER -> "در حال ساخت حساب…"
+            else -> if (register) "ساخت حساب" else "ورود به حساب"
+        },
+        onClick = submit, enabled = !busy, accent = brandAccent,
+    )
+    if (onCancelSwitch == null) {
+        KButton(
+            if (state.busy == AccountAction.GUEST) "در حال ورود…" else "ورود به‌عنوان مهمان",
+            { focus.clearFocus(); onGuest() }, style = KButtonStyle.Glass, enabled = !busy,
+        )
+        Help("مهمان بدون رتبه و سکه است. بعد از خروج نمی‌تونی به همون مهمان برگردی.")
+    } else {
+        KButton("برگشت به مهمان", onCancelSwitch, style = KButtonStyle.Glass, enabled = !busy)
+    }
+}
+
+@Composable
+private fun AccountPrivacy() {
+    var show by remember { mutableStateOf(false) }
+    TextButton(onClick = { show = true }) {
+        Text("قوانین و حریم خصوصی", color = MaterialTheme.colorScheme.onSurface)
+    }
+    if (show) {
+        AlertDialog(
+            onDismissRequest = { show = false },
+            shape = kiShape(24.dp),
+            title = { Text("قوانین و حریم خصوصی") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("اسم محترمانه انتخاب کن. نام نمایشی برای بازیکن‌های دیگه قابل دیدنه. شماره یا اطلاعات شخصی رو توی اسم ننویس.")
+                    Text("برای ورود، اطلاعات حساب از راه اتصال امن به سرور کی بُرد؟ می‌ره. سرور نام کاربری، نام نمایشی، زمان ورود و نسخهٔ هش‌شدهٔ رمز رو نگه می‌داره. رمز روی گوشی ذخیره نمی‌شه.")
+                    Text("برای مهمان یک شناسه و نام تصادفی روی سرور ساخته می‌شه. اگه از حساب مهمان خارج بشی، راهی برای ورود دوباره به همون حساب نداری.")
+                    Text("خروج، دسترسی روی این گوشی رو پاک می‌کنه. حساب روی سرور باقی می‌مونه. برای بازی‌های محلی حساب لازم نیست.")
+                }
+            },
+            confirmButton = { TextButton(onClick = { show = false }) { Text("فهمیدم") } },
+        )
+    }
+}
+
+@Composable
+private fun Profile(user: UserDto, state: AccountState, onHome: () -> Unit, onLogout: () -> Unit, onSwitch: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.fillMaxWidth().kiPanel(kiShape(18.dp), strong = false).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(user.displayName, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+        if (!user.isGuest) {
+            Text("@" + user.username, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),
+                color = colors.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(6.dp))
+        Help(if (user.isGuest) "تمرینی، بدون رتبه و سکه" else "حساب بازیکن")
+    }
+    ErrorNotice(state.error)
+    if (state.temporary) Help("ورود فقط تا بسته شدن برنامه روی این دستگاه باقی می‌مونه.")
+    Help("اولین بازی آنلاین، دوز، هنوز آماده نیست. فعلاً می‌تونی از خانه بازی‌های محلی رو شروع کنی.")
+    if (user.isGuest) KButton("ورود یا ساخت حساب", onSwitch, accent = brandAccent)
+    KButton("برگشت به خانه", onHome, style = if (user.isGuest) KButtonStyle.Glass else KButtonStyle.Primary, accent = brandAccent)
+    LogoutButton(user, onLogout)
+}
+
+@Composable
+private fun LogoutButton(user: UserDto?, onLogout: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
+    TextButton(onClick = { confirm = true }) { Text("خروج از حساب", color = MaterialTheme.colorScheme.onSurface) }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            shape = kiShape(24.dp),
+            title = { Text("از حساب خارج می‌شی؟") },
+            text = { Text(if (user?.isGuest != false) "حساب مهمان بعد از خروج قابل بازیابی نیست." else "برای برگشت باید دوباره وارد بشی.") },
+            confirmButton = { TextButton(onClick = { confirm = false; onLogout() }) { Text("خروج") } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text("انصراف") } },
+        )
+    }
+}
+
+@Composable
+private fun Help(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun ErrorNotice(error: String?) {
+    if (error != null) {
+        Text(error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    }
+}

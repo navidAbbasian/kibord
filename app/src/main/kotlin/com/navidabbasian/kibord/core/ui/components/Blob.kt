@@ -123,6 +123,10 @@ fun BlobTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     focusRequester: FocusRequester? = null,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailing: (@Composable () -> Unit)? = null,
+    fieldModifier: Modifier = Modifier,
+    placeholderAlpha: Float = 0.55f,
+    enabled: Boolean = true,
 ) {
     val extras = kiExtras
     val shape = rememberMorphingBlobShape(phase = phase)
@@ -173,12 +177,13 @@ fun BlobTextField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
+                enabled = enabled,
                 textStyle = style,
                 cursorBrush = SolidColor(color),
                 visualTransformation = visualTransformation,
                 keyboardOptions = keyboardOptions,
                 keyboardActions = keyboardActions,
-                modifier = Modifier
+                modifier = fieldModifier
                     .fillMaxWidth()
                     .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             )
@@ -186,10 +191,11 @@ fun BlobTextField(
                 Text(
                     text = placeholder,
                     style = style.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = placeholderAlpha)
                     )
                 )
             }
         }
+        trailing?.invoke()
     }
 }

@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.server
 
+import com.navidabbasian.kibord.protocol.Validation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals

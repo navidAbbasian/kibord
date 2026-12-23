@@ -1,4 +1,4 @@
-package com.navidabbasian.kibord.server
+package com.navidabbasian.kibord.protocol
 
 /** قواعد یوزرنیم و رمز — همان قواعد اپ: ۳ تا ۲۴ نویسه‌ی انگلیسیِ کوچک، رقم و زیرخط. */
 object Validation {
@@ -9,14 +9,14 @@ object Validation {
 
     /** پیام خطای فارسی یا تهی اگر درست است */
     fun username(normalized: String): String? = when {
-        !USERNAME.matches(normalized) -> "یوزرنیم باید ۳ تا ۲۴ حرف انگلیسی کوچک، رقم یا _ باشد"
-        normalized in RESERVED || normalized.startsWith("guest_") -> "این یوزرنیم مجاز نیست"
+        !USERNAME.matches(normalized) -> "نام کاربری باید ۳ تا ۲۴ نویسه از حروف انگلیسی، رقم یا زیرخط باشه."
+        normalized in RESERVED || normalized.startsWith("guest_") -> "این نام کاربری مجاز نیست."
         else -> null
     }
 
     fun password(p: String): String? = when {
-        p.length < 6 -> "رمز باید دست‌کم ۶ نویسه باشد"
-        p.length > 100 -> "رمز خیلی بلند است"
+        p.length < 6 -> "رمز باید حداقل ۶ نویسه باشه."
+        p.length > 100 -> "رمز باید حداکثر ۱۰۰ نویسه باشه."
         else -> null
     }
 

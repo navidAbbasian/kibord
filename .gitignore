@@ -9,6 +9,10 @@
 .cxx
 local.properties
 app/build
+online/build
+protocol/build
+engine/build
+server/build
 *.apk
 *.aab
 *.keystore

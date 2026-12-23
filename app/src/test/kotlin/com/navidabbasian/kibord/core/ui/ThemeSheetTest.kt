@@ -20,6 +20,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import android.graphics.Bitmap
+import androidx.compose.ui.Alignment
+import com.navidabbasian.kibord.hub.HubTab
+import com.navidabbasian.kibord.hub.KiBordBottomNav
+import com.navidabbasian.kibord.online.AccountState
+import com.navidabbasian.kibord.online.ui.AccountContent
+import com.navidabbasian.kibord.protocol.UserDto
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -87,7 +93,7 @@ class ThemeSheetTest {
 
     /** پیکربندی از فایل /tmp/theme-shots.cfg (خط‌های key=value)؛ محیطِ دیمونِ گریدل قابل‌اعتماد نیست */
     private fun cfg(key: String): String? =
-        File("/tmp/theme-shots.cfg").takeIf { it.exists() }?.readLines()
+        System.getProperty(key) ?: File("/tmp/theme-shots.cfg").takeIf { it.exists() }?.readLines()
             ?.firstOrNull { it.startsWith("$key=") }?.substringAfter('=')?.trim()?.takeIf { it.isNotEmpty() }
 
     @Before fun onlyWhenAsked() = assumeTrue(cfg("THEME_SHOTS") == "1")
@@ -144,7 +150,20 @@ class ThemeSheetTest {
         }
     }
 
+    @Composable
+    private fun Accounts(user: UserDto?) {
+        Box {
+            AccountContent(AccountState(user), { _, _ -> }, { _, _, _ -> }, {}, noop, noop, noop, noop, noop)
+            KiBordBottomNav(HubTab.ONLINE, {}, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+        }
+    }
+
     private val sheets: Map<String, List<@Composable () -> Unit>> = mapOf(
+        "online" to listOf(
+            { Accounts(null) },
+            { Accounts(UserDto("1", "guest_1", "مهمان ۲۴۶۸", true)) },
+            { Accounts(UserDto("2", "sara", "سارا", false)) },
+        ),
         "hub" to listOf(
             { HubScreen(onOpenGame = {}) },
             { HowToPlayScreen() },
@@ -234,6 +253,9 @@ class ThemeSheetTest {
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    @Test fun online_retro_light() = shoot("online", KiStyle.RETRO, false)
+    @Test fun online_pixel_dark() = shoot("online", KiStyle.PIXEL, true)
+    @Test fun online_classic_light() = shoot("online", KiStyle.CLASSIC, false)
     @Test fun hub_retro_light() = shoot("hub", KiStyle.RETRO, false)
     @Test fun hub_retro_dark() = shoot("hub", KiStyle.RETRO, true)
     @Test fun hub_pixel_light() = shoot("hub", KiStyle.PIXEL, false)

@@ -1,5 +1,10 @@
 package com.navidabbasian.kibord.server
 
+import com.navidabbasian.kibord.protocol.AuthResponse
+import com.navidabbasian.kibord.protocol.AvailabilityResponse
+import com.navidabbasian.kibord.protocol.LoginRequest
+import com.navidabbasian.kibord.protocol.RegisterRequest
+import com.navidabbasian.kibord.protocol.UserDto
 import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.websocket.WebSockets

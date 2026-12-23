@@ -43,6 +43,10 @@ class AccountViewModel internal constructor(
 
     init { restore() }
 
+    fun createArena(userId: String) = ArenaViewModel {
+        token?.takeIf { current.value.user?.id == userId }?.let { ArenaSocket(it) }
+    }
+
     fun createDooz(userId: String) = DoozViewModel {
         token?.takeIf { current.value.user?.id == userId }?.let { DoozSocket(it) }
     }
@@ -106,13 +110,15 @@ class AccountViewModel internal constructor(
         val normalized = Validation.normalizeUsername(username)
         val name = displayName.trim()
         val issue = Validation.username(normalized) ?: Validation.password(password)
-            ?: if (name.length > 24) "نام نمایشی حداکثر ۲۴ نویسه است." else null
+            ?: Validation.displayNameError(name)
         if (issue != null) {
             current.value = current.value.copy(error = issue)
             return
         }
         authenticate(AccountAction.REGISTER) {
-            backend.register(RegisterRequest(normalized, password, name.ifEmpty { null }))
+            val request=RegisterRequest(normalized,password,name.ifEmpty { null })
+            val guest=token?.takeIf { current.value.user?.isGuest == true }
+            if (guest==null) backend.register(request) else backend.registerFromGuest(request,guest)
         }
     }
 

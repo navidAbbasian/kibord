@@ -21,6 +21,7 @@ internal interface OnlineBackend {
     suspend fun usernameAvailable(name: String): Boolean
     suspend fun login(request: LoginRequest): AuthResponse
     suspend fun register(request: RegisterRequest): AuthResponse
+    suspend fun registerFromGuest(request: RegisterRequest, token: String): AuthResponse = register(request)
     suspend fun guest(): AuthResponse
     suspend fun me(token: String): UserDto
 }
@@ -40,11 +41,13 @@ internal class AccountApi(
 
     override suspend fun login(request: LoginRequest) = authenticate("login", json.encodeToString(request))
     override suspend fun register(request: RegisterRequest) = authenticate("register", json.encodeToString(request))
+    override suspend fun registerFromGuest(request: RegisterRequest, token: String) =
+        authenticate("register", json.encodeToString(request),token)
     override suspend fun guest() = authenticate("guest", "{}")
     override suspend fun me(token: String): UserDto = request("me", token = token)
 
-    private suspend fun authenticate(action: String, payload: String): AuthResponse {
-        val auth = request<AuthResponse>("auth/$action", body = payload)
+    private suspend fun authenticate(action: String, payload: String, token: String? = null): AuthResponse {
+        val auth = request<AuthResponse>("auth/$action", body = payload, token=token)
         if (auth.token.isBlank() || auth.user.isGuest != (action == "guest")) throw ApiFailure(0, null)
         return auth
     }

@@ -26,5 +26,6 @@ dependencies {
     testImplementation(libs.ktor.server.core)
     testImplementation(libs.ktor.server.netty)
     testImplementation(libs.junit)
+    testImplementation(libs.hikari)
     testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -1,0 +1,266 @@
+package com.navidabbasian.kibord.core.cards
+
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.navidabbasian.kibord.core.ui.theme.*
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.layout.*
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import com.navidabbasian.kibord.core.util.toPersianDigits
+import kotlin.math.*
+
+@Composable
+internal fun DeskText(text:String,size:Int,modifier:Modifier=Modifier,lines:Int=1) =
+    DeskText(text,size,FeltCream,modifier,lines=lines)
+
+@Composable
+internal fun DeskText(text:String,size:Int,color:Color,modifier:Modifier=Modifier,
+                      bold:Boolean=true,lines:Int=1) {
+    Text(text,modifier,fontWeight=if(bold) FontWeight.ExtraBold else FontWeight.Medium,
+        fontSize=size.sp,lineHeight=(size+6).sp,color=color,textAlign=TextAlign.Center,maxLines=lines,
+        overflow=TextOverflow.Ellipsis)
+}
+
+@Composable
+internal fun DeskButton(label:String,modifier:Modifier=Modifier,enabled:Boolean=true,primary:Boolean=false,onTap:()->Unit) {
+    Box(modifier.heightIn(min=44.dp).kiHardShadow(kiShape(14.dp),Color.Black.copy(.6f),kiSkin.shadowOffset).clip(kiShape(14.dp)).alpha(if(enabled) 1f else .5f)
+        .background(if(primary) FeltGold else Color.White.copy(.1f)).clickable(enabled=enabled,onClick=onTap)
+        .padding(horizontal=8.dp,vertical=5.dp),contentAlignment=Alignment.Center) {
+        DeskText(label,14,if(primary) FeltInk else FeltCream,lines=2)
+    }
+}
+
+@Composable
+private fun BackFan(count:Int,w:Dp) {
+    val n=count.coerceIn(0,5)
+    Box(Modifier.size(w*2.7f,w*1.6f),contentAlignment=Alignment.Center) {
+        repeat(n) { i ->
+            val x=(i-(n-1)/2f)
+            DeskBack(w,Modifier.offset(x=w*x*.37f,y=w*abs(x)*.082f).rotate(x*12f))
+        }
+    }
+}
+
+@Composable
+private fun Seat(d:DeskState,seat:Int,m:DeskMotion,compact:Boolean,modifier:Modifier) {
+    val side=d.side(seat)
+    val top=side==2
+    val current=seat==d.turn
+    val count=d.counts.getOrNull(seat)
+    val shade=androidx.compose.ui.graphics.lerp(if(d.isBlue) FeltBlue else FeltInk, FeltCream, .08f)
+    val name=d.names.getOrNull(seat).orEmpty().ifBlank { "بازیکن "+(seat+1).toPersianDigits() }
+    val suffix=if(d.team && top) " · یار" else ""
+    val bubble=d.bubbles[seat]
+    val w=when {compact -> 16.dp; top -> 23.dp; else -> 20.dp}
+    Column(modifier.onGloballyPositioned { m.chairs[seat]=it.centerOnScreen() },horizontalAlignment=Alignment.CenterHorizontally) {
+        val avatar:@Composable ()->Unit={
+            DeskAvatar((seat+2).mod(4),Modifier.size(if(compact) 32.dp else 42.dp)
+                .border(2.5.dp,if(current) FeltGold else shade,CircleShape))
+        }
+        val badge:@Composable ()->Unit={
+            Row(Modifier.background(if(current) FeltGold else shade,RoundedCornerShape(16.dp))
+                .padding(horizontal=6.dp,vertical=2.dp),verticalAlignment=Alignment.CenterVertically) {
+                val ink=if(current) FeltInk else FeltCream
+                if(d.dealer==seat) DeskText("♛",12,if(current) FeltInk else FeltGold)
+                DeskText(name+suffix,if(compact) 11 else 12,if(suffix.isNotEmpty()&&!current) Color(0xffa7f6d5) else ink,
+                    Modifier.widthIn(max=if(top) 112.dp else if(compact) 38.dp else 45.dp))
+                if(count!=null) DeskText(" | "+count.toPersianDigits(),11,if(current) FeltInk else FeltMuted)
+            }
+        }
+        if(top) Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+            avatar()
+            badge()
+        } else {
+            avatar()
+            badge()
+        }
+        if (bubble.isNullOrBlank() || !compact) BackFan(count?:3,w)
+        if (!bubble.isNullOrBlank()) DeskText(bubble.toPersianDigits(),11,FeltGold,
+            Modifier.background(shade,CircleShape).padding(horizontal=8.dp,vertical=1.dp))
+    }
+}
+
+@Composable
+private fun UnoPiles(d:DeskState,m:DeskMotion,w:Dp,action:(String)->Unit) {
+    var previous by remember { mutableStateOf<DeskCard?>(null) }
+    var last by remember { mutableStateOf(d.top) }
+    LaunchedEffect(d.top) { if(last!=d.top){ previous=last;last=d.top } }
+    val draw=d.draw
+    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+        DeskText(if(d.direction==1) "↻" else "↺",if(w<43.dp) 15 else 21,FeltMuted)
+        Row(horizontalArrangement=Arrangement.spacedBy(w*.44f),verticalAlignment=Alignment.CenterVertically) {
+            Column(horizontalAlignment=Alignment.CenterHorizontally,
+                modifier=Modifier.clickable(enabled=d.enabled&&draw!=null) { draw?.let { action(it.key) } }) {
+                Box(Modifier.onGloballyPositioned { m.deck=it.centerOnScreen() }) {
+                    DeskBack(w,Modifier.offset(y=5.dp))
+                    DeskBack(w,Modifier.offset(y=2.5.dp))
+                    DeskBack(w)
+                }
+                DeskText(draw?.title?:"کارت بکش",11,if(draw!=null&&d.enabled) FeltGold else FeltMuted,
+                    Modifier.widthIn(max=w+18.dp).padding(top=10.dp))
+            }
+            Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                Box(Modifier.width(w).height(w*1.42f).onGloballyPositioned { m.discard=it.centerOnScreen() }) {
+                    d.top?.let { c ->
+                        DeskFace(previous?:c,w,Modifier.rotate(-12f).offset(x=(-2).dp,y=1.dp))
+                        DeskFace(previous?:c,w,Modifier.rotate(10f))
+                        if(m.flights.none { it.hideKey==c.key }) DeskFace(c,w,Modifier.rotate(-4f))
+                    }
+                }
+                Row(Modifier.padding(top=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                    ColorShape(d.color,Modifier.size(11.dp))
+                    DeskText(d.color?.faName?:"رنگ",11)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CenterPlay(d:DeskState,m:DeskMotion,w:Dp,action:(String)->Unit) {
+    when {
+        d.uno -> UnoPiles(d,m,w,action)
+        d.phase==DeskPhase.TRUMP && d.turn==d.me -> Column(horizontalAlignment=Alignment.CenterHorizontally,
+            verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            if(w>=44.dp) DeskText("حکم چیه؟",15)
+            for(pair in listOf(listOf(Suit.SPADES,Suit.HEARTS),listOf(Suit.CLUBS,Suit.DIAMONDS))) {
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    for(s in pair) Column(Modifier.width(w*1.38f).heightIn(min=48.dp).clip(RoundedCornerShape(12.dp))
+                        .background(FeltCream).clickable(enabled=d.enabled) { action(s.name) },
+                        horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                        DeskText(s.symbol,23,if(s.isRed) Cherry else PipInk)
+                        DeskText(s.persian,12,PipInk)
+                    }
+                }
+            }
+        }
+        d.phase==DeskPhase.BID || d.phase==DeskPhase.BURY -> {
+            val bid=d.phase==DeskPhase.BID
+            val n=if(bid) 4 else (d.marked.size+d.buried).coerceIn(0,4)
+            Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                DeskText(if(bid) "چهار کارت زمین" else if(d.me==d.turn) n.toPersianDigits()+" از ۴ کارت" else "خواباندن کارت‌ها",14)
+                Box(Modifier.size(w*2.6f,w*1.6f),contentAlignment=Alignment.Center) {
+                    if(n==0) Box(Modifier.size(w,w*1.42f).border(1.dp,FeltMuted.copy(.45f),RoundedCornerShape(7.dp)))
+                    repeat(n) { i ->
+                        val off=i-(n-1)*.5f
+                        DeskBack(w,Modifier.offset(x=w*.39f*off,y=w*.046f*abs(off)).rotate(off*9f))
+                    }
+                }
+                if(bid) DeskText(d.highBid?.let { "بالاترین پیشنهاد "+it.toPersianDigits() }?:"شروع از ۱۰۰",12)
+                else if(d.me==d.turn && d.buried==0) {
+                    val points=com.navidabbasian.kibord.games.shelem.engine.ShelemRules.points(d.marked.mapNotNull(Card::parse))
+                    DeskText(points.toPersianDigits()+" امتیاز برای تیم تو",12)
+                }
+            }
+        }
+        d.phase==DeskPhase.PLAY -> Box(Modifier.fillMaxSize()) {
+            d.names.indices.forEach { seat ->
+                val side=d.side(seat)
+                val cell=when(side) {
+                    1 -> Alignment.CenterEnd
+                    2 -> Alignment.TopCenter
+                    3 -> Alignment.CenterStart
+                    else -> Alignment.BottomCenter
+                }
+                val c=d.trick.find { it.seat==seat }?.card
+                val shape=RoundedCornerShape(w*.13f)
+                Box(Modifier.align(cell).size(w,w*1.42f).onGloballyPositioned { m.slots[seat]=it.centerOnScreen() }
+                    .rotate(slotAngle(side))) {
+                    if(c==null) {
+                        val active=d.turn==seat
+                        Canvas(Modifier.fillMaxSize().background(Color.White.copy(if(active) .085f else .03f),shape)) {
+                            val dash=androidx.compose.ui.graphics.drawscope.Stroke(if(active) 1.7.dp.toPx() else 1.dp.toPx(),
+                                pathEffect=PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(),3.dp.toPx())))
+                            drawRoundRect(if(active) FeltGold else FeltCream.copy(.36f),cornerRadius=CornerRadius(7.dp.toPx()),style=dash)
+                        }
+                    } else if(m.flights.none { it.hideKey==c.key }) DeskFace(c,w)
+                }
+            }
+        }
+        else -> DeskText(d.status,14,FeltCream,Modifier.padding(horizontal=4.dp),lines=3)
+    }
+}
+
+@Composable
+internal fun DeskStage(d:DeskState,m:DeskMotion,caption:String,modifier:Modifier,action:(String)->Unit) {
+    BoxWithConstraints(modifier) {
+        val compact=maxHeight<320.dp || maxWidth<352.dp
+        val w=minOf((maxWidth-148.dp)/3.35f,maxHeight/(if(d.uno) 5.85f else 6.65f),
+            if(d.uno) 62.dp else 56.dp).coerceAtLeast(36.dp)
+        SideEffect { m.tableWidth=w }
+        FeltBoard(d.isBlue,Modifier.matchParentSize().padding(horizontal=maxWidth*.063f,vertical=33.dp))
+        for (seat in d.names.indices) if (seat!=d.me) {
+            val alignment=when(d.side(seat)){
+                1 -> Alignment.CenterEnd
+                2 -> Alignment.TopCenter
+                else -> Alignment.CenterStart
+            }
+            Seat(d,seat,m,compact,Modifier.align(alignment).padding(top=6.dp,start=3.dp,end=3.dp))
+        }
+        val active=m.drag?.let { it.key in d.legal }==true
+        val shade=androidx.compose.ui.graphics.lerp(if(d.isBlue) FeltBlue else FeltInk, FeltCream, .08f)
+        val center = if (d.khaj!=null) Modifier.fillMaxWidth(.85f).height((maxHeight-124.dp).coerceAtLeast(82.dp))
+            else Modifier.size(w*3.35f,if(d.uno) maxOf(w*2.65f,105.dp) else w*3.18f)
+        Box(Modifier.align(Alignment.Center).offset(y=5.dp).then(center)
+            .testTag("card-table-center")
+            .onGloballyPositioned { m.middle=Rect(it.positionInRoot(),Size(it.size.width.toFloat(),it.size.height.toFloat())) }
+            .then(if(active) Modifier.background(FeltGold.copy(.12f),RoundedCornerShape(20.dp))
+                .border(2.dp,if(m.drop) FeltGold else FeltCream.copy(.56f),RoundedCornerShape(20.dp)) else Modifier),
+            contentAlignment=Alignment.Center) {
+            if (d.khaj!=null) KhajFloor(d.khaj,m) else CenterPlay(d,m,w,action)
+        }
+        val myTurn=d.turn==d.me
+        Row(Modifier.align(Alignment.BottomCenter).padding(horizontal=10.dp,vertical=2.dp)
+            .onGloballyPositioned { m.chairs[d.me]=it.centerOnScreen() }
+            .background(shade,CircleShape).border(1.4.dp,if(myTurn) FeltGold else FeltMuted.copy(.28f),CircleShape)
+            .padding(horizontal=7.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
+            DeskAvatar(4,Modifier.size(if(compact) 30.dp else 36.dp).border(2.dp,if(myTurn) FeltGold else shade,CircleShape))
+            DeskText(caption,13,if(myTurn) FeltGold else FeltCream,Modifier.padding(horizontal=9.dp).widthIn(max=224.dp),lines=2)
+        }
+    }
+}
+
+@Composable
+private fun KhajFloor(view: com.navidabbasian.kibord.games.khaj.KhajView, m: DeskMotion) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment=Alignment.Center) {
+        val n = view.table.size
+        val columns = (1..minOf(n,7)).maxByOrNull { cols ->
+            val rows = (n+cols-1)/cols
+            minOf(maxWidth.value/cols, maxHeight.value/(rows*1.42f))
+        } ?: 1
+        val rows = maxOf(1,(n+columns-1)/columns)
+        val width = minOf((maxWidth-4.dp*(columns-1))/columns,
+            (maxHeight-4.dp*(rows-1))/(1.42f*rows), 61.dp).coerceAtLeast(14.dp)
+        SideEffect { m.tableWidth=width }
+        if (n==0) DeskText(if(view.sur) "سور!  ۵+" else "زمین خالیه",18,FeltCream)
+        else Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            view.table.chunked(columns).forEach { row ->
+                Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                    row.forEach { card ->
+                        key(card.id) {
+                            DeskFace(DeskCard(card),width,Modifier
+                                .onGloballyPositioned { m.floor[card.id]=it.centerOnScreen() }
+                                .semantics { contentDescription=card.persianName }
+                                .alpha(if(m.flights.any { it.hideKey==card.id }) 0f else 1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

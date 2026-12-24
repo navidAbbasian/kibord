@@ -23,6 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -226,6 +228,7 @@ fun HandFan(
                     rotation = tilt * 0.6f,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
+                        .semantics { if (faceUp) contentDescription = card.persianName }
                         .offset(x = startX + step * i, y = rowY - 8.dp),
                     onClick = if (onCardClick != null && ok) ({ onCardClick(card) }) else null,
                 )

@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 import java.net.SocketTimeoutException
 import javax.net.ssl.SSLException
 
-enum class AccountAction { RESTORE, CHECK_NAME, LOGIN, REGISTER, GUEST, LOGOUT }
+enum class AccountAction { RESTORE, CHECK_NAME, LOGIN, REGISTER, GUEST, LOGOUT, AVATAR }
 
 data class AccountState(
     val user: UserDto? = null,
@@ -122,6 +122,20 @@ class AccountViewModel internal constructor(
         }
     }
 
+    suspend fun avatarPhoto(key: String): ByteArray =
+        backend.avatarPhoto(requireNotNull(token), key)
+
+    fun changeAvatar(key: String, jpeg: ByteArray?, onSaved: () -> Unit) {
+        val currentToken = token ?: return
+        val owner = current.value.user?.id ?: return
+        runAction(AccountAction.AVATAR) {
+            val result = backend.changeAvatar(currentToken, key, jpeg)
+            check(result.id==owner)
+            current.value = current.value.copy(user=result,busy=null,error=null)
+            onSaved()
+        }
+    }
+
     fun guest() = authenticate(AccountAction.GUEST) { backend.guest() }
 
     fun logout() = runAction(AccountAction.LOGOUT) { discard(null) }
@@ -161,6 +175,12 @@ class AccountViewModel internal constructor(
                 current.value = previous.copy(
                     retryRestore = previous.retryRestore || action == AccountAction.RESTORE,
                     error = when (action) {
+                        AccountAction.AVATAR -> when ((e as? ApiFailure)?.status) {
+                            400,413,415 -> "عکس قابل استفاده نیست. عکس دیگه‌ای انتخاب کن."
+                            401 -> "دوباره وارد حساب شو و بعد عکس رو ذخیره کن."
+                            404 -> "تغییر عکس روی این نسخهٔ سرور فعال نیست."
+                            else -> e.userMessage()
+                        }
                         AccountAction.LOGOUT -> "خروج کامل نشد. دوباره تلاش کن."
                         else -> e.userMessage()
                     }

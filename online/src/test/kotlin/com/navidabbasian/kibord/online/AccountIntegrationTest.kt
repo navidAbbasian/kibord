@@ -45,6 +45,16 @@ class AccountIntegrationTest {
             assertTrue(guest.user.isGuest)
             assertEquals(guest.user, client.me(guest.token))
             assertNotEquals(auth.user.id, guest.user.id)
+            assertEquals("cat",client.changeAvatar(auth.token,"cat",null).avatar)
+            val jpeg = requireNotNull(javaClass.getResourceAsStream("/portrait-256.jpg")).use { it.readBytes() }
+            val photo=client.changeAvatar(auth.token,"photo",jpeg)
+            assertEquals(photo,client.login(LoginRequest(request.username,request.password)).user)
+            val copy=client.avatarPhoto(guest.token,photo.avatar)
+            assertTrue(copy.size>100)
+            assertArrayEquals(byteArrayOf(-1,-40),copy.copyOf(2))
+            assertEquals("",client.changeAvatar(auth.token,"",null).avatar)
+            val removed=runCatching { client.avatarPhoto(guest.token,photo.avatar) }.exceptionOrNull()
+            assertEquals(404,(removed as ApiFailure).status)
         } finally {
             server.stop(100, 500)
         }

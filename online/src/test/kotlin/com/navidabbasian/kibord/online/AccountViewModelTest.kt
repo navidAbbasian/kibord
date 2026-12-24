@@ -46,6 +46,10 @@ class AccountViewModelTest {
             record(name)
             return name != "taken"
         }
+        override suspend fun changeAvatar(token: String, key: String, jpeg: ByteArray?): UserDto {
+            record(key)
+            return player.copy(avatar=key)
+        }
         override suspend fun me(token: String): UserDto {
             record(token)
             return if (token == "guest-session") guest else player
@@ -68,6 +72,25 @@ class AccountViewModelTest {
     private fun open() = AccountViewModel(api, store, dispatcher).also { drain() }
     @Before fun setup() = Dispatchers.setMain(dispatcher)
     @After fun reset() = Dispatchers.resetMain()
+
+    @Test fun failedAvatarChangePreservesExistingPortraitAndSession() {
+        val model=open()
+        model.login("sara_4","test-only")
+        drain()
+        var saved=0
+        model.changeAvatar("owl",null) { saved++ }
+        model.changeAvatar("bear",null) { saved++ }
+        drain()
+        assertEquals(1,saved)
+        assertEquals("owl",model.state.value.user!!.avatar)
+        api.fail=IOException()
+        model.changeAvatar("fox",null) { saved++ }
+        drain()
+        assertEquals(1,saved)
+        assertEquals("owl",model.state.value.user!!.avatar)
+        assertNotNull(model.state.value.error)
+        assertEquals("session",store.saved)
+    }
 
     @Test fun noSessionSkipsNetworkAndBadFieldsNeverLeaveDevice() {
         val model = open()

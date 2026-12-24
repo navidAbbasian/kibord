@@ -8,7 +8,16 @@ plugins {
 android {
     namespace = "com.navidabbasian.kibord.online"
     compileSdk = 36
-    defaultConfig { minSdk = 21 }
+    buildFeatures { buildConfig = true }
+    defaultConfig {
+        minSdk = 21
+        buildConfigField("boolean","LOCAL_ARENA","false")
+    }
+    buildTypes.getByName("debug") {
+        if (providers.gradleProperty("kibordLocalArena").orNull=="true") {
+            buildConfigField("boolean","LOCAL_ARENA","true")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

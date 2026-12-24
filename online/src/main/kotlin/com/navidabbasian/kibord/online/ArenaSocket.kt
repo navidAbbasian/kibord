@@ -10,12 +10,12 @@ import okhttp3.WebSocketListener
 import java.io.Closeable
 import java.util.concurrent.TimeUnit
 
-internal class ArenaSocket(token: String, url: String = "wss://play.filamid.ir/ws/v2") : Closeable {
+internal class ArenaSocket(token: String, url: String = "${Endpoints.socket}/ws/v2") : Closeable {
     private val inbox = Channel<ArenaState>(Channel.BUFFERED)
     private var last: GameView? = null
     @Volatile private var sent: String? = null
     private val socket = http.newWebSocket(
-        Request.Builder().url(url).header("Authorization","Bearer $token").build(),
+        Request.Builder().url(url).header("X-KiBord-Cards","2").header("Authorization","Bearer $token").build(),
         object : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket,text: String) {
                 val state = runCatching { ArenaWire.state(text) }.getOrNull()

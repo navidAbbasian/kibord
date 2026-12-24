@@ -1,0 +1,3 @@
+<manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
+    <application tools:targetApi="24" android:networkSecurityConfig="@xml/local_arena_network" />
+</manifest>

@@ -16,5 +16,6 @@ fun main() {
     val ds = Db.dataSource(config)
     val deps = productionDeps(config,ds)
     log.info("سرور روی پورت {} بالا می‌آید", config.port)
-    embeddedServer(Netty, port = config.port, host = "0.0.0.0") { module(deps) }.start(wait = true)
+    val host = if (System.getenv("KIBORD_LOCAL_ARENA") == "true") "127.0.0.1" else "0.0.0.0"
+    embeddedServer(Netty, port = config.port, host = host) { module(deps) }.start(wait = true)
 }

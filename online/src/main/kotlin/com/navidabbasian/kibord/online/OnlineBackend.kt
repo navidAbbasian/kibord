@@ -15,7 +15,6 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
-import javax.net.ssl.HttpsURLConnection
 
 internal interface OnlineBackend {
     suspend fun usernameAvailable(name: String): Boolean
@@ -30,7 +29,7 @@ internal class ApiFailure(val status: Int, val code: String?) : IOException()
 
 /** تنها ورودی شبکه برای حساب. درخواست حاوی رمز یا توکن به ریدایرکت فرستاده نمی‌شود. */
 internal class AccountApi(
-    private val open: (URL) -> HttpURLConnection = { it.openConnection() as HttpsURLConnection },
+    private val open: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection },
 ) : OnlineBackend {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -57,7 +56,7 @@ internal class AccountApi(
         body: String? = null,
         token: String? = null,
     ): T = withContext(Dispatchers.IO) {
-        val connection = open(URL("https://play.filamid.ir/api/v1/$path"))
+        val connection = open(URL("${Endpoints.api}/api/v1/$path"))
         try {
             connection.apply {
                 connectTimeout = 10_000

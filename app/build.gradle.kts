@@ -58,6 +58,13 @@ android {
         }
     }
 
+    if (providers.gradleProperty("kibordLocalArena").orNull=="true") {
+        buildTypes.getByName("debug") { applicationIdSuffix = ".local" }
+        sourceSets.getByName("debug") {
+            manifest.srcFile("src/localArena/AndroidManifest.xml")
+            res.srcDir("src/localArena/res")
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true

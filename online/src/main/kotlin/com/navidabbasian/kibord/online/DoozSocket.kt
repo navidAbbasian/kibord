@@ -16,7 +16,7 @@ import java.io.Closeable
 import java.util.concurrent.TimeUnit
 
 /** Each connection gets its own inbox. No command, including a move, is replayed on reconnect. */
-internal class DoozSocket(token: String, url: String = "wss://play.filamid.ir/ws/v1") : Closeable {
+internal class DoozSocket(token: String, url: String = "${Endpoints.socket}/ws/v1") : Closeable {
     private val inbox = Channel<DoozState>(Channel.BUFFERED)
     private val listener = object : WebSocketListener() {
         private var greeted = false

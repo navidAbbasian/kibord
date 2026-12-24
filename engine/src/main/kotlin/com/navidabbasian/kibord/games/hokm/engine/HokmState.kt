@@ -25,14 +25,14 @@ enum class HokmVariant(
     fun partnerOf(seat: Int): Int? = if (this == FOUR) (seat + 2) % 4 else null
 
     /**
-     * الگوی پخش کارت: در ۴/۲ نفره حاکم اول ۵ تا می‌گیرد و بعد دورهای ۴تایی؛
+     * در حکم تیمی حاکم اول ۵ تا می‌گیرد و بعد دورهای ۴تایی پخش می‌شود. در دونفره هر نفر از هر جفت یک برگ انتخاب می‌کند.
      * در مردابادی اول همه ۹ تا می‌گیرند (حاکم از همان ۹ حکم می‌کند) و بعد دو دورِ ۴تایی.
      */
     val dealPattern: List<Int>
         get() = when (this) {
             FOUR -> listOf(5, 4, 4)
             THREE -> listOf(9, 4, 4)
-            TWO -> listOf(5, 4, 4)
+            TWO -> emptyList() // Two-player hands are drafted in pairs.
         }
 
     /** آیا «کُت» (۷–۰) در این روش معنا دارد؟ */
@@ -44,6 +44,7 @@ enum class HokmVariant(
 /** فاز یک دستِ حکم */
 @Serializable
 enum class HokmPhase {
+    DRAFT,
     /** حاکم ۵ کارت اول را گرفته و باید حکم را انتخاب کند */
     CHOOSE_TRUMP,
     /** مردابادی: طلبکارها قبل از شروع بازی طلبشان را وصول می‌کنند */
@@ -120,6 +121,7 @@ data class HokmState(
     val totalDebts: List<Int> = emptyList(),
     /** نوبت وصول: اندیس در صف طلبکارها (به ترتیب ۹→۵→۳) */
     val collectorIndex: Int = 0,
+    val peeked: Boolean = false,
 ) {
     val playerCount: Int get() = variant.playerCount
 

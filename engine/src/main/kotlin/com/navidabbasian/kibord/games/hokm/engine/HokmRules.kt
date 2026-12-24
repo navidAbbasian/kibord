@@ -53,7 +53,7 @@ object HokmRules {
             hands = List(variant.playerCount) { emptyList() },
         )
 
-    /** شروع یک دستِ تازه: حاکم ۵ کارت اول را می‌گیرد و باید حکم کند */
+    /** شروع یک دست تازه با پخش کارت یا انتخاب نوبتی در حکم دونفره */
     fun startHand(state: HokmState, random: Random): HokmState {
         val cards = if (state.isMordabadi) {
             Deck.shuffledWithout(state.removedCards, random)
@@ -70,12 +70,13 @@ object HokmRules {
                 hands[seat] = stock.take(9).sortedForHand(null)
                 stock = stock.drop(9)
             }
-        } else {
+        } else if (state.variant != HokmVariant.TWO) {
             hands[state.hakem] = stock.take(5).sortedForHand(null)
             stock = stock.drop(5)
         }
         return state.copy(
-            phase = HokmPhase.CHOOSE_TRUMP,
+            peeked = false,
+            phase = if (state.variant == HokmVariant.TWO) HokmPhase.DRAFT else HokmPhase.CHOOSE_TRUMP,
             hands = hands,
             stock = stock,
             trump = null,
@@ -89,9 +90,45 @@ object HokmRules {
         )
     }
 
+    /** Each pair costs exactly two cards. The second card is never offered for inspection. */
+    fun draft(state: HokmState, action: String): HokmState {
+        require(state.phase == HokmPhase.DRAFT && state.stock.size >= 2)
+        if (action == "peek") {
+            require(!state.peeked)
+            return state.copy(peeked = true)
+        }
+        require(action == "skip" || (state.peeked && action == "keep"))
+        val seat = state.turn
+        val chosen = state.stock[if (action == "keep") 0 else 1]
+        val hands = state.hands.toMutableList()
+        hands[seat] = (hands[seat] + chosen).sortedForHand(state.trump)
+        val done = state.stock.size == 2
+        val choose = seat == state.hakem && hands[seat].size == 5 && state.trump == null
+        return state.copy(
+            hands = hands, stock = state.stock.drop(2), peeked = false,
+            turn = if (done || choose) state.hakem else 1 - seat,
+            phase = when {
+                done -> HokmPhase.PLAYING
+                choose -> HokmPhase.CHOOSE_TRUMP
+                else -> HokmPhase.DRAFT
+            },
+        )
+    }
+
+    fun draftBot(state: HokmState): String {
+        if (!state.peeked) return "peek"
+        val first = state.stock.first()
+        return if (first.suit == state.trump || first.rank.ordinal >= Rank.NINE.ordinal) "keep" else "skip"
+    }
+
     /** حاکم حکم را انتخاب کرد → بقیه‌ی کارت‌ها پخش می‌شود و بازی شروع می‌شود */
     fun chooseTrump(state: HokmState, trump: Suit): HokmState {
         check(state.phase == HokmPhase.CHOOSE_TRUMP) { "الان وقت انتخاب حکم نیست" }
+        if (state.variant == HokmVariant.TWO) {
+            require(state.hands[state.hakem].size == 5)
+            return state.copy(trump = trump, phase = HokmPhase.DRAFT, turn = 1 - state.hakem,
+                hands = state.hands.map { it.sortedForHand(trump) })
+        }
         val n = state.playerCount
         val hands = state.hands.map { it.toMutableList() }
         var stock = state.stock

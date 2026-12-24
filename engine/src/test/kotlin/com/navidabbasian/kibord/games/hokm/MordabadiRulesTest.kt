@@ -463,11 +463,11 @@ class MordabadiRulesTest {
         assertEquals(listOf(0, 2), duel.seats)
         assertEquals(HokmVariant.TWO, duel.state.variant)
         assertEquals(1, duel.state.target)
-        assertEquals(HokmPhase.CHOOSE_TRUMP, duel.state.phase)
+        assertEquals(HokmPhase.DRAFT, duel.state.phase)
         // حاکم دوئل: بازمانده‌ی کم‌بدهی‌تر (صندلی ۲ با صفر در برابر ۶ِ صندلی ۰)
         assertEquals(1, duel.state.hakem)
 
-        var d = HokmRules.chooseTrump(duel.state, HokmBot.chooseTrump(duel.state.hands[duel.state.hakem]))
+        var d = prepareHand(duel.state)
         assertTrue(d.hands.all { it.size == 13 })
         d = playOut(d)
         assertEquals(HokmPhase.MATCH_OVER, d.phase)
@@ -589,7 +589,7 @@ class MordabadiRulesTest {
 
         val duel = MordabadiRules.startDuel(s, r)
         assertFalse(eliminated in duel.seats)
-        var d = HokmRules.chooseTrump(duel.state, HokmBot.chooseTrump(duel.state.hands[duel.state.hakem]))
+        var d = prepareHand(duel.state)
         d = playOut(d)
         assertEquals(HokmPhase.MATCH_OVER, d.phase)
         assertNotNull(d.matchWinnerTeam)

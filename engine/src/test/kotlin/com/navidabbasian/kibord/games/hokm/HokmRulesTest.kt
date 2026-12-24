@@ -19,6 +19,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
+internal fun prepareHand(initial: HokmState): HokmState {
+    var s = initial
+    while (s.phase == HokmPhase.DRAFT || s.phase == HokmPhase.CHOOSE_TRUMP) {
+        s = if (s.phase == HokmPhase.DRAFT) HokmRules.draft(s,HokmRules.draftBot(s))
+            else HokmRules.chooseTrump(s,HokmBot.chooseTrump(s.hands[s.hakem]))
+    }
+    return s
+}
+
 /** تست‌های موتور حکم: قوانین خال، برنده‌ی میز، پایان دست، کُت، چرخش حاکم، ربات */
 class HokmRulesTest {
 
@@ -63,7 +72,7 @@ class HokmRulesTest {
         val r = Random(seed)
         val m = HokmRules.newMatch(variant, 7, hakem)
         val h = HokmRules.startHand(m, r)
-        return HokmRules.chooseTrump(h, HokmBot.chooseTrump(h.hands[hakem]))
+        return prepareHand(h)
     }
 
     // ---------- پخش کارت ----------
@@ -91,8 +100,23 @@ class HokmRulesTest {
         val p = dealtState(HokmVariant.TWO, seed = 5)
         assertEquals(13, p.hands[0].size)
         assertEquals(13, p.hands[1].size)
-        assertEquals(26, p.stock.size)
-        assertEquals(52, (p.hands.flatten() + p.stock).toSet().size)
+        assertTrue(p.stock.isEmpty())
+        assertEquals(26, p.hands.flatten().toSet().size)
+    }
+
+    @Test fun firstMayBeSkippedButSecondIsForcedAndNeverPreviewed() {
+        val s = HokmRules.startHand(HokmRules.newMatch(HokmVariant.TWO,3,1),Random(9))
+        assertEquals(52,s.stock.size)
+        assertThrows(IllegalArgumentException::class.java) { HokmRules.draft(s,"keep") }
+        val peek = HokmRules.draft(s,"peek")
+        assertThrows(IllegalArgumentException::class.java) { HokmRules.draft(peek,"peek") }
+        assertEquals(s.stock[0],HokmRules.draft(peek,"keep").hands[1].single())
+        for (start in listOf(s,peek)) {
+            val next = HokmRules.draft(start,"skip")
+            assertEquals(s.stock[1],next.hands[1].single())
+            assertEquals(s.stock.drop(2),next.stock)
+            assertEquals(0,next.turn)
+        }
     }
 
     @Test
@@ -458,7 +482,7 @@ class HokmRulesTest {
             var hands = 0
             while (s.phase != HokmPhase.MATCH_OVER && hands < 60) {
                 s = HokmRules.startHand(s, r)
-                s = HokmRules.chooseTrump(s, HokmBot.chooseTrump(s.hands[s.hakem]))
+                s = prepareHand(s)
                 s = playOutHand(s)
                 hands++
             }

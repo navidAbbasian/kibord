@@ -41,6 +41,43 @@ class KhajTest {
         assertEquals(listOf(0,65),result.scores)
     }
 
+    @Test fun oppositeSeatsPoolCapturesBeforeScoring() {
+        assertTrue(runCatching { KhajRules.start(players=3) }.isFailure)
+        var pooledBonus = false
+        repeat(20) { seed ->
+            val rng=Random(seed)
+            var game=KhajRules.start(rng,4)
+            while(game.winner==null) {
+                val previous=game.scores
+                val first=(game.round-1)%4
+                assertTrue(game.round<=8)
+                repeat(48) { n ->
+                    assertEquals((first+n)%4,game.turn)
+                    assertEquals(32-16*(n/16),game.stock.size)
+                    if(n%16==0) assertEquals(listOf(4,4,4,4),game.hands.map { it.size })
+                    val deck=game.hands.flatten()+game.table+game.piles.flatten()+game.stock
+                    assertEquals(52,deck.size)
+                    assertEquals(52,deck.distinct().size)
+                    val (card,take)=KhajRules.bot(game)
+                    game=KhajRules.play(game,card,take,rng)
+                }
+                assertEquals(52,game.captures.flatMap { it.cards }.distinct().size)
+                for(side in 0..1) {
+                    val taken=game.captures.filter { it.seat%2==side }
+                    val cards=taken.flatMap { it.cards }
+                    val surs=game.lastPlay!!.surs[side]
+                    assertEquals(KhajRules.score(cards,surs),game.points[side])
+                    assertEquals(previous[side]+game.points[side],game.scores[side])
+                    if(game.summary[side].clubs==7 && taken.groupBy { it.seat }.values.all { pile ->
+                        pile.flatMap { it.cards }.count { it.suit==Suit.CLUBS } < 7
+                    }) pooledBonus=true
+                }
+            }
+            assertEquals(game.scores.indexOf(game.scores.max()),game.winner)
+        }
+        assertTrue(pooledBonus)
+    }
+
     @Test fun completeGamesConserveCardsAndAlternateFirstSeat() {
         repeat(30) { seed ->
             val rng = Random(seed)

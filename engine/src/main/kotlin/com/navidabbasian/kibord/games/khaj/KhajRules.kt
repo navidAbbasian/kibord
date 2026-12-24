@@ -18,6 +18,8 @@ data class KhajTally(val cards: Int, val clubs: Int, val surs: Int) {
     val total get() = cards + clubs + surs
 }
 
+data class KhajCapture(val seat: Int, val cards: List<Card>)
+
 data class KhajState(
     val hands: List<List<Card>>, val table: List<Card>, val stock: List<Card>, val turn: Int,
     val piles: List<List<Card>> = listOf(emptyList(), emptyList()),
@@ -26,6 +28,8 @@ data class KhajState(
     val last: Card? = null, val taken: List<Card> = emptyList(),
     val sur: Boolean = false, val points: List<Int> = emptyList(),
     val summary: List<KhajTally> = emptyList(),
+    val captures: List<KhajCapture> = emptyList(),
+    val lastPlay: KhajView? = null,
 ) {
     fun view() = KhajView(table, hands.map { it.size }, stock.size, scores,
         piles.map { cards -> cards.count { it.suit == Suit.CLUBS } }, surs, round, last, taken, sur, points, summary)
@@ -33,14 +37,18 @@ data class KhajState(
 
 object KhajRules {
     const val TARGET = 62
+    const val LAST_PLAY_MILLIS = 2300
     const val SCORE_MILLIS = 7000
     const val DEAL_MILLIS = 1500
 
-    fun start(random: Random = Random.Default): KhajState {
+    private fun deal(deck: List<Card>, players: Int) = List(players) { deck.subList(4*it,4*it+4) }
+
+    fun start(random: Random = Random.Default, players: Int = 2): KhajState {
+        require(players == 2 || players == 4)
         val deck = Deck.shuffled(random)
-        val table = deck.drop(8).filterNot { it.rank == Rank.JACK }.take(4)
-        return KhajState(listOf(deck.take(4), deck.subList(4,8)), table,
-            (deck.drop(8) - table.toSet()).shuffled(random), 0)
+        val remaining = deck.drop(4*players)
+        val table = remaining.filterNot { it.rank == Rank.JACK }.take(4)
+        return KhajState(deal(deck,players),table,(remaining - table.toSet()).shuffled(random),0)
     }
 
     private val Card.number get() = if (rank == Rank.ACE) 1 else rank.order
@@ -95,24 +103,34 @@ object KhajRules {
         val piles = state.piles.toMutableList()
         val surs = state.surs.toMutableList()
         val sur = table.isEmpty() && card.rank != Rank.JACK && state.stock.isNotEmpty()
-        if (sur) surs[me]++
-        if (take.isNotEmpty()) piles[me] = piles[me] + take + card
-        val next = state.copy(hands = hands, table = table, turn = 1-me, piles = piles, surs = surs,
+        val side = me % 2 // Opposite seats share one pile, including the seven-club threshold.
+        val players = hands.size
+        if (sur) surs[side]++
+        var captures = if (state.points.isEmpty()) state.captures else emptyList()
+        if (take.isNotEmpty()) {
+            piles[side] = piles[side] + take + card
+            captures = captures + KhajCapture(me,take + card)
+        }
+        val next = state.copy(hands = hands, table = table, turn = (me+1)%players, piles = piles, surs = surs,
+            captures = captures, lastPlay = null,
             lastTaker = if (take.isEmpty()) state.lastTaker else me, last = card, taken = take, sur = sur,
             points = emptyList(), summary = emptyList())
         if (hands.any { it.isNotEmpty() }) return next
         if (state.stock.isNotEmpty()) {
-            return next.copy(hands = listOf(state.stock.take(4), state.stock.subList(4,8)), stock = state.stock.drop(8))
+            return next.copy(hands = deal(state.stock,players), stock = state.stock.drop(players*4))
         }
         val collector = checkNotNull(next.lastTaker)
-        piles[collector] = piles[collector] + table
+        if (table.isNotEmpty()) captures = captures + KhajCapture(collector,table)
+        val lastPlay = next.view()
+        piles[collector%2] = piles[collector%2] + table
         val summary = List(2) { tally(piles[it], surs[it]) }
         val points = summary.map { it.total }
         val totals = List(2) { state.scores[it] + points[it] }
         if (totals.max() >= TARGET && totals[0] != totals[1]) {
-            return next.copy(table = emptyList(), points = points, summary = summary, scores = totals, winner = totals.indexOf(totals.max()))
+            return next.copy(table = emptyList(), captures = captures, lastPlay = lastPlay, points = points, summary = summary, scores = totals, winner = totals.indexOf(totals.max()))
         }
-        return start(random).copy(scores = totals, round = state.round+1, turn = state.round % 2, points = points, summary = summary)
+        return start(random,players).copy(scores = totals, round = state.round+1, turn = state.round % players,
+            points = points, summary = summary, captures = captures, lastPlay = lastPlay)
     }
 
     /** Uses only the bot's own cards and the face-up table. */

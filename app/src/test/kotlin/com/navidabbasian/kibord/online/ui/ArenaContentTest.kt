@@ -5,6 +5,7 @@ import com.navidabbasian.kibord.games.backgammon.engine.*
 import com.navidabbasian.kibord.games.ludo.engine.*
 import com.navidabbasian.kibord.core.cards.*
 import com.navidabbasian.kibord.games.uno.engine.*
+import com.navidabbasian.kibord.games.khaj.*
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -38,6 +39,94 @@ class ArenaContentTest {
     }
 
     private fun tap(text: String) = rule.onNodeWithText(text,substring=true).performScrollTo().performClick()
+
+    @Test fun privateDutchMatchUsesChosenLength() {
+        ui.value=ArenaUi(ArenaState(variantsEnabled=true),connected=true)
+        start(true)
+        tap("تخته‌نرد")
+        tap("هلندی")
+        rule.onNodeWithText("۵").performScrollTo().performClick()
+        tap("ساخت اتاق و دعوت")
+        rule.runOnIdle { assertEquals(Command(Op.HOST,GameKind.BACKGAMMON,variant=GameVariant.DUTCH,goal=5),sent.single()) }
+    }
+
+    @Test fun onlineMercilessMatchUsesModeAndSeatCount() {
+        ui.value=ArenaUi(ArenaState(variantsEnabled=true),connected=true)
+        start()
+        tap("اونو")
+        tap("بی‌رحم")
+        tap("۴ نفر")
+        rule.onNodeWithText("۲۰۰").performScrollTo().performClick()
+        tap("پیدا کردن حریف رتبه‌دار")
+        rule.runOnIdle { assertEquals(Command(Op.QUEUE,GameKind.UNO,4,true,variant=GameVariant.MERCILESS,goal=200),sent.single()) }
+    }
+
+    @Test fun privateGridSeriesUsesFiveWins() {
+        ui.value=ArenaUi(ArenaState(variantsEnabled=true),connected=true)
+        start(true)
+        tap("دوز")
+        rule.onNodeWithText("۵").performScrollTo().performClick()
+        tap("ساخت اتاق و دعوت")
+        rule.runOnIdle { assertEquals(Command(Op.HOST,GameKind.DOOZ,goal=5),sent.single()) }
+    }
+
+    @Test fun ludoCombinesBothHouseRules() {
+        ui.value=ArenaUi(ArenaState(variantsEnabled=true),connected=true)
+        start(true)
+        tap("منچ")
+        tap("امن و آزاد")
+        tap("۳ نفر")
+        tap("ساخت اتاق و دعوت")
+        rule.runOnIdle { assertEquals(Command(Op.HOST, GameKind.LUDO, 3, variant=GameVariant.SAFE_UNLIMITED),sent.single()) }
+    }
+
+    @Test fun sevenOpensOnlyOtherSeatsForSwap() {
+        table(GameKind.UNO,Scene("اونو",moves=listOf(Choice("swap/1","تعویض",to=1)),
+            table=listOf("1 · 3 برگ","2 · 2 برگ")))
+        start()
+        rule.onNodeWithText("نیما · ۲ کارت").performClick()
+        rule.runOnIdle { assertEquals(Command(Op.PLAY,id="m",seq=2,value="swap/1"),sent.single()) }
+    }
+
+    @Test fun offlineScoreWaitsForExplicitContinue() {
+        val model=KhajModel()
+        repeat(48) {
+            val (card, take)=KhajRules.bot(model.game)
+            model.play(card,take)
+        }
+        assertTrue(model.reviewing)
+        val before=model.game
+        val (card,take)=KhajRules.bot(before)
+        model.play(card,take)
+        assertSame(before,model.game)
+        rule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KiBordTheme { KhajGame({},model) }
+            }
+        }
+        rule.onNodeWithText("پایان دست ۱").assertExists()
+        rule.onNodeWithText("مجموع").assertExists()
+        rule.onNodeWithText("شروع دست ۲").performScrollTo().performClick()
+        rule.onNodeWithText("پایان دست ۱").assertDoesNotExist()
+        rule.onNodeWithText("دست تو",substring=true).assertExists()
+        rule.runOnIdle { assertFalse(model.reviewing) }
+    }
+
+    @Test fun khajScoringBlocksHandUntilClockResumes() {
+        val state = com.navidabbasian.kibord.games.khaj.KhajRules.start()
+        val view = state.view().copy(points=listOf(8,12),scores=listOf(8,12),round=2)
+        val match=GameView("m",GameKind.KHAJ,false,listOf(Person("sara","سارا"),Person("nima","نیما")),
+            1,1,48,30,Scene("خاج",khaj=view,cards=state.hands[1]),breakMillis=7000)
+        ui.value=ArenaUi(ArenaState(match=match),true)
+        start()
+        rule.onNodeWithText("پایان دست ۱").assertExists()
+        rule.onNodeWithText("+۱۲").assertExists()
+        rule.onNodeWithText("شروع دست ۲",substring=true).assertExists()
+        rule.onNodeWithText("دست تو",substring=true).assertDoesNotExist()
+        rule.runOnIdle { ui.value=ArenaUi(ArenaState(match=match.copy(breakMillis=0)),true) }
+        rule.onNodeWithText("دست تو",substring=true).assertExists()
+        rule.onNodeWithText("پایان دست ۱").assertDoesNotExist()
+    }
 
     @Test fun gameAndSeatCountReachServer() {
         start()

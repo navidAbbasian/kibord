@@ -3,6 +3,7 @@ package com.navidabbasian.kibord.online.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
 import com.navidabbasian.kibord.core.cards.*
+import com.navidabbasian.kibord.games.khaj.ScoreRows
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,7 +33,7 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
     val scene=g.scene
     val playing=g.result==null
     val mine=g.turn==g.seat
-    val mayPlay=ready && playing && mine && g.paused==null && g.seconds>0
+    val mayPlay=ready && playing && mine && g.paused==null && g.seconds>0 && g.breakMillis==0
     var menu by remember(g.id) { mutableStateOf(false) }
     var selected by remember(g.id) { mutableStateOf<Person?>(null) }
     val play: (String,String)->Unit = { value,extra ->
@@ -55,16 +56,18 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                 IconButton(onClick=back) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack,"بازگشت",tint=scheme.onSurface)
                 }
-                Text(g.game.title,Modifier.weight(1f),fontSize=18.sp,fontWeight=FontWeight.Black,color=scheme.onSurface)
+                Text(if (g.game==GameKind.HOKM) g.game.title else g.game.tableTitle(g.variant,g.players.size),Modifier.weight(1f),maxLines=2,overflow=TextOverflow.Ellipsis,fontSize=16.sp,fontWeight=FontWeight.Black,color=scheme.onSurface)
                 val hokm = scene.hokm
                 if (playing && hokm != null) {
                     val me = hokm.seats.indexOf(g.seat)
                     val summary = when {
                         me < 0 -> "تماشای دوئل"
-                        hokm.seats.size == 3 -> "بدهی " + hokm.debts[me].toPersianDigits()+" از ۱۷"
+                        hokm.seats.size == 3 -> "بدهی " + hokm.debts[me].toPersianDigits()+" از "+g.goal.toPersianDigits()
                         else -> "ما "+hokm.scores[me%2].toPersianDigits()+" · اونا "+hokm.scores[1-me%2].toPersianDigits()
                     }
                     DeskText(summary,12,FeltMuted,Modifier.padding(horizontal=8.dp))
+                } else if(playing && g.game==GameKind.UNO && g.goal>0) {
+                    DeskText((scene.unoScores.getOrNull(g.seat)?:0).toPersianDigits()+" از "+g.goal.toPersianDigits(),12,FeltMuted,Modifier.padding(horizontal=7.dp))
                 } else if(playing && g.game.cardTable && g.game!=GameKind.UNO && g.game!=GameKind.KHAJ) {
                     val scores=remember(g.seq,g.seat,scene.text) { PublicTable(g).scores }
                     val team=g.seat.mod(2)
@@ -81,6 +84,10 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                 val label=when {
                     notice!=null -> notice
                     g.paused!=null -> "فرصت برگشت ${g.paused}"
+                    g.breakMillis>0 && g.game==GameKind.DOOZ -> "دست بعدی تا "+((g.breakMillis+999)/1000).toPersianDigits()+" ثانیهٔ دیگه"
+                    g.breakMillis>0 && g.game==GameKind.UNO -> "پایان دست"
+                    g.breakMillis>0 && scene.khaj?.points?.isNotEmpty()==true -> "امتیازهای دست قبل"
+                    g.breakMillis>0 -> "پخش کارت‌های تازه"
                     mine -> "نوبت توئه"
                     else -> "نوبت ${g.players[g.turn].name}"
                 }
@@ -94,7 +101,7 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                 Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
                     Text(label,Modifier.weight(1f),maxLines=2,overflow=TextOverflow.Ellipsis,color=scheme.onSurface,
                         fontSize=14.sp,fontWeight=FontWeight.Bold)
-                    Text("${g.seconds.toPersianDigits()} ثانیه",color=if(g.seconds<=5) scheme.error else scheme.onSurfaceVariant,fontSize=13.sp)
+                    Text(if(g.breakMillis>0 && g.paused==null) "توقف زمان" else "${g.seconds.toPersianDigits()} ثانیه",color=if(g.seconds<=5) scheme.error else scheme.onSurfaceVariant,fontSize=13.sp)
                 }
                 LinearProgressIndicator(progress={ (g.seconds/time).coerceIn(0f,1f) },modifier=Modifier.fillMaxWidth(),
                     color=when { g.seconds<=5 -> scheme.error; wood -> LineBlue; g.game.cardTable -> FeltGold; else -> brandAccent },
@@ -124,8 +131,11 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                                 else -> "باختی"
                             },true)
                             scene.khaj?.let { hand ->
-                                Caption(("تو "+hand.scores[g.seat]+" · حریف "+hand.scores[1-g.seat]).toPersianDigits())
+                                if (hand.points.size==2 && hand.counts.all { it==0 }) ScoreRows(hand,g.seat,g.players[1-g.seat].name)
+                                else Caption(("تو "+hand.scores[g.seat]+" · حریف "+hand.scores[1-g.seat]).toPersianDigits())
                             }
+                            if(g.goal>0 && g.game==GameKind.UNO)
+                                scene.unoScores.forEachIndexed { i,points -> Caption(g.players[i].name+" · "+points.toPersianDigits()) }
                             Caption(r.reason)
                             val delta = r.delta
                             val change = when {
@@ -186,7 +196,7 @@ private fun ArenaCardsAndGrid(g: GameView, mayPlay: Boolean, play: (String,Strin
                 for (i in row) {
                     val p = g.players[i]
                     val marker = when {
-                        scene.dooz!=null -> if (i==0) "❌" else "⭕"
+                        scene.dooz!=null -> if (i==0) "×" else "○"
                         else -> (i+1).toPersianDigits()
                     }
                     val suffix = if (g.seat==i) " (تو)" else ""

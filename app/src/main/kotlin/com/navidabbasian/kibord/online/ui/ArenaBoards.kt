@@ -150,7 +150,7 @@ internal fun ArenaBackgammon(g: GameView, enabled: Boolean, width: Dp, play: (St
     fun hit(n: Int) {
         val dest = targets.firstOrNull { it.to==n }
         if (dest != null) play(dest.key)
-        else selected = n.takeIf { it in from && selected != n }
+        else if(!board.rules.touchMove || selected==null) selected = n.takeIf { it in from && selected != n }
     }
     // A blocked roll can immediately pass the turn. Keep the last pair on its owner's side.
     val shown = if (board.phase==BgPhase.ROLLING && board.dice.isEmpty() && proof!=null && board.turn!=null)
@@ -160,7 +160,7 @@ internal fun ArenaBackgammon(g: GameView, enabled: Boolean, width: Dp, play: (St
             BackgammonBoard(state=board,sourcesAbs=from,selectedAbs=selected,
                 destsAbs=targets.mapNotNull { it.to }.toSet(),offIsDest=targets.any { it.to==0 },
                 cubeValue=cube.cubeValue,cubeOwner=cube.cubeOwner,crawford=cube.crawford,
-                cubeGlow=actions.any { it.key=="double" },onTapPoint=::hit,onTapEntry={ hit(25) },
+                showCube=board.rules.usesCube,cubeGlow=actions.any { it.key=="double" },onTapPoint=::hit,onTapEntry={ hit(25) },
                 onTapOff={ hit(0) },onTapCube={ if (actions.any { it.key=="double" }) play("double") },
                 modifier=Modifier.semantics { contentDescription="صفحهٔ تخته‌نرد" })
         }
@@ -183,7 +183,7 @@ internal fun ArenaBackgammon(g: GameView, enabled: Boolean, width: Dp, play: (St
             onDismissRequest={showMoves=false},title={Text("حرکت‌های مجاز")},
             text={
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    actions.forEach { move ->
+                    (if(board.rules.touchMove && selected!=null) targets else actions).forEach { move ->
                         TextButton(onClick={ showMoves=false; play(move.key) },modifier=Modifier.fillMaxWidth()) {
                             Text(move.label.toPersianDigits())
                         }

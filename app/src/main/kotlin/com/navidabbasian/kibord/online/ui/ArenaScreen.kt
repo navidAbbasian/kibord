@@ -29,6 +29,7 @@ import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.core.util.formatMillisAsClock
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import com.navidabbasian.kibord.online.*
+import com.navidabbasian.kibord.hub.goalLabel
 import com.navidabbasian.kibord.protocol.*
 
 @Composable
@@ -163,7 +164,7 @@ internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, e
                 data.note?.let { Caption(it,true) }
                 if (q==null && ready) data.invitations.firstOrNull()?.let { invite ->
                     ArenaPanel {
-                        Caption("${invite.host} به ${invite.game.title} دعوتت کرده",true)
+                        Caption("${invite.host} به ${invite.game.tableTitle(invite.variant,invite.size)} دعوتت کرده",true)
                         Wrap {
                             Small("قبول دعوت") { send(Command(Op.JOIN,value=invite.code)) }
                             Small("رد دعوت") { send(Command(Op.DECLINE,value=invite.code)) }
@@ -223,31 +224,47 @@ internal fun RoomCode(ready: Boolean,send: (Command)->Unit) {
 internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,send: (Command)->Unit,
                   privateOnly:Boolean?=null,initialSize:Int=0) {
     var size by rememberSaveable(game) { mutableIntStateOf(initialSize.takeIf { it in game.seats }?:game.defaultSeats) }
+    var goal by rememberSaveable(game,size) { mutableIntStateOf(game.defaultGoal(size)) }
     val score = data.ratings[game] ?: DoozScore()
-    GameArt(game,Modifier.size(132.dp,102.dp).clip(kiShape(24.dp)))
-    Caption(when (game) {
+    var variant by rememberSaveable(game) { mutableStateOf(GameVariant.DEFAULT) }
+    GameArt(game,Modifier.fillMaxWidth().height(116.dp).clip(kiShape(20.dp)))
+    if (game.variants.size > 1) {
+        Caption("مدل بازی",true)
+        Wrap {
+            for (model in game.variants) {
+                FilterChip(selected=variant==model, onClick={ variant=model },
+                    label={ Text(game.variantTitle(model,size)) })
+            }
+        }
+    }
+    Caption(if(variant!=GameVariant.DEFAULT) variant.hint else when (game) {
         GameKind.DOOZ -> "سه مهره در یک خط · هر نوبت ۳۰ ثانیه"
-        GameKind.BACKGAMMON -> "استاندارد تا ۳ امتیاز · کوبه و تاس قابل بررسی"
-        GameKind.LUDO -> "هر چهار مهره رو زودتر به مقصد برسون."
-        GameKind.UNO -> "یک دست کلاسیک · آخرین برگت رو بازی کن تا ببری."
+        GameKind.BACKGAMMON -> "چیدمان استاندارد با کوبه و تاس قابل بررسی"
+        GameKind.LUDO -> "سه شش پیاپی نوبت رو می‌سوزونه. مهره‌ها روی خونهٔ شروع هم زده می‌شن."
+        GameKind.UNO -> "کارت هم‌رنگ یا هم‌شماره بازی کن و دستت رو خالی کن."
         GameKind.KHAJ -> "چهاربرگ دونفره · جمع ۱۱، سور و هفت خاج · تا ۶۲ امتیاز"
         GameKind.HOKM -> when(size) {
-            2 -> "تک‌به‌تک · تا ۳ امتیاز"
-            3 -> "مردابادی · سهمیه‌های ۳، ۵ و ۹ · سقف بدهی ۱۷ و دوئل نهایی"
-            else -> "تیم‌های روبه‌رو · تا ۳ امتیاز"
+            2 -> "تک‌به‌تک با یک حریف"
+            3 -> "مردابادی · سهمیه‌های ۳، ۵ و ۹ · با دوئل نهایی"
+            else -> "تیمی · یارت روبه‌روی تو می‌شینه"
         }
-        GameKind.SHELEM -> "خواندن، خواباندن و انتخاب حکم · تا ۵۰۰ امتیاز"
+        GameKind.SHELEM -> "گرفتن هر ۱۶۵ امتیاز با پاداش شلم، ۳۳۰ امتیاز می‌ارزه."
         GameKind.NAMES -> "جواب‌ها رو با حرف مشخص بنویس. داوری با بقیه‌ست. یکتا ۱۰ و تکراری ۵ امتیاز."
         GameKind.MAFIA -> "شب نقش‌ها فعال می‌شن، روز با اشاره به مظنون‌ها رأی می‌دید."
         GameKind.SPY -> "جاسوس کلمه رو نمی‌دونه. با سرنخ‌ها و رأی‌گیری پیداش کن."
         GameKind.INFILTRATOR -> "یکی از شما واژهٔ متفاوت داره. سرنخ بده و رأی بده."
     })
+    if (game.seats.first!=game.seats.last) Caption(if(game==GameKind.HOKM) "مدل حکم" else "تعداد بازیکن‌ها",true)
     if (game.seats.first!=game.seats.last) Wrap {
         game.seats.forEach { n ->
             FilterChip(selected=size==n,onClick={size=n},label={
                 Text(if(game==GameKind.HOKM && n==3) "۳ نفر · مردابادی" else n.toPersianDigits()+" نفر")
             })
         }
+    }
+    if (!data.variantsEnabled && variant!=GameVariant.DEFAULT) {
+        Caption("این مدل هنوز روی سرور فعال نیست. "+game.variantTitle(GameVariant.DEFAULT,size)+" رو انتخاب کن.",true)
+        return
     }
     if (!data.extendedCards && game.requiresExtendedCards(size)) {
         ArenaPanel {
@@ -256,15 +273,29 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
         }
         return
     }
+    if(data.variantsEnabled && game.goals(size).size>1) {
+        Caption(when {
+            game==GameKind.HOKM && size==3 -> "سقف بدهی"
+            game==GameKind.DOOZ -> "تا چند برد؟"
+            else -> "تا چند امتیاز؟"
+        },true)
+        Wrap {
+            game.goals(size).forEach { n ->
+                FilterChip(selected=goal==n,onClick={ goal=n },label={
+                    Text(if (n<=1) "تک‌دست" else n.toPersianDigits())
+                })
+            }
+        }
+    }
     if (privateOnly!=true && !game.party && !guest) {
         GameModeRow("پیدا کردن حریف رتبه‌دار","${score.elo.toPersianDigits()} امتیاز  ·  ${score.games.toPersianDigits()} بازی فصل",
-            Icons.Default.EmojiEvents,ready) { send(Command(Op.QUEUE,game,size,ranked=true)) }
+            Icons.Default.EmojiEvents,ready) { send(Command(Op.QUEUE,game,size,ranked=true,variant=variant,goal=goal)) }
     }
     if(privateOnly!=true) GameModeRow("حریف تصادفی · دوستانه","بدون تغییر رتبه",Icons.Default.Public,ready) {
-        send(Command(Op.QUEUE,game,size))
+        send(Command(Op.QUEUE,game,size,variant=variant,goal=goal))
     }
     if(privateOnly!=false) GameModeRow("ساخت اتاق و دعوت","ورود با کد یا دعوت مستقیم",Icons.Default.GroupAdd,ready) {
-        send(Command(Op.HOST,game,size))
+        send(Command(Op.HOST,game,size,variant=variant,goal=goal))
     }
     if (!game.party) Small("جدول رتبه‌بندی",ready) { send(Command(Op.RANK,game)) }
     if (game.hasTeams(size)) Caption("بعد از یک دقیقه، اگر دو نفر حاضر باشن بقیهٔ صندلی‌ها با ربات پر می‌شن و بازی بی‌رتبه می‌شه.")
@@ -274,9 +305,10 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
 
 @Composable
 private fun ArenaWaiting(q: QueueView,contacts: Contacts,ready: Boolean,send: (Command)->Unit) {
-    GameArt(q.game,Modifier.size(142.dp,110.dp).clip(kiShape(22.dp)))
+    GameArt(q.game,Modifier.fillMaxWidth().height(110.dp).clip(kiShape(22.dp)))
     ArenaPanel {
-        Caption("${q.game.title} · "+if (q.ranked) "رتبه‌دار" else "دوستانه",true)
+        Caption("${q.game.tableTitle(q.variant,q.size)} · "+if (q.ranked) "رتبه‌دار" else "دوستانه",true)
+        if (q.game.goals(q.size).size>1) Caption(q.game.goalLabel(q.goal,q.size))
         if (q.room.isNotEmpty()) {
             SelectionContainer { Text(q.room,style=MaterialTheme.typography.headlineLarge,letterSpacing=5.sp,
                 color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Black) }

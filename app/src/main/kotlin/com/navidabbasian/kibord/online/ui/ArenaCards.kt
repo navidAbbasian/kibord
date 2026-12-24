@@ -2,11 +2,13 @@ package com.navidabbasian.kibord.online.ui
 
 import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import com.navidabbasian.kibord.games.hokm.engine.HokmPhase
 import com.navidabbasian.kibord.games.khaj.KhajDesk
+import com.navidabbasian.kibord.games.khaj.KhajScore
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import com.navidabbasian.kibord.core.cards.*
@@ -68,7 +70,11 @@ internal fun ArenaCardDesk(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(St
     val keys=scene.moves.map { it.key }
     val names=g.players.map { it.name }
     scene.khaj?.let { view ->
-        KhajDesk(view, scene.cards, g.seat, g.turn, names, mayPlay, modifier) { card, take ->
+        if (g.breakMillis>0 && view.points.size==2) {
+            KhajScore(view,g.seat,names[1-g.seat],modifier,g.breakMillis)
+            return
+        }
+        KhajDesk(view, scene.cards, g.seat, g.turn, names, mayPlay, modifier, dealing=g.breakMillis>0) { card, take ->
             play(card.id, take.joinToString(",") { it.id })
         }
         return
@@ -78,9 +84,20 @@ internal fun ArenaCardDesk(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(St
         return
     }
     if(g.game==GameKind.UNO) {
+        if(g.breakMillis>0 && scene.unoScores.size==names.size) {
+            Column(modifier.verticalScroll(rememberScrollState())) {
+                DeskText("امتیازهای پایان دست "+(scene.unoRound-1).toPersianDigits(),20,FeltGold,Modifier.fillMaxWidth())
+                names.forEachIndexed { index,name ->
+                    DeskText(name+" · "+scene.unoScores[index].toPersianDigits(),17,Modifier.fillMaxWidth())
+                }
+                DeskText("دست بعدی تا "+((g.breakMillis+999)/1000).toPersianDigits()+" ثانیهٔ دیگه",15,FeltMuted,Modifier.fillMaxWidth())
+            }
+            return
+        }
         var wild by remember(g.seq) { mutableStateOf<Int?>(null) }
         val legal=keys.mapNotNull { k->k.substringBefore(':').toIntOrNull()?.toString() }.toSet()
         val draw=keys.find { it=="draw" || it=="penaltyDraw" }
+        val swaps=scene.moves.filter { it.key.startsWith("swap/") }
         val startColor=UnoColor.entries.any { it.name in keys }
         val color=UnoColor.entries.find { scene.text.contains("رنگ "+it.faName) }?:scene.top?.color
         val cards=scene.colors.mapIndexed { i,c->DeskCard(c,scene.hand.getOrNull(i)?.toPersianDigits()) }
@@ -89,18 +106,30 @@ internal fun ArenaCardDesk(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(St
             counts=names.indices.map { i->scene.table.getOrNull(i)?.substringAfter("·")?.trim()?.substringBefore(" ")?.toIntOrNull() },
             hand=cards,top=scene.top?.let { DeskCard(it) },color=color,
             direction=if(scene.text.contains("↺")) -1 else 1,legal=legal,enabled=mayPlay && wild==null,
-            draw=draw?.let { DeskAction(it,if(it=="draw") "کارت بکش" else "جریمه بکش") },
+            draw=draw?.let { DeskAction(it,if(it=="draw") "کارت بکش" else if (scene.pendingDraw>0) "جریمه · "+scene.pendingDraw.toPersianDigits() else "جریمه بکش") },
             actions=scene.moves.filter { it.key in listOf("call","keep","penalty") }.map { DeskAction(it.key,it.label) },
             status=when {
                 "call" in keys -> "وقتشه بگی اونو!"
+                swaps.isNotEmpty() -> "دستت رو با یکی عوض کن"
+                scene.pendingDraw>0 && legal.isNotEmpty() -> "جریمه رو بکش یا کارت هم‌نوع بنداز"
                 "keep" in keys -> "کارت تازه رو بازی کن یا نگه دار"
                 else -> ""
             }
         )
-        CardDesk(desk,modifier) { key ->
+        key(scene.unoRound) { CardDesk(desk,modifier) { key ->
             val card=scene.colors.find { it.id.toString()==key }
             if(card?.isWild==true) wild=card.id else play(key,"")
-        }
+        } }
+        if (mayPlay && swaps.isNotEmpty()) AlertDialog(
+            onDismissRequest={},title={Text("با کی دست عوض می‌کنی؟")},
+            text={
+                Column {
+                    swaps.forEach { move ->
+                        val seat = requireNotNull(move.to)
+                        Action(names[seat]+" · "+(desk.counts[seat]?:0).toPersianDigits()+" کارت") { play(move.key,"") }
+                    }
+                }
+            },confirmButton={})
         if(mayPlay && (startColor||wild!=null)) ColorPickerDialog("انتخاب رنگ",onPick={ hue ->
             val key=if(startColor) hue.name else wild.toString()+":"+hue.name
             wild=null

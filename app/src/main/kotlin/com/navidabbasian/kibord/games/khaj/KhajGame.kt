@@ -52,7 +52,7 @@ fun KhajGame(onExit: () -> Unit, model: KhajModel = viewModel()) {
         }
     }
     if (model.reviewing) {
-        KhajScore(game.view(),0,"ربات",Modifier.fillMaxSize().systemBarsPadding(),next=model::continuePlay)
+        KhajScore(game.view(),0,"ربات",Modifier.fillMaxSize().background(FeltInk).systemBarsPadding(),next=model::continuePlay)
     } else KhajDesk(game.view(), game.hands[0], 0, game.turn, listOf("تو","ربات"),
         game.turn==0 && game.winner==null && !exit && !dealing, local=true, dealing=dealing, play=model::play)
     if (exit || game.winner!=null) {

@@ -14,9 +14,10 @@ internal abstract class Round {
     open fun competing(seat: Int) = true
     abstract val turn: Int
     abstract val winners: List<Int>?
-    open val turnSeconds get() = 30
+    open fun continuesTurn(key: String) = false
     abstract fun view(seat: Int): Scene
     open fun breakView(seat: Int) = view(seat)
+    open fun pausedScene(seat: Int, remaining: Int) = breakView(seat)
     abstract fun apply(key: String, input: String)
     open fun bot(): Pair<String, String> = view(turn).moves.first().key to ""
     fun act(seat: Int, key: String, input: String = "") {
@@ -24,9 +25,10 @@ internal abstract class Round {
         require(view(seat).moves.any { it.key == key })
         apply(key, input)
     }
-    fun stepBot() {
+    fun stepBot(): String {
         val (key, input) = bot()
         act(turn, key, if (key == "roll") FairRoll.nonce() else input)
+        return key
     }
     protected fun options(seat: Int, produce: () -> List<Choice>) =
         if (seat == turn && winners == null) produce() else emptyList()
@@ -34,7 +36,7 @@ internal abstract class Round {
 
 internal fun round(kind: GameKind, names: List<String>, variant: GameVariant = GameVariant.DEFAULT,
                    goal: Int = kind.defaultGoal(names.size)): Round {
-    require(variant in kind.variants && names.size in kind.seats && goal in kind.goals(names.size))
+    require(variant in kind.variants && names.size in kind.sizes && goal in kind.goals(names.size))
     return when (kind) {
         GameKind.DOOZ -> GridRound(goal)
         GameKind.BACKGAMMON -> BackgammonRound(when (variant) {
@@ -48,7 +50,7 @@ internal fun round(kind: GameKind, names: List<String>, variant: GameVariant = G
             safeStartSquares = variant == GameVariant.SAFE_START || variant == GameVariant.SAFE_UNLIMITED,
         ))
         GameKind.HOKM -> HokmRound(names.size,goal)
-        GameKind.KHAJ -> KhajRound()
+        GameKind.KHAJ -> KhajRound(names.size)
         GameKind.SHELEM -> ShelemRound(goal,variant != GameVariant.NO_BONUS)
         GameKind.UNO -> ColorRound(names.size, variant,goal)
         GameKind.NAMES -> NamesRound(names)
@@ -119,7 +121,7 @@ internal class BackgammonRound(private val rules: BgRules = BgRules.STANDARD, go
     private val engine = BgEngine(rules, dice)
     private var board = engine.createGame()
     private var match = BgMatchRules.newMatch(goal)
-    override val turnSeconds = 45
+    override fun continuesTurn(key: String) = board.phase == BgPhase.MOVING
     override val turn get() = (match.doubleOfferedBy?.opponent ?: board.turn ?: BgPlayer.WHITE).ordinal
     override val winners get() = match.matchWinner?.let { listOf(it.ordinal) }
 
@@ -200,6 +202,7 @@ internal class LudoRound(names: List<String>, rules: LudoRules = LudoRules()) : 
         val i = colors.indexOf(color)
         LudoSeat(color, if (i < 0) LudoSeatKind.EMPTY else LudoSeatKind.HUMAN, names.getOrNull(i).orEmpty())
     }, rules)
+    override fun continuesTurn(key: String) = key == "roll" && game.phase != LudoPhase.ROLLING
     override val turn get() = colors.indexOf(game.turn)
     override val winners get() = game.finished.firstOrNull()?.let { listOf(colors.indexOf(it)) }
     override fun view(seat: Int) = Scene(

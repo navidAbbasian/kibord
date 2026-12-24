@@ -244,6 +244,58 @@ class PostgresIntegrationTest {
         assertEquals(0,first.snapshot().match!!.result!!.coins)
     }
 
+    @Test fun threeTimeoutsCancelWithoutPayingAnyoneAndManualPlayRestoresTheBudget() {
+        val users = repo()
+        val store = ArenaStore(ds)
+        var t = 0L
+        val arena = ArenaService(store,users) { t }
+        val seats = List(2) { ArenaService.Client(users.create("player$it","p$it","hash",false)!!).also(arena::open) }
+        fun queue() {
+            seats.forEach { arena.command(it,Command(Op.QUEUE,ranked=true)) }
+        }
+        fun active() = seats.first { it.snapshot().match!!.run { turn==seat } }
+        fun waitTurn(ms:Long) { t += ms; arena.tick() }
+        fun play() {
+            val client = active()
+            val m = client.snapshot().match!!
+            arena.command(client,Command(Op.PLAY,id=m.id,seq=m.seq+1,value=m.scene.moves.first().key))
+        }
+        queue()
+        val first = active()
+        waitTurn(30_000)
+        assertEquals(1,first.snapshot().match!!.seq)
+        play()
+        assertEquals(20,first.snapshot().match!!.seconds)
+        play()
+        play()
+        assertEquals(30,first.snapshot().match!!.seconds)
+        arena.command(first,Command(Op.RESIGN,id=first.snapshot().match!!.id))
+        seats.forEach { arena.command(it,Command(Op.LEAVE,id=it.snapshot().match!!.id)) }
+        queue()
+        val absent = active()
+        val other = seats.first { it != absent }
+        val db = PgDoozStore(ds)
+        val before = seats.associateWith { db.score(it.id,0) }
+        waitTurn(30_000)
+        waitTurn(30_000)
+        assertEquals(20,absent.snapshot().match!!.seconds)
+        waitTurn(20_000)
+        waitTurn(20_000)
+        assertEquals(2,absent.snapshot().match!!.missed)
+        waitTurn(19_999)
+        assertNull(absent.snapshot().match!!.result)
+        waitTurn(1)
+        seats.forEach {
+            val r = it.snapshot().match!!.result!!
+            assertEquals(absent.snapshot().match!!.seat,r.inactive)
+            assertTrue(r.winners.isEmpty())
+            assertEquals(0,r.coins)
+            assertEquals(if (it == absent) -20 else 0,r.delta)
+        }
+        assertEquals(before.getValue(other),db.score(other.id,0))
+        assertEquals(before.getValue(absent).elo - 20,db.score(absent.id,0).elo)
+    }
+
     @Test fun matchmakingAndTeamBotFill() {
         val users = repo()
         val store = ArenaStore(ds)
@@ -261,7 +313,10 @@ class PostgresIntegrationTest {
                 assertTrue(!g.ranked)
                 assertEquals(2,g.players.count { it.username.isEmpty() })
                 val actor = people.firstOrNull { it.snapshot().match!!.seat==g.turn }
-                if (actor!=null) {
+                if (g.breakMillis > 0) {
+                    t += g.breakMillis
+                    arena.tick()
+                } else if (actor!=null) {
                     val choice=actor.snapshot().match!!.scene.moves.first()
                     arena.command(actor,Command(Op.PLAY,id=g.id,seq=g.seq+1,value=choice.key))
                 } else {
@@ -369,6 +424,13 @@ class PostgresIntegrationTest {
         }
         val a=clients.first()
         val b=clients.last()
+        val last=a.snapshot().match!!
+        assertEquals(9300,last.breakMillis)
+        assertEquals("آخرین برگ",last.scene.transition)
+        assertTrue(last.scene.cards.isEmpty())
+        assertEquals(last.scene,b.snapshot().match!!.scene)
+        t+=2300
+        arena.tick()
         val score=a.snapshot().match!!
         assertEquals(7000,score.breakMillis)
         assertEquals(30,score.seconds)

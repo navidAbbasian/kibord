@@ -13,11 +13,12 @@ class ArenaService internal constructor(
     private val users: UserRepository,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
-    class Client(user: User, val extendedCards: Boolean = true, val variantsEnabled: Boolean = true) {
+    class Client(user: User, val extendedCards: Boolean = true, val variantsEnabled: Boolean = true, val draftEnabled: Boolean = true) {
         var user = user
             internal set
         fun supports(game: GameKind, size: Int, variant: GameVariant, goal: Int) =
-            (extendedCards || !game.requiresExtendedCards(size)) &&
+            (draftEnabled || (game != GameKind.HOKM || size == 4) && (game != GameKind.KHAJ || size == 2)) &&
+                (extendedCards || !game.requiresExtendedCards(size)) &&
                 (variantsEnabled || (variant == GameVariant.DEFAULT && goal == game.defaultGoal(size)))
         val id get() = user.id
         val out = Channel<ArenaState>(Channel.CONFLATED)
@@ -55,7 +56,10 @@ class ArenaService internal constructor(
         var paused: Long? = null
         val replaced = mutableSetOf<Int>()
         var seq = 0
-        var deadline = t + round.turnSeconds*1000L
+        val misses = IntArray(players.size)
+        var auto: Int? = null
+        var lastAuto: Int? = null
+        var deadline = t + 30_000L
         var botAt = t + 800
         var startsAt = t
         var ending: Completed? = null
@@ -76,10 +80,14 @@ class ArenaService internal constructor(
             }
         }
 
-        fun next(t: Long, previous: Int) {
+        fun next(t: Long, previous: Int, key: String, automatic: Boolean = false) {
             seq++
             startsAt = t + round.breakMillis
-            if (previous != round.turn || game != GameKind.BACKGAMMON) deadline = startsAt + round.turnSeconds*1000L
+            val continuing = previous == round.turn && round.winners == null && round.continuesTurn(key)
+            lastAuto = previous.takeIf { automatic }
+            auto = lastAuto?.takeIf { continuing }
+            if (!continuing) deadline = startsAt + turnBudget(misses[round.turn])
+            else deadline += round.breakMillis
             botAt = startsAt + 800
         }
     }
@@ -155,7 +163,7 @@ class ArenaService internal constructor(
             advance(table,t)
             val seat = table.ids.indexOf(c.id)
             table.again.remove(seat)
-            if (table.ending == null && seat !in table.bots && table.round.competing(seat)) {
+            if (table.ending == null && seat !in table.bots && table.round.winners == null && table.round.competing(seat)) {
                 if (table.away.isEmpty()) table.paused = t
                 table.away[seat] = t
             }
@@ -192,7 +200,9 @@ class ArenaService internal constructor(
                 }
                 ticket != null -> emit(c,t,"اول از صف خارج شو.")
                 cmd.op == Op.QUEUE || cmd.op == Op.HOST -> {
-                    require(cmd.size in cmd.game.seats && cmd.variant in cmd.game.variants && cmd.goal in cmd.game.goals(cmd.size) &&
+                    if (!c.draftEnabled && cmd.game == GameKind.HOKM && cmd.size in 2..3)
+                        return emit(c,t,"برای انتخاب کارت‌های حکم بازی رو به‌روز کن.")
+                    require(cmd.size in cmd.game.sizes && cmd.variant in cmd.game.variants && cmd.goal in cmd.game.goals(cmd.size) &&
                         c.supports(cmd.game,cmd.size,cmd.variant,cmd.goal))
                     val host = cmd.op == Op.HOST
                     require(!cmd.ranked || (!c.user.isGuest && !cmd.game.party && !host))
@@ -382,10 +392,12 @@ class ArenaService internal constructor(
                 else -> emit(c,t)
             }
             table.ending != null -> emit(c,t,"نتیجه در حال ثبت است.")
+            table.round.winners != null -> emit(c,t)
             cmd.op == Op.RESIGN && seat !in table.bots && table.round.competing(seat) -> forfeit(table,seat,"تسلیم",t)
-            cmd.op == Op.PLAY && t >= table.startsAt && seat !in table.bots && table.away.isEmpty() && cmd.seq == table.seq+1 -> {
+            cmd.op == Op.PLAY && t >= table.startsAt && table.auto == null && seat !in table.bots && table.away.isEmpty() && cmd.seq == table.seq+1 -> {
                 table.round.act(seat,cmd.value,cmd.target)
-                table.next(t,seat)
+                table.misses[seat] = 0
+                table.next(t,seat,cmd.value)
                 completedTurn(table,t)
             }
             else -> emit(c,t,"نوبت یا شمارهٔ حرکت تغییر کرده.")
@@ -395,7 +407,7 @@ class ArenaService internal constructor(
     private fun canReplay(table: Table) = table.replaced.isEmpty() && table.humans.all { it in online && active[it] === table }
     private fun completedTurn(table: Table,t: Long) {
         val winners = table.round.winners
-        if (winners == null) publish(table,t)
+        if (winners == null || t < table.startsAt) publish(table,t)
         else finish(table,winners,if (winners.isEmpty()) "مساوی" else "پایان بازی",emptySet(),t)
     }
 
@@ -404,9 +416,9 @@ class ArenaService internal constructor(
         finish(table,winners,reason,setOf(seat),t)
     }
 
-    private fun finish(table: Table,winners: List<Int>,reason: String,quit: Set<Int>,t: Long) {
+    private fun finish(table: Table,winners: List<Int>,reason: String,quit: Set<Int>,t: Long, inactive: Int? = null) {
         log.info("Arena finish game={} left={} actions={}",table.game,quit.isNotEmpty(),table.seq)
-        table.ending = Completed(table.id,table.game,table.members,table.ranked,table.period,winners - table.replaced,quit + table.replaced,reason,today(),table.replaced.isNotEmpty())
+        table.ending = Completed(table.id,table.game,table.members,table.ranked,table.period,winners - table.replaced,quit + table.replaced,reason,today(),table.replaced.isNotEmpty(),inactive)
         save(table,t)
     }
 
@@ -444,6 +456,7 @@ class ArenaService internal constructor(
         when {
             table.awards!=null -> return
             table.ending!=null -> save(table,t)
+            table.round.winners != null -> if (t >= table.startsAt) completedTurn(table,t)
             table.away.isNotEmpty() -> {
                 val missing = table.away.keys.minBy { table.away.getValue(it)+table.grace[it] }
                 if (t >= table.away.getValue(missing)+table.grace[missing]) {
@@ -457,18 +470,20 @@ class ArenaService internal constructor(
                     } else forfeit(table,missing,"قطع ارتباط",t)
                 }
             }
-            seat in table.bots -> if (t>=table.botAt) {
-                table.round.stepBot()
-                table.next(t,seat)
+            t < table.startsAt -> return
+            seat in table.bots || table.auto == seat -> if (t>=table.botAt) {
+                val key = table.round.stepBot()
+                table.next(t,seat,key,automatic = table.auto == seat)
                 completedTurn(table,t)
             }
-            t>=table.deadline -> {
-                val actions=table.round.view(seat).moves
-                if (actions.any { it.key=="call" }) {
-                    table.round.act(seat,"penalty")
-                    table.next(t,seat)
+            t >= table.deadline -> {
+                if (++table.misses[seat] >= 3) {
+                    finish(table,emptyList(),AFK_REASON,setOf(seat),t,inactive = seat)
+                } else {
+                    val key = table.round.stepBot()
+                    table.next(t,seat,key,automatic = true)
                     completedTurn(table,t)
-                } else forfeit(table,seat,"پایان مهلت",t)
+                }
             }
         }
     }
@@ -502,7 +517,7 @@ class ArenaService internal constructor(
         val supported = table == null || c.supports(table.game,table.players.size,table.variant,table.goal)
         val state = ArenaState(c.wallet,ratings,wait,table?.takeIf { supported }?.let { view(c,it,t) },
             c.board,contacts,c.invitations,c.found,if (supported) note else "برای برگشت به میز بازی رو به‌روز کن.",
-            extendedCards = c.extendedCards, variantsEnabled = c.variantsEnabled)
+            extendedCards = c.extendedCards, variantsEnabled = c.variantsEnabled,teamKhaj = c.draftEnabled)
         if (!changedOnly || state!=c.previous) c.out.trySend(state)
         c.previous=state
     }
@@ -513,8 +528,8 @@ class ArenaService internal constructor(
         val deadline=if (missing==null) table.deadline else table.away.getValue(missing)+table.grace[missing]
         val finish=table.awards?.get(c.id)?.let { award ->
             val result=requireNotNull(table.ending)
-            val reason = if (table.ranked && award.change==null) result.reason+" · سقف بازی با حریف تکراری" else result.reason
-            Finish(result.winners,reason,award.change,award.coins,table.again.toList(),canReplay(table))
+            val reason = if (result.inactive == null && table.ranked && award.change==null) result.reason+" · سقف بازی با حریف تکراری" else result.reason
+            Finish(result.winners,reason,award.change,award.coins,table.again.toList(),canReplay(table),result.inactive)
         }
         val paused=if (finish==null) missing?.let { table.players[it].name } else null
         val players=table.players.mapIndexed { i,p -> if (i in table.replaced) p.copy(name="ربات جایگزین",username="",frame="",avatar="") else p }
@@ -522,10 +537,10 @@ class ArenaService internal constructor(
             table.players.first { it.username==sender }.name+" · "+message
         }
         val breakMs = if (table.ending == null) (table.startsAt - (table.paused ?: t)).coerceAtLeast(0).toInt() else 0
-        val scene = if (breakMs > 0) table.round.breakView(seat) else table.round.view(seat)
+        val scene = if (breakMs > 0) table.round.pausedScene(seat,breakMs) else table.round.view(seat)
         return GameView(table.id.toString(),table.game,table.ranked,players,seat,table.round.turn,table.seq,
             if (table.ending==null) ((deadline-t-(if (missing==null) breakMs else 0)+999).coerceAtLeast(0)/1000).toInt() else 0,
-            if (paused!=null || breakMs>0 || table.ending!=null || seat in table.bots) scene.copy(moves=emptyList()) else scene,
-            paused,chat,finish,table.variant,breakMs,table.goal)
+            if (paused!=null || breakMs>0 || table.auto!=null || table.ending!=null || seat in table.bots) scene.copy(moves=emptyList()) else scene,
+            paused,chat,finish,table.variant,breakMs,table.goal,table.misses[table.round.turn],table.lastAuto)
     }
 }

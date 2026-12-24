@@ -33,14 +33,19 @@ internal fun <T> DataSource.tx(block: Connection.() -> T): T = connection.use { 
     }
 }
 
+internal const val AFK_REASON = "سه نوبت غیبت پیاپی"
+internal const val AFK_PENALTY = -20
+internal fun turnBudget(misses: Int) = if (misses == 0) 30_000L else 20_000L
+
 internal data class Award(val change: Int?, val coins: Int)
 internal data class Completed(
     val id: UUID, val kind: GameKind, val members: List<User?>, val ranked: Boolean, val period: Int,
     val winners: List<Int>, val abandoned: Set<Int>, val reason: String, val day: LocalDate, val replaced: Boolean = false,
+    val inactive: Int? = null,
 ) {
     val practice get() = members.any { it == null } || replaced
     init {
-        require(members.size in kind.seats && members.filterNotNull().distinctBy { it.id }.size == members.count { it != null })
+        require(members.size in kind.sizes && members.filterNotNull().distinctBy { it.id }.size == members.count { it != null })
         require(!ranked || (!kind.party && !practice && members.none { it!!.isGuest }))
     }
 }
@@ -131,7 +136,15 @@ internal class ArenaStore(val ds: DataSource) {
         users.sortedBy { it.id.toString() }.forEach { lock(it.id) }
         val awards = mutableMapOf<UUID,Award>()
         var delta = emptyList<Int>()
-        if (m.ranked && frequentPair(m.kind,users)) {
+        if (m.inactive != null) {
+            // A cancelled table never pays out, counts towards missions or changes anyone else's rating.
+            val absent = requireNotNull(m.members[m.inactive])
+            delta = m.members.indices.map { if (it == m.inactive) AFK_PENALTY else 0 }
+            if (m.ranked) for (period in listOf(m.period,0)) {
+                val old = score(absent.id,m.kind,period)
+                save(absent.id,m.kind,period,old.copy(elo = old.elo + AFK_PENALTY, games = old.games + 1))
+            }
+        } else if (m.ranked && frequentPair(m.kind,users)) {
             write("update arena_matches set ranked=false where id=?",m.id)
         } else if (m.ranked) for (period in listOf(m.period,0)) {
             val scores = users.map { score(it.id,m.kind,period) }
@@ -145,7 +158,7 @@ internal class ArenaStore(val ds: DataSource) {
             if (user == null) return@forEachIndexed
             val won = i in m.winners
             val quit = i in m.abandoned
-            val eligible = !quit && !user.isGuest
+            val eligible = m.inactive == null && !quit && !user.isGuest
             val amount = when {
                 !eligible -> 0
                 m.practice -> if (earned(user.id,m.day,"bot") < 5) 1 else 0
@@ -186,7 +199,7 @@ internal class ArenaStore(val ds: DataSource) {
 
     private fun Connection.missions(id: UUID, day: LocalDate) =
         rows("""select count(*),count(*) filter(where won),count(distinct game) from arena_players p
-            join arena_matches m on m.id=p.match_id where p.user_id=? and m.day=? and not m.bots and not p.abandoned""",
+            join arena_matches m on m.id=p.match_id where p.user_id=? and m.day=? and not m.bots and not p.abandoned and m.reason <> '$AFK_REASON'""",
             id,day) {
             listOf(Mission("دو بازی انسانی",it.getInt(1),2,15),Mission("یک برد",it.getInt(2),1,20),
                 Mission("دو بازی متفاوت",it.getInt(3),2,25))
@@ -214,7 +227,8 @@ internal class ArenaStore(val ds: DataSource) {
         val items = c.rows("select item,active from wardrobe where user_id=?",user.id) {
             it.getString(1) to it.getBoolean(2)
         }
-        val record = c.rows("select count(*),count(*) filter(where won) from arena_players where user_id=?",user.id) {
+        val record = c.rows("""select count(*),count(*) filter(where won) from arena_players p
+            join arena_matches m on p.match_id=m.id where p.user_id=? and (m.reason <> '$AFK_REASON' or p.abandoned)""",user.id) {
             it.getInt(1) to it.getInt(2)
         }.single()
         Wallet(c.balance(user.id), c.earned(user.id,day,"daily")>0, c.streak(user.id,day),

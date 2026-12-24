@@ -23,7 +23,7 @@ enum class GameKind(val title: String, val seats: IntRange, private val teams: B
     HOKM("حکم", 2..4, true), SHELEM("شلم", 4..4, true),
     NAMES("اسم‌فامیل", 2..8, party = true), MAFIA("مافیا", 5..10, party = true),
     SPY("جاسوس", 3..10, party = true), INFILTRATOR("نفوذی", 3..10, party = true),
-    KHAJ("۷ خاج", 2..2);
+    KHAJ("۷ خاج", 2..4, true);
 
     val variants get() = GameVariant.entries.filter { it == GameVariant.DEFAULT || it.game == this }
 
@@ -43,6 +43,7 @@ enum class GameKind(val title: String, val seats: IntRange, private val teams: B
         else -> 0
     }
 
+    val sizes get() = if (this == KHAJ) listOf(2,4) else seats.toList()
     val defaultSeats get() = if (this == HOKM) 4 else seats.first
     fun hasTeams(size: Int) = teams && size == 4
     fun requiresExtendedCards(size: Int) = this == KHAJ || (this == HOKM && size != 4)
@@ -67,6 +68,7 @@ fun GameKind.variantTitle(variant: GameVariant, size: Int): String = when {
     variant != GameVariant.DEFAULT -> variant.title
     this == GameKind.BACKGAMMON -> "استاندارد"
     this == GameKind.UNO || this == GameKind.LUDO -> "کلاسیک"
+    this == GameKind.KHAJ -> if (size == 4) "تیمی" else "دونفره"
     this == GameKind.SHELEM -> "با پاداش"
     this == GameKind.HOKM -> when(size) { 2 -> "دونفره"; 3 -> "مردابادی"; else -> "تیمی" }
     else -> ""
@@ -117,11 +119,20 @@ object FairRoll {
 }
 
 /** All indices inside this projection are local to the current hand. A duel keeps the original seat ids. */
+@Serializable data class WonHand(val winner: Int, val cards: List<TrickCard>)
+fun com.navidabbasian.kibord.games.khaj.KhajState.capturedHands() = captures.map { capture ->
+    WonHand(capture.seat,capture.cards.map { TrickCard(capture.seat,it) })
+}
+
+@Serializable data class SwapView(val collector: Int, val debtor: Int, val gave: Card?, val took: Card?)
+@Serializable data class DraftView(val left: Int, val first: Card? = null, val picked: Int? = null,
+    val second: Boolean = false, val received: Card? = null)
 @Serializable data class HokmView(
     val seats: List<Int>, val counts: List<Int>, val phase: HokmPhase,
     val hakem: Int, val trump: Suit?, val tricks: List<Int>, val scores: List<Int>,
     val quotas: List<Int>, val debts: List<Int>, val balances: List<Int>,
     val trick: List<TrickCard>, val previous: List<TrickCard>, val giving: Boolean,
+    val draft: DraftView? = null, val exchange: SwapView? = null,
 )
 
 /** The two board games have no secret pieces. Card engines never cross this boundary. */
@@ -134,6 +145,7 @@ object FairRoll {
     val commitment: String? = null, val proof: RollProof? = null,
     val hokm: HokmView? = null, val khaj: KhajView? = null,
     val pendingDraw: Int = 0, val unoScores: List<Int> = emptyList(), val unoRound: Int = 1,
+    val collected: List<WonHand> = emptyList(), val transition: String = "",
 )
 @Serializable data class Person(val username: String, val name: String, val status: String = "", val frame: String = "", val avatar: String = "")
 @Serializable data class QueueView(
@@ -144,7 +156,7 @@ object FairRoll {
 )
 @Serializable data class Finish(
     val winners: List<Int>, val reason: String, val delta: Int?, val coins: Int, val requested: List<Int>,
-    val replay: Boolean,
+    val replay: Boolean, val inactive: Int? = null,
 )
 @Serializable data class GameView(
     val id: String, val game: GameKind, val ranked: Boolean, val players: List<Person>, val seat: Int, val turn: Int,
@@ -152,6 +164,7 @@ object FairRoll {
     val chat: List<String> = emptyList(), val result: Finish? = null,
     val variant: GameVariant = GameVariant.DEFAULT, val breakMillis: Int = 0,
     val goal: Int = game.defaultGoal(players.size),
+    val missed: Int = 0, val automatic: Int? = null,
 )
 @Serializable data class Mission(val title: String, val done: Int, val goal: Int, val reward: Int)
 @Serializable data class Wallet(
@@ -176,6 +189,7 @@ object FairRoll {
     /** Servers predating two- and three-player Hokm omit this field. */
     val extendedCards: Boolean = false,
     val variantsEnabled: Boolean = false,
+    val teamKhaj: Boolean = false,
 )
 
 object ArenaWire {

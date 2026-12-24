@@ -83,7 +83,7 @@ class PgDoozStore(private val ds: DataSource) : DoozStore {
             }
         }
         val after = mutableMapOf<UUID, Int>()
-        val capped = duel.ranked && c.frequentPair(GameKind.DOOZ, listOf(duel.x, requireNotNull(duel.o)))
+        val capped = outcome.reason != com.navidabbasian.kibord.protocol.DoozEnd.TIME && duel.ranked && c.frequentPair(GameKind.DOOZ, listOf(duel.x, requireNotNull(duel.o)))
         if (capped) c.write("update dooz_matches set ranked=false where id=?",duel.id)
         val changes = if (capped) emptyMap() else settle(duel, outcome, { id, period -> read(c, id, period) }) { id, period, score ->
             write(c, id, period, score)

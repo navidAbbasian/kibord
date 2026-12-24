@@ -55,8 +55,10 @@ internal fun settle(
     for (period in listOf(duel.season, 0)) {
         val x = read(a, period)
         val o = read(b, period)
-        val nextX = x.play(o, outcome.xPoints)
-        val nextO = o.play(x, 1 - outcome.xPoints)
+        val inactive = outcome.reason == DoozEnd.TIME
+        fun DoozScore.afk() = copy(elo = elo + AFK_PENALTY, games = games + 1)
+        val nextX = if (!inactive) x.play(o, outcome.xPoints) else if (outcome.winner == "X") x else x.afk()
+        val nextO = if (!inactive) o.play(x, 1 - outcome.xPoints) else if (outcome.winner == "O") o else o.afk()
         write(a, period, nextX)
         write(b, period, nextO)
         if (period != 0) {

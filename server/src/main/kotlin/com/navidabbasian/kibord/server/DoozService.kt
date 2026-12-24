@@ -41,6 +41,7 @@ class DoozService(
         var board = DoozBoard()
         var lastCell: Int? = null
         var turn = DoozMark.X
+        val misses = IntArray(2)
         var deadline = now + TURN
         var pausedAt: Long? = null
         val offline = mutableMapOf<UUID, Long>()
@@ -55,7 +56,7 @@ class DoozService(
             board = board.place(cell, turn)
             lastCell = cell
             turn = turn.other
-            deadline = now + TURN
+            deadline = now + turnBudget(misses[turn.ordinal])
         }
         fun pause(id: UUID, now: Long) {
             if (offline.isEmpty()) pausedAt = now
@@ -185,15 +186,8 @@ class DoozService(
             request is DoozRequest.Move && request.id == key &&
                 game.offline.isEmpty() && game.turn == mark && request.seq == 10 - game.board.emptyCells.size &&
                 game.board.canPlace(request.cell) -> {
-                game.place(request.cell, now)
-                if (game.duel.o == null && !game.board.isOver) {
-                    game.place(bot.chooseMove(game.board, game.turn, DoozDifficulty.MEDIUM), now)
-                }
-                when {
-                    game.board.isDraw -> end(game, DoozEnd.DRAW, null, now)
-                    game.board.isOver -> end(game, DoozEnd.LINE, game.board.winner!!.mark, now)
-                    else -> publish(game, now)
-                }
+                game.misses[mark.ordinal] = 0
+                move(game, request.cell, now)
             }
             else -> reject()
         }
@@ -239,6 +233,17 @@ class DoozService(
         tickets.keys.forEach { emit(seats.getValue(it), now, changedOnly = true) }
     }
 
+    private fun move(game: Game, cell: Int, now: Long) {
+        game.place(cell, now)
+        if (game.duel.o == null && !game.board.isOver)
+            game.place(bot.chooseMove(game.board, game.turn, DoozDifficulty.MEDIUM), now)
+        when {
+            game.board.isDraw -> end(game, DoozEnd.DRAW, null, now)
+            game.board.isOver -> end(game, DoozEnd.LINE, game.board.winner!!.mark, now)
+            else -> publish(game, now)
+        }
+    }
+
     private fun advance(game: Game, now: Long) {
         when {
             game.changes != null -> return
@@ -247,7 +252,9 @@ class DoozService(
                 val absent = game.offline.keys.minBy(game::expires)
                 if (now >= game.expires(absent)) end(game, DoozEnd.DISCONNECT, game.mark(absent).other, now)
             }
-            now >= game.deadline -> end(game, DoozEnd.TIME, game.turn.other, now)
+            now >= game.deadline -> if (++game.misses[game.turn.ordinal] == 3)
+                end(game, DoozEnd.TIME, game.turn.other, now)
+            else move(game, bot.chooseMove(game.board, game.turn, DoozDifficulty.MEDIUM), now)
         }
     }
 
@@ -290,7 +297,7 @@ class DoozService(
         val until = g.offline.keys.minOfOrNull(g::expires) ?: g.deadline
         val result = g.changes?.let { changes ->
             val outcome = requireNotNull(g.outcome)
-            DoozResult(outcome.reason, outcome.winner, changes[id], id in g.again,
+            DoozResult(outcome.reason, outcome.winner, changes[id] ?: if (outcome.reason == DoozEnd.TIME && g.turn == g.mark(id)) AFK_PENALTY else null, id in g.again,
                 rival?.id in g.again, replayable(g))
         }
         return DoozMatch(g.duel.id.toString(), g.duel.ranked, rival?.displayName ?: "ربات", rival == null,

@@ -99,7 +99,9 @@ class DoozTest {
         a.send(DoozRequest.Move(a.match.id, 1, 4))
         assertEquals(2, a.match.seq)
         advance(30_000)
-        assertEquals(DoozEnd.TIME, a.match.result!!.reason)
+        assertNull(a.match.result)
+        assertEquals(4, a.match.seq)
+        assertEquals(20, a.match.seconds)
         assertEquals(DoozScore(), store.score(a.id, 0))
     }
 
@@ -132,9 +134,18 @@ class DoozTest {
         val (x, o) = pair()
         now = 30_000
         x.send(DoozRequest.Move(x.match.id, 1, 3))
-        assertEquals(DoozEnd.TIME, x.match.result!!.reason)
-        assertEquals(20, o.match.result!!.delta)
-        assertEquals(0, x.match.seq)
+        assertNull(x.match.result)
+        assertEquals(1, x.match.seq)
+        advance(30_000)
+        assertEquals(20,x.match.seconds)
+        advance(20_000)
+        advance(20_000)
+        assertEquals(4,x.match.seq)
+        advance(20_000)
+        assertEquals(DoozEnd.TIME,x.match.result!!.reason)
+        assertEquals(-20,x.match.result!!.delta)
+        assertEquals(0,o.match.result!!.delta)
+        assertEquals(DoozScore(),store.score(o.id,0))
     }
 
     @Test fun drawAndTenGameQualification() {

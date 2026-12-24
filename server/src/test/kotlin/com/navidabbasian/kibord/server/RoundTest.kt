@@ -15,6 +15,7 @@ class RoundTest {
             val spectator = session.view((seat + 1) % seats)
             assertTrue(spectator.moves.isEmpty())
             if (game in listOf(GameKind.HOKM,GameKind.KHAJ,GameKind.SHELEM)) assertTrue(scene.hand.intersect(spectator.hand.toSet()).isEmpty())
+            if (game == GameKind.UNO) assertFalse(scene.moves.any { it.key=="call" || it.key=="penalty" })
             if (game == GameKind.BACKGAMMON) {
                 assertEquals(scene.bg, spectator.bg)
                 assertEquals(scene.cube, spectator.cube)
@@ -26,6 +27,12 @@ class RoundTest {
                 for (i in 0 until seats) if (!session.competing(i)) assertTrue(session.view(i).cards.isEmpty())
             }
             session.stepBot()
+            if (game == GameKind.UNO && session.breakMillis==6300) {
+                val last=session.pausedScene(seat,6300)
+                assertEquals("آخرین برگ",last.transition)
+                assertEquals(last.top,session.pausedScene((seat+1)%seats,4001).top)
+                assertEquals(last.unoRound+1,session.pausedScene(seat,4000).unoRound)
+            }
             if (scene.moves.any { it.key == "roll" }) {
                 val proof = session.view(seat).proof!!
                 assertTrue(FairRoll.verify(scene.commitment!!, proof))
@@ -38,6 +45,35 @@ class RoundTest {
             assertTrue(session.competing(session.winners!!.single()))
         }
         for (seat in 0 until seats) assertTrue(session.view(seat).moves.isEmpty())
+    }
+
+    @Test fun draftIsPrivateAndEachCompleteTrickSurvivesItsLastPlay() {
+        val game = HokmRound(2,3)
+        val first = game.turn
+        game.act(first,"peek")
+        assertNotNull(game.view(first).hokm!!.draft!!.first)
+        assertNull(game.view(1-first).hokm!!.draft!!.first)
+        game.act(first,"skip")
+        assertEquals(1-first,game.turn)
+        assertEquals(50,game.view(first).hokm!!.draft!!.left)
+        assertNotNull(game.breakView(first).hokm!!.draft!!.received)
+        assertNull(game.breakView(1-first).hokm!!.draft!!.received)
+        while (game.view(first).hokm!!.phase.name != "PLAYING") game.stepBot()
+        assertEquals(listOf(13,13), game.view(first).hokm!!.counts)
+        game.stepBot()
+        game.stepBot()
+        assertTrue(game.breakMillis >= 2000)
+        assertEquals(2,game.breakView(first).played.size)
+        assertEquals(game.breakView(first).collected,game.breakView(1-first).collected)
+        assertEquals(1,game.view(first).collected.size)
+        assertTrue(game.breakView(first).moves.isEmpty())
+    }
+
+    @Test fun allOnlineGamesHaveValidTimeoutMoves() {
+        for (kind in GameKind.entries) {
+            val session = round(kind, List(kind.seats.first) { "p$it" })
+            repeat(60) { if (session.winners == null) session.stepBot() }
+        }
     }
 
     @Test fun twentyMatches() = repeat(20) { simulate(GameKind.BACKGAMMON, 2) }
@@ -74,7 +110,13 @@ class RoundTest {
         assertEquals("تو 3",series.view(0).table.first())
     }
     @Test fun hokm() = repeat(3) { for (size in 2..4) simulate(GameKind.HOKM, size) }
-    @Test fun khaj() = repeat(3) { simulate(GameKind.KHAJ, 2) }
+    @Test fun khaj() {
+        repeat(3) {
+            simulate(GameKind.KHAJ, 2)
+            simulate(GameKind.KHAJ, 4)
+        }
+        assertTrue(runCatching { round(GameKind.KHAJ,listOf("a","b","c")) }.isFailure)
+    }
     @Test fun shelem() = repeat(3) { simulate(GameKind.SHELEM, 4) }
 
     @Test fun cubeAndTamper() {
@@ -127,7 +169,12 @@ class RoundTest {
                     assertEquals(2,v.round)
                     assertEquals(v.scores, v.points)
                     assertEquals(v.points, v.summary.map { it.total })
-                    assertEquals(7000,game.breakMillis)
+                    assertEquals(9300,game.breakMillis)
+                    val last = game.pausedScene(0,9300)
+                    assertEquals(52,last.collected.sumOf { it.cards.size })
+                    assertTrue(last.cards.isEmpty())
+                    assertEquals(last,game.pausedScene(1,7001))
+                    assertEquals(v,game.pausedScene(0,7000).khaj)
                 }
                 n%8==7 -> assertEquals(1500,game.breakMillis)
                 else -> assertEquals(0,game.breakMillis)

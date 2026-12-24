@@ -7,8 +7,12 @@ import com.navidabbasian.kibord.games.shelem.engine.*
 import com.navidabbasian.kibord.games.uno.engine.*
 import com.navidabbasian.kibord.games.khaj.KhajRules
 import com.navidabbasian.kibord.protocol.HokmView
+import com.navidabbasian.kibord.protocol.capturedHands
 import com.navidabbasian.kibord.protocol.Choice
 import com.navidabbasian.kibord.protocol.Scene
+import com.navidabbasian.kibord.protocol.DraftView
+import com.navidabbasian.kibord.protocol.SwapView
+import com.navidabbasian.kibord.protocol.WonHand
 import com.navidabbasian.kibord.protocol.GameVariant
 
 private fun Card.label() = "${suit.symbol} ${rank.label}"
@@ -18,7 +22,25 @@ private fun team(n: Int) = listOf(n, n + 2)
 private fun scores(seat: Int, values: List<Int>) =
     "تیم تو ${seat % 2 + 1}  ·  امتیاز تیم‌ها ${values.joinToString(" و ")}"
 
-internal class HokmRound(private val count: Int, goal: Int) : Round() {
+/** Freeze the public table and each player's own hand before dealing the next one. */
+internal abstract class TrickRound(private val size: Int) : Round() {
+    protected var history = emptyList<WonHand>()
+    private var frames = emptyList<Scene>()
+    final override var breakMillis = 0
+        private set
+    protected fun clearPause() {
+        frames = emptyList()
+        breakMillis = 0
+    }
+    protected fun hold(ms: Int, caption: String, frame: (Int) -> Scene = ::view) {
+        frames = List(size) { frame(it).copy(moves = emptyList(), transition = caption) }
+        breakMillis = ms
+    }
+    override fun breakView(seat: Int) = frames.getOrNull(seat) ?: view(seat)
+}
+
+internal class HokmRound(private val count: Int, goal: Int) : TrickRound(count) {
+    override fun continuesTurn(key: String) = key == "peek"
     private var seats = (0 until count).toList()
     private val variant = HokmVariant.entries.single { it.playerCount == count }
     private var game = HokmRules.startHand(
@@ -53,6 +75,9 @@ internal class HokmRound(private val count: Int, goal: Int) : Round() {
         fun labels(cards: List<TrickCard>) = cards.map { "${seats[it.seat]+1} · ${it.card.label()}" }
         val moves = options(seat) {
             when (game.phase) {
+                HokmPhase.DRAFT -> listOf(
+                    if (game.peeked) Choice("keep","برداشتن اولی") else Choice("peek","دیدن اولی"),
+                    Choice("skip","رد اولی و برداشتن دومی"))
                 HokmPhase.CHOOSE_TRUMP -> trumps()
                 HokmPhase.COLLECTION -> if (pending == null) demands() else hand.map(Card::choice)
                 else -> HokmRules.legalMoves(game, actor).map(Card::choice)
@@ -64,32 +89,71 @@ internal class HokmRound(private val count: Int, goal: Int) : Round() {
             }, cards = hand, played = game.trick.map { it.card },
             hokm = HokmView(seats, game.hands.map { it.size }, game.phase, game.hakem, game.trump,
                 game.teamTricksAll, game.scores, game.quotas, game.totalDebts, game.balances,
-                game.trick, previous, pending != null))
+                game.trick, previous, pending != null,
+                draft = if (game.phase != HokmPhase.DRAFT) null else DraftView(game.stock.size,
+                    game.stock.first().takeIf { game.peeked && seat == turn })),
+            collected = history)
+    }
+
+    private fun swap(out: ExchangeOutcome) {
+        game = out.state
+        pending = null
+        hold(3250, "وصول طلب · " + out.suit.persian) { seat ->
+            val private = seat == seats[out.collector] || seat == seats[out.debtor]
+            val scene = view(seat)
+            scene.copy(hokm = scene.hokm!!.copy(exchange = SwapView(out.collector, out.debtor,
+                out.gaveCard.takeIf { private }, out.tookCard.takeIf { private })))
+        }
     }
 
     override fun apply(key: String, input: String) {
+        clearPause()
         when (game.phase) {
+            HokmPhase.DRAFT -> {
+                val picker = actor
+                val received = game.stock[if (key == "keep") 0 else 1]
+                game = HokmRules.draft(game,key)
+                if (key != "peek") hold(950, if (key == "keep") "برداشتن کارت اول" else "برداشتن کارت دوم") { seat ->
+                    val scene = view(seat)
+                    scene.copy(hokm = scene.hokm!!.copy(draft = DraftView(game.stock.size,
+                        picked = picker, second = key == "skip", received = received.takeIf { seats[picker] == seat })))
+                }
+            }
             HokmPhase.CHOOSE_TRUMP -> game = HokmRules.chooseTrump(game, Suit.valueOf(key))
             HokmPhase.COLLECTION -> {
                 val request = pending
                 if (request != null) {
-                    game = MordabadiRules.exchange(game, request.debtor, request.suit, requireNotNull(Card.parse(key))).state
-                    pending = null
+                    swap(MordabadiRules.exchange(game, request.debtor, request.suit, requireNotNull(Card.parse(key))))
                 } else {
                     val (_, id, name) = key.split('/')
                     val debtor = id.toInt()
                     val suit = Suit.valueOf(name)
                     if (MordabadiRules.debtorVoidIn(game, debtor, suit)) pending = BotCollect(debtor, suit)
-                    else game = MordabadiRules.exchange(game, debtor, suit).state
+                    else swap(MordabadiRules.exchange(game, debtor, suit))
                 }
             }
             else -> game = HokmRules.play(game, actor, requireNotNull(Card.parse(key)))
         }
         if (!game.trickComplete) return
-        previous = game.trick
-        game = HokmRules.collectTrick(game)
+        val won = seats[requireNotNull(game.trickLeader)]
+        history = history + WonHand(won,game.trick.map { it.copy(seat = seats[it.seat]) })
+        val next = HokmRules.collectTrick(game)
+        val over = next.phase != HokmPhase.PLAYING
+        val frames = List(count,::view)
+        game = next
+        val label = when {
+            next.lastResult?.eliminatedSeat != null -> "پایان دور · شروع دوئل"
+            over -> "پایان دور"
+            else -> "جمع کردن دست"
+        }
+        hold(if (over) 3850 else 2300, label) { i ->
+            val scene = frames[i]
+            scene.copy(hokm = scene.hokm!!.copy(tricks = next.teamTricksAll, debts = next.totalDebts, scores = next.scores))
+        }
+        previous = history.last().cards.map { it.copy(seat = seats.indexOf(it.seat)) }
         if (game.phase == HokmPhase.HAND_OVER) {
             previous = emptyList()
+            history = emptyList()
             if (game.lastResult?.eliminatedSeat != null) {
                 val duel = MordabadiRules.startDuel(game, shuffle)
                 seats = duel.seats
@@ -100,6 +164,7 @@ internal class HokmRound(private val count: Int, goal: Int) : Round() {
 
     override fun bot(): Pair<String, String> {
         val key = when (game.phase) {
+            HokmPhase.DRAFT -> HokmRules.draftBot(game)
             HokmPhase.CHOOSE_TRUMP -> HokmBot.chooseTrump(game.hands[actor]).name
             HokmPhase.COLLECTION -> if (pending != null) MordabadiRules.botWorstCard(game, actor).id
                 else MordabadiRules.botCollect(game)?.let { demandKey(it.debtor,it.suit) } ?: demands().first().key
@@ -109,29 +174,35 @@ internal class HokmRound(private val count: Int, goal: Int) : Round() {
     }
 }
 
-internal class KhajRound : Round() {
-    private var game = KhajRules.start(shuffle)
+internal class KhajRound(private val count: Int = 2) : Round() {
+    private var game = KhajRules.start(shuffle,count)
     override val breakMillis get() = when {
-        game.winner != null -> 0
-        game.points.isNotEmpty() -> KhajRules.SCORE_MILLIS
+        game.winner != null -> KhajRules.LAST_PLAY_MILLIS
+        game.points.isNotEmpty() -> KhajRules.LAST_PLAY_MILLIS + KhajRules.SCORE_MILLIS
         game.last != null && game.hands.all { it.size == 4 } -> KhajRules.DEAL_MILLIS
         else -> 0
     }
     override val turn get() = game.turn
-    override val winners get() = game.winner?.let { listOf(it) }
+    override val winners get() = game.winner?.let { if (count == 4) team(it) else listOf(it) }
     override fun view(seat: Int): Scene {
         val hand = game.hands[seat]
         return Scene("۷ خاج · " + game.scores.joinToString(" و "), options(seat) { hand.map(Card::choice) },
-            hand.map(Card::label), cards = hand, khaj = game.view())
+            hand.map(Card::label), cards = hand, khaj = game.view(), collected = game.capturedHands())
     }
     override fun apply(key: String, input: String) {
         val selected = if (input.isEmpty()) emptyList() else input.split(',').map { requireNotNull(Card.parse(it)) }
         game = KhajRules.play(game, requireNotNull(Card.parse(key)), selected, shuffle)
     }
+    override fun pausedScene(seat: Int, remaining: Int): Scene {
+        val last = game.lastPlay
+        return if (last == null || game.winner == null && remaining <= KhajRules.SCORE_MILLIS) view(seat)
+        else Scene("۷ خاج",khaj=last,collected=game.capturedHands(),transition="آخرین برگ")
+    }
     override fun bot() = KhajRules.bot(game).let { (card,take) -> card.id to take.joinToString(",") { it.id } }
 }
 
-internal class ShelemRound(goal: Int, bonus: Boolean) : Round() {
+internal class ShelemRound(goal: Int, bonus: Boolean) : TrickRound(4) {
+    override fun continuesTurn(key: String) = game.phase == ShelemPhase.DISCARDING && discards.isNotEmpty()
     private var game = ShelemEngine.newMatch(ShelemSettings(targetScore = goal, shelemBonus = bonus), shuffle)
     private val discards = mutableListOf<Card>()
     private var last = emptyList<String>()
@@ -160,10 +231,11 @@ internal class ShelemRound(goal: Int, bonus: Boolean) : Round() {
                 else -> ShelemEngine.legalPlaysFor(game, seat).map(Card::choice)
             }
         }, (game.hands[seat] - discards.toSet()).map(Card::label), table,
-            cards = game.hands[seat] - discards.toSet(), played = game.trick)
+            cards = game.hands[seat] - discards.toSet(), played = game.trick, collected = history)
     }
 
     override fun apply(key: String, input: String) {
+        clearPause()
         when (game.phase) {
             ShelemPhase.BIDDING -> game = if (key == "pass") ShelemEngine.pass(game, turn) else ShelemEngine.bid(game, turn, key.toInt())
             ShelemPhase.DISCARDING -> {
@@ -178,8 +250,17 @@ internal class ShelemRound(goal: Int, bonus: Boolean) : Round() {
                 game = ShelemEngine.play(game, turn, requireNotNull(Card.parse(key)))
                 if (game.trickWinner != null) {
                     last = listOf("دست قبل") + game.trick.mapIndexed { i,c -> "${game.trickPlayer(i)+1} · ${c.label()}" }
-                    game = ShelemEngine.collectTrick(game)
-                    if (game.phase == ShelemPhase.HAND_OVER) game = ShelemEngine.nextHand(game, shuffle)
+                    history = history + WonHand(requireNotNull(game.trickWinner),
+                        game.trick.mapIndexed { i,c -> TrickCard(game.trickPlayer(i),c) })
+                    val next = ShelemEngine.collectTrick(game)
+                    val over = next.phase != ShelemPhase.PLAYING
+                    hold(if (over) 3850 else 2300,if (over) "پایان دور" else "جمع کردن دست")
+                    game = next
+                    if (game.phase == ShelemPhase.HAND_OVER) {
+                        history = emptyList()
+                        last = emptyList()
+                        game = ShelemEngine.nextHand(game, shuffle)
+                    }
                 }
             }
             else -> error("round ended")
@@ -218,12 +299,16 @@ internal class ColorRound(private val count: Int, variant: GameVariant, goal: In
     private var game = UnoEngine.newMatch(UnoSettings(mode, players = count, target = goal), shuffle)
     override var breakMillis = 0
         private set
-    override val turn get() = game.unoPending ?: game.turn
-    override val turnSeconds get() = if (game.unoPending!=null) 6 else 30
+    override val turn get() = game.turn
+    override fun continuesTurn(key: String) = game.drawnCard != null ||
+        game.phase == UnoPhase.CHOOSE_SWAP
     override val winners get() = game.matchWinner?.let(::listOf)
 
+    private var lastPlays = emptyList<Scene>()
+    override fun pausedScene(seat: Int, remaining: Int) =
+        if (remaining > 4000 && lastPlays.isNotEmpty()) lastPlays[seat] else breakView(seat)
+
     private fun choices(): List<Choice> = when {
-        game.unoPending != null -> listOf(Choice("call", "اونو!"), Choice("penalty", "جریمهٔ دو برگ"))
         game.phase == UnoPhase.CHOOSE_COLOR -> UnoColor.entries.map { Choice(it.name, it.fa) }
         game.phase == UnoPhase.CHOOSE_SWAP -> (0 until count).filter { it != turn }
             .map { Choice("swap/$it", "تعویض با نفر ${it+1}", to = it) }
@@ -250,8 +335,6 @@ internal class ColorRound(private val count: Int, variant: GameVariant, goal: In
     override fun apply(key: String, input: String) {
         game = when {
             key.startsWith("swap/") -> UnoEngine.chooseSwap(game, key.substringAfter("/").toInt())
-            key == "call" -> UnoEngine.callUno(game, turn)
-            key == "penalty" -> UnoEngine.penalizeUno(game)
             key == "draw" -> UnoEngine.drawCard(game, turn)
             key == "keep" -> UnoEngine.keepDrawn(game)
             key == "penaltyDraw" -> UnoEngine.resolvePendingDraw(game)
@@ -263,13 +346,16 @@ internal class ColorRound(private val count: Int, variant: GameVariant, goal: In
                 else UnoEngine.playCard(game, turn, card, color)
             }
         }
+        lastPlays = emptyList()
         breakMillis = if (game.phase==UnoPhase.ROUND_OVER) {
+            lastPlays = List(count) { view(it).copy(transition="آخرین برگ",moves=emptyList()) }
             game = UnoEngine.newRound(game,shuffle)
-            4000
-        } else 0
+            6300
+        } else if (game.matchWinner != null) 2300 else 0
     }
+    override fun breakView(seat: Int) = if (game.matchWinner == null) view(seat)
+        else view(seat).copy(transition = "آخرین برگ")
     override fun bot(): Pair<String, String> {
-        if (game.unoPending != null) return super.bot()
         if (game.phase == UnoPhase.CHOOSE_SWAP) return "swap/${UnoBot.chooseSwapTarget(game,turn)}" to ""
         if (game.phase != UnoPhase.PLAYING) return super.bot()
         val card = (if (game.pendingDraw > 0) UnoBot.chooseStack(game,turn,shuffle)

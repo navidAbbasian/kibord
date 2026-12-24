@@ -19,7 +19,8 @@ internal class NamesRound(private val names: List<String>) : Round() {
     private var voter = 0
     override var winners: List<Int>? = null
     override val turn get() = if (pages.size < names.size) pages.size else voters.getOrNull(voter) ?: 0
-    override val turnSeconds get() = if (pages.size < names.size) 90 else 15
+    override fun bot() = if (pages.size < names.size) "submit" to "|".repeat(categories.size - 1)
+        else "yes" to ""
 
     override fun view(seat: Int): Scene {
         if (winners != null) return Scene("امتیاز نهایی", table = names.mapIndexed { i,n -> "$n · ${scores[i]}" })
@@ -138,6 +139,18 @@ internal class HiddenRound(private val kind: GameKind, private val names: List<S
                 phase==Phase.DISCUSS && !mafia -> listOf("سرنخ")
                 else -> emptyList()
             })
+    }
+
+    override fun bot(): Pair<String, String> {
+        val key = view(turn).moves.random(shuffle).key
+        val input = when (key) {
+            "clue" -> listOf("نمیدانم", "رد میشم", "میگذرم").first {
+                pair.first !in it && (spy || pair.second !in it)
+            }
+            "guess" -> "نمیدانم"
+            else -> ""
+        }
+        return key to input
     }
 
     override fun apply(key: String, input: String) {

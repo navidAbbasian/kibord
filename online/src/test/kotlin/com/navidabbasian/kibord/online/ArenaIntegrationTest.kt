@@ -74,7 +74,7 @@ class ArenaIntegrationTest {
                 }
                 val games = listOf(GameKind.BACKGAMMON to 2, GameKind.LUDO to 2, GameKind.UNO to 2,
                     GameKind.HOKM to 2, GameKind.HOKM to 3, GameKind.HOKM to 4, GameKind.SHELEM to 4,
-                    GameKind.KHAJ to 2)
+                    GameKind.KHAJ to 2, GameKind.KHAJ to 4)
                 for ((kind,count) in games) {
                     val players = sockets.take(count).toMutableList()
                     players.forEach { it.send(Command(Op.QUEUE,kind,count,ranked=true)) }

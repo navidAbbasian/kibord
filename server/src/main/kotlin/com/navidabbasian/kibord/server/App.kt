@@ -125,7 +125,7 @@ fun Application.module(deps: Deps) {
                 if (db) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
                 mapOf(
                     "arena" to if (deps.arena == null) "0" else "2",
-                    "avatars" to "1",
+                    "avatars" to "1", "turns" to "2",
                     "variants" to if (deps.arena == null) "0" else "1",
                     "cards" to if (deps.arena == null) "0" else "2",
                     "dooz" to "1",
@@ -205,7 +205,8 @@ fun Application.module(deps: Deps) {
                     return@webSocket
                 }
                 val c = ArenaService.Client(user, extendedCards = call.request.headers["X-KiBord-Cards"] == "2",
-                    variantsEnabled = call.request.headers["X-KiBord-Variants"] == "1")
+                    variantsEnabled = call.request.headers["X-KiBord-Variants"] == "1",
+                    draftEnabled = call.request.headers["X-KiBord-Draft"] == "1")
                 val handle = deps.connections.add(user.id,this)
                 val writer = launch {
                     for (state in c.out) {

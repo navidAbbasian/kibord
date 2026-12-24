@@ -565,7 +565,7 @@ private fun GuideCard(game: GameInfo, guide: GameGuide?, index: Int) {
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                BobbingEmoji(emoji = game.emoji, fontSize = 26.sp, phase = index * 1.4f)
+                GameThumbnail(game)
             }
             Spacer(modifier = Modifier.width(12.dp))
             Text(

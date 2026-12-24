@@ -11,6 +11,7 @@ class PlayCatalogTest {
 
     @Test fun allGamesHaveALaunchAndOneGuide() {
         assertEquals(21,playCatalog.distinctBy { it.id }.size)
+        assertEquals(playCatalog.size,playCatalog.map { it.banner }.distinct().size)
         assertEquals(GameKind.entries.toSet(),playCatalog.mapNotNull { it.kind }.toSet())
         playCatalog.forEach { g ->
             assertTrue(g.modes().isNotEmpty())
@@ -29,6 +30,9 @@ class PlayCatalogTest {
         for (size in 2..4) assertEquals(listOf(PlayMode.PRIVATE),game("hokm").modes(size,true))
         assertFalse(playCatalog.any { it.id.startsWith("pantomime_") })
         assertTrue(game("gandegoo").modes(5).isEmpty())
+        for (id in listOf("dor","gandegoo","esm_famil_sorati")) {
+            assertEquals(listOf(PlayMode.PHONE),game(id).modes())
+        }
         assertEquals(listOf(PlayMode.LAN),game("esm_famil").modes(11))
         assertEquals("game/uno?play=LAN&count=3",game("uno").localRoute(PlayMode.LAN,3))
     }

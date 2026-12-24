@@ -784,7 +784,7 @@ private fun StatsSection() {
                 topGames.forEach { (id, count) ->
                     val game = allGames.firstOrNull { it.id == id }
                     Text(
-                        text = "${game?.emoji ?: "🎲"} ${game?.title ?: id} — ${count.toPersianDigits()} بار",
+                        text = "${game?.title ?: id} — ${count.toPersianDigits()} بار",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,

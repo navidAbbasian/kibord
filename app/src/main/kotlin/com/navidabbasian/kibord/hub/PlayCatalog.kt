@@ -13,7 +13,7 @@ internal enum class PlayMode(val title:String,val detail:String) {
     MATCH("حریف‌یابی آنلاین","حریف تصادفی یا رقابت رتبه‌دار")
 }
 internal enum class Category(val label:String) {
-    ALL("همه"), CARDS("کارتی"), BOARD("رومیزی"), PARTY("دورهمی")
+    ALL("همه"), FAVORITE("محبوب‌ها"), CARDS("کارتی"), BOARD("رومیزی"), PARTY("دورهمی"), ONLINE("آنلاین")
 }
 
 internal val playCatalog:List<GameInfo> = run {

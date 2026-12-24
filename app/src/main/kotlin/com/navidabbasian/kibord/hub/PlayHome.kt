@@ -2,6 +2,8 @@ package com.navidabbasian.kibord.hub
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import com.navidabbasian.kibord.core.ui.theme.*
 import androidx.compose.material.icons.Icons
@@ -14,9 +16,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import com.navidabbasian.kibord.R
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,21 +56,7 @@ internal fun HomeHeader(join:()->Unit,profile:()->Unit) {
     val colors=MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,
         horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        Canvas(Modifier.size(33.dp)) {
-            val w=size.width
-            val path=Path().apply {
-                moveTo(w*.07f,w*.28f);lineTo(w*.32f,w*.47f);lineTo(w*.50f,w*.14f)
-                lineTo(w*.68f,w*.47f);lineTo(w*.93f,w*.28f);lineTo(w*.81f,w*.84f)
-                lineTo(w*.19f,w*.84f);close()
-            }
-            drawPath(path,Color(0xffffbf49))
-            drawPath(path,ink,style=Stroke(w*.055f,join=StrokeJoin.Round))
-            drawLine(ink,Offset(w*.18f,w*.68f),Offset(w*.82f,w*.68f),w*.05f)
-            for(x in listOf(.07f,.5f,.93f)) {
-                val p=Offset(w*x,w*if(x==.5f) .14f else .28f)
-                drawCircle(ink,w*.078f,p);drawCircle(gold,w*.046f,p)
-            }
-        }
+        BannerArt(R.drawable.kibord_trio, Modifier.size(38.dp).clip(kiShape(12.dp)))
         Text("کی بُرد؟",Modifier.weight(1f),fontSize=24.sp,fontWeight=FontWeight.Black,color=colors.onSurface,maxLines=1)
         Row(Modifier.heightIn(min=44.dp).homeFrame(16).background(colors.surface)
             .border(maxOf(1.dp,kiSkin.borderWidth),if(kiSkin.shadowOffset>0.dp) kiExtras.glassBorderStrong else colors.outlineVariant,kiShape(16.dp)).clickable(onClick=join).padding(horizontal=12.dp),
@@ -110,59 +100,67 @@ internal fun KiBordBottomNav(currentTab:HubTab,onTabSelected:(HubTab)->Unit,modi
 }
 
 @Composable
-internal fun Poster(game:GameInfo,modifier:Modifier,transparent:Boolean=false) {
-    val kind=game.kind
-    if(kind!=null) GameArt(kind,modifier,transparent)
-    else Box(modifier.then(if(transparent) Modifier else Modifier.background(Brush.linearGradient(listOf(
-        lerp(game.accent,Color.White,.14f),lerp(game.accentDark,ink,.28f))))),contentAlignment=Alignment.Center) {
-        Canvas(Modifier.matchParentSize()) {
-            if(!transparent) repeat(12) {
-                drawArc(Color.White.copy(.09f),it*30f,14f,true,
-                    Offset(-size.width/2,-size.height/2),size*2f)
+internal fun BannerArt(@DrawableRes banner: Int, modifier: Modifier) {
+    Image(painterResource(banner), null, modifier, contentScale = ContentScale.Crop)
+}
+
+@Composable
+internal fun Poster(game: GameInfo, modifier: Modifier) = BannerArt(game.banner, modifier)
+
+@Composable
+internal fun GameThumbnail(game: GameInfo) = Poster(game, Modifier.size(64.dp,44.dp).clip(kiShape(10.dp)))
+
+@Composable
+internal fun BrowserFilters(active: Category, onPick: (Category) -> Unit, group: String, openGroup: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).selectableGroup(),
+            horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+            Category.entries.forEach { tab ->
+                val selected = active == tab
+                val icon = when(tab) {
+                    Category.ALL -> Icons.Default.SportsEsports
+                    Category.CARDS -> Icons.Default.Style
+                    Category.BOARD -> Icons.Default.Casino
+                    Category.PARTY -> Icons.Default.Groups
+                    Category.ONLINE -> Icons.Default.Public
+                    Category.FAVORITE -> Icons.Default.Favorite
+                }
+                val fg = if (selected) c.onPrimary else c.onSurfaceVariant
+                Row(Modifier.homeFrame(14).background(if(selected) c.primary else c.surfaceVariant)
+                    .selectable(selected, role=Role.Tab) { onPick(tab) }
+                    .heightIn(min=42.dp).padding(horizontal=9.dp),verticalAlignment=Alignment.CenterVertically,
+                    horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Icon(icon,null,tint=fg,modifier=Modifier.size(17.dp))
+                    Text(tab.label,color=fg,fontSize=14.sp,fontWeight=FontWeight.Bold,maxLines=1)
+                }
             }
-            drawCircle(gold,2.dp.toPx(),Offset(size.width*.16f,size.height*.37f))
-            drawCircle(Color.White,1.5.dp.toPx(),Offset(size.width*.81f,size.height*.65f))
         }
-        Text(game.emoji,fontSize=if(transparent) 54.sp else 38.sp,lineHeight=44.sp)
+        Spacer(Modifier.width(6.dp))
+        Row(Modifier.clip(kiShape(13.dp)).background(if(group.isEmpty()) c.surface else c.secondaryContainer)
+            .clickable(onClick=openGroup).heightIn(min=44.dp).padding(horizontal=10.dp),
+            verticalAlignment=Alignment.CenterVertically) {
+            Icon(Icons.Default.Tune, "چند نفرید؟",tint=c.onSurface,modifier=Modifier.size(22.dp))
+            if(group.isNotEmpty()) Text(group,fontSize=12.sp,color=c.onSurface,fontWeight=FontWeight.Bold)
+        }
     }
 }
 
 @Composable
-internal fun HomeHero(game:GameInfo,kicker:String,title:String,cta:String,go:()->Unit) {
-    val style = LocalKiStyle.current
-    val (base, glow) = when(style) {
-        KiStyle.PATOGH -> Color(0xff113d42) to Color(0xff21847d)
-        KiStyle.RETRO -> Color(0xff742b1d) to Color(0xffdf6c26)
-        KiStyle.CLASSIC -> Color(0xff50358f) to Color(0xffb788ff)
-    }
-    Box(Modifier.fillMaxWidth().homeFrame(21).background(base).clickable(onClick=go)) {
-        Canvas(Modifier.matchParentSize()) {
-            val origin=Offset(size.width*.10f,size.height*.83f)
-            drawRect(Brush.radialGradient(listOf(glow,Color.Transparent),origin,size.width*.54f))
-            when(style) {
-                KiStyle.RETRO -> repeat(18) {
-                    drawArc(gold.copy(.12f), it*20f, 9f, true, origin-Offset(size.width,size.width),
-                        androidx.compose.ui.geometry.Size(size.width*2,size.width*2))
-                }
-                KiStyle.CLASSIC -> repeat(7) {
-                    drawCircle(Color.White.copy(.13f), (8+it*4).dp.toPx(),
-                        Offset(size.width*((it*3)%8)/8, size.height*((it*5)%7)/7))
-                }
-                KiStyle.PATOGH -> repeat(11) { drawCircle(Color.White.copy(.095f),16.dp.toPx()*(it+1),origin,style=Stroke(1.dp.toPx())) }
-            }
-        }
-        Poster(game,Modifier.align(Alignment.CenterEnd).fillMaxWidth(.42f).height(118.dp),true)
-        Column(Modifier.fillMaxWidth(.64f).padding(start=15.dp,top=13.dp,bottom=13.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(7.dp).background(gold,CircleShape))
-                Text(kicker,color=gold,fontWeight=FontWeight.Bold,fontSize=12.sp,lineHeight=19.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
-            }
-            Text(title,color=Color(0xfffff9ec),fontWeight=FontWeight.Black,fontSize=20.sp,lineHeight=30.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
-            Spacer(Modifier.height(7.dp))
-            Row(Modifier.heightIn(min=43.dp).background(gold,kiShape(13.dp)).padding(horizontal=15.dp),
-                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text(cta,color=ink,fontWeight=FontWeight.Black,fontSize=14.sp)
-                Icon(Icons.AutoMirrored.Filled.ArrowBack,null,tint=ink,modifier=Modifier.size(18.dp))
+internal fun HomeHero(game:GameInfo?,kicker:String,title:String,cta:String,go:()->Unit) {
+    Box(Modifier.fillMaxWidth().aspectRatio(2.62f).homeFrame(20).clickable(role=Role.Button,onClick=go)) {
+        BannerArt(game?.banner ?: R.drawable.banner_shuffle, Modifier.matchParentSize())
+        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
+            0f to Color.Transparent, .32f to Color(0x22041223), 1f to Color(0xf4071524))))
+        Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(.77f).padding(horizontal=16.dp),
+            verticalArrangement=Arrangement.spacedBy(3.dp)) {
+            Text(kicker,color=gold,fontWeight=FontWeight.Bold,fontSize=13.sp,lineHeight=19.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Text(title,color=Color.White,fontWeight=FontWeight.Black,fontSize=21.sp,lineHeight=31.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Row(Modifier.padding(top=4.dp).background(gold,kiShape(14.dp)).padding(horizontal=12.dp,vertical=7.dp),
+                verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                if(game==null) Icon(Icons.Default.Shuffle,null,tint=ink,modifier=Modifier.size(17.dp))
+                Text(cta,color=ink,fontWeight=FontWeight.Black,fontSize=13.sp,lineHeight=19.sp,maxLines=1)
+                if(game!=null) Icon(Icons.AutoMirrored.Filled.ArrowBack,null,tint=ink,modifier=Modifier.size(17.dp))
             }
         }
     }
@@ -185,22 +183,49 @@ internal fun Segments(labels:List<String>,index:Int,select:(Int)->Unit) {
 }
 
 @Composable
-internal fun GameGrid(games:List<GameInfo>,remote:Boolean=false,choose:(GameInfo)->Unit) {
-    val colors=MaterialTheme.colorScheme
-    games.chunked(3).forEach { row ->
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+internal fun GameGrid(games: List<GameInfo>, remote: Boolean = false,
+                      favorites: Set<String> = emptySet(), toggle: ((String)->Unit)? = null,
+                      choose: (GameInfo)->Unit) {
+    games.chunked(2).forEach { row ->
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
             row.forEach { game ->
-                Column(Modifier.weight(1f).clip(kiShape(19.dp)).clickable { choose(game) },
-                    horizontalAlignment=Alignment.CenterHorizontally) {
-                    Poster(game,Modifier.fillMaxWidth().height(85.dp).padding(end=kiSkin.shadowOffset,bottom=kiSkin.shadowOffset).homeFrame(17))
-                    Text(game.title,Modifier.padding(top=4.dp),fontSize=14.sp,lineHeight=21.sp,fontWeight=FontWeight.Black,
-                        color=colors.onSurface,maxLines=1,overflow=TextOverflow.Ellipsis)
-                    Text(game.seatsLabel(remote),color=colors.onSurfaceVariant,fontSize=11.5.sp,lineHeight=17.sp)
+                key(game.id) {
+                    Box(Modifier.weight(1f).padding(end=kiSkin.shadowOffset,bottom=kiSkin.shadowOffset)
+                        .homeFrame(15).clickable(role=Role.Button) { choose(game) }) {
+                        Poster(game,Modifier.matchParentSize())
+                        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                            0f to Color.Transparent,.32f to Color(0x0705101a),1f to Color(0xf805101a))))
+                        Column(Modifier.fillMaxWidth().heightIn(min=94.dp).aspectRatio(1.76f)
+                            .padding(horizontal=11.dp,vertical=7.dp),verticalArrangement=Arrangement.Bottom) {
+                            Text(game.title, color=Color.White,fontWeight=FontWeight.Black,fontSize=16.sp,
+                                lineHeight=23.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
+                            Text(game.seatsLabel(remote),color=Color(0xfff0f3f5),fontSize=11.sp,
+                                fontWeight=FontWeight.Medium,lineHeight=15.sp,maxLines=1)
+                        }
+                        if (toggle!=null) {
+                            val marked = game.id in favorites
+                            Box(Modifier.align(Alignment.TopEnd).size(44.dp)
+                                .clickable(role=Role.Checkbox) { toggle(game.id) }
+                                .semantics { selected=marked }.padding(7.dp),contentAlignment=Alignment.Center) {
+                                Icon(if(marked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                    (if(marked) "حذف از محبوب‌ها، " else "افزودن به محبوب‌ها، ")+game.title,
+                                    tint=Color.White,modifier=Modifier.size(27.dp)
+                                        .background(if(marked) Color(0xffd12f57) else Color(0x84091925),CircleShape).padding(5.dp))
+                            }
+                        }
+                    }
                 }
             }
-            repeat(3-row.size) { Spacer(Modifier.weight(1f)) }
+            if (row.size==1) Spacer(Modifier.weight(1f))
         }
     }
+}
+
+internal fun GameKind.goalLabel(goal:Int,size:Int) = when {
+    this==GameKind.HOKM && size==3 -> "سقف بدهی "+goal.toPersianDigits()
+    goal<=1 -> "تک‌دست"
+    this==GameKind.DOOZ -> "تا "+goal.toPersianDigits()+" برد"
+    else -> "تا "+goal.toPersianDigits()+" امتیاز"
 }
 
 @Composable

@@ -330,7 +330,7 @@ private fun GameTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            BobbingEmoji(emoji = game.emoji, fontSize = emojiSize, phase = index * 1.1f)
+            GameThumbnail(game)
             Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = game.title,

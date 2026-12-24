@@ -11,6 +11,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
+import com.navidabbasian.kibord.hub.GameGrid
+import com.navidabbasian.kibord.hub.playCatalog
+import com.navidabbasian.kibord.hub.kind
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -131,23 +134,8 @@ internal fun LobbyHome(user:UserDto,data:ArenaState,ready:Boolean,open:(LobbyPag
             Text(if(party) "دورهمی" else "بازی‌های آنلاین",color=colors.onSurface,fontWeight=FontWeight.Black,fontSize=19.sp)
             if(!user.isGuest) Text(if(party) "دوستانه" else "دوستانه و رتبه‌دار",color=colors.onSurfaceVariant,fontSize=12.sp)
         }
-        val count=if(party) 4 else 3
-        GameKind.entries.filter { it.party==party }.chunked(count).forEach { row ->
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                row.forEach { game ->
-                    Column(Modifier.weight(1f).clip(kiShape(22.dp)).background(colors.surface)
-                        .clickable(enabled=ready,role=Role.Button) { choose(game) }.padding(bottom=6.dp),
-                        horizontalAlignment=Alignment.CenterHorizontally) {
-                        GameArt(game,Modifier.fillMaxWidth().aspectRatio(if(party) 1.06f else 1.28f))
-                        Spacer(Modifier.height(5.dp))
-                        Text(game.title,fontWeight=FontWeight.Black,color=colors.onSurface,fontSize=if(party) 13.sp else 15.sp,
-                            maxLines=1,overflow=TextOverflow.Ellipsis)
-                        val seats=game.seats
-                        val group=if(seats.first==seats.last) "${seats.first}" else "${seats.first} تا ${seats.last}"
-                        Text(("$group نفر").toPersianDigits(),color=colors.onSurfaceVariant,fontSize=11.sp,maxLines=1,lineHeight=16.sp)
-                    }
-                }
-            }
+        GameGrid(playCatalog.filter { it.kind?.party == party }, remote=true) { info ->
+            if (ready) info.kind?.let(choose)
         }
     }
 }

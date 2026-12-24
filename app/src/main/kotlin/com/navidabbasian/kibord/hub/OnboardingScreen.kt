@@ -41,7 +41,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
-import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
+import androidx.compose.ui.draw.clip
+import com.navidabbasian.kibord.R
 import com.navidabbasian.kibord.core.ui.components.KButton
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import androidx.compose.ui.text.font.FontWeight
@@ -52,21 +53,21 @@ import com.navidabbasian.kibord.core.ui.theme.VioletPrimary
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
 import kotlinx.coroutines.launch
 
-private data class OnboardStep(val emoji: String, val title: String, val body: String)
+private data class OnboardStep(val banner: Int, val title: String, val body: String)
 
 private val onboardSteps = listOf(
     OnboardStep(
-        emoji = "🎉",
+        banner = R.drawable.banner_shuffle,
         title = "به «کی برد؟» خوش اومدی!",
-        body = "خونه‌ی بازی‌های دورهمیِ ایرانی — یه عالمه بازی برای شب‌نشینی‌ها، مهمونی‌ها و دورهمی‌های خانوادگی!\n\nاین نسخه‌ی اولیه‌ی بازیه و منتظر انتقادها و پیشنهادهای شما عزیزان هستیم 💜",
+        body = "خونه‌ی بازی‌های دورهمیِ ایرانی — یه عالمه بازی برای شب‌نشینی‌ها، مهمونی‌ها و دورهمی‌های خانوادگی!\n\nاین نسخه‌ی اولیه‌ی بازیه و منتظر انتقادها و پیشنهادهای شما عزیزان هستیم.",
     ),
     OnboardStep(
-        emoji = "📵",
+        banner = R.drawable.banner_join,
         title = "بازی محلی بدون حساب",
         body = "برای بازی‌های حضوری اینترنت و ثبت‌نام لازم نیست. با چند گوشی هم می‌تونید از طریق وای‌فای یا هات‌اسپات بازی کنید.\n\nبرای بازی از راه دور اول بازی رو انتخاب کن، بعد با حساب خودت یا به‌عنوان مهمان وارد شو.",
     ),
     OnboardStep(
-        emoji = "👨‍👩‍👧‍👦",
+        banner = R.drawable.banner_teams,
         title = "دور هم جمع شید و بترکونید!",
         body = "«چند نفرید؟» رو بزن تا بازی‌های مناسب جمعتون رو ببینی. برای تیم‌کشی روی عکس حسابت بزن.\n\nبرای دیدن قوانین، هر بازی رو که دوست داری انتخاب کن و «راهنمای بازی» رو بزن.",
     ),
@@ -102,7 +103,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 ) {
                     // رترو/پاتوق: تصویر گام روی یک تابلوی قاب‌دار می‌نشیند؛ کلاسیک همان قبلی
                     val art: @Composable () -> Unit = {
-                        BobbingEmoji(emoji = step.emoji, fontSize = 76.sp)
+                        BannerArt(step.banner,Modifier.size(216.dp,110.dp).clip(kiShape(20.dp)))
                     }
                     if (isSkinnedStyle) {
                         Box(
@@ -162,7 +163,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                     .padding(bottom = 16.dp)
             ) {
                 KButton(
-                    text = if (isLast) "بریم بازی! 🎮" else "بعدی",
+                    text = if (isLast) "بریم بازی!" else "بعدی",
                     onClick = {
                         sound?.playButtonClick()
                         if (isLast) {

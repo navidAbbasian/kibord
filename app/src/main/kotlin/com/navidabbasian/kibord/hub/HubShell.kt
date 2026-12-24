@@ -57,6 +57,7 @@ fun HubShell(onOpenGame:(String)->Unit) {
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     var selected by rememberSaveable { mutableStateOf("uno") }
     val game=playCatalog.find { it.id==selected } ?: playCatalog.first()
+    var favorites by remember { mutableStateOf(GamePrefs.getNames(application,"favorite_games").toSet()) }
     var category by rememberSaveable { mutableStateOf(Category.ALL) }
     var count by rememberSaveable { mutableIntStateOf(0) }
     var away by rememberSaveable { mutableStateOf(false) }
@@ -143,11 +144,18 @@ fun HubShell(onOpenGame:(String)->Unit) {
             horizontalAlignment=Alignment.CenterHorizontally) {
             if(main) HomeHeader({sheet=Sheet.JOIN},{sheet=Sheet.MENU})
             else BackHeader(heading,::back)
+            if (main && tab==HubTab.HOME) {
+                Box(Modifier.widthIn(max=530.dp).padding(horizontal=11.dp,vertical=5.dp)) {
+                    BrowserFilters(category,{ category=it },
+                        if(count>0) count.toPersianDigits()+" نفر" else "") { sheet=Sheet.GROUP }
+                }
+            }
+            LaunchedEffect(category,count,away) { scroll.scrollTo(0) }
             Column(Modifier.weight(1f).widthIn(max=530.dp).fillMaxWidth()
                 .then(if(main) Modifier else Modifier.navigationBarsPadding())
                 .verticalScroll(if(main && tab==HubTab.HOME) scroll else otherScroll)
-                .padding(start=16.dp,end=16.dp,top=6.dp,bottom=20.dp),
-                horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(11.dp)) {
+                .padding(horizontal=if(main) 11.dp else 16.dp).padding(top=6.dp,bottom=20.dp),
+                horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(9.dp)) {
                 if(needsLogin || tab==HubTab.TABLES) {
                     if(!ui.connected && user!=null) {
                         if(ui.stopped==null) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -188,7 +196,15 @@ fun HubShell(onOpenGame:(String)->Unit) {
                     else -> {
                         val invite=data.invitations.firstOrNull()
                         val tables=tab==HubTab.TABLES
-                        val filtered=playCatalog.filter { (category==Category.ALL || it.category==category) && it.modes(count,away).isNotEmpty() }
+                        val filtered=playCatalog.filter {
+                            val visible = when(category) {
+                                Category.ALL -> true
+                                Category.FAVORITE -> it.id in favorites
+                                Category.ONLINE -> it.kind!=null
+                                else -> it.category==category
+                            }
+                            visible && it.modes(count,away).isNotEmpty()
+                        }
                         when {
                             active!=null -> {
                                 val match=data.match
@@ -203,16 +219,16 @@ fun HubShell(onOpenGame:(String)->Unit) {
                                     if(match==null) "دیدن میز" else if(match.result!=null) "دیدن نتیجه" else "ادامهٔ بازی") { show(Page.ACTIVE) }
                             }
                             invite!=null && !tables -> HomeHero(playCatalog.first { it.kind==invite.game },
-                                "دعوت از طرف "+invite.host,"یه دست "+invite.game.title+"؟","دیدن میز") { tab=HubTab.TABLES }
-                            !tables && recent.isNotEmpty() && count==0 -> HomeHero(recent.first(),"آخرین بازی تو",
+                                "دعوت از طرف "+invite.host,"یه دست "+invite.game.tableTitle(invite.variant,invite.size)+"؟","دیدن میز") { tab=HubTab.TABLES }
+                            !tables && category==Category.ALL && recent.isNotEmpty() && count==0 -> HomeHero(recent.first(),"آخرین بازی تو",
                                 "یه دست "+recent.first().title+"؟","دوباره بازی کن") { pick(recent.first()) }
-                            !tables && filtered.isNotEmpty() -> HomeHero(filtered.find { it.kind==GameKind.LUDO }?:filtered.first(),
+                            !tables && category==Category.ALL && filtered.isNotEmpty() -> HomeHero(null,
                                 if(count==0) "پیشنهاد کی بُرد؟" else "مناسب جمع شما","یه دست بازی کنیم؟","انتخاب تصادفی") { pick(filtered.random(),count) }
                         }
                         if(tables) {
                             SectionTitle("میزهای من")
                             for(inv in data.invitations) ArenaPanel {
-                                Caption(inv.host+" به "+inv.game.title+" دعوتت کرده",true)
+                                Caption(inv.host+" به "+inv.game.tableTitle(inv.variant,inv.size)+" دعوتت کرده",true)
                                 Wrap {
                                     Small("قبول دعوت",ui.ready && active==null) {
                                         show(Page.ROOM)
@@ -229,20 +245,15 @@ fun HubShell(onOpenGame:(String)->Unit) {
                                 GameGrid(recent) { pick(it) }
                             }
                         } else {
-                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                                Text("چی بازی کنیم؟",Modifier.weight(1f),fontSize=17.sp,fontWeight=FontWeight.Black,color=c.onSurface)
-                                TextButton(onClick={sheet=Sheet.GROUP},contentPadding=PaddingValues(horizontal=4.dp)) {
-                                    Icon(Icons.Default.Tune,null,Modifier.size(18.dp))
-                                    Spacer(Modifier.width(5.dp))
-                                    Text(if(count>0) count.toPersianDigits()+" نفر · "+if(away)"از راه دور" else "کنار هم" else "چند نفرید؟",
-                                        fontWeight=FontWeight.Bold,fontSize=13.sp)
-                                }
-                            }
-                            Segments(Category.entries.map { it.label },category.ordinal) { category=Category.entries[it] }
                             if(filtered.isEmpty()) {
-                                Caption("با این تعداد، بازی توی این دسته نداریم.")
-                                Small("همهٔ دسته‌ها") { category=Category.ALL }
-                            } else GameGrid(filtered,away) { pick(it,count) }
+                                Caption(if(category==Category.FAVORITE && favorites.isEmpty())
+                                    "روی قلب گوشهٔ بنر بزن تا بازی‌های محبوبت اینجا جمع بشن."
+                                    else "بازی مناسب این فیلتر پیدا نشد.")
+                                Small("همهٔ بازی‌ها") { category=Category.ALL;count=0;away=false }
+                            } else GameGrid(filtered,away || category==Category.ONLINE,favorites,{ id ->
+                                favorites = if (id in favorites) favorites-id else favorites+id
+                                GamePrefs.setNames(application,"favorite_games",favorites.toList())
+                            }) { pick(it,count) }
                             GameModeRow("تیم‌کشی","هم‌تیمی‌ها رو تصادفی انتخاب کن",Icons.Default.Shuffle,true) { onOpenGame(Routes.TEAM_PICKER) }
                         }
                     }
@@ -328,7 +339,7 @@ private fun PlaySheet(title:String,subtitle:String,game:GameInfo?,close:()->Unit
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start=16.dp,end=16.dp,bottom=22.dp),
                 horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically) {
-                    if(game!=null) Poster(game,Modifier.size(64.dp,56.dp).clip(RoundedCornerShape(13.dp)))
+                    if(game!=null) Poster(game,Modifier.size(88.dp,52.dp).clip(RoundedCornerShape(13.dp)))
                     Column(Modifier.weight(1f)) {
                         SectionTitle(title)
                         if(subtitle.isNotBlank()) Text(subtitle,color=c.onSurfaceVariant,fontSize=13.sp)

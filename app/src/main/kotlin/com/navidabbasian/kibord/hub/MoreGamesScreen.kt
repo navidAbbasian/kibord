@@ -162,7 +162,7 @@ private fun MoreGameCard(
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BobbingEmoji(emoji = game.emoji, fontSize = 34.sp, phase = index * 1.1f)
+            GameThumbnail(game)
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

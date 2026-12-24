@@ -41,6 +41,49 @@ class PostgresIntegrationTest {
         return PgUserRepository(ds)
     }
 
+    @Test fun avatarFollowsAccountAcrossContactsInviteRoomAndMatch() {
+        val users = repo()
+        val arena = ArenaService(ArenaStore(ds),users)
+        val a = ArenaService.Client(users.create("sara","سارا","hash",false)!!)
+        val b = ArenaService.Client(users.create("ali","علی","hash",false)!!)
+        arena.open(a)
+        arena.open(b)
+        arena.command(a,Command(Op.FRIEND,target="ali"))
+        arena.command(b,Command(Op.ACCEPT,target="sara"))
+        arena.setAvatar(a.id,"panda",null)
+        assertEquals("panda",users.findByUsername("sara")!!.user.avatar)
+        assertEquals("panda",b.snapshot().contacts.friends.single().avatar)
+        arena.command(a,Command(Op.HOST,GameKind.DOOZ))
+        arena.command(a,Command(Op.INVITE,target="ali"))
+        assertEquals(listOf("panda"),a.snapshot().queue!!.avatars)
+        val key=UUID.randomUUID().toString()
+        arena.setAvatar(a.id,key,byteArrayOf(1,2,3))
+        val invite=b.snapshot().invitations.single()
+        assertEquals(key,invite.avatar)
+        arena.command(b,Command(Op.JOIN,value=invite.code))
+        fun sara()=b.snapshot().match!!.players.first { it.username=="sara" }
+        assertEquals(key,sara().avatar)
+        assertEquals(key,users.findById(a.id)!!.avatar)
+        arena.setAvatar(a.id,"fox",null)
+        assertEquals("fox",sara().avatar)
+        assertNull(users.photo(key))
+        assertEquals("fox",ArenaStore(ds).ranking(a.user,Command(Op.RANK)).table.mine!!.avatar)
+    }
+
+    @Test fun guestPortraitMovesOnlyOnceAndIsRemovedWithTheAccount() {
+        val users=repo()
+        val guest=users.create("guest_az","الف",null,true)!!
+        val key=UUID.randomUUID().toString()
+        users.changeAvatar(guest.id,key,byteArrayOf(4,5,6))
+        val registered=users.register("sara","سارا","hash",guest.id)!!
+        assertEquals(key,registered.avatar)
+        assertEquals("",users.findById(guest.id)!!.avatar)
+        assertEquals(key,users.findById(registered.id)!!.avatar)
+        assertTrue(users.photo(key)!!.contentEquals(byteArrayOf(4,5,6)))
+        ArenaStore(ds).erase(registered)
+        assertNull(users.photo(key))
+    }
+
     @Test fun createFindAndUniqueness() {
         val r = repo()
         assertTrue(r.ping())

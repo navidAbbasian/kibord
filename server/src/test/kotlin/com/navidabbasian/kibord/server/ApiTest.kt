@@ -50,6 +50,36 @@ class ApiTest {
     private suspend fun register(c: io.ktor.client.HttpClient, u: String = "ali_1", p: String = "secret1") =
         c.post("/api/v1/auth/register") { contentType(ContentType.Application.Json); setBody(RegisterRequest(u, p, "علی")) }
 
+    @Test fun avatarPhotoIsAuthenticatedReencodedAndReplaced() = run { c ->
+        val url="/api/v1/me/avatar"
+        val token=register(c).body<AuthResponse>().token
+        val header="Bearer $token"
+        assertEquals(401,c.post("$url/bear").status.value)
+        assertEquals(400,c.post("$url/no-such"){ header("Authorization",header) }.status.value)
+        suspend fun photo(bytes:ByteArray)=c.post("$url/photo") {
+            header("Authorization",header)
+            contentType(ContentType.Image.JPEG)
+            setBody(bytes)
+        }
+        fun jpeg(n:Int) = java.io.ByteArrayOutputStream().also {
+            javax.imageio.ImageIO.write(java.awt.image.BufferedImage(n,n,1),"jpeg",it)
+        }.toByteArray()
+        assertEquals("lion",c.post("$url/lion"){ header("Authorization",header) }.body<UserDto>().avatar)
+        assertEquals(400,photo(byteArrayOf(1,2,3)).status.value)
+        assertEquals(400,photo(jpeg(300)).status.value)
+        assertEquals(413,photo(ByteArray(131073)).status.value)
+        assertEquals("lion",c.get("/api/v1/me"){ header("Authorization",header) }.body<UserDto>().avatar)
+        val marker = "original_metadata_should_not_survive"
+        val key=photo(jpeg(256)+marker.toByteArray()).body<UserDto>().avatar
+        val resource="/api/v1/avatars/$key"
+        assertEquals(401,c.get(resource).status.value)
+        val encoded=c.get(resource){ header("Authorization",header) }.body<ByteArray>()
+        assertFalse(String(encoded).contains(marker))
+        assertEquals(256,javax.imageio.ImageIO.read(encoded.inputStream()).width)
+        assertEquals("",c.post("$url/default"){ header("Authorization",header) }.body<UserDto>().avatar)
+        assertEquals(404,c.get(resource){ header("Authorization",header) }.status.value)
+    }
+
     @Test fun healthIsOk() = run { c ->
         val r = c.get("/health")
         assertEquals(HttpStatusCode.OK, r.status)

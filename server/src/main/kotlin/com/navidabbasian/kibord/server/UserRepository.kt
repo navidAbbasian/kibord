@@ -13,6 +13,8 @@ interface UserRepository {
     fun findByUsername(username: String): UserWithHash?
     fun findById(id: UUID): User?
     fun usernameTaken(username: String): Boolean
+    fun changeAvatar(id: UUID, key: String, jpeg: ByteArray?): User?
+    fun photo(key: String): ByteArray?
     fun touch(id: UUID)
     fun ping(): Boolean
 }
@@ -44,20 +46,28 @@ class PgUserRepository(private val ds: DataSource) : UserRepository {
             val added=write("""insert into users(id,username,display_name,password_hash,is_guest)
                 values(?,?,?,?,false) on conflict(username) do nothing""",user.id,username,displayName,hash)
             if (added!=1) return@tx null
-            if (rows("select from users where id=? and is_guest for update",guest) { true }.isNotEmpty()) {
+            val avatar = rows("select avatar from users where id=? and is_guest for update",guest) { it.getString(1) }.singleOrNull()
+            if (avatar != null) {
                 // Use a fresh ID so a guest token can never authorize the new account.
                 write("update arena_players set user_id=? where user_id=?",user.id,guest)
+                if (avatar.isNotEmpty()) {
+                    // Move, rather than duplicate, the portrait as the guest account is upgraded.
+                    val photo = rows("select avatar_photo from users where id=?",guest) { it.getBytes(1) }.single()
+                    write("update users set avatar='',avatar_photo=null where id=?",guest)
+                    write("update users set avatar=?,avatar_photo=? where id=?",avatar,photo,user.id)
+                    return@tx user.copy(avatar=avatar)
+                }
             }
             user
         }
     }
 
     override fun findByUsername(username: String): UserWithHash? = ds.connection.use { c ->
-        c.prepareStatement("select id, username, display_name, is_guest, password_hash from users where username = ?").use { ps ->
+        c.prepareStatement("select id, username, display_name, is_guest, password_hash, avatar from users where username = ?").use { ps ->
             ps.setString(1, username)
             ps.executeQuery().use { rs ->
                 if (rs.next()) UserWithHash(
-                    User(rs.getObject(1, UUID::class.java), rs.getString(2), rs.getString(3), rs.getBoolean(4)),
+                    User(rs.getObject(1, UUID::class.java), rs.getString(2), rs.getString(3), rs.getBoolean(4), rs.getString(6)),
                     rs.getString(5),
                 ) else null
             }
@@ -65,12 +75,25 @@ class PgUserRepository(private val ds: DataSource) : UserRepository {
     }
 
     override fun findById(id: UUID): User? = ds.connection.use { c ->
-        c.prepareStatement("select id, username, display_name, is_guest from users where id = ?").use { ps ->
+        c.prepareStatement("select id, username, display_name, is_guest, avatar from users where id = ?").use { ps ->
             ps.setObject(1, id)
             ps.executeQuery().use { rs ->
-                if (rs.next()) User(rs.getObject(1, UUID::class.java), rs.getString(2), rs.getString(3), rs.getBoolean(4)) else null
+                if (rs.next()) User(rs.getObject(1, UUID::class.java), rs.getString(2), rs.getString(3), rs.getBoolean(4), rs.getString(5)) else null
             }
         }
+    }
+
+    override fun changeAvatar(id: UUID, key: String, jpeg: ByteArray?) = ds.connection.use { c ->
+        c.rows("""update users set avatar=?,avatar_photo=? where id=?
+            and (banned_until is null or banned_until<=now()) returning username,display_name,is_guest""",key,jpeg,id) {
+            User(id,it.getString(1),it.getString(2),it.getBoolean(3),key)
+        }.singleOrNull()
+    }
+
+    override fun photo(key: String) = ds.connection.use { c ->
+        c.rows("select avatar_photo from users where avatar=? and avatar_photo is not null",key) {
+            it.getBytes(1)
+        }.singleOrNull()
     }
 
     override fun usernameTaken(username: String): Boolean = ds.connection.use { c ->
@@ -103,6 +126,17 @@ class InMemoryUserRepository : UserRepository {
         return user
     }
 
+    private val photos = ConcurrentHashMap<String,ByteArray>()
+    @Synchronized override fun changeAvatar(id: UUID, key: String, jpeg: ByteArray?): User? {
+        val old = byId[id] ?: return null
+        val updated = old.copy(avatar=key)
+        photos.remove(old.avatar)
+        if (jpeg!=null) photos[key]=jpeg
+        byId[id]=updated
+        byName[old.username]=byName.getValue(old.username).copy(user=updated)
+        return updated
+    }
+    override fun photo(key: String) = photos[key]
     override fun findByUsername(username: String) = byName[username]
     override fun findById(id: UUID) = byId[id]
     override fun usernameTaken(username: String) = byName.containsKey(username)

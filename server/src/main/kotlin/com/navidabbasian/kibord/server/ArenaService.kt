@@ -13,7 +13,9 @@ class ArenaService internal constructor(
     private val users: UserRepository,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
-    class Client(val user: User, val extendedCards: Boolean = true, val variantsEnabled: Boolean = true) {
+    class Client(user: User, val extendedCards: Boolean = true, val variantsEnabled: Boolean = true) {
+        var user = user
+            internal set
         fun supports(game: GameKind, size: Int, variant: GameVariant, goal: Int) =
             (extendedCards || !game.requiresExtendedCards(size)) &&
                 (variantsEnabled || (variant == GameVariant.DEFAULT && goal == game.defaultGoal(size)))
@@ -40,7 +42,7 @@ class ArenaService internal constructor(
         fun canFill(t: Long) = !game.party && (host || (room.isEmpty() && seconds(t) >= if (game.hasTeams(size)) 60 else 30))
     }
 
-    private class Table(val game: GameKind, val members: List<User?>, val players: List<Person>,
+    private class Table(val game: GameKind, val members: List<User?>, var players: List<Person>,
                         val ranked: Boolean, t: Long, val variant: GameVariant, val goal: Int) {
         val id = UUID.randomUUID()
         val period = season()
@@ -97,6 +99,30 @@ class ArenaService internal constructor(
     }
 
     internal fun allowed(id: UUID) = store.allowed(id)
+
+    // Serialize the short DB update with lobby actions. Image processing occurs outside the lobby lock.
+    @Synchronized internal fun setAvatar(id: UUID, key: String, jpeg: ByteArray?): User? {
+        val updated = users.changeAvatar(id,key,jpeg) ?: return null
+        online[id]?.user = updated
+        fun refresh(p: Person) = if (p.username == updated.username) p.copy(avatar=key) else p
+        active[id]?.let { table -> table.players = table.players.map(::refresh) }
+        val now = clock()
+        for (c in online.values) {
+            val contacts = c.contacts
+            val next = contacts.copy(friends=contacts.friends.map(::refresh),requests=contacts.requests.map(::refresh))
+            val invitations = c.invitations.map { if(it.host==updated.username) it.copy(avatar=key) else it }
+            val found = c.found?.let(::refresh)
+            val affected = next != contacts || c.invitations != invitations || found != c.found ||
+                active[c.id]?.ids?.contains(id) == true || pending[id]?.room?.let { it.isNotEmpty() && pending[c.id]?.room==it } == true
+            if (affected) {
+                c.contacts = next
+                c.invitations = invitations
+                c.found = found
+                emit(c,now,changedOnly=true)
+            }
+        }
+        return updated
+    }
 
     @Synchronized fun open(c: Client) {
         if (!store.allowed(c.id)) {
@@ -255,7 +281,7 @@ class ArenaService internal constructor(
             ?: return emit(c,t,"دوستت الان آنلاین نیست.")
         if (!guest.supports(ticket.game,ticket.size,ticket.variant,ticket.goal)) return emit(c,t,"دوستت برای این میز باید بازی رو به‌روز کنه.")
         require(!blocked(c,guest) && guest.id !in active && guest.id !in pending)
-        val invitation = Invite(c.user.username,ticket.room,ticket.game,ticket.variant,ticket.size,ticket.goal)
+        val invitation = Invite(c.user.username,ticket.room,ticket.game,ticket.variant,ticket.size,ticket.goal,c.user.avatar)
         guest.invitations = (guest.invitations + invitation).distinct().takeLast(10)
         emit(guest,t)
         emit(c,t,"دعوت فرستاده شد.")
@@ -460,7 +486,8 @@ class ArenaService internal constructor(
                 it.room.isEmpty() && it.sameQueue(q)
             }.keys.mapNotNull { online[it] }
             QueueView(q.game,q.size,q.ranked,q.seconds(t),participants.size,q.window(t),q.room,q.host,
-                q.canFill(t),if (q.room.isNotEmpty()) participants.map { it.user.displayName } else emptyList(), q.variant, q.goal)
+                q.canFill(t),if (q.room.isNotEmpty()) participants.map { it.user.displayName } else emptyList(), q.variant, q.goal,
+                if(q.room.isNotEmpty()) participants.map { it.user.avatar } else emptyList())
         }
         val contacts = c.contacts.copy(friends=c.contacts.friends.map { person ->
             val peer = online.values.find { it.user.username==person.username }
@@ -490,7 +517,7 @@ class ArenaService internal constructor(
             Finish(result.winners,reason,award.change,award.coins,table.again.toList(),canReplay(table))
         }
         val paused=if (finish==null) missing?.let { table.players[it].name } else null
-        val players=table.players.mapIndexed { i,p -> if (i in table.replaced) p.copy(name="ربات جایگزین",username="",frame="") else p }
+        val players=table.players.mapIndexed { i,p -> if (i in table.replaced) p.copy(name="ربات جایگزین",username="",frame="",avatar="") else p }
         val chat=table.chat.filterNot { it.first in c.blocked }.map { (sender,message) ->
             table.players.first { it.username==sender }.name+" · "+message
         }

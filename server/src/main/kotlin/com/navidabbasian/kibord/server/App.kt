@@ -60,6 +60,7 @@ class Deps(
     val dooz: DoozService = DoozService(MemoryDoozStore()),
     val arena: ArenaService? = null,
     val deleteLimiter: RateLimiter = RateLimiter(4, 60_000),
+    val avatarLimiter: RateLimiter = RateLimiter(12, 60_000),
     val moves: RateLimiter = RateLimiter(40, 5_000),
     val connections: ConnectionRegistry = ConnectionRegistry(),
 )
@@ -76,7 +77,7 @@ private fun RoutingCall.clientIp(): String =
     request.headers["X-Forwarded-For"]?.substringAfterLast(',')?.trim()?.takeIf { it.isNotEmpty() }
         ?: request.local.remoteHost
 
-private suspend fun RoutingCall.fail(status: HttpStatusCode, code: String, message: String) =
+internal suspend fun RoutingCall.fail(status: HttpStatusCode, code: String, message: String) =
     respond(status, ErrorResponse(error = message, code = code))
 
 fun Application.module(deps: Deps) {
@@ -124,6 +125,7 @@ fun Application.module(deps: Deps) {
                 if (db) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
                 mapOf(
                     "arena" to if (deps.arena == null) "0" else "2",
+                    "avatars" to "1",
                     "variants" to if (deps.arena == null) "0" else "1",
                     "cards" to if (deps.arena == null) "0" else "2",
                     "dooz" to "1",
@@ -184,6 +186,7 @@ fun Application.module(deps: Deps) {
             }
 
             authenticate("auth") {
+                avatarRoutes(deps)
                 get("/me") {
                     val id = UUID.fromString(call.principal<JWTPrincipal>()!!.subject)
                     val user = withContext(Dispatchers.IO) { deps.users.findById(id) }

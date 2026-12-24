@@ -3,7 +3,7 @@ package com.navidabbasian.kibord.server
 import com.navidabbasian.kibord.protocol.*
 import java.util.UUID
 
-internal fun User.person(status: String = "", frame: String = "") = Person(username,displayName,status,frame)
+internal fun User.person(status: String = "", frame: String = "") = Person(username,displayName,status,frame,avatar)
 
 internal fun ArenaStore.allowed(id: UUID): Boolean = ds.connection.use { c ->
     c.rows("select banned_until is null or banned_until<=now() from users where id=?",id) { it.getBoolean(1) }
@@ -11,10 +11,10 @@ internal fun ArenaStore.allowed(id: UUID): Boolean = ds.connection.use { c ->
 }
 
 internal fun ArenaStore.contacts(user: User): Contacts = ds.connection.use { c ->
-    val peers = c.rows("""select username,display_name,accepted,sender=? from friends
+    val peers = c.rows("""select username,display_name,accepted,sender=?,avatar from friends
         join users on id=case when sender=? then recipient else sender end where sender=? or recipient=? order by username""",
         user.id,user.id,user.id,user.id) {
-        Triple(Person(it.getString(1),it.getString(2)),it.getBoolean(3),it.getBoolean(4))
+        Triple(Person(it.getString(1),it.getString(2),avatar=it.getString(5)),it.getBoolean(3),it.getBoolean(4))
     }
     val blocked = c.rows("select username,display_name from blocks join users on id=target where owner=?",user.id) {
         Person(it.getString(1),it.getString(2))

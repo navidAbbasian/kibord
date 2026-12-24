@@ -22,7 +22,7 @@ sealed interface DoozRequest {
 
 @Serializable enum class DoozEnd { LINE, DRAW, TIME, RESIGN, DISCONNECT }
 @Serializable data class DoozScore(val elo: Int = 1200, val games: Int = 0)
-@Serializable data class DoozRank(val name: String, val score: DoozScore, val position: Int?, val self: Boolean)
+@Serializable data class DoozRank(val name: String, val score: DoozScore, val position: Int?, val self: Boolean, val avatar: String = "")
 @Serializable data class DoozTable(
     val lifetime: Boolean, val rows: List<DoozRank>, val mine: DoozRank?, val qualified: Int,
 )

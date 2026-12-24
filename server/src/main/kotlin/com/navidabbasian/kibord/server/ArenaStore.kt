@@ -257,18 +257,18 @@ internal class ArenaStore(val ds: DataSource) {
         ), ranked as (
             select *,rank() over(order by elo desc) as place,
             row_number() over(order by elo desc,user_id) as row_no,count(*) over() as total from totals
-        ) select display_name,elo,games,place,total,user_id from ranked join users on id=user_id
+        ) select display_name,elo,games,place,total,user_id,avatar from ranked join users on id=user_id
           where row_no<=100 or user_id=? order by row_no"""
         var total = 0
         val rows = c.rows(sql,period,req.overall,req.game.name,!req.friends,user.id,user.id,user.id,user.id) {
             total = it.getInt(5)
-            DoozRank(it.getString(1),DoozScore(it.getInt(2),it.getInt(3)),it.getInt(4),it.getObject(6)==user.id)
+            DoozRank(it.getString(1),DoozScore(it.getInt(2),it.getInt(3)),it.getInt(4),it.getObject(6)==user.id,it.getString(7))
         }
         val mine = if (user.isGuest) null else rows.find { it.self } ?: run {
             val score = if (!req.overall) c.score(user.id,req.game,period) else c.rows(
                 "select coalesce(sum(elo),0),coalesce(sum(games),0) from all_ratings where user_id=? and season=?",
                 user.id,period) { DoozScore(it.getInt(1),it.getInt(2)) }.single()
-            DoozRank(user.displayName,score,null,true)
+            DoozRank(user.displayName,score,null,true,user.avatar)
         }
         Standings(req.game,req.lifetime,req.friends,req.overall,DoozTable(req.lifetime,rows.take(100),mine,total))
     }

@@ -9,9 +9,10 @@ data class User(
     val username: String,
     val displayName: String,
     val isGuest: Boolean,
+    val avatar: String = "",
 )
 
 /** کاربر + هش رمز (فقط برای ورود) */
 data class UserWithHash(val user: User, val passwordHash: String?)
 
-fun User.toDto() = UserDto(id.toString(), username, displayName, isGuest)
+fun User.toDto() = UserDto(id.toString(), username, displayName, isGuest, avatar)

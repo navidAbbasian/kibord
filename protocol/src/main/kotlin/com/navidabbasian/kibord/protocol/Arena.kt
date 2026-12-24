@@ -135,11 +135,12 @@ object FairRoll {
     val hokm: HokmView? = null, val khaj: KhajView? = null,
     val pendingDraw: Int = 0, val unoScores: List<Int> = emptyList(), val unoRound: Int = 1,
 )
-@Serializable data class Person(val username: String, val name: String, val status: String = "", val frame: String = "")
+@Serializable data class Person(val username: String, val name: String, val status: String = "", val frame: String = "", val avatar: String = "")
 @Serializable data class QueueView(
     val game: GameKind, val size: Int, val ranked: Boolean, val elapsed: Int, val ready: Int, val window: Int,
     val room: String = "", val host: Boolean = false, val fill: Boolean = false, val players: List<String> = emptyList(),
     val variant: GameVariant = GameVariant.DEFAULT, val goal: Int = game.defaultGoal(size),
+    val avatars: List<String> = emptyList(),
 )
 @Serializable data class Finish(
     val winners: List<Int>, val reason: String, val delta: Int?, val coins: Int, val requested: List<Int>,
@@ -159,7 +160,7 @@ object FairRoll {
     val played: Int = 0, val won: Int = 0,
 )
 @Serializable data class Invite(val host: String, val code: String, val game: GameKind,
-    val variant: GameVariant = GameVariant.DEFAULT, val size: Int = game.defaultSeats, val goal: Int = game.defaultGoal(size))
+    val variant: GameVariant = GameVariant.DEFAULT, val size: Int = game.defaultSeats, val goal: Int = game.defaultGoal(size), val avatar: String = "")
 @Serializable data class Contacts(
     val friends: List<Person> = emptyList(), val requests: List<Person> = emptyList(),
     val blocked: List<Person> = emptyList(), val outgoing: List<String> = emptyList(),
@@ -179,7 +180,7 @@ object FairRoll {
 
 object ArenaWire {
     val phrases = listOf("سلام! 👋", "آفرین!", "بازی خوبی بود", "دوباره؟", "خوش گذشت!", "👏", "😄", "🤝")
-    val reasons = listOf("نام نامناسب", "رفتار آزاردهنده", "تبانی", "تقلب", "ترک عمدی")
+    val reasons = listOf("نام نامناسب", "عکس نامناسب", "رفتار آزاردهنده", "تبانی", "تقلب", "ترک عمدی")
     val frames = mapOf("🌿" to 25, "🎯" to 50, "🦊" to 75, "⚡" to 120, "👑" to 200)
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     fun encode(command: Command) = json.encodeToString(Command.serializer(), command)

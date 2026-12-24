@@ -72,9 +72,10 @@ internal fun LobbyTabs(user:UserDto, selected:LobbyPage, requests:Int, open:(Lob
 }
 
 @Composable
-private fun Portrait(name:String,online:Boolean) {
+private fun Portrait(name:String,online:Boolean,avatar:String) {
     Box(Modifier.size(43.dp)) {
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF4779F9),Color(0xFF6944CE))),CircleShape),
+        if (avatar.isNotEmpty()) PlayerAvatar(avatar,Modifier.fillMaxSize())
+        else Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF4779F9),Color(0xFF6944CE))),CircleShape),
             contentAlignment=Alignment.Center) {
             Text(name.take(1),color=Color.White,fontWeight=FontWeight.Black,fontSize=20.sp)
         }
@@ -89,7 +90,7 @@ internal fun LobbyHome(user:UserDto,data:ArenaState,ready:Boolean,open:(LobbyPag
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
         Row(Modifier.weight(1f).clip(kiShape(14.dp)).clickable { open(LobbyPage.PROFILE) },
             verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            Portrait(user.displayName,true)
+            Portrait(user.displayName,true,user.avatar)
             Column {
                 Text(data.wallet.wearing+user.displayName,color=colors.onSurface,fontWeight=FontWeight.Black,
                     fontSize=18.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
@@ -122,7 +123,7 @@ internal fun LobbyHome(user:UserDto,data:ArenaState,ready:Boolean,open:(LobbyPag
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                 friends.forEach { friend ->
                     Column(Modifier.width(68.dp).clickable { open(LobbyPage.PEOPLE) },horizontalAlignment=Alignment.CenterHorizontally) {
-                        Portrait(friend.name,friend.status=="آنلاین")
+                        Portrait(friend.name,friend.status=="آنلاین",friend.avatar)
                         Text(friend.name,fontSize=12.sp,color=colors.onSurface,maxLines=1,overflow=TextOverflow.Ellipsis)
                     }
                 }

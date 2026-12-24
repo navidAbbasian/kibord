@@ -42,6 +42,12 @@ private const val RECENT="recent_games"
 fun HubShell(onOpenGame:(String)->Unit) {
     val application=LocalContext.current.applicationContext as Application
     val account=viewModel<AccountViewModel> { AccountViewModel(application) }
+    AvatarScope(account) { HubContent(account,onOpenGame) }
+}
+
+@Composable
+private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
+    val application=LocalContext.current.applicationContext as Application
     val state by account.state.collectAsStateWithLifecycle()
     val user=state.user
     val vm=if(user!=null) viewModel<ArenaViewModel>(key="arena-"+user.id) { account.createArena(user.id) } else null
@@ -142,7 +148,7 @@ fun HubShell(onOpenGame:(String)->Unit) {
         }
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding(),
             horizontalAlignment=Alignment.CenterHorizontally) {
-            if(main) HomeHeader({sheet=Sheet.JOIN},{sheet=Sheet.MENU})
+            if(main) HomeHeader({sheet=Sheet.JOIN},{sheet=Sheet.MENU},user?.avatar.orEmpty())
             else BackHeader(heading,::back)
             if (main && tab==HubTab.HOME) {
                 Box(Modifier.widthIn(max=530.dp).padding(horizontal=11.dp,vertical=5.dp)) {
@@ -228,7 +234,7 @@ fun HubShell(onOpenGame:(String)->Unit) {
                         if(tables) {
                             SectionTitle("میزهای من")
                             for(inv in data.invitations) ArenaPanel {
-                                Caption(inv.host+" به "+inv.game.tableTitle(inv.variant,inv.size)+" دعوتت کرده",true)
+                                AvatarCaption(inv.avatar,inv.host+" به "+inv.game.tableTitle(inv.variant,inv.size)+" دعوتت کرده",true)
                                 Wrap {
                                     Small("قبول دعوت",ui.ready && active==null) {
                                         show(Page.ROOM)
@@ -282,6 +288,9 @@ fun HubShell(onOpenGame:(String)->Unit) {
             PlaySheet(title,subtitle,game.takeIf { panel==Sheet.GAME || panel==Sheet.RULES },dismiss) {
                 when(panel) {
                     Sheet.MENU -> {
+                        if (user!=null) Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
+                            ProfilePortrait(user.avatar)
+                        }
                         GameModeRow(if(user==null)"ورود یا ثبت‌نام" else "حساب من","پروفایل و مدیریت حساب",Icons.Default.AccountCircle,true) { show(Page.ACCOUNT) }
                         if(user!=null) GameModeRow("کارنامه","نتیجهٔ بازی‌ها و رتبهٔ من",Icons.Default.Insights,true) { show(Page.PROFILE) }
                         GameModeRow("رتبه‌بندی","برترین بازیکن‌ها و دوستان",Icons.Default.EmojiEvents,true) { show(Page.RANK) }

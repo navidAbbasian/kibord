@@ -164,7 +164,7 @@ internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, e
                 data.note?.let { Caption(it,true) }
                 if (q==null && ready) data.invitations.firstOrNull()?.let { invite ->
                     ArenaPanel {
-                        Caption("${invite.host} به ${invite.game.tableTitle(invite.variant,invite.size)} دعوتت کرده",true)
+                        AvatarCaption(invite.avatar,"${invite.host} به ${invite.game.tableTitle(invite.variant,invite.size)} دعوتت کرده",true)
                         Wrap {
                             Small("قبول دعوت") { send(Command(Op.JOIN,value=invite.code)) }
                             Small("رد دعوت") { send(Command(Op.DECLINE,value=invite.code)) }
@@ -312,7 +312,16 @@ private fun ArenaWaiting(q: QueueView,contacts: Contacts,ready: Boolean,send: (C
         if (q.room.isNotEmpty()) {
             SelectionContainer { Text(q.room,style=MaterialTheme.typography.headlineLarge,letterSpacing=5.sp,
                 color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Black) }
-            Caption(q.players.joinToString(" · "))
+            if (q.avatars.any { it.isNotBlank() }) {
+                Wrap {
+                    q.players.forEachIndexed { index,name ->
+                        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                            PlayerAvatar(q.avatars.getOrNull(index).orEmpty(),Modifier.size(31.dp))
+                            Caption(name)
+                        }
+                    }
+                }
+            } else Caption(q.players.joinToString(" · "))
         } else {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical=8.dp))
             if (q.ranked) Caption("اختلاف امتیاز تا "+q.window.toPersianDigits())

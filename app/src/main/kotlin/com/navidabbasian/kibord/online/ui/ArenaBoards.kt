@@ -2,6 +2,8 @@ package com.navidabbasian.kibord.online.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.LocalActivity
@@ -53,13 +55,16 @@ internal fun BoardPlayers(g: GameView) {
             if (game != null) {
                 val color = game.activeColors[index]
                 LudoPlayerChip(color,name,p.username.isBlank(),game.inGoal(color),
-                    game.finished.indexOf(color).takeIf { it >= 0 }?.plus(1),active,Modifier.weight(1f))
+                    game.finished.indexOf(color).takeIf { it >= 0 }?.plus(1),active,Modifier.weight(1f),avatar=p.avatar)
             } else {
                 val side = BgPlayer.entries[index]
                 val score = requireNotNull(g.scene.cube)
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    BgAvatar(side,p.name,active,true)
+                    if(p.avatar.isBlank()) BgAvatar(side,p.name,active,true)
+                    else PlayerAvatar(p.avatar,Modifier.size(44.dp).border(2.5.dp,
+                        if(active) AccentGold else if(side==BgPlayer.WHITE) BgCheckerWhite else BgCheckerBlackRing,
+                        CircleShape).padding(4.dp))
                     Column(Modifier.weight(1f)) {
                         Text(name,color=Color.White,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=13.sp)
                         Text("${score.away(side).coerceAtLeast(0).toPersianDigits()} مونده",

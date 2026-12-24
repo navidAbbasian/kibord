@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.core.cards
 
+import com.navidabbasian.kibord.online.ui.LocalSeatAvatars
+import com.navidabbasian.kibord.online.ui.PlayerAvatar
+
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -69,7 +72,7 @@ private fun Seat(d:DeskState,seat:Int,m:DeskMotion,compact:Boolean,modifier:Modi
     val w=when {compact -> 16.dp; top -> 23.dp; else -> 20.dp}
     Column(modifier.onGloballyPositioned { m.chairs[seat]=it.centerOnScreen() },horizontalAlignment=Alignment.CenterHorizontally) {
         val avatar:@Composable ()->Unit={
-            DeskAvatar((seat+2).mod(4),Modifier.size(if(compact) 32.dp else 42.dp)
+            PlayerAvatar(LocalSeatAvatars.current.getOrNull(seat).orEmpty(),fallback=(seat+2).mod(4),modifier=Modifier.size(if(compact) 32.dp else 42.dp)
                 .border(2.5.dp,if(current) FeltGold else shade,CircleShape))
         }
         val badge:@Composable ()->Unit={
@@ -229,7 +232,7 @@ internal fun DeskStage(d:DeskState,m:DeskMotion,caption:String,modifier:Modifier
             .onGloballyPositioned { m.chairs[d.me]=it.centerOnScreen() }
             .background(shade,CircleShape).border(1.4.dp,if(myTurn) FeltGold else FeltMuted.copy(.28f),CircleShape)
             .padding(horizontal=7.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
-            DeskAvatar(4,Modifier.size(if(compact) 30.dp else 36.dp).border(2.dp,if(myTurn) FeltGold else shade,CircleShape))
+            PlayerAvatar(LocalSeatAvatars.current.getOrNull(d.me).orEmpty(),Modifier.size(if(compact) 30.dp else 36.dp).border(2.dp,if(myTurn) FeltGold else shade,CircleShape))
             DeskText(caption,13,if(myTurn) FeltGold else FeltCream,Modifier.padding(horizontal=9.dp).widthIn(max=224.dp),lines=2)
         }
     }

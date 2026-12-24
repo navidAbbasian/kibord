@@ -22,6 +22,7 @@ internal fun Career(user: UserDto,data: ArenaState,ready: Boolean,send: (Command
     var deleting by remember { mutableStateOf(false) }
     val wallet = data.wallet
     ArenaPanel {
+        ProfilePortrait(user.avatar)
         Caption(wallet.wearing+" "+user.displayName,true)
         Caption("${wallet.played.toPersianDigits()} بازی · ${wallet.won.toPersianDigits()} برد")
         if (wallet.won>0) Caption(if (wallet.won>=10) "🏅 ده برد" else "🌟 اولین برد")
@@ -111,7 +112,7 @@ internal fun People(data: ArenaState,ready: Boolean,send: (Command)->Unit) {
             modifier=Modifier.fillMaxWidth(),shape=kiShape(16.dp))
         Action("جست‌وجو",ready && search.trim().length>=3,true) { send(Command(Op.SEARCH,target=search)) }
         data.found?.let { p ->
-            Caption("${p.name} · ${p.username}",true)
+            AvatarCaption(p.avatar,"${p.name} · ${p.username}",true)
             if (people.friends.none { it.username==p.username } && p.username !in people.outgoing &&
                 people.requests.none { it.username==p.username })
                 Small("درخواست دوستی",ready) { send(Command(Op.FRIEND,target=p.username)) }
@@ -121,7 +122,7 @@ internal fun People(data: ArenaState,ready: Boolean,send: (Command)->Unit) {
     if (people.requests.isNotEmpty()) ArenaPanel {
         Caption("درخواست‌های دوستی",true)
         people.requests.forEach { p ->
-            Caption("${p.name} · ${p.username}")
+            AvatarCaption(p.avatar,"${p.name} · ${p.username}",false)
             Wrap {
                 Small("قبول",ready) { send(Command(Op.ACCEPT,target=p.username)) }
                 Small("رد",ready) { send(Command(Op.REMOVE,target=p.username)) }
@@ -134,7 +135,7 @@ internal fun People(data: ArenaState,ready: Boolean,send: (Command)->Unit) {
         if (people.friends.isEmpty()) Caption("دوستت رو با نام کاربری پیدا کن. وقتی دوست شدید از اتاق خصوصی دعوتش کن.")
         else Caption("از «با دوست‌ها بازی کن» یه میز بساز و از همون‌جا دعوت بفرست.")
         people.friends.forEach { p ->
-            Caption("${p.name} · ${p.username} · ${p.status}",true)
+            AvatarCaption(p.avatar,"${p.name} · ${p.username} · ${p.status}",true)
             Wrap {
                 Small("حذف از دوستان",ready) {send(Command(Op.REMOVE,target=p.username))}
                 Small("گزارش یا مسدود کردن") {selected=p}
@@ -180,7 +181,7 @@ internal fun ArenaRank(rank: Standings,ready: Boolean,send: (Command)->Unit) {
             if (table.mine!=null) FilterChip(rank.friends,{load(friends=!rank.friends)},{Text("دوستان")},enabled=ready)
         }
         table.mine?.let { mine ->
-            Caption("امتیاز تو  ${mine.score.elo.toPersianDigits()}",true)
+            AvatarCaption(mine.avatar,"امتیاز تو  ${mine.score.elo.toPersianDigits()}",true)
             val place=mine.position
             if (place!=null) {
                 val percent=ceil(100.0*place/table.qualified.coerceAtLeast(1)).toInt()
@@ -191,6 +192,7 @@ internal fun ArenaRank(rank: Standings,ready: Boolean,send: (Command)->Unit) {
         table.rows.forEach { row ->
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 Caption(row.position?.toPersianDigits().orEmpty(),Modifier.width(38.dp),true)
+                PlayerAvatar(row.avatar,Modifier.size(30.dp))
                 Text(row.name + if(row.self) " (تو)" else "",Modifier.weight(1f),maxLines=1,
                     overflow=TextOverflow.Ellipsis,color=MaterialTheme.colorScheme.onSurface)
                 Caption(row.score.elo.toPersianDigits(),true)

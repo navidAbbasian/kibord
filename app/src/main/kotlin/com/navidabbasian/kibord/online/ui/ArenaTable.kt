@@ -200,6 +200,7 @@ private fun ArenaCardsAndGrid(g: GameView, mayPlay: Boolean, play: (String,Strin
                         else -> (i+1).toPersianDigits()
                     }
                     val suffix = if (g.seat==i) " (تو)" else ""
+                    if(p.avatar.isNotBlank()) PlayerAvatar(p.avatar,Modifier.size(26.dp))
                     Text("$marker ${p.frame}${p.name}$suffix",modifier=Modifier.weight(1f),maxLines=1,
                         overflow=TextOverflow.Ellipsis,color=MaterialTheme.colorScheme.onSurface,
                         style=if (g.turn==i && playing) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium)

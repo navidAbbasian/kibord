@@ -76,6 +76,22 @@ class AccountContentTest {
         rule.runOnIdle { assertTrue(logout) }
     }
 
+    @Test fun avatarCropKeepsAllFourEdgesCovered() {
+        for ((w,h) in listOf(1600 to 900,900 to 1600,401 to 401)) {
+            var c=AvatarCrop()
+            for(z in listOf(2f,9f,.5f)) {
+                c=c.adjust(w,h,z,55f,-55f)
+                val size=minOf(w,h)/c.zoom
+                assertTrue(c.zoom in 1f..5f)
+                assertEquals((w-size)/-2,c.x,.01f)
+                assertEquals((h-size)/2,c.y,.01f)
+            }
+        }
+        val choices=com.navidabbasian.kibord.protocol.Avatar.presets
+        assertEquals(14,choices.distinct().size)
+        assertEquals(choices.take(9),presetArt.keys.toList())
+    }
+
     @Test fun loadingDisablesInput() {
         state.value = AccountState(busy = AccountAction.LOGIN)
         start()

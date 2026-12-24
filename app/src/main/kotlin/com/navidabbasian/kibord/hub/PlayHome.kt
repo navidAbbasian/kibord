@@ -26,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.navidabbasian.kibord.core.cards.DeskAvatar
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import com.navidabbasian.kibord.online.ui.*
 import com.navidabbasian.kibord.protocol.*
@@ -52,7 +51,7 @@ private fun Modifier.homeFrame(radius: Int): Modifier {
 private val ink=Color(0xFF183343)
 
 @Composable
-internal fun HomeHeader(join:()->Unit,profile:()->Unit) {
+internal fun HomeHeader(join:()->Unit,profile:()->Unit,avatar:String) {
     val colors=MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically,
         horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -64,7 +63,7 @@ internal fun HomeHeader(join:()->Unit,profile:()->Unit) {
             Icon(Icons.Default.Key,null,Modifier.size(19.dp),tint=colors.onSurface)
             Text("ورود به میز",color=colors.onSurface,fontSize=13.sp,fontWeight=FontWeight.Bold)
         }
-        DeskAvatar(4,Modifier.size(43.dp).clip(CircleShape).clickable(onClick=profile)
+        PlayerAvatar(avatar,Modifier.size(43.dp).clip(CircleShape).clickable(onClick=profile)
             .semantics { contentDescription="حساب من" }.border(2.dp,colors.surface,CircleShape))
     }
 }

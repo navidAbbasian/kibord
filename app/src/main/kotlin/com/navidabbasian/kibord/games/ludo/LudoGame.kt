@@ -680,6 +680,7 @@ internal fun LudoPlayerChip(
     rank: Int?,
     isTurn: Boolean,
     modifier: Modifier = Modifier,
+    avatar: String = "",
 ) {
     val paint = color.paint()
     val extras = kiExtras
@@ -693,6 +694,7 @@ internal fun LudoPlayerChip(
             .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if(avatar.isNotEmpty()) com.navidabbasian.kibord.online.ui.PlayerAvatar(avatar,Modifier.size(26.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier

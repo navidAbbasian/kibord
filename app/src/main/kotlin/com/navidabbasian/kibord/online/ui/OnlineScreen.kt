@@ -51,6 +51,11 @@ import com.navidabbasian.kibord.protocol.UserDto
 fun OnlineScreen(onHome: () -> Unit, arenaOpen: Boolean, onArena: (Boolean) -> Unit) {
     val application = LocalContext.current.applicationContext as Application
     val account = viewModel<AccountViewModel> { AccountViewModel(application) }
+    AvatarScope(account) { OnlineContent(account,onHome,arenaOpen,onArena) }
+}
+
+@Composable
+private fun OnlineContent(account: AccountViewModel,onHome: () -> Unit, arenaOpen: Boolean, onArena: (Boolean) -> Unit) {
     val state by account.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (!arenaOpen && (state.user != null || state.retryRestore)) account.restore()
@@ -287,6 +292,7 @@ private fun AccountPrivacy() {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("اسم محترمانه انتخاب کن. نام نمایشی برای بازیکن‌های دیگه قابل دیدنه. شماره یا اطلاعات شخصی رو توی اسم ننویس.")
                     Text("برای ورود، اطلاعات حساب از راه اتصال امن به سرور کی بُرد؟ می‌ره. سرور نام کاربری، نام نمایشی، زمان ورود و نسخهٔ هش‌شدهٔ رمز رو نگه می‌داره. رمز روی گوشی ذخیره نمی‌شه.")
+                    Text("عکس پروفایل اختیاریه و بقیهٔ بازیکن‌ها می‌بیننش. فقط برش کوچک‌شدهٔ عکس به سرور می‌ره. از «حساب من» می‌تونی عوضش کنی یا حذفش کنی.")
                     Text("برای مهمان یک شناسه و نام تصادفی روی سرور ساخته می‌شه. اگه از حساب مهمان خارج بشی، راهی برای ورود دوباره به همون حساب نداری.")
                     Text("نام کاربری، نام نمایشی و حضور برای هم‌بازی‌ها و دوستان دیده می‌شن. آمار، امتیاز، سکه، دوستی و گزارش‌ها روی سرور ذخیره می‌شن. توی سرنخ و پاسخ‌ها اطلاعات شخصی ننویس.")
                     Text("برای حذف حساب و داده‌های شخصی از بازی‌های آنلاین وارد کارنامه شو و حذف دائمی رو انتخاب کن.")
@@ -305,6 +311,7 @@ private fun Profile(user: UserDto, state: AccountState, onHome: () -> Unit, onLo
         modifier = Modifier.fillMaxWidth().background(colors.background,kiShape(18.dp)).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        ProfilePortrait(user.avatar)
         Text(user.displayName, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
         if (!user.isGuest) {
             Text("@" + user.username, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),

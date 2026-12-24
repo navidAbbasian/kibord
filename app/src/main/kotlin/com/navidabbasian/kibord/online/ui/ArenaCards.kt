@@ -66,6 +66,14 @@ internal class PublicTable(private val g:GameView) {
 
 @Composable
 internal fun ArenaCardDesk(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(String,String)->Unit) {
+    val seats=g.scene.hokm?.seats ?: g.players.indices.toList()
+    CompositionLocalProvider(LocalSeatAvatars provides seats.map { g.players[it].avatar }) {
+        CardDeskContent(g,mayPlay,modifier,play)
+    }
+}
+
+@Composable
+private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(String,String)->Unit) {
     val scene=g.scene
     val keys=scene.moves.map { it.key }
     val names=g.players.map { it.name }

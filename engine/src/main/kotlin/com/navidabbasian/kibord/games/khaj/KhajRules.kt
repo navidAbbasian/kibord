@@ -1,0 +1,115 @@
+package com.navidabbasian.kibord.games.khaj
+
+import com.navidabbasian.kibord.core.cards.*
+import kotlinx.serialization.Serializable
+import kotlin.random.Random
+
+/** Public information only. Each player receives their own hand separately. */
+@Serializable
+data class KhajView(
+    val table: List<Card>, val counts: List<Int>, val stock: Int, val scores: List<Int>,
+    val clubs: List<Int>, val surs: List<Int>, val round: Int, val last: Card?,
+    val taken: List<Card>, val sur: Boolean, val points: List<Int>,
+)
+
+data class KhajState(
+    val hands: List<List<Card>>, val table: List<Card>, val stock: List<Card>, val turn: Int,
+    val piles: List<List<Card>> = listOf(emptyList(), emptyList()),
+    val surs: List<Int> = listOf(0, 0), val scores: List<Int> = listOf(0, 0),
+    val round: Int = 1, val lastTaker: Int? = null, val winner: Int? = null,
+    val last: Card? = null, val taken: List<Card> = emptyList(),
+    val sur: Boolean = false, val points: List<Int> = emptyList(),
+) {
+    fun view() = KhajView(table, hands.map { it.size }, stock.size, scores,
+        piles.map { cards -> cards.count { it.suit == Suit.CLUBS } }, surs, round, last, taken, sur, points)
+}
+
+object KhajRules {
+    const val TARGET = 62
+
+    fun start(random: Random = Random.Default): KhajState {
+        val deck = Deck.shuffled(random)
+        val table = deck.drop(8).filterNot { it.rank == Rank.JACK }.take(4)
+        return KhajState(listOf(deck.take(4), deck.subList(4,8)), table,
+            (deck.drop(8) - table.toSet()).shuffled(random), 0)
+    }
+
+    private val Card.number get() = if (rank == Rank.ACE) 1 else rank.order
+
+    /** Different suits of the same rank remain separate choices. An empty capture is legal only on a miss. */
+    fun choices(card: Card, table: List<Card>): List<List<Card>> {
+        val groups = mutableListOf<List<Card>>()
+        when (card.rank) {
+            Rank.KING, Rank.QUEEN -> table.filter { it.rank == card.rank }.forEach { groups.add(listOf(it)) }
+            Rank.JACK -> groups.add(table.filter { it.number <= 11 })
+            else -> {
+                val path = mutableListOf<Card>()
+                fun find(start: Int, remaining: Int) {
+                    if (remaining == 0) {
+                        groups.add(path.toList())
+                        return
+                    }
+                    for (i in start until table.size) {
+                        val candidate = table[i]
+                        if (candidate.number > remaining) continue
+                        path.add(candidate)
+                        find(i + 1, remaining - candidate.number)
+                        path.removeAt(path.lastIndex)
+                    }
+                }
+                find(0, 11 - card.number)
+            }
+        }
+        return groups.ifEmpty { listOf(emptyList()) }
+    }
+
+    private fun value(card: Card) = when {
+        card.rank == Rank.JACK || card.rank == Rank.ACE -> 1
+        card.suit == Suit.CLUBS && card.rank == Rank.TWO -> 2
+        card.suit == Suit.DIAMONDS && card.rank == Rank.TEN -> 3
+        else -> 0
+    }
+
+    fun score(cards: List<Card>, surs: Int) = cards.sumOf(::value) + 5 * surs +
+        if (cards.count { it.suit == Suit.CLUBS } >= 7) 7 else 0
+
+    fun play(state: KhajState, card: Card, take: List<Card>, random: Random = Random.Default): KhajState {
+        val me = state.turn
+        require(state.winner == null && card in state.hands[me])
+        val picked = take.toSet()
+        require(picked.size == take.size && choices(card, state.table).any { it.size == take.size && picked.containsAll(it) })
+        val hands = state.hands.toMutableList()
+        hands[me] = hands[me] - card
+        val table = if (take.isEmpty()) state.table + card else state.table - picked
+        val piles = state.piles.toMutableList()
+        val surs = state.surs.toMutableList()
+        val sur = table.isEmpty() && card.rank != Rank.JACK && state.stock.isNotEmpty()
+        if (sur) surs[me]++
+        if (take.isNotEmpty()) piles[me] = piles[me] + take + card
+        val next = state.copy(hands = hands, table = table, turn = 1-me, piles = piles, surs = surs,
+            lastTaker = if (take.isEmpty()) state.lastTaker else me, last = card, taken = take, sur = sur,
+            points = emptyList())
+        if (hands.any { it.isNotEmpty() }) return next
+        if (state.stock.isNotEmpty()) {
+            return next.copy(hands = listOf(state.stock.take(4), state.stock.subList(4,8)), stock = state.stock.drop(8))
+        }
+        val collector = checkNotNull(next.lastTaker)
+        piles[collector] = piles[collector] + table
+        val points = List(2) { score(piles[it], surs[it]) }
+        val totals = List(2) { state.scores[it] + points[it] }
+        if (totals.max() >= TARGET && totals[0] != totals[1]) {
+            return next.copy(table = emptyList(), points = points, scores = totals, winner = totals.indexOf(totals.max()))
+        }
+        return start(random).copy(scores = totals, round = state.round+1, turn = state.round % 2, points = points)
+    }
+
+    /** Uses only the bot's own cards and the face-up table. */
+    fun bot(state: KhajState): Pair<Card,List<Card>> =
+        state.hands[state.turn].flatMap { card -> choices(card,state.table).map { card to it } }
+            .maxBy { (card, take) ->
+                fun weight(c: Card) = 1 + value(c)*4 + if (c.suit == Suit.CLUBS) 3 else 0
+                val sur = take.size == state.table.size && card.rank != Rank.JACK && state.stock.isNotEmpty()
+                if (take.isEmpty()) -weight(card)
+                else weight(card) + take.sumOf(::weight) + if (sur) 20 else 0
+            }
+}

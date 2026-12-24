@@ -43,6 +43,7 @@ internal data class DeskState(
     val trump:Suit?=null,
     val trick:List<Played> = emptyList(),
     val lastTrick:List<Played> = emptyList(),
+    val draft:com.navidabbasian.kibord.protocol.DraftView?=null,
     val top:DeskCard?=null,
     val color:UnoColor?=null,
     val direction:Int=1,
@@ -55,6 +56,7 @@ internal data class DeskState(
     val buried:Int=0,
     val note:String?=null,
     val khaj: KhajView? = null,
+    val collected: List<com.navidabbasian.kibord.protocol.WonHand> = emptyList(),
 ) {
     val uno get() = game==CardGame.UNO
     val isBlue get() = game==CardGame.SHELEM
@@ -169,7 +171,15 @@ internal class DeskMotion {
             d.trick.filterNot { it in old.trick }.forEach { arrive(it,d,if(complete.isNotEmpty()) 400 else 0) }
         }
         val added=d.hand.filterNot { c->old.hand.any { it.key==c.key } }
-        if (added.isNotEmpty() && (d.uno || old.phase==DeskPhase.TRUMP || d.phase==DeskPhase.BURY)) {
+        if (old.draft != null && old.draft.picked == null && d.counts != old.counts) {
+            val picker = old.turn
+            val mine = picker == d.me
+            val card = if (mine) added.singleOrNull() else null
+            val start = middle.center
+            flights += Flight(null,start,start + Offset(middle.width*.68f,0f),tableWidth,20.dp,endAngle=28f,duration=360)
+            flights += Flight(card,start,card?.let { locations[it.key] } ?: anchor(picker),
+                tableWidth,if (mine) handWidth else 26.dp,flip=mine,wait=170,duration=570,hideKey=card?.key)
+        } else if (added.isNotEmpty() && (d.uno || old.phase==DeskPhase.TRUMP || d.phase==DeskPhase.BURY)) {
             added.takeLast(12).forEachIndexed { i,c ->
                 flights+=Flight(c,if(d.uno) deck else middle.center,locations[c.key]?:anchor(d.me),
                     tableWidth,handWidth,flip=true,wait=55*i,duration=410,hideKey=c.key)

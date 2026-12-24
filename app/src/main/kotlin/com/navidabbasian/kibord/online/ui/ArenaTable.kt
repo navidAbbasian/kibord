@@ -48,7 +48,10 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
         onSurface=FeltCream,onSurfaceVariant=FeltMuted,primary=FeltGold,onPrimary=FeltInk,error=Color(0xFFFF9885)) else if (wood) darkColorScheme(surface=RoomBg,onSurface=Color.White,
         onSurfaceVariant=TextDim,primary=AccentGold,outline=TextDim) else MaterialTheme.colorScheme
     val scroll = rememberScrollState()
-    LaunchedEffect(g.id,playing) { scroll.scrollTo(0) }
+    LaunchedEffect(g.id,playing) {
+        scroll.scrollTo(0)
+        if (!playing) { menu=false; selected=null }
+    }
     MaterialTheme(colorScheme=scheme) {
         Column(Modifier.fillMaxSize().then(if (wood) Modifier.background(RoomBg) else if(g.game.cardTable) Modifier.background(felt) else Modifier)
             .statusBarsPadding().navigationBarsPadding().imePadding(),horizontalAlignment=Alignment.CenterHorizontally) {
@@ -79,29 +82,38 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                     Icon(Icons.AutoMirrored.Outlined.Chat,"گفتگو و بازیکن‌ها",tint=scheme.onSurface)
                 }
             }
-            if (isBoard) BoardPlayers(g)
+            if (isBoard && playing) BoardPlayers(g)
             if (playing) {
                 val label=when {
                     notice!=null -> notice
                     g.paused!=null -> "فرصت برگشت ${g.paused}"
+                    g.breakMillis>0 && scene.hokm?.exchange!=null -> "وصول طلب"
+                    g.breakMillis>0 && scene.transition.isNotBlank() -> {
+                        val won = scene.collected.lastOrNull()?.takeIf { scene.played.isNotEmpty() }
+                        if (won != null) "دست برای "+g.players[won.winner].name+" · "+scene.transition
+                        else scene.transition
+                    }
                     g.breakMillis>0 && g.game==GameKind.DOOZ -> "دست بعدی تا "+((g.breakMillis+999)/1000).toPersianDigits()+" ثانیهٔ دیگه"
                     g.breakMillis>0 && g.game==GameKind.UNO -> "پایان دست"
                     g.breakMillis>0 && scene.khaj?.points?.isNotEmpty()==true -> "امتیازهای دست قبل"
                     g.breakMillis>0 -> "پخش کارت‌های تازه"
+                    g.missed == 2 -> (if (mine) "آخرین فرصت تو" else "آخرین فرصت "+g.players[g.turn].name)+" · غیبت بعدی یعنی پایان بازی"
+                    g.missed == 1 -> (if (mine) "نوبت توئه" else "نوبت "+g.players[g.turn].name)+" · یک غیبت"
                     mine -> "نوبت توئه"
                     else -> "نوبت ${g.players[g.turn].name}"
                 }
                 val time = when {
                     g.paused!=null -> 60f
-                    wood -> 45f
-                    scene.moves.any { it.key=="call" } -> 6f
-                    g.game==GameKind.NAMES && g.scene.inputs.isNotEmpty() -> 90f
+                    g.missed > 0 -> 20f
                     else -> 30f
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
                     Text(label,Modifier.weight(1f),maxLines=2,overflow=TextOverflow.Ellipsis,color=scheme.onSurface,
                         fontSize=14.sp,fontWeight=FontWeight.Bold)
-                    Text(if(g.breakMillis>0 && g.paused==null) "توقف زمان" else "${g.seconds.toPersianDigits()} ثانیه",color=if(g.seconds<=5) scheme.error else scheme.onSurfaceVariant,fontSize=13.sp)
+                    Text(if(g.breakMillis>0 && g.paused==null) ((g.breakMillis+999)/1000).toPersianDigits()+" ثانیه مکث" else "${g.seconds.toPersianDigits()} ثانیه",color=if(g.seconds<=5) scheme.error else scheme.onSurfaceVariant,fontSize=13.sp)
+                }
+                g.automatic?.let { actor ->
+                    Text("کامپیوتر به‌جای "+g.players[actor].name+" بازی کرد",color=scheme.primary,fontSize=13.sp)
                 }
                 LinearProgressIndicator(progress={ (g.seconds/time).coerceIn(0f,1f) },modifier=Modifier.fillMaxWidth(),
                     color=when { g.seconds<=5 -> scheme.error; wood -> LineBlue; g.game.cardTable -> FeltGold; else -> brandAccent },
@@ -117,22 +129,14 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                 Column(Modifier.widthIn(max=530.dp).fillMaxWidth().verticalScroll(scroll)
                     .padding(horizontal=if(wood) 0.dp else 12.dp,vertical=8.dp),
                     horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                    when {
-                        g.game.cardTable -> Unit
-                        wood -> ArenaBackgammon(g,mayPlay,boardWidth) { play(it,"") }
-                        scene.ludo!=null -> ArenaLudo(g,mayPlay,boardWidth) { play(it,"") }
-                        else -> ArenaCardsAndGrid(g,mayPlay,play)
-                    }
                     g.result?.let { r ->
                         ArenaPanel {
-                            Caption(when {
-                                r.winners.isEmpty() -> "مساوی شد!"
-                                g.seat in r.winners -> "بردی!"
-                                else -> "باختی"
-                            },true)
+                            ResultBanner(g.players,g.seat,r.winners,r.inactive)
                             scene.khaj?.let { hand ->
-                                if (hand.points.size==2 && hand.counts.all { it==0 }) ScoreRows(hand,g.seat,g.players[1-g.seat].name)
-                                else Caption(("تو "+hand.scores[g.seat]+" · حریف "+hand.scores[1-g.seat]).toPersianDigits())
+                                val team = g.seat % 2
+                                val four = g.players.size == 4
+                                if (hand.points.size==2 && hand.counts.all { it==0 }) ScoreRows(hand,team,if(four) "حریف" else g.players[1-team].name)
+                                else Caption(((if (four) "ما " else "تو ")+hand.scores[team]+" · حریف "+hand.scores[1-team]).toPersianDigits())
                             }
                             if(g.goal>0 && g.game==GameKind.UNO)
                                 scene.unoScores.forEachIndexed { i,points -> Caption(g.players[i].name+" · "+points.toPersianDigits()) }
@@ -144,7 +148,8 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                                 delta<0 -> "${(-delta).toPersianDigits()} امتیاز از دست دادی"
                                 else -> "امتیاز ثابت موند"
                             }
-                            Caption("$change  ·  ${r.coins.toPersianDigits()} سکه")
+                            if (r.inactive!=null) Caption(if (g.ranked) "فقط بازیکن غایب ۲۰ امتیاز از دست داد" else "جریمهٔ غیبت فقط برای همین بازی ثبت شد")
+                            else Caption("$change  ·  ${r.coins.toPersianDigits()} سکه")
                             if (r.replay) Action(when {
                                 g.seat in r.requested -> "منتظر بقیه…"
                                 r.requested.isNotEmpty() -> "قبول بازی دوستانه"
@@ -153,6 +158,12 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                             Action("برگشت به بازی‌ها",click=back)
                         }
                     }
+                    when {
+                        g.game.cardTable -> Unit
+                        wood -> ArenaBackgammon(g,mayPlay,boardWidth) { play(it,"") }
+                        scene.ludo!=null -> ArenaLudo(g,mayPlay,boardWidth) { play(it,"") }
+                        else -> ArenaCardsAndGrid(g,mayPlay,play)
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth().background(if (wood) PanelDark else scheme.surface.copy(alpha=.9f))
@@ -160,6 +171,9 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                 Text(g.chat.lastOrNull() ?: "یه چیزی بگو…",
                     Modifier.weight(1f).clickable { menu=true }.padding(12.dp),
                     maxLines=1,overflow=TextOverflow.Ellipsis,color=scheme.onSurfaceVariant,fontSize=14.sp)
+                if (scene.collected.isNotEmpty()) key(g.id,playing) {
+                    CollectedHands(scene.collected,g.players.map { it.name },g.game==GameKind.KHAJ)
+                }
                 if (playing) TextButton(onClick=back,enabled=ready) { Text("تسلیم",color=scheme.error) }
             }
         }

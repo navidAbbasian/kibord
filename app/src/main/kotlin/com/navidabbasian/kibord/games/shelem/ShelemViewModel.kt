@@ -607,7 +607,7 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
 
                         g.phase == ShelemPhase.PLAYING && g.trickWinner != null -> {
                             // کارت‌ها کمی روی میز بمانند تا همه ببینند کی برد
-                            delay(1150)
+                            delay(if (g.tricksPlayed == 11) 3800 else 2300)
                             val next = runCatching { ShelemEngine.collectTrick(g) }.getOrNull() ?: return@launch
                             mutate { it.copy(game = next) }
                             val winner = g.trickWinner ?: return@launch

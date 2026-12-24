@@ -201,7 +201,7 @@ private fun Lobby(user: UserDto, score: DoozScore, ready: Boolean, send: (DoozRe
     }
     KButton("جدول رتبه‌بندی", { send(DoozRequest.Ranks(false)) }, style = KButtonStyle.Glass,
         enabled = ready, accent = brandAccent)
-    Detail("هر نوبت ۳۰ ثانیه فرصت داری.")
+    Detail("مهلت نوبت ۳۰ ثانیه‌ست. بعد از هر غیبت ۲۰ ثانیه وقت داری. با سه غیبت پیاپی بازی لغو می‌شه.")
 }
 
 @Composable
@@ -295,15 +295,14 @@ private fun MatchPanel(user: UserDto, match: DoozMatch, ui: DoozUi, send: (DoozR
         KButton(if (ui.connected) "تسلیم" else "برگشت به حساب", back, style = KButtonStyle.Glass, accent = brandAccent)
     } else Panel {
         val won = result.winner == match.myMark
-        Heading(if (won) Icons.Default.EmojiEvents else Icons.Default.Grid3x3, when {
-            result.winner == null -> "مساوی شد!"
-            won -> "بردی!"
-            else -> "باختی"
-        })
+        ResultBanner(listOf(com.navidabbasian.kibord.protocol.Person(user.username,user.displayName,avatar=user.avatar),
+            com.navidabbasian.kibord.protocol.Person("",match.opponent)),0,
+            if (result.winner==null || result.reason==DoozEnd.TIME) emptyList() else listOf(if (won) 0 else 1),
+            if (result.reason==DoozEnd.TIME) (if (won) 1 else 0) else null)
         val reason = when (result.reason) {
             DoozEnd.LINE -> "سه مهره در یک خط"
             DoozEnd.DRAW -> "صفحه پر شد"
-            DoozEnd.TIME -> if (won) "وقت حریف تموم شد" else "وقتت تموم شد"
+            DoozEnd.TIME -> "سه نوبت غیبت پیاپی"
             DoozEnd.DISCONNECT -> "مهلت برگشت تموم شد"
             DoozEnd.RESIGN -> if (won) "حریف تسلیم شد" else "تسلیم شدی"
         }

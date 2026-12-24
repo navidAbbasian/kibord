@@ -62,6 +62,10 @@ sealed class HokmMessage {
     data class ChooseTrump(val suit: Suit) : HokmMessage()
 
     @Serializable
+    @SerialName("draft")
+    data class Draft(val action: String) : HokmMessage()
+
+    @Serializable
     @SerialName("play")
     data class Play(val card: Card) : HokmMessage()
 
@@ -105,11 +109,11 @@ fun decodeHokmMessage(line: String): HokmMessage? = try {
 /** کارت جای‌گزین برای دست‌های پنهان — فقط برای شمارش */
 val HIDDEN_CARD = Card(Suit.SPADES, Rank.TWO)
 
-/** سانسور وضعیت برای صندلی [seat] (در دوئل: صندلی دوئل). منفی = نسخه‌ی کامل */
+/** سانسور وضعیت برای صندلی [seat] (در دوئل: صندلی دوئل). فقط ‎-۱ نمای کامل میزبان است. ‎-۲ تماشاگر دوئل است. */
 fun HokmState.redactedFor(seat: Int): HokmState {
-    if (seat < 0) return this
+    if (seat == -1) return this
     return copy(
         hands = hands.mapIndexed { i, hand -> if (i == seat) hand else List(hand.size) { HIDDEN_CARD } },
-        stock = List(stock.size) { HIDDEN_CARD },
+        stock = List(stock.size) { if (it == 0 && peeked && turn == seat) stock.first() else HIDDEN_CARD },
     )
 }

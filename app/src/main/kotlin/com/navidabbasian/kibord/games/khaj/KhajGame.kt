@@ -15,8 +15,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.navidabbasian.kibord.core.cards.*
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import kotlinx.coroutines.delay
+import com.navidabbasian.kibord.protocol.*
 
 class KhajModel : ViewModel() {
+    var started by mutableStateOf(false)
+        private set
+    var name by mutableStateOf("")
+    var players by mutableIntStateOf(2)
     var game by mutableStateOf(KhajRules.start())
         private set
     var reviewing by mutableStateOf(false)
@@ -24,15 +29,35 @@ class KhajModel : ViewModel() {
     fun continuePlay() { reviewing = false }
     fun play(card: Card, take: List<Card>) {
         if (reviewing) return
+        started=true
         game = KhajRules.play(game,card,take)
         reviewing = game.points.isNotEmpty() && game.winner==null
     }
-    fun restart() { game = KhajRules.start(); reviewing = false }
+    fun restart() { game = KhajRules.start(players=players); reviewing = false; started=true }
 }
 
 @Composable
 fun KhajGame(onExit: () -> Unit, model: KhajModel = viewModel()) {
+    if (!model.started) {
+        DeskSetup(GameKind.KHAJ,model.name,{model.name=it.take(14)},model::restart,null) {
+            DeskOption("چند نفره؟",listOf("۲ نفر","۴ نفر · تیمی"),if (model.players==4) 1 else 0) {
+                model.players = if (it==1) 4 else 2
+            }
+            Text(if (model.players==4) "یار روبه‌رو با تو هم‌تیمه. خاج، سور و امتیازها رو با هم جمع می‌کنید."
+                else "تک به تک با ربات · تا ۶۲ امتیاز")
+        }
+        return
+    }
     val game = model.game
+    val four = game.hands.size == 4
+    val names = listOf(model.name.ifBlank { "تو" }) + if (four) listOf("نیما","سارا","رضا") else listOf("ربات")
+    var last by remember(game) { mutableStateOf(game.lastPlay) }
+    LaunchedEffect(game) {
+        if (last!=null) {
+            delay(KhajRules.LAST_PLAY_MILLIS.toLong())
+            last=null
+        }
+    }
     var exit by remember { mutableStateOf(false) }
     BackHandler { if(game.winner!=null) onExit() else exit=true }
     DeskSystemBars()
@@ -45,22 +70,25 @@ fun KhajGame(onExit: () -> Unit, model: KhajModel = viewModel()) {
         }
     }
     LaunchedEffect(game, exit, model.reviewing, dealing) {
-        if (!model.reviewing && !dealing && !exit && game.turn==1 && game.winner==null) {
+        if (!model.reviewing && !dealing && !exit && game.turn!=0 && game.winner==null) {
             delay(1250)
             val (card, take) = KhajRules.bot(game)
             model.play(card,take)
         }
     }
-    if (model.reviewing) {
-        KhajScore(game.view(),0,"ربات",Modifier.fillMaxSize().background(FeltInk).systemBarsPadding(),next=model::continuePlay)
-    } else KhajDesk(game.view(), game.hands[0], 0, game.turn, listOf("تو","ربات"),
-        game.turn==0 && game.winner==null && !exit && !dealing, local=true, dealing=dealing, play=model::play)
-    if (exit || game.winner!=null) {
+    val finalPlay = last
+    if (model.reviewing && finalPlay==null) {
+        KhajScore(game.view(),0,if(four) "حریف" else "ربات",Modifier.fillMaxSize().background(FeltInk).systemBarsPadding(),next=model::continuePlay)
+    } else KhajDesk(finalPlay ?: game.view(), if (finalPlay!=null) emptyList() else game.hands[0], 0, game.turn, names,
+        finalPlay==null && game.turn==0 && game.winner==null && !exit && !dealing, local=true, dealing=dealing,
+        history=if (game.points.isEmpty() || finalPlay!=null || game.winner!=null) game.capturedHands() else emptyList(),
+        play=model::play)
+    if (exit || game.winner!=null && last==null) {
         AlertDialog(onDismissRequest={if(exit) exit=false else onExit()},
-            title={Text(when(game.winner) { 0 -> "بردی!"; 1 -> "ربات برد"; else -> "از بازی خارج می‌شی؟" })},
+            title={Text(when(game.winner) { 0 -> if(four) "تیم شما برد!" else "بردی!"; 1 -> if(four) "تیم حریف برد" else "ربات برد"; else -> "از بازی خارج می‌شی؟" })},
             text={
-                if(game.winner!=null) ScoreRows(game.view(),0,"ربات")
-                else Text("تو "+game.scores[0].toPersianDigits()+" · ربات "+game.scores[1].toPersianDigits())
+                if(game.winner!=null) ScoreRows(game.view(),0,if (four) "حریف" else "ربات")
+                else Text((if (four) "ما " else "تو ")+game.scores[0].toPersianDigits()+" · حریف "+game.scores[1].toPersianDigits())
             },
             confirmButton={ TextButton(onClick={ if(exit) exit=false else model.restart() }) {
                 Text(if(exit) "ادامه‌ی بازی" else "دوباره بازی کنیم")
@@ -73,22 +101,25 @@ fun KhajGame(onExit: () -> Unit, model: KhajModel = viewModel()) {
 @Composable
 internal fun KhajDesk(view: KhajView, hand: List<Card>, me: Int, turn: Int, names: List<String>,
                       enabled: Boolean, modifier: Modifier = Modifier, local: Boolean = false, dealing: Boolean = false,
-                      play: (Card,List<Card>) -> Unit) {
+                      history: List<WonHand> = emptyList(), play: (Card,List<Card>) -> Unit) {
     var choosing by remember(view.table,hand,turn,enabled) { mutableStateOf<Card?>(null) }
-    val other = 1-me
+    val side = me%2
+    val other = 1-side
+    val four = names.size==4
     val desk = DeskState(
-        game=CardGame.KHAJ,me=me,names=names,counts=view.counts,turn=turn,
+        game=CardGame.KHAJ,collected=history,me=me,names=names,counts=view.counts,turn=turn,
         hand=hand.sortedForHand().map(::DeskCard),legal=hand.mapTo(mutableSetOf()) { it.id },
         enabled=enabled && choosing==null, khaj=view,
         leftScore="حریف "+view.scores[other].toPersianDigits(),
-        rightScore="تو "+view.scores[me].toPersianDigits(),
+        rightScore=(if(four) "ما " else "تو ")+view.scores[side].toPersianDigits(),
         subtitle="دور "+view.round.toPersianDigits()+" · تا ۶۲ امتیاز",
-        caption=if(view.stock==0) "پخش آخر" else "باقی‌مانده "+view.stock.toPersianDigits(),
-        bubbles=mapOf(other to ("خاج "+view.clubs[other].toPersianDigits()+" · سور "+view.surs[other].toPersianDigits())),
+        caption=if (four) "یار تو "+names[(me+2)%4]+" · "+view.stock.toPersianDigits()+" برگ" else if(view.stock==0) "پخش آخر" else "باقی‌مانده "+view.stock.toPersianDigits(),
+        bubbles=mapOf((if(four) (me+1)%4 else other) to ("خاج "+view.clubs[other].toPersianDigits()+"\nسور "+view.surs[other].toPersianDigits())),
         status=when {
+            view.counts.all { it==0 } -> "آخرین برگ"
             dealing -> if (view.stock==0) "پخش آخر · چهار کارت تازه" else "پخش چهار کارت تازه"
             view.points.isNotEmpty() -> "دست "+view.round.toPersianDigits()+" · "+if(turn==me) "شروع با توئه" else "شروع با "+names[turn]
-            view.sur -> if(turn==me) "حریف سور زد · نوبت توئه" else "سور زدی! ۵ امتیاز"
+            view.sur -> if((turn+names.size-1)%2 == side) "سور برای ما! ۵ امتیاز" else "حریف سور زد"
             turn==me -> "نوبت توئه · جمع ۱۱ یا کارت هم‌تصویر"
             else -> "نوبت "+names[turn]
         }

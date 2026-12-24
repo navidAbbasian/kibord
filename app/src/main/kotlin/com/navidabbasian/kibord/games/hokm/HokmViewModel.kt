@@ -393,8 +393,8 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
         val gameSeat = if (base < 0) -1 else s.gameSeatOf(base)
         val fx = s.exchangeFx
         val redactedFx = if (base < 0 || fx == null) fx else fx.copy(
-            collectorFace = fx.collectorFace?.takeIf { fx.collector == base },
-            debtorFace = fx.debtorFace?.takeIf { fx.debtor == base },
+            collectorFace = fx.collectorFace?.takeIf { fx.collector == base || fx.debtor == base },
+            debtorFace = fx.debtorFace?.takeIf { fx.collector == base || fx.debtor == base },
         )
         val received = when {
             base < 0 -> s.receivedCard
@@ -410,7 +410,7 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
             debtLimit = s.debtLimit,
             started = s.stage == HokmStage.AceDeal || s.stage == HokmStage.Playing || s.stage == HokmStage.MatchOver,
             stage = s.stage,
-            game = s.game?.redactedFor(gameSeat),
+            game = s.game?.redactedFor(if (base >= 0 && gameSeat < 0) -2 else gameSeat),
             aceDeal = s.aceDeal,
             aceRevealed = s.aceRevealed,
             sweeping = s.sweeping,
@@ -519,6 +519,7 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
             val s = _uiState.value
             val gameSeat = s.gameSeatOf(base)
             when (msg) {
+                is HokmMessage.Draft -> doDraft(gameSeat,msg.action)
                 is HokmMessage.ChooseTrump -> if (gameSeat >= 0) doChooseTrump(gameSeat, msg.suit)
                 is HokmMessage.Play -> if (gameSeat >= 0) doPlay(gameSeat, msg.card)
                 is HokmMessage.Exchange -> doHumanExchange(base, msg.debtor, msg.suit)
@@ -579,6 +580,11 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
                 val g = st.game ?: return@launch
                 if (st.stage != HokmStage.Playing) return@launch
                 when {
+                    g.phase == HokmPhase.DRAFT -> {
+                        if (st.isHumanInGame(g.turn)) return@launch
+                        delay(if (g.peeked) 650 else 900)
+                        mutate { it.copy(game = HokmRules.draft(g,HokmRules.draftBot(g))) }
+                    }
                     g.phase == HokmPhase.CHOOSE_TRUMP && !st.isHumanInGame(g.hakem) -> {
                         delay(1100)
                         val suit = HokmBot.chooseTrump(g.hands[g.hakem])
@@ -633,7 +639,7 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
                     }
 
                     g.trickComplete -> {
-                        delay(900)
+                        delay(2300)
                         mutate { it.copy(sweeping = true) }
                         delay(320)
                         collect()
@@ -654,6 +660,19 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** حاکمِ انسانی حکم را انتخاب کرد */
+    fun draft(action: String) {
+        if (isClient) session.send(HokmMessage.Draft(action))
+        else doDraft(_uiState.value.mySeatInGame,action)
+    }
+
+    private fun doDraft(seat: Int, action: String) {
+        val g = _uiState.value.game ?: return
+        if (g.phase != HokmPhase.DRAFT || g.turn != seat) return
+        val next = runCatching { HokmRules.draft(g, action) }.getOrNull() ?: return
+        mutate { it.copy(game = next) }
+        drive()
+    }
+
     fun chooseTrump(suit: Suit) {
         if (isClient) {
             session.send(HokmMessage.ChooseTrump(suit))
@@ -744,7 +763,7 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
         emit(HokmSoundEvent.CARD)
         fxJob?.cancel()
         fxJob = viewModelScope.launch {
-            delay(2000)
+            delay(3150)
             mutate {
                 if (it.exchangeFx?.id == fx.id) it.copy(exchangeFx = null, receivedCard = null) else it
             }
@@ -969,10 +988,10 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
         const val GAME_ID = "hokm"
 
         /** حداقل فاصله‌ی دو قدمِ وصول: هر تبادل دست‌کم این‌قدر روی صحنه می‌ماند */
-        private const val EXCHANGE_GAP_MS = 2300L
+        private const val EXCHANGE_GAP_MS = 3300L
 
         /** مکثِ نشستن بعد از آخرین تبادل، قبل از شروع اولین دست */
-        private const val SETTLE_GAP_MS = 2800L
+        private const val SETTLE_GAP_MS = 3500L
 
         private const val KEY_NAME = "hokm_player_name"
         private const val KEY_VARIANT = "hokm_variant"

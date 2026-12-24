@@ -1,7 +1,8 @@
 package com.navidabbasian.kibord.online.ui
 
 import androidx.compose.runtime.*
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -78,11 +79,11 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
     val keys=scene.moves.map { it.key }
     val names=g.players.map { it.name }
     scene.khaj?.let { view ->
-        if (g.breakMillis>0 && view.points.size==2) {
-            KhajScore(view,g.seat,names[1-g.seat],modifier,g.breakMillis)
+        if (g.breakMillis>0 && view.points.size==2 && scene.transition.isEmpty()) {
+            KhajScore(view,g.seat%2,if(names.size==4) "حریف" else names[1-g.seat],modifier,g.breakMillis)
             return
         }
-        KhajDesk(view, scene.cards, g.seat, g.turn, names, mayPlay, modifier, dealing=g.breakMillis>0) { card, take ->
+        KhajDesk(view, scene.cards, g.seat, g.turn, names, mayPlay, modifier, dealing=g.breakMillis>0 && scene.transition.isEmpty()) { card, take ->
             play(card.id, take.joinToString(",") { it.id })
         }
         return
@@ -92,7 +93,7 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
         return
     }
     if(g.game==GameKind.UNO) {
-        if(g.breakMillis>0 && scene.unoScores.size==names.size) {
+        if(g.breakMillis>0 && scene.transition.isEmpty() && scene.unoScores.size==names.size) {
             Column(modifier.verticalScroll(rememberScrollState())) {
                 DeskText("امتیازهای پایان دست "+(scene.unoRound-1).toPersianDigits(),20,FeltGold,Modifier.fillMaxWidth())
                 names.forEachIndexed { index,name ->
@@ -101,6 +102,10 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
                 DeskText("دست بعدی تا "+((g.breakMillis+999)/1000).toPersianDigits()+" ثانیهٔ دیگه",15,FeltMuted,Modifier.fillMaxWidth())
             }
             return
+        }
+        // Older servers can still issue a separate declaration turn.
+        LaunchedEffect(g.id,g.seq,mayPlay) {
+            if (mayPlay && "call" in keys) play("call","")
         }
         var wild by remember(g.seq) { mutableStateOf<Int?>(null) }
         val legal=keys.mapNotNull { k->k.substringBefore(':').toIntOrNull()?.toString() }.toSet()
@@ -115,9 +120,8 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
             hand=cards,top=scene.top?.let { DeskCard(it) },color=color,
             direction=if(scene.text.contains("↺")) -1 else 1,legal=legal,enabled=mayPlay && wild==null,
             draw=draw?.let { DeskAction(it,if(it=="draw") "کارت بکش" else if (scene.pendingDraw>0) "جریمه · "+scene.pendingDraw.toPersianDigits() else "جریمه بکش") },
-            actions=scene.moves.filter { it.key in listOf("call","keep","penalty") }.map { DeskAction(it.key,it.label) },
+            actions=scene.moves.filter { it.key=="keep" }.map { DeskAction(it.key,it.label) },
             status=when {
-                "call" in keys -> "وقتشه بگی اونو!"
                 swaps.isNotEmpty() -> "دستت رو با یکی عوض کن"
                 scene.pendingDraw>0 && legal.isNotEmpty() -> "جریمه رو بکش یا کارت هم‌نوع بنداز"
                 "keep" in keys -> "کارت تازه رو بازی کن یا نگه دار"
@@ -134,7 +138,7 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
                 Column {
                     swaps.forEach { move ->
                         val seat = requireNotNull(move.to)
-                        Action(names[seat]+" · "+(desk.counts[seat]?:0).toPersianDigits()+" کارت") { play(move.key,"") }
+                        Action(names[seat]) { play(move.key,"") }
                     }
                 }
             },confirmButton={})
@@ -262,28 +266,34 @@ private fun OnlineHokmDesk(g: GameView, h: HokmView, mayPlay: Boolean, modifier:
     val names = h.seats.map { g.players[it].name }
     val collect = h.phase == HokmPhase.COLLECTION && !h.giving
     val phase = when {
+        h.draft != null -> DeskPhase.WAIT
         h.phase == HokmPhase.CHOOSE_TRUMP -> DeskPhase.TRUMP
         collect -> DeskPhase.WAIT
         else -> DeskPhase.PLAY
     }
     val triple = h.seats.size == 3
     val info = if (!triple) emptyMap() else h.seats.indices.associateWith { i ->
-        h.tricks[i].toPersianDigits()+" از "+h.quotas[i].toPersianDigits()+" · بدهی "+h.debts[i].toPersianDigits()
+        "دست "+h.tricks[i].toPersianDigits()+" از "+h.quotas[i].toPersianDigits()+"\nبدهی "+h.debts[i].toPersianDigits()
     }
     val desk = DeskState(
+        draft=h.draft,actions=if (me >= 0) draftActions(h.draft) else emptyList(),
         game=CardGame.HOKM, me=seat, names=names, counts=h.counts, turn=turn,
         hand=g.scene.cards.sortedForHand(h.trump).map(::DeskCard),
         legal=g.scene.moves.mapTo(mutableSetOf()) { it.key }, enabled=mayPlay && me>=0, phase=phase,
         leftScore=if(triple) "" else "اونا "+h.tricks[1-seat%2].toPersianDigits(),
         rightScore=if(triple) "" else "ما "+h.tricks[seat%2].toPersianDigits(),
         caption=when {
-            triple -> "سهم تو "+h.tricks[seat].toPersianDigits()+" از "+h.quotas[seat].toPersianDigits()
+            h.draft!=null -> "انتخاب برگ"
+            triple -> "دست تو "+h.tricks[seat].toPersianDigits()+" از "+h.quotas[seat].toPersianDigits()
             g.players.size==3 -> "دوئل نهایی"
             phase==DeskPhase.TRUMP -> "انتخاب حکم"
             else -> "تا ۷ دست"
         },
         status=when {
             me < 0 -> "تماشای دوئل نهایی · "+names[seat]+" و "+names[1-seat]
+            h.draft?.picked!=null -> g.scene.transition
+            h.draft!=null && me==turn -> if (h.draft?.first == null) "از هر جفت یک برگ بردار" else "اگه ردش کنی دومی مال توئه"
+            g.breakMillis>0 && h.trick.isNotEmpty() && g.scene.collected.isNotEmpty() -> "دست برای "+g.players[g.scene.collected.last().winner].name
             h.giving && me==turn -> "از این خال نداری، یک کارت به طلبکار بده"
             h.phase==HokmPhase.COLLECTION -> "وصول طلب‌ها"
             phase==DeskPhase.TRUMP && me==turn -> "حکم رو انتخاب کن"
@@ -293,7 +303,14 @@ private fun OnlineHokmDesk(g: GameView, h: HokmView, mayPlay: Boolean, modifier:
         trick=h.trick.map { Played(it.seat,DeskCard(it.card)) },
         lastTrick=h.previous.map { Played(it.seat,DeskCard(it.card)) }
     )
-    key(h.seats) { CardDesk(desk,modifier,play) }
+    key(h.seats) {
+        Box(modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
+            CardDesk(desk,Modifier.fillMaxSize(),play)
+            h.exchange?.let { fx ->
+                SwapFlight(g.seq.toLong(),fx.collector,fx.debtor,me,names,fx.gave,fx.took)
+            }
+        }
+    }
     if (collect && mayPlay && me==turn) {
         var open by remember(g.seq) { mutableStateOf(true) }
         if (open) AlertDialog(
@@ -315,7 +332,7 @@ private fun OnlineHokmDesk(g: GameView, h: HokmView, mayPlay: Boolean, modifier:
             confirmButton={ TextButton(onClick={open=false}) { Text("دیدن دستم") } }
         ) else AlertDialog(
             onDismissRequest={open=true}, title={Text("کارت‌های تو")},
-            text={Text(g.scene.cards.sortedForHand(h.trump).joinToString("، ") { it.persianName })},
+            text={Column(Modifier.verticalScroll(rememberScrollState())) { HandGrid(g.scene.cards.sortedForHand(h.trump)) }},
             confirmButton={TextButton(onClick={open=true}) { Text("انتخاب خال") }}
         )
     }

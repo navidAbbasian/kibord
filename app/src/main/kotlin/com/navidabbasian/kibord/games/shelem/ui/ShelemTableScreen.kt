@@ -38,6 +38,7 @@ fun ShelemTableScreen(state:ShelemUiState,game:ShelemState,viewModel:ShelemViewM
     val team=state.myTeam
     fun points(i:Int)=game.livePoints(i,includeKitty=game.declarer==me).toPersianDigits()
     val desk=DeskState(
+        collected=publicTricks(game.playedCards,4,game.declarer?:0,game.trump),
         game=CardGame.SHELEM,me=me,names=game.hands.indices.map(state::seatName),counts=game.hands.map { it.size },
         turn=turn,hand=hand.map(::DeskCard),legal=ids,enabled=mine,phase=phase,
         leftScore="اونا "+points(1-team),rightScore="ما "+points(team),

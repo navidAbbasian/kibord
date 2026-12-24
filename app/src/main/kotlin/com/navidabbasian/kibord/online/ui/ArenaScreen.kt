@@ -223,7 +223,7 @@ internal fun RoomCode(ready: Boolean,send: (Command)->Unit) {
 @Composable
 internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,send: (Command)->Unit,
                   privateOnly:Boolean?=null,initialSize:Int=0) {
-    var size by rememberSaveable(game) { mutableIntStateOf(initialSize.takeIf { it in game.seats }?:game.defaultSeats) }
+    var size by rememberSaveable(game) { mutableIntStateOf(initialSize.takeIf { it in game.sizes }?:game.defaultSeats) }
     var goal by rememberSaveable(game,size) { mutableIntStateOf(game.defaultGoal(size)) }
     val score = data.ratings[game] ?: DoozScore()
     var variant by rememberSaveable(game) { mutableStateOf(GameVariant.DEFAULT) }
@@ -238,13 +238,14 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
         }
     }
     Caption(if(variant!=GameVariant.DEFAULT) variant.hint else when (game) {
-        GameKind.DOOZ -> "سه مهره در یک خط · هر نوبت ۳۰ ثانیه"
+        GameKind.DOOZ -> "سه مهره در یک خط · نوبت اول ۳۰ ثانیه"
         GameKind.BACKGAMMON -> "چیدمان استاندارد با کوبه و تاس قابل بررسی"
         GameKind.LUDO -> "سه شش پیاپی نوبت رو می‌سوزونه. مهره‌ها روی خونهٔ شروع هم زده می‌شن."
         GameKind.UNO -> "کارت هم‌رنگ یا هم‌شماره بازی کن و دستت رو خالی کن."
-        GameKind.KHAJ -> "چهاربرگ دونفره · جمع ۱۱، سور و هفت خاج · تا ۶۲ امتیاز"
+        GameKind.KHAJ -> if (size==4) "دو به دو · یارت روبه‌روته و امتیازتون مشترکه · تا ۶۲ امتیاز"
+            else "چهاربرگ دونفره · جمع ۱۱، سور و هفت خاج · تا ۶۲ امتیاز"
         GameKind.HOKM -> when(size) {
-            2 -> "تک‌به‌تک با یک حریف"
+            2 -> "از هر دو کارت یکی رو بردار · با رد اولی، دومی مال توئه"
             3 -> "مردابادی · سهمیه‌های ۳، ۵ و ۹ · با دوئل نهایی"
             else -> "تیمی · یارت روبه‌روی تو می‌شینه"
         }
@@ -256,11 +257,19 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
     })
     if (game.seats.first!=game.seats.last) Caption(if(game==GameKind.HOKM) "مدل حکم" else "تعداد بازیکن‌ها",true)
     if (game.seats.first!=game.seats.last) Wrap {
-        game.seats.forEach { n ->
+        game.sizes.forEach { n ->
             FilterChip(selected=size==n,onClick={size=n},label={
-                Text(if(game==GameKind.HOKM && n==3) "۳ نفر · مردابادی" else n.toPersianDigits()+" نفر")
+                Text(when {
+                    game==GameKind.HOKM && n==3 -> "۳ نفر · مردابادی"
+                    game==GameKind.KHAJ && n==4 -> "۴ نفر · تیمی"
+                    else -> n.toPersianDigits()+" نفر"
+                })
             })
         }
+    }
+    if (game==GameKind.KHAJ && size==4 && !data.teamKhaj) {
+        Caption("این سرور هنوز ۷ خاج تیمی رو پشتیبانی نمی‌کنه.",true)
+        return
     }
     if (!data.variantsEnabled && variant!=GameVariant.DEFAULT) {
         Caption("این مدل هنوز روی سرور فعال نیست. "+game.variantTitle(GameVariant.DEFAULT,size)+" رو انتخاب کن.",true)

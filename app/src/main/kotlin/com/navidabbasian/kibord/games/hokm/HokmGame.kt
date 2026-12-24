@@ -236,7 +236,7 @@ internal fun HokmMatchOptions(state:HokmUiState,viewModel:HokmViewModel) {
         val variants=listOf(HokmVariant.TWO,HokmVariant.THREE,HokmVariant.FOUR)
         DeskOption("چند نفره؟",listOf("۲ نفر","۳ نفر","۴ نفر"),variants.indexOf(state.variant)) { viewModel.setVariant(variants[it]) }
         Caption(when(state.variant) {
-            HokmVariant.TWO -> "تک به تک · نصف دسته کنار می‌مونه."
+            HokmVariant.TWO -> "تک به تک · از هر دو برگ یکی رو بردار."
             HokmVariant.THREE -> "مردابادی · سهمیه‌های ۳، ۵ و ۹ با طلب و بدهی"
             HokmVariant.FOUR -> "بازیکن روبه‌رو یار توئه. با ۷ دست این دور رو می‌برید."
         })

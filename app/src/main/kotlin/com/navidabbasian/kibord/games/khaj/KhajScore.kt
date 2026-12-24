@@ -70,7 +70,7 @@ internal fun ScoreRows(view: KhajView, me: Int, opponent: String, progress: Floa
                 DeskText(b,size,color,Modifier.weight(1f))
             }
         }
-        Line("امتیازها","تو",opponent,FeltCream)
+        Line("امتیازها",if (view.counts.size == 4) "ما" else "تو",opponent,FeltCream)
         if (view.summary.size==2) {
             val a=view.summary[me]
             val b=view.summary[other]

@@ -152,6 +152,14 @@ internal fun CollectionSheet(state: HokmUiState, game: HokmState, me: Int, onExc
     val accent = LocalGameAccent.current
     val extras = kiExtras
     val sound = LocalSoundManager.current
+    var review by remember(game) { mutableStateOf(false) }
+    if (review) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest={review=false},title={Text("کارت‌های تو")},
+            text={ com.navidabbasian.kibord.core.cards.HandGrid(game.hands[me]) },
+            confirmButton={ androidx.compose.material3.TextButton(onClick={review=false}) { Text("انتخاب خال") } })
+        return
+    }
     val debtors = MordabadiRules.debtors(game)
     val suits = MordabadiRules.availableSuits(game, me)
     var debtor by remember(game) { mutableIntStateOf(debtors.minByOrNull { game.balances[it] } ?: -1) }
@@ -179,7 +187,8 @@ internal fun CollectionSheet(state: HokmUiState, game: HokmState, me: Int, onExc
                     .padding(horizontal = 16.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                StickerTitle(text = "طلبت رو وصول کن! 💰", fontSize = 22.sp, rotation = -1.5f)
+                androidx.compose.material3.TextButton(onClick={review=true}) { Text("دیدن دستم") }
+                StickerTitle(text = "طلبت رو وصول کن!", fontSize = 22.sp, rotation = -1.5f)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "طلب تو: ${game.balances[me].toPersianDigits()} — " +

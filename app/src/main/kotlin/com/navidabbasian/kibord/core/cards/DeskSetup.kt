@@ -24,7 +24,7 @@ import com.navidabbasian.kibord.protocol.GameKind
 
 @Composable
 internal fun DeskSetup(game:GameKind,name:String,onName:(String)->Unit,onStart:()->Unit,
-                       onNetwork:()->Unit,content:@Composable ()->Unit) {
+                       onNetwork:(()->Unit)?,content:@Composable ()->Unit) {
     val back=LocalOnBackPressedDispatcherOwner.current
     val sound=LocalSoundManager.current
     LobbyTheme {
@@ -47,7 +47,7 @@ internal fun DeskSetup(game:GameKind,name:String,onName:(String)->Unit,onStart:(
                     OutlinedTextField(name,onName,label={Text("اسم تو")},singleLine=true,
                         modifier=Modifier.fillMaxWidth(),shape=kiShape(16.dp))
                     ArenaPanel { content() }
-                    TextButton(onClick=onNetwork) {
+                    if (onNetwork != null) TextButton(onClick=onNetwork) {
                         Icon(Icons.Default.Wifi,null)
                         Spacer(Modifier.width(6.dp))
                         Text("چند گوشی نزدیک")

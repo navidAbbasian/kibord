@@ -54,6 +54,7 @@ internal fun LocalDesk(d:DeskState,action:(String)->Unit) {
                 Spacer(Modifier.size(48.dp))
                 DeskText(d.game.title,20,modifier=Modifier.padding(horizontal=7.dp))
                 DeskText(d.subtitle,12,FeltMuted,Modifier.weight(1f),lines=2)
+                if (d.collected.isNotEmpty()) CollectedHands(d.collected,d.names,d.khaj!=null,local=true)
                 IconButton(onClick={ back?.onBackPressedDispatcher?.onBackPressed() }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack,"بازگشت",tint=FeltCream)
                 }
@@ -178,7 +179,7 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                         .pointerInput(selected) { detectTapGestures { selected=null } },action)
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         if(labelHeight>0.dp) Row(Modifier.fillMaxWidth().height(labelHeight).padding(horizontal=13.dp),verticalAlignment=Alignment.CenterVertically) {
-                            DeskText("دست تو  "+d.hand.size.toPersianDigits()+" کارت",13)
+                            DeskText("دست تو",13)
                             Spacer(Modifier.weight(1f))
                             if(last>0) {
                                 IconButton(onClick={selected=null;page=current-1},enabled=current>0,modifier=Modifier.size(40.dp)) {
@@ -191,7 +192,7 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                             } else {
                                 val note=when {
                                     d.uno -> d.caption
-                                    d.khaj != null -> "خاج "+d.khaj.clubs[d.me].toPersianDigits()+" · سور "+d.khaj.surs[d.me].toPersianDigits()
+                                    d.khaj != null -> "خاج "+d.khaj.clubs[d.me%2].toPersianDigits()+" · سور "+d.khaj.surs[d.me%2].toPersianDigits()
                                     d.phase==DeskPhase.BURY && d.fresh.isNotEmpty() -> "نقطهٔ طلایی · کارت تازه"
                                     d.phase==DeskPhase.TRUMP && d.turn==d.me -> "حاکم تویی"
                                     d.trick.isNotEmpty() -> "خال زمین  "+d.trick.first().card.suit?.let { it.symbol+" "+it.persian }.orEmpty()

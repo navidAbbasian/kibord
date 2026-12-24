@@ -6,6 +6,8 @@ import com.navidabbasian.kibord.games.ludo.engine.*
 import com.navidabbasian.kibord.core.cards.*
 import com.navidabbasian.kibord.games.uno.engine.*
 import com.navidabbasian.kibord.games.khaj.*
+import com.navidabbasian.kibord.games.hokm.engine.HokmPhase
+import com.navidabbasian.kibord.games.hokm.engine.TrickCard
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -39,6 +41,67 @@ class ArenaContentTest {
     }
 
     private fun tap(text: String) = rule.onNodeWithText(text,substring=true).performScrollTo().performClick()
+
+    private val players = listOf(Person("sara","سارا",avatar="fox"),Person("ali","علی",avatar="lion"),
+        Person("nima","نیما",avatar="owl"))
+
+    private val sample = listOf("HK","CA","H3","D7","SJ","SQ","H10","C6","C3","DA","H9","S7","S5","HA","SK","S9","D4")
+        .map { requireNotNull(Card.parse(it)) }
+    private fun hokm(h:HokmView, cards:List<Card>, moves:List<Choice>, seq:Int=1): GameView =
+        GameView("m",GameKind.HOKM,false,players.take(h.seats.size),0,0,seq,30,
+            Scene("حکم",moves,cards=cards,hokm=h))
+    private fun show(match:GameView) {
+        ui.value=ArenaUi(ArenaState(match=match),true)
+    }
+
+    @Test fun draftShowsOnlyTheFirstAndRequiresAnExplicitDecision() {
+        val h=HokmView(listOf(0,1),listOf(4,4),HokmPhase.DRAFT,0,null,listOf(0,0),listOf(0,0),
+            emptyList(),emptyList(),emptyList(),emptyList(),emptyList(),false,DraftView(36))
+        val hand=sample.take(4)
+        show(hokm(h,hand,listOf(Choice("peek",""),Choice("skip",""))))
+        start()
+        tap("دیدن اولی")
+        rule.runOnIdle {
+            assertEquals("peek",sent.single().value)
+            show(hokm(h.copy(draft=DraftView(36,sample[5])),hand,listOf(Choice("keep",""),Choice("skip","")),2))
+        }
+        rule.onNodeWithText("برداشتن اولی").assertExists()
+        tap("رد اولی و گرفتن دومی")
+        rule.runOnIdle { assertEquals("skip",sent.last().value) }
+    }
+
+    private val triple = HokmView(listOf(0,1,2),listOf(17,17,17),HokmPhase.COLLECTION,0,Suit.HEARTS,
+        listOf(0,0,0),listOf(0,0,0),listOf(9,5,3),listOf(1,2,4),listOf(2,-2,0),emptyList(),emptyList(),false)
+    @Test fun inspectActualHandAndReturnToDebtWithoutChoosing() {
+        show(hokm(triple,sample,listOf(Choice("take/1/CLUBS","خاج",from=1))))
+        start()
+        rule.onNodeWithText("دیدن دستم").performClick()
+        rule.onNode(hasContentDescription(sample.first().persianName) and hasAnyAncestor(isDialog())).assertExists()
+        rule.onNodeWithText("انتخاب خال").performClick()
+        rule.onNodeWithText("دیدن دستم").assertExists()
+        rule.runOnIdle { assertTrue(sent.isEmpty()) }
+    }
+
+    @Test fun trickHistoryAndEndBannerAreVisibleToAllSeats() {
+        val cards=sample.take(3).mapIndexed { i,c -> TrickCard(i,c) }
+        val game=hokm(triple.copy(phase=HokmPhase.PLAYING,trick=cards),sample.drop(3),emptyList())
+        val view=game.copy(breakMillis=2200,scene=game.scene.copy(played=sample.take(3),
+            collected=listOf(WonHand(0,cards)),transition="جمع کردن دست"))
+        show(view)
+        start()
+        rule.onNodeWithText("دست‌ها · ",substring=true).performClick()
+        rule.onNodeWithText("دست‌های جمع‌شده").assertExists()
+        rule.onNodeWithText("برگشت به میز").performClick()
+        for (seat in players.indices) {
+            rule.runOnIdle { show(view.copy(seat=seat,breakMillis=0,result=Finish(listOf(0),"پایان بازی",null,0,emptyList(),true))) }
+            rule.onNodeWithText("برنده").assertExists()
+            rule.onAllNodesWithText("بازنده").assertCountEquals(2)
+        }
+        rule.runOnIdle { show(view.copy(breakMillis=0,result=Finish(emptyList(),"غیبت",0,0,emptyList(),false,1))) }
+        rule.onNodeWithText("بازی بدون برنده تموم شد").assertExists()
+        rule.onAllNodesWithText("بدون تغییر").assertCountEquals(2)
+        rule.onNodeWithText("مساوی شد!").assertDoesNotExist()
+    }
 
     @Test fun privateDutchMatchUsesChosenLength() {
         ui.value=ArenaUi(ArenaState(variantsEnabled=true),connected=true)
@@ -80,12 +143,52 @@ class ArenaContentTest {
         rule.runOnIdle { assertEquals(Command(Op.HOST, GameKind.LUDO, 3, variant=GameVariant.SAFE_UNLIMITED),sent.single()) }
     }
 
+    @Test fun unoDeclarationRequiresNoTapEvenWithAnOlderServer() {
+        table(GameKind.UNO,Scene("اونو",moves=listOf(Choice("call","اونو!"),Choice("penalty","جریمهٔ دو برگ")),
+            table=listOf("1 · 1 برگ","2 · 2 برگ")))
+        start()
+        rule.onNodeWithText("اونو!").assertDoesNotExist()
+        rule.onNodeWithText("جریمهٔ دو برگ").assertDoesNotExist()
+        rule.onNodeWithText("دست تو  ",substring=true).assertDoesNotExist()
+        rule.runOnIdle { assertEquals(Command(Op.PLAY,id="m",seq=2,value="call"),sent.single()) }
+    }
+
     @Test fun sevenOpensOnlyOtherSeatsForSwap() {
         table(GameKind.UNO,Scene("اونو",moves=listOf(Choice("swap/1","تعویض",to=1)),
             table=listOf("1 · 3 برگ","2 · 2 برگ")))
         start()
-        rule.onNodeWithText("نیما · ۲ کارت").performClick()
+        rule.onNodeWithText("نیما · ۲ کارت").assertDoesNotExist()
+        rule.onNode(hasText("نیما") and hasAnyAncestor(isDialog())).performClick()
         rule.runOnIdle { assertEquals(Command(Op.PLAY,id="m",seq=2,value="swap/1"),sent.single()) }
+    }
+
+    @Test fun teamKhajOffersOnlyTwoOrFourSeatsAndSendsTheChosenSize() {
+        ui.value=ArenaUi(ArenaState(extendedCards=true,variantsEnabled=true,teamKhaj=true),connected=true)
+        start(true)
+        tap("۷ خاج")
+        rule.onNodeWithText("۳ نفر").assertDoesNotExist()
+        tap("۴ نفر · تیمی")
+        tap("ساخت اتاق و دعوت")
+        rule.runOnIdle { assertEquals(Command(Op.HOST,GameKind.KHAJ,4),sent.single()) }
+    }
+
+    @Test fun teamKhajUsesTheRightPartnerAndTotalsFromBothSides() {
+        val state=KhajRules.start(players=4)
+        val people=players+Person("reza","رضا")
+        val match=GameView("m",GameKind.KHAJ,false,people,2,2,48,30,
+            Scene("خاج",khaj=state.view(),cards=state.hands[2]))
+        show(match)
+        start()
+        for (seat in 2..3) {
+            rule.runOnIdle { show(match.copy(seat=seat,scene=match.scene.copy(cards=state.hands[seat]))) }
+            rule.onNodeWithText("یار تو "+people[seat-2].name,substring=true).assertExists()
+            val tally=state.view().copy(points=listOf(8,12),scores=listOf(8,12),round=2)
+            rule.runOnIdle { show(match.copy(seat=seat,breakMillis=7000,scene=Scene("خاج",khaj=tally))) }
+            rule.onNodeWithText(if(seat==2) "+۸" else "+۱۲").assertExists()
+            rule.runOnIdle { show(match.copy(seat=seat,result=Finish(listOf(0,2),"پایان بازی",null,0,emptyList(),true))) }
+            rule.onAllNodesWithText("برنده").assertCountEquals(2)
+            rule.onAllNodesWithText("بازنده").assertCountEquals(2)
+        }
     }
 
     @Test fun offlineScoreWaitsForExplicitContinue() {
@@ -104,6 +207,7 @@ class ArenaContentTest {
                 KiBordTheme { KhajGame({},model) }
             }
         }
+        rule.mainClock.advanceTimeBy(2600)
         rule.onNodeWithText("پایان دست ۱").assertExists()
         rule.onNodeWithText("مجموع").assertExists()
         rule.onNodeWithText("شروع دست ۲").performScrollTo().performClick()

@@ -68,7 +68,15 @@ private fun Seat(d:DeskState,seat:Int,m:DeskMotion,compact:Boolean,modifier:Modi
     val shade=androidx.compose.ui.graphics.lerp(if(d.isBlue) FeltBlue else FeltInk, FeltCream, .08f)
     val name=d.names.getOrNull(seat).orEmpty().ifBlank { "بازیکن "+(seat+1).toPersianDigits() }
     val suffix=if(d.team && top) " · یار" else ""
-    val bubble=d.bubbles[seat]
+    var announced by remember(seat,d.uno) { mutableStateOf(false) }
+    LaunchedEffect(seat,d.uno,count) {
+        announced = d.uno && count == 1
+        if (announced) {
+            kotlinx.coroutines.delay(1400)
+            announced = false
+        }
+    }
+    val bubble=if (announced) "اونو!" else d.bubbles[seat]
     val w=when {compact -> 16.dp; top -> 23.dp; else -> 20.dp}
     Column(modifier.onGloballyPositioned { m.chairs[seat]=it.centerOnScreen() },horizontalAlignment=Alignment.CenterHorizontally) {
         val avatar:@Composable ()->Unit={
@@ -82,7 +90,6 @@ private fun Seat(d:DeskState,seat:Int,m:DeskMotion,compact:Boolean,modifier:Modi
                 if(d.dealer==seat) DeskText("♛",12,if(current) FeltInk else FeltGold)
                 DeskText(name+suffix,if(compact) 11 else 12,if(suffix.isNotEmpty()&&!current) Color(0xffa7f6d5) else ink,
                     Modifier.widthIn(max=if(top) 112.dp else if(compact) 38.dp else 45.dp))
-                if(count!=null) DeskText(" | "+count.toPersianDigits(),11,if(current) FeltInk else FeltMuted)
             }
         }
         if(top) Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)) {
@@ -94,7 +101,7 @@ private fun Seat(d:DeskState,seat:Int,m:DeskMotion,compact:Boolean,modifier:Modi
         }
         if (bubble.isNullOrBlank() || !compact) BackFan(count?:3,w)
         if (!bubble.isNullOrBlank()) DeskText(bubble.toPersianDigits(),11,FeltGold,
-            Modifier.background(shade,CircleShape).padding(horizontal=8.dp,vertical=1.dp))
+            Modifier.background(shade,RoundedCornerShape(10.dp)).padding(horizontal=7.dp,vertical=2.dp),lines=2)
     }
 }
 
@@ -137,6 +144,32 @@ private fun UnoPiles(d:DeskState,m:DeskMotion,w:Dp,action:(String)->Unit) {
 @Composable
 private fun CenterPlay(d:DeskState,m:DeskMotion,w:Dp,action:(String)->Unit) {
     when {
+        d.draft != null -> {
+            val draft = d.draft
+            val first = draft.first
+            val flip = remember(draft.left) { Animatable(0f) }
+            LaunchedEffect(first) { flip.animateTo(if (first != null) 1f else 0f, tween(360)) }
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
+                Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                    Box {
+                        repeat(3) { i ->
+                            PlayingCard(null,Modifier.offset(x=(-2*i).dp,y=(-2*i).dp),width=w,faceUp=false)
+                        }
+                    }
+                    DeskText(draft.left.toPersianDigits()+" برگ",12,FeltMuted)
+                }
+                Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                    val face = if (draft.picked != null) draft.received else first.takeIf { flip.value >= .5f }
+                    PlayingCard(face,Modifier.graphicsLayer {
+                        if (draft.picked == null) rotationY = if (flip.value < .5f) flip.value*180f else (flip.value-1f)*180f
+                    },width=w*1.12f,faceUp=face!=null,
+                        onClick = if (!d.enabled || draft.picked != null) null else ({
+                            action(if(first == null) "peek" else "keep")
+                        }))
+                    DeskText(if (draft.second) "کارت دوم" else "کارت اول",12,FeltGold)
+                }
+            }
+        }
         d.uno -> UnoPiles(d,m,w,action)
         d.phase==DeskPhase.TRUMP && d.turn==d.me -> Column(horizontalAlignment=Alignment.CenterHorizontally,
             verticalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -217,7 +250,7 @@ internal fun DeskStage(d:DeskState,m:DeskMotion,caption:String,modifier:Modifier
         }
         val active=m.drag?.let { it.key in d.legal }==true
         val shade=androidx.compose.ui.graphics.lerp(if(d.isBlue) FeltBlue else FeltInk, FeltCream, .08f)
-        val center = if (d.khaj!=null) Modifier.fillMaxWidth(.85f).height((maxHeight-124.dp).coerceAtLeast(82.dp))
+        val center = if (d.khaj!=null) Modifier.fillMaxWidth(if (d.team) .55f else .85f).height((maxHeight-if (d.team) 163.dp else 124.dp).coerceAtLeast(82.dp))
             else Modifier.size(w*3.35f,if(d.uno) maxOf(w*2.65f,105.dp) else w*3.18f)
         Box(Modifier.align(Alignment.Center).offset(y=5.dp).then(center)
             .testTag("card-table-center")

@@ -254,4 +254,98 @@ class PostgresIntegrationTest {
         assertEquals(1,store.wallet(member).played)
         assertEquals(0,store.wallet(guest).played)
     }
+
+    @Test fun queuesInvitesReplayAndLegacyClientsRespectVariantsAndGoals() {
+        val users = repo()
+        val arena = ArenaService(ArenaStore(ds),users)
+        val a = ArenaService.Client(users.create("alex","الف","hash",false)!!)
+        val b = ArenaService.Client(users.create("bob","ب","hash",false)!!)
+        val old = ArenaService.Client(users.create("old","قدیمی","hash",false)!!,variantsEnabled=false)
+        listOf(a,b,old).forEach(arena::open)
+        val queue = Command(Op.QUEUE, GameKind.UNO, variant=GameVariant.MERCILESS, goal=200)
+        arena.command(old,queue)
+        assertNull(old.snapshot().queue)
+        arena.command(a,queue.copy(goal=99))
+        assertNull(a.snapshot().queue)
+        arena.command(a,queue.copy(variant=GameVariant.DUTCH))
+        assertNull(a.snapshot().queue)
+        arena.command(a,queue)
+        for (different in listOf(queue.copy(variant=GameVariant.SEVEN_ZERO),queue.copy(goal=0))) {
+            arena.command(b,different)
+            arena.tick()
+            assertEquals(1,a.snapshot().queue!!.ready)
+            assertEquals(1,b.snapshot().queue!!.ready)
+            arena.command(b,Command(Op.CANCEL))
+        }
+        arena.command(b,queue)
+        val first=a.snapshot().match!!
+        assertEquals(200,first.goal)
+        assertEquals(GameVariant.MERCILESS,first.variant)
+        arena.command(a,Command(Op.RESIGN,id=first.id))
+        listOf(a,b).forEach { arena.command(it,Command(Op.AGAIN,id=first.id)) }
+        val replay=b.snapshot().match!!
+        assertTrue(replay.id!=first.id)
+        assertEquals(first.variant,replay.variant)
+        assertEquals(first.goal,replay.goal)
+        arena.command(a,Command(Op.RESIGN,id=replay.id))
+        listOf(a,b).forEach { arena.command(it,Command(Op.LEAVE,id=replay.id)) }
+        arena.command(a,Command(Op.FRIEND,target="bob"))
+        arena.command(b,Command(Op.ACCEPT,target="alex"))
+        arena.command(a,Command(Op.HOST,GameKind.BACKGAMMON,variant=GameVariant.HYPER,goal=5))
+        arena.command(a,Command(Op.INVITE,target="bob"))
+        val inv=b.snapshot().invitations.single()
+        assertEquals(GameVariant.HYPER,inv.variant)
+        assertEquals(5,inv.goal)
+        arena.command(old,Command(Op.JOIN,value=inv.code))
+        assertNull(old.snapshot().match)
+        arena.command(b,Command(Op.JOIN,value=inv.code))
+        val match=b.snapshot().match!!
+        assertEquals(3,match.scene.bg!!.rules.piecesPerPlayer)
+        assertEquals(5,match.scene.cube!!.length)
+        arena.close(b)
+        val rejoined=ArenaService.Client(b.user)
+        arena.open(rejoined)
+        assertEquals(match.variant,rejoined.snapshot().match!!.variant)
+        assertEquals(5,rejoined.snapshot().match!!.goal)
+    }
+
+    @Test fun khajScoringStopsBothClocksAndSurvivesReconnection() {
+        val users=repo()
+        var t=0L
+        val arena=ArenaService(ArenaStore(ds),users) { t }
+        val clients=List(2) { ArenaService.Client(users.create("player$it","p$it","hash",false)!!).also(arena::open) }
+        clients.forEach { arena.command(it,Command(Op.QUEUE,GameKind.KHAJ)) }
+        repeat(48) {
+            val current=clients.first { it.snapshot().match!!.run { turn==seat } }
+            val view=current.snapshot().match!!
+            val card=view.scene.cards.first()
+            val take=com.navidabbasian.kibord.games.khaj.KhajRules.choices(card,view.scene.khaj!!.table).first()
+            arena.command(current,Command(Op.PLAY,id=view.id,seq=view.seq+1,value=card.id,
+                target=take.joinToString(","){ c->c.id }))
+            if(it<47) { t+=2000; arena.tick() }
+        }
+        val a=clients.first()
+        val b=clients.last()
+        val score=a.snapshot().match!!
+        assertEquals(7000,score.breakMillis)
+        assertEquals(30,score.seconds)
+        assertEquals(score.scene.khaj,b.snapshot().match!!.scene.khaj)
+        val next=clients.first { it.snapshot().match!!.run { turn==seat } }
+        assertTrue(next.snapshot().match!!.scene.moves.isEmpty())
+        val pending=next.snapshot().match!!.scene
+        val card=pending.cards.first()
+        val take=com.navidabbasian.kibord.games.khaj.KhajRules.choices(card,pending.khaj!!.table).first()
+        val action=Command(Op.PLAY,id=score.id,seq=49,value=card.id,target=take.joinToString(","){it.id})
+        arena.command(next,action)
+        assertEquals(48,next.snapshot().match!!.seq)
+        t+=2000
+        arena.close(b)
+        t+=10_000
+        arena.open(ArenaService.Client(b.user))
+        assertEquals(5000,a.snapshot().match!!.breakMillis)
+        t+=5000
+        arena.tick()
+        assertEquals(0,a.snapshot().match!!.breakMillis)
+        assertEquals(30,a.snapshot().match!!.seconds)
+    }
 }

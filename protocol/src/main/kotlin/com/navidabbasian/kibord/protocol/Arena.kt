@@ -3,6 +3,9 @@ package com.navidabbasian.kibord.protocol
 import com.navidabbasian.kibord.core.cards.Card
 import com.navidabbasian.kibord.core.cards.Suit
 import com.navidabbasian.kibord.games.hokm.engine.HokmPhase
+import com.navidabbasian.kibord.games.hokm.engine.MordabadiRules
+import com.navidabbasian.kibord.games.shelem.engine.ShelemRules
+import com.navidabbasian.kibord.games.uno.engine.UnoRules
 import com.navidabbasian.kibord.games.hokm.engine.TrickCard
 import com.navidabbasian.kibord.games.khaj.KhajView
 import com.navidabbasian.kibord.games.uno.engine.UnoCard
@@ -22,10 +25,55 @@ enum class GameKind(val title: String, val seats: IntRange, private val teams: B
     SPY("جاسوس", 3..10, party = true), INFILTRATOR("نفوذی", 3..10, party = true),
     KHAJ("۷ خاج", 2..2);
 
+    val variants get() = GameVariant.entries.filter { it == GameVariant.DEFAULT || it.game == this }
+
+    fun goals(size: Int) = when (this) {
+        DOOZ -> listOf(1,3,5)
+        BACKGAMMON -> listOf(1,3,5,7)
+        HOKM -> if (size==3) MordabadiRules.DEBT_LIMITS else listOf(3,5,7)
+        SHELEM -> ShelemRules.TARGETS
+        UNO -> UnoRules.TARGETS
+        else -> listOf(0)
+    }
+    fun defaultGoal(size: Int) = when (this) {
+        DOOZ -> 1
+        BACKGAMMON -> 3
+        HOKM -> if (size==3) 17 else 3
+        SHELEM -> 500
+        else -> 0
+    }
+
     val defaultSeats get() = if (this == HOKM) 4 else seats.first
     fun hasTeams(size: Int) = teams && size == 4
     fun requiresExtendedCards(size: Int) = this == KHAJ || (this == HOKM && size != 4)
 }
+
+/** Default selections keep the previous wire format and can share queues with earlier clients. */
+@Serializable
+enum class GameVariant(val game: GameKind?, val title: String, val hint: String) {
+    DEFAULT(null, "", ""),
+    SAFE_START(GameKind.LUDO, "شروع امن", "زدن مهره روی خانه‌های شروع ممنوعه. سه شش پیاپی نوبت رو می‌سوزونه."),
+    UNLIMITED_SIX(GameKind.LUDO, "شش آزاد", "با سه شش پیاپی نوبتت نمی‌سوزه. خونه‌های شروع امن نیستن."),
+    SAFE_UNLIMITED(GameKind.LUDO, "امن و آزاد", "خونه‌های شروع امن هستن و با سه شش پیاپی نوبتت نمی‌سوزه."),
+    DUTCH(GameKind.BACKGAMMON, "هلندی", "با ۱۵ مهره بیرون از تخته شروع کن. اول همهٔ مهره‌ها رو وارد کن."),
+    HYPER(GameKind.BACKGAMMON, "هایپرگامون", "بازی سریع با سه مهره برای هر نفر."),
+    IRANI(GameKind.BACKGAMMON, "ایرانی", "دست به مهره، بدون کوبه و با قانون زدن در خانه."),
+    SEVEN_ZERO(GameKind.UNO, "هفت‌صفر", "با ۷ دستت رو عوض کن. با ۰ دست‌ها یک نفر می‌چرخن."),
+    NO_BONUS(GameKind.SHELEM, "بدون پاداش", "گرفتن همهٔ برگ‌ها به‌تنهایی امتیاز رو دو برابر نمی‌کنه."),
+    MERCILESS(GameKind.UNO, "بی‌رحم", "با کارت جریمهٔ هم‌نوع، جریمه رو به نفر بعدی منتقل کن.")
+}
+
+fun GameKind.variantTitle(variant: GameVariant, size: Int): String = when {
+    variant != GameVariant.DEFAULT -> variant.title
+    this == GameKind.BACKGAMMON -> "استاندارد"
+    this == GameKind.UNO || this == GameKind.LUDO -> "کلاسیک"
+    this == GameKind.SHELEM -> "با پاداش"
+    this == GameKind.HOKM -> when(size) { 2 -> "دونفره"; 3 -> "مردابادی"; else -> "تیمی" }
+    else -> ""
+}
+
+fun GameKind.tableTitle(variant: GameVariant, size: Int) =
+    title + variantTitle(variant, size).let { if (it.isEmpty()) "" else " · $it" }
 
 @Serializable enum class Op {
     OPEN, QUEUE, HOST, JOIN, CANCEL, FILL, PLAY, RESIGN, LEAVE, AGAIN, RANK, FRIEND, ACCEPT, REMOVE, BLOCK,
@@ -36,6 +84,7 @@ enum class GameKind(val title: String, val seats: IntRange, private val teams: B
     val op: Op, val game: GameKind = GameKind.DOOZ, val size: Int = game.defaultSeats, val ranked: Boolean = false,
     val id: String = "", val seq: Int = 0, val value: String = "", val target: String = "",
     val lifetime: Boolean = false, val friends: Boolean = false, val overall: Boolean = false,
+    val variant: GameVariant = GameVariant.DEFAULT, val goal: Int = game.defaultGoal(size),
 )
 
 @Serializable data class Choice(val key: String, val label: String, val from: Int? = null, val to: Int? = null)
@@ -84,11 +133,13 @@ object FairRoll {
     val played: List<Card> = emptyList(), val top: UnoCard? = null,
     val commitment: String? = null, val proof: RollProof? = null,
     val hokm: HokmView? = null, val khaj: KhajView? = null,
+    val pendingDraw: Int = 0, val unoScores: List<Int> = emptyList(), val unoRound: Int = 1,
 )
 @Serializable data class Person(val username: String, val name: String, val status: String = "", val frame: String = "")
 @Serializable data class QueueView(
     val game: GameKind, val size: Int, val ranked: Boolean, val elapsed: Int, val ready: Int, val window: Int,
     val room: String = "", val host: Boolean = false, val fill: Boolean = false, val players: List<String> = emptyList(),
+    val variant: GameVariant = GameVariant.DEFAULT, val goal: Int = game.defaultGoal(size),
 )
 @Serializable data class Finish(
     val winners: List<Int>, val reason: String, val delta: Int?, val coins: Int, val requested: List<Int>,
@@ -98,6 +149,8 @@ object FairRoll {
     val id: String, val game: GameKind, val ranked: Boolean, val players: List<Person>, val seat: Int, val turn: Int,
     val seq: Int, val seconds: Int, val scene: Scene, val paused: String? = null,
     val chat: List<String> = emptyList(), val result: Finish? = null,
+    val variant: GameVariant = GameVariant.DEFAULT, val breakMillis: Int = 0,
+    val goal: Int = game.defaultGoal(players.size),
 )
 @Serializable data class Mission(val title: String, val done: Int, val goal: Int, val reward: Int)
 @Serializable data class Wallet(
@@ -105,7 +158,8 @@ object FairRoll {
     val items: List<String> = emptyList(), val wearing: String = "", val missions: List<Mission> = emptyList(),
     val played: Int = 0, val won: Int = 0,
 )
-@Serializable data class Invite(val host: String, val code: String, val game: GameKind)
+@Serializable data class Invite(val host: String, val code: String, val game: GameKind,
+    val variant: GameVariant = GameVariant.DEFAULT, val size: Int = game.defaultSeats, val goal: Int = game.defaultGoal(size))
 @Serializable data class Contacts(
     val friends: List<Person> = emptyList(), val requests: List<Person> = emptyList(),
     val blocked: List<Person> = emptyList(), val outgoing: List<String> = emptyList(),
@@ -120,6 +174,7 @@ object FairRoll {
     val found: Person? = null, val note: String? = null, val terminal: Boolean = false,
     /** Servers predating two- and three-player Hokm omit this field. */
     val extendedCards: Boolean = false,
+    val variantsEnabled: Boolean = false,
 )
 
 object ArenaWire {

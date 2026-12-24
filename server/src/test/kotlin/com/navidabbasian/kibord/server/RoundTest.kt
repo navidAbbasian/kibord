@@ -5,8 +5,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RoundTest {
-    private fun simulate(game: GameKind, seats: Int) {
-        val session = round(game, List(seats) { "p$it" })
+    private fun simulate(game: GameKind, seats: Int, variant: GameVariant = GameVariant.DEFAULT, goal:Int = game.defaultGoal(seats)) {
+        val session = round(game, List(seats) { "p$it" }, variant, goal)
         var n = 0
         while (session.winners == null) {
             val seat = session.turn
@@ -42,7 +42,37 @@ class RoundTest {
 
     @Test fun twentyMatches() = repeat(20) { simulate(GameKind.BACKGAMMON, 2) }
     @Test fun colors() { for (n in 2..4) repeat(4) { simulate(GameKind.UNO, n) } }
-    @Test fun ludo() { for (n in 2..4) simulate(GameKind.LUDO, n) }
+    @Test fun ludo() {
+        for (variant in GameKind.LUDO.variants) for (n in 2..4) {
+            val rules = round(GameKind.LUDO, List(n) { "p$it" }, variant).view(0).ludo!!.rules
+            assertEquals(variant in listOf(GameVariant.DEFAULT,GameVariant.SAFE_START), rules.tripleSixLosesTurn)
+            assertEquals(variant in listOf(GameVariant.SAFE_START,GameVariant.SAFE_UNLIMITED), rules.safeStartSquares)
+            simulate(GameKind.LUDO, n, variant)
+        }
+    }
+
+    @Test fun gridSeriesCountsWinsAndRetainsLastBoardDuringBreak() {
+        val series = round(GameKind.DOOZ,listOf("a","b"),goal=3)
+        fun play(vararg cells:Int) = cells.forEach { series.act(series.turn,it.toString()) }
+        play(0,1,2,4,3,5,7,6,8) // tie, alternate starter
+        assertNull(series.winners)
+        assertEquals(1,series.turn)
+        assertTrue(series.breakView(1).text.contains("مساوی"))
+        repeat(3) { win ->
+            play(3,0,4,1,8,2)
+            if (win<2) {
+                assertNull(series.winners)
+                assertEquals(3000,series.breakMillis)
+                assertEquals(1,series.turn)
+                assertTrue(series.breakView(0).dooz!!.startsWith("XXX"))
+                assertTrue(series.breakView(0).moves.isEmpty())
+                assertEquals(9,series.view(1).moves.size)
+            }
+        }
+        assertEquals(listOf(0),series.winners)
+        assertEquals(0,series.breakMillis)
+        assertEquals("تو 3",series.view(0).table.first())
+    }
     @Test fun hokm() = repeat(3) { for (size in 2..4) simulate(GameKind.HOKM, size) }
     @Test fun khaj() = repeat(3) { simulate(GameKind.KHAJ, 2) }
     @Test fun shelem() = repeat(3) { simulate(GameKind.SHELEM, 4) }
@@ -70,5 +100,40 @@ class RoundTest {
                 g.act(g.turn, key, if (key == "submit") "|||||" else "بزرگ")
             }
         }
+    }
+
+    @Test fun allOnlineVariantsUseTheirOwnRules() {
+        for (v in GameKind.BACKGAMMON.variants) {
+            val board = round(GameKind.BACKGAMMON,listOf("a","b"),v).view(0).bg!!
+            assertEquals(if(v==GameVariant.DEFAULT) "STANDARD" else v.name, board.rules.variant.name)
+            assertEquals(v!=GameVariant.IRANI,board.rules.usesCube)
+            simulate(GameKind.BACKGAMMON,2,v)
+        }
+        for (v in GameKind.UNO.variants) for (n in 2..4) repeat(4) { simulate(GameKind.UNO,n,v) }
+        simulate(GameKind.UNO,3,GameVariant.SEVEN_ZERO,200)
+        simulate(GameKind.UNO,4,GameVariant.MERCILESS,500)
+        simulate(GameKind.SHELEM,4,GameVariant.NO_BONUS,1165)
+        simulate(GameKind.HOKM,3,goal=11)
+        assertTrue(runCatching { round(GameKind.UNO,listOf("a","b"),GameVariant.DUTCH) }.isFailure)
+    }
+
+    @Test fun scoringPausesBeforeNewKhajHand() {
+        val game = KhajRound()
+        repeat(48) { n ->
+            game.stepBot()
+            val v = game.view(0).khaj!!
+            when {
+                n==47 -> {
+                    assertEquals(2,v.round)
+                    assertEquals(v.scores, v.points)
+                    assertEquals(v.points, v.summary.map { it.total })
+                    assertEquals(7000,game.breakMillis)
+                }
+                n%8==7 -> assertEquals(1500,game.breakMillis)
+                else -> assertEquals(0,game.breakMillis)
+            }
+        }
+        game.stepBot()
+        assertTrue(game.view(0).khaj!!.summary.isEmpty())
     }
 }

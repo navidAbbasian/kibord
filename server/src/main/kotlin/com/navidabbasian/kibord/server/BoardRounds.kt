@@ -10,11 +10,13 @@ import kotlin.random.asKotlinRandom
 internal val shuffle = SecureRandom().asKotlinRandom()
 
 internal abstract class Round {
+    open val breakMillis get() = 0
     open fun competing(seat: Int) = true
     abstract val turn: Int
     abstract val winners: List<Int>?
     open val turnSeconds get() = 30
     abstract fun view(seat: Int): Scene
+    open fun breakView(seat: Int) = view(seat)
     abstract fun apply(key: String, input: String)
     open fun bot(): Pair<String, String> = view(turn).moves.first().key to ""
     fun act(seat: Int, key: String, input: String = "") {
@@ -30,26 +32,66 @@ internal abstract class Round {
         if (seat == turn && winners == null) produce() else emptyList()
 }
 
-internal fun round(kind: GameKind, names: List<String>): Round = when (kind) {
-    GameKind.DOOZ -> GridRound()
-    GameKind.BACKGAMMON -> BackgammonRound()
-    GameKind.LUDO -> LudoRound(names)
-    GameKind.HOKM -> HokmRound(names.size)
-    GameKind.KHAJ -> KhajRound()
-    GameKind.SHELEM -> ShelemRound()
-    GameKind.UNO -> ColorRound(names.size)
-    GameKind.NAMES -> NamesRound(names)
-    GameKind.MAFIA, GameKind.SPY, GameKind.INFILTRATOR -> HiddenRound(kind, names)
+internal fun round(kind: GameKind, names: List<String>, variant: GameVariant = GameVariant.DEFAULT,
+                   goal: Int = kind.defaultGoal(names.size)): Round {
+    require(variant in kind.variants && names.size in kind.seats && goal in kind.goals(names.size))
+    return when (kind) {
+        GameKind.DOOZ -> GridRound(goal)
+        GameKind.BACKGAMMON -> BackgammonRound(when (variant) {
+            GameVariant.DUTCH -> BgRules.DUTCH
+            GameVariant.HYPER -> BgRules.HYPER
+            GameVariant.IRANI -> BgRules.IRANI
+            else -> BgRules.STANDARD
+        },goal)
+        GameKind.LUDO -> LudoRound(names, LudoRules(
+            tripleSixLosesTurn = variant != GameVariant.UNLIMITED_SIX && variant != GameVariant.SAFE_UNLIMITED,
+            safeStartSquares = variant == GameVariant.SAFE_START || variant == GameVariant.SAFE_UNLIMITED,
+        ))
+        GameKind.HOKM -> HokmRound(names.size,goal)
+        GameKind.KHAJ -> KhajRound()
+        GameKind.SHELEM -> ShelemRound(goal,variant != GameVariant.NO_BONUS)
+        GameKind.UNO -> ColorRound(names.size, variant,goal)
+        GameKind.NAMES -> NamesRound(names)
+        GameKind.MAFIA, GameKind.SPY, GameKind.INFILTRATOR -> HiddenRound(kind, names)
+    }
 }
 
-internal class GridRound : Round() {
+internal class GridRound(private val goal: Int = 1) : Round() {
     private var board = DoozBoard()
-    override val turn get() = (9 - board.emptyCells.size) % 2
+    private var starter = 0
+    private var previous: DoozBoard? = null
+    private val wins = intArrayOf(0, 0)
+    override val breakMillis get() = if (previous != null) 3000 else 0
+    override val turn get() = (starter + 9 - board.emptyCells.size) % 2
     override val winners get() = if (board.isOver) listOfNotNull(board.winner?.mark?.ordinal) else null
     override fun view(seat: Int) = Scene(if (seat == 0) "مهرهٔ تو ×" else "مهرهٔ تو ○", options(seat) {
         board.emptyCells.map { Choice(it.toString(), "خانهٔ ${it + 1}") }
-    }, dooz = board.pattern())
-    override fun apply(key: String, input: String) { board = board.place(key.toInt(), DoozMark.entries[turn]) }
+    }, dooz = board.pattern(), table = if (goal == 1) emptyList() else
+        listOf("تو ${wins[seat]}", "حریف ${wins[1-seat]}", "تا $goal برد"))
+
+    override fun breakView(seat: Int): Scene {
+        val last = requireNotNull(previous)
+        val label = when (last.winner?.mark?.ordinal) {
+            null -> "این دست مساوی شد"
+            seat -> "این دست رو بردی"
+            else -> "حریفت این دست رو برد"
+        }
+        return view(seat).copy(text = label, moves = emptyList(), dooz = last.pattern())
+    }
+
+    override fun apply(key: String, input: String) {
+        previous = null
+        board = board.place(key.toInt(), DoozMark.entries[turn])
+        if (!board.isOver) return
+        val winner = board.winner?.mark?.ordinal
+        if (winner != null) wins[winner]++
+        // A single board can end in a draw. Series reuse local play's loser-starts rule.
+        if (goal == 1 || (winner != null && wins[winner] == goal)) return
+        previous = board
+        starter = 1 - (winner ?: starter)
+        board = DoozBoard()
+    }
+
     override fun bot() = DoozBot(shuffle).chooseMove(board, DoozMark.entries[turn], DoozDifficulty.MEDIUM).toString() to ""
 }
 
@@ -72,11 +114,11 @@ internal class Dice : DiceRoller {
     override fun roll() = requireNotNull(proof).dice[index++]
 }
 
-internal class BackgammonRound : Round() {
+internal class BackgammonRound(private val rules: BgRules = BgRules.STANDARD, goal: Int = 3) : Round() {
     private val dice = Dice()
-    private val engine = BgEngine(BgRules.STANDARD, dice)
+    private val engine = BgEngine(rules, dice)
     private var board = engine.createGame()
-    private var match = BgMatchRules.newMatch(3)
+    private var match = BgMatchRules.newMatch(goal)
     override val turnSeconds = 45
     override val turn get() = (match.doubleOfferedBy?.opponent ?: board.turn ?: BgPlayer.WHITE).ordinal
     override val winners get() = match.matchWinner?.let { listOf(it.ordinal) }
@@ -90,7 +132,7 @@ internal class BackgammonRound : Round() {
             board.phase == BgPhase.ROLLING -> "نوبت تاس"
             else -> "تاس باقی‌مانده  " + board.remainingDice.joinToString(" و ")
         }
-        val text = "تو $side  ·  سفید ${match.scoreWhite}  ·  سیاه ${match.scoreBlack}  ·  تا ۳\n$status"
+        val text = "تو $side  ·  سفید ${match.scoreWhite}  ·  سیاه ${match.scoreBlack}  ·  تا ${match.length}\n$status"
         return Scene(text, options(seat) {
             when {
                 match.doubleOfferedBy != null -> listOf(Choice("take", "قبول کوبه"), Choice("drop", "واگذاری دست"))
@@ -104,7 +146,7 @@ internal class BackgammonRound : Round() {
                 }
                 else -> buildList {
                     add(Choice("roll", "تاس بریز"))
-                    if (board.phase == BgPhase.ROLLING && BgMatchRules.canDouble(match, BgPlayer.entries[turn]))
+                    if (rules.usesCube && board.phase == BgPhase.ROLLING && BgMatchRules.canDouble(match, BgPlayer.entries[turn]))
                         add(Choice("double", "کوبه ×${match.cubeValue * 2}"))
                 }
             }
@@ -150,14 +192,14 @@ internal class BackgammonRound : Round() {
     }
 }
 
-internal class LudoRound(names: List<String>) : Round() {
+internal class LudoRound(names: List<String>, rules: LudoRules = LudoRules()) : Round() {
     private val colors = if (names.size == 2) listOf(LudoColor.RED, LudoColor.YELLOW)
         else LudoColor.entries.take(names.size)
     private val dice = Dice()
     private var game = LudoEngine.newGame(LudoColor.entries.map { color ->
         val i = colors.indexOf(color)
         LudoSeat(color, if (i < 0) LudoSeatKind.EMPTY else LudoSeatKind.HUMAN, names.getOrNull(i).orEmpty())
-    })
+    }, rules)
     override val turn get() = colors.indexOf(game.turn)
     override val winners get() = game.finished.firstOrNull()?.let { listOf(colors.indexOf(it)) }
     override fun view(seat: Int) = Scene(

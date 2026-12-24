@@ -15,7 +15,7 @@ internal class ArenaSocket(token: String, url: String = "${Endpoints.socket}/ws/
     private var last: GameView? = null
     @Volatile private var sent: String? = null
     private val socket = http.newWebSocket(
-        Request.Builder().url(url).header("X-KiBord-Cards","2").header("Authorization","Bearer $token").build(),
+        Request.Builder().url(url).header("X-KiBord-Cards","2").header("X-KiBord-Variants","1").header("Authorization","Bearer $token").build(),
         object : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket,text: String) {
                 val state = runCatching { ArenaWire.state(text) }.getOrNull()

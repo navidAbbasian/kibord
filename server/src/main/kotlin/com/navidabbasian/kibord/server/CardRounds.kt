@@ -9,6 +9,7 @@ import com.navidabbasian.kibord.games.khaj.KhajRules
 import com.navidabbasian.kibord.protocol.HokmView
 import com.navidabbasian.kibord.protocol.Choice
 import com.navidabbasian.kibord.protocol.Scene
+import com.navidabbasian.kibord.protocol.GameVariant
 
 private fun Card.label() = "${suit.symbol} ${rank.label}"
 private fun Card.choice() = Choice(id, label())
@@ -17,12 +18,12 @@ private fun team(n: Int) = listOf(n, n + 2)
 private fun scores(seat: Int, values: List<Int>) =
     "تیم تو ${seat % 2 + 1}  ·  امتیاز تیم‌ها ${values.joinToString(" و ")}"
 
-internal class HokmRound(private val count: Int) : Round() {
+internal class HokmRound(private val count: Int, goal: Int) : Round() {
     private var seats = (0 until count).toList()
     private val variant = HokmVariant.entries.single { it.playerCount == count }
     private var game = HokmRules.startHand(
-        if (count == 3) MordabadiRules.newMatch(17, shuffle)
-        else HokmRules.newMatch(variant, 3, HokmRules.firstHakemDeal(variant, shuffle).hakem), shuffle
+        if (count == 3) MordabadiRules.newMatch(goal, shuffle)
+        else HokmRules.newMatch(variant, goal, HokmRules.firstHakemDeal(variant, shuffle).hakem), shuffle
     )
     private var pending: BotCollect? = null
     private var previous = emptyList<TrickCard>()
@@ -110,6 +111,12 @@ internal class HokmRound(private val count: Int) : Round() {
 
 internal class KhajRound : Round() {
     private var game = KhajRules.start(shuffle)
+    override val breakMillis get() = when {
+        game.winner != null -> 0
+        game.points.isNotEmpty() -> KhajRules.SCORE_MILLIS
+        game.last != null && game.hands.all { it.size == 4 } -> KhajRules.DEAL_MILLIS
+        else -> 0
+    }
     override val turn get() = game.turn
     override val winners get() = game.winner?.let { listOf(it) }
     override fun view(seat: Int): Scene {
@@ -124,8 +131,8 @@ internal class KhajRound : Round() {
     override fun bot() = KhajRules.bot(game).let { (card,take) -> card.id to take.joinToString(",") { it.id } }
 }
 
-internal class ShelemRound : Round() {
-    private var game = ShelemEngine.newMatch(ShelemSettings(targetScore = 500), shuffle)
+internal class ShelemRound(goal: Int, bonus: Boolean) : Round() {
+    private var game = ShelemEngine.newMatch(ShelemSettings(targetScore = goal, shelemBonus = bonus), shuffle)
     private val discards = mutableListOf<Card>()
     private var last = emptyList<String>()
     override val turn get() = if (game.phase == ShelemPhase.BIDDING) game.bidTurn else game.turn
@@ -202,8 +209,15 @@ private fun UnoCard.label() = (color?.fa?.plus(" ") ?: "") + when (kind) {
     UnoKind.WILD_DRAW_FOUR -> "+۴"
 }
 
-internal class ColorRound(private val count: Int) : Round() {
-    private var game = UnoEngine.newMatch(UnoSettings(players = count, target = 0), shuffle)
+internal class ColorRound(private val count: Int, variant: GameVariant, goal: Int) : Round() {
+    private val mode = when (variant) {
+        GameVariant.SEVEN_ZERO -> UnoMode.SEVEN_ZERO
+        GameVariant.MERCILESS -> UnoMode.MERCILESS
+        else -> UnoMode.CLASSIC
+    }
+    private var game = UnoEngine.newMatch(UnoSettings(mode, players = count, target = goal), shuffle)
+    override var breakMillis = 0
+        private set
     override val turn get() = game.unoPending ?: game.turn
     override val turnSeconds get() = if (game.unoPending!=null) 6 else 30
     override val winners get() = game.matchWinner?.let(::listOf)
@@ -211,14 +225,16 @@ internal class ColorRound(private val count: Int) : Round() {
     private fun choices(): List<Choice> = when {
         game.unoPending != null -> listOf(Choice("call", "اونو!"), Choice("penalty", "جریمهٔ دو برگ"))
         game.phase == UnoPhase.CHOOSE_COLOR -> UnoColor.entries.map { Choice(it.name, it.fa) }
-        game.pendingDraw > 0 -> listOf(Choice("penaltyDraw", "کشیدن جریمه"))
+        game.phase == UnoPhase.CHOOSE_SWAP -> (0 until count).filter { it != turn }
+            .map { Choice("swap/$it", "تعویض با نفر ${it+1}", to = it) }
         else -> buildList {
             UnoEngine.legalPlays(game, turn).forEach { card ->
                 if (card.isWild) UnoColor.entries.forEach { color ->
                     add(Choice("${card.id}:${color.name}", "${card.label()} · ${color.fa}"))
                 } else add(Choice(card.id.toString(), card.label()))
             }
-            if (game.drawnCard == null) add(Choice("draw", "یک برگ بکش")) else add(Choice("keep", "نگه دار"))
+            if (game.pendingDraw > 0) add(Choice("penaltyDraw", "کشیدن ${game.pendingDraw} کارت جریمه"))
+            else if (game.drawnCard == null) add(Choice("draw", "یک برگ بکش")) else add(Choice("keep", "نگه دار"))
         }
     }
 
@@ -227,11 +243,13 @@ internal class ColorRound(private val count: Int) : Round() {
             if (game.direction == 1) "↻" else "↺",
         options(seat, ::choices), game.hands[seat].map { it.label() },
         game.hands.mapIndexed { i, hand -> "${i+1} · ${hand.size} برگ" },
-        colors = game.hands[seat], top = game.topCard,
+        colors = game.hands[seat], top = game.topCard, pendingDraw = game.pendingDraw,
+        unoScores = game.totals, unoRound = game.roundNumber,
     )
 
     override fun apply(key: String, input: String) {
         game = when {
+            key.startsWith("swap/") -> UnoEngine.chooseSwap(game, key.substringAfter("/").toInt())
             key == "call" -> UnoEngine.callUno(game, turn)
             key == "penalty" -> UnoEngine.penalizeUno(game)
             key == "draw" -> UnoEngine.drawCard(game, turn)
@@ -245,10 +263,17 @@ internal class ColorRound(private val count: Int) : Round() {
                 else UnoEngine.playCard(game, turn, card, color)
             }
         }
+        breakMillis = if (game.phase==UnoPhase.ROUND_OVER) {
+            game = UnoEngine.newRound(game,shuffle)
+            4000
+        } else 0
     }
     override fun bot(): Pair<String, String> {
-        if (game.unoPending != null || game.phase != UnoPhase.PLAYING) return super.bot()
-        val card = UnoBot.choosePlay(game, turn, shuffle) ?: return super.bot()
+        if (game.unoPending != null) return super.bot()
+        if (game.phase == UnoPhase.CHOOSE_SWAP) return "swap/${UnoBot.chooseSwapTarget(game,turn)}" to ""
+        if (game.phase != UnoPhase.PLAYING) return super.bot()
+        val card = (if (game.pendingDraw > 0) UnoBot.chooseStack(game,turn,shuffle)
+            else UnoBot.choosePlay(game, turn, shuffle)) ?: return super.bot()
         val key = if (card.isWild) "${card.id}:${UnoBot.pickColor(game.hands[turn],shuffle).name}" else card.id.toString()
         return key to ""
     }

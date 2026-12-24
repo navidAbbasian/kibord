@@ -53,6 +53,24 @@ class ArenaIntegrationTest {
                     sockets += connect(index)
                     val lobby = sockets.last().until { it.wallet.played==0 && !it.terminal }
                     assertTrue(lobby.extendedCards)
+                    assertTrue(lobby.variantsEnabled)
+                }
+                for (variant in GameVariant.entries.filter { it.game!=null }) {
+                    val kind=variant.game!!
+                    val goal=kind.goals(kind.defaultSeats).last()
+                    val players=sockets.take(kind.defaultSeats)
+                    players.first().send(Command(Op.HOST,kind,variant=variant,goal=goal))
+                    val room=players.first().until { it.queue?.variant==variant }.queue!!
+                    assertEquals(goal,room.goal)
+                    players.drop(1).forEach { it.send(Command(Op.JOIN,value=room.room)) }
+                    val views=players.map { it.until { s-> s.match?.variant==variant }.match!! }
+                    assertTrue(views.all { it.id==views.first().id && it.goal==goal })
+                    players.first().send(Command(Op.RESIGN,id=views.first().id))
+                    players.forEach { player ->
+                        player.until { it.match?.result!=null }
+                        player.send(Command(Op.LEAVE,id=views.first().id))
+                        player.until { it.match==null }
+                    }
                 }
                 val games = listOf(GameKind.BACKGAMMON to 2, GameKind.LUDO to 2, GameKind.UNO to 2,
                     GameKind.HOKM to 2, GameKind.HOKM to 3, GameKind.HOKM to 4, GameKind.SHELEM to 4,

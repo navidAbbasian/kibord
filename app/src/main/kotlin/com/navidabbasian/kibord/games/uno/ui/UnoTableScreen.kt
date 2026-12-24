@@ -60,8 +60,7 @@ import com.navidabbasian.kibord.core.cards.*
 fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
     val me=state.mySeat
     val hand=game.hands[me]
-    val myCall=game.unoPending==me
-    val active=game.phase==UnoPhase.PLAYING && game.turn==me && game.unoPending==null && !state.dealing
+    val active=game.phase==UnoPhase.PLAYING && game.turn==me && !state.dealing
     val drawn=game.drawnCard
     var pendingWild by remember(game.turn,hand,game.phase) { mutableStateOf<UnoCard?>(null) }
     val startColor=game.phase==UnoPhase.CHOOSE_COLOR && game.turn==me && !state.dealing
@@ -72,9 +71,9 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
     }
     val desk=DeskState(
         game=CardGame.UNO,me=me,names=game.hands.indices.map(state::seatName),
-        counts=game.hands.map { it.size },turn=game.unoPending?:game.turn,
-        hand=hand.map { DeskCard(it) },legal=if(myCall) emptySet() else UnoEngine.legalPlays(game,me).mapTo(mutableSetOf()) { it.id.toString() },
-        enabled=(active||myCall)&&pendingWild==null,
+        counts=game.hands.map { it.size },turn=game.turn,
+        hand=hand.map { DeskCard(it) },legal=UnoEngine.legalPlays(game,me).mapTo(mutableSetOf()) { it.id.toString() },
+        enabled=active&&pendingWild==null,
         subtitle=mode+" · "+game.totals[me].toPersianDigits()+" امتیاز",
         caption=when {
             game.pendingDraw>0 -> "جریمه · "+game.pendingDraw.toPersianDigits()+" برگ"
@@ -82,26 +81,23 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
         },
         status=when {
             state.dealing -> "پخش کارت‌ها"
-            myCall -> "وقتشه بگی اونو!"
             active && drawn!=null -> "کارت تازه رو بازی کن یا نگه دار"
             active && game.pendingDraw>0 -> "جریمه رو بکش یا کارت بذار"
             else -> ""
         },
         top=DeskCard(game.topCard),color=game.currentColor,direction=game.direction,
-        draw=if(active && drawn==null && !myCall) DeskAction("draw",if(game.pendingDraw>0) "جریمه بکش" else "کارت بکش") else null,
+        draw=if(active && drawn==null) DeskAction("draw",if(game.pendingDraw>0) "جریمه بکش" else "کارت بکش") else null,
         actions=when {
-            myCall -> listOf(DeskAction("call","اونو!"))
             active && drawn!=null -> listOf(DeskAction("keep","نگه دار"))
             else -> emptyList()
         },
-        bubbles=state.unoBubbleSeat?.let { mapOf(it to "اونو!") }.orEmpty(),note=state.toast
+        note=state.toast
     )
     Box(Modifier.fillMaxSize()) {
         LocalDesk(desk) { key ->
             when(key) {
                 "draw" -> viewModel.humanDrawTap()
                 "keep" -> viewModel.humanKeepDrawn()
-                "call" -> viewModel.humanCallUno()
                 else -> hand.find { it.id.toString()==key }?.let { card ->
                     when {
                         card.isWild -> pendingWild=card
@@ -147,7 +143,6 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
                             state.opponentSeats(game.players).forEach { seat ->
                                 ChoiceBubble(
                                     main = state.seatName(seat).take(6),
-                                    sub = "${game.hands[seat].size.toPersianDigits()} برگ",
                                     size = 88.dp,
                                     mainFontSize = 16.sp,
                                     accent = unoColorOf(UnoColor.entries[seat % 4]),
@@ -162,7 +157,12 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
 
         // ---------------- خلاصه‌ی دست / پایان مسابقه ----------------
         if (game.phase == UnoPhase.ROUND_OVER || (game.phase == UnoPhase.MATCH_OVER && !state.showFinal)) {
-            RoundOverOverlay(state = state, game = game, viewModel = viewModel)
+            var reveal by remember(game.roundNumber) { mutableStateOf(false) }
+            LaunchedEffect(game.roundNumber) {
+                kotlinx.coroutines.delay(2300)
+                reveal = true
+            }
+            if (reveal) RoundOverOverlay(state = state, game = game, viewModel = viewModel)
         }
     }
 }

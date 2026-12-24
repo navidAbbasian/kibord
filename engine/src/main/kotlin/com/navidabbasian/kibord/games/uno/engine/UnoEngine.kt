@@ -4,7 +4,7 @@ import kotlin.random.Random
 
 /**
  * موتور خالص اونو: ساخت دسته، قانون‌سنجی، ماشین نوبت/جهت، اثر برگ‌ها
- * (رد شدن، برعکس، ‎+۲/+۴، هفت-صفر، انباشت بی‌رحم)، «اونو!» و امتیازشماری.
+ * (رد شدن، برعکس، ‎+۲/+۴، هفت-صفر، انباشت بی‌رحم) و امتیازشماری.
  * همه‌ی توابع تغییرناپذیرند و روی حرکت غیرقانونی استثنا می‌اندازند.
  */
 object UnoEngine {
@@ -160,7 +160,7 @@ object UnoEngine {
         val (drawn, pile, disc) = draw(state.drawPile, state.discard, 1)
         if (drawn.isEmpty()) {
             // برگی نمانده؛ نوبت می‌گذرد
-            return state.copy(turn = state.nextSeat(seat), unoPending = null)
+            return state.copy(turn = state.nextSeat(seat))
         }
         val card = drawn.first()
         val next = state.copy(
@@ -171,7 +171,7 @@ object UnoEngine {
         return if (isLegal(next, seat, card)) {
             next.copy(drawnCard = card)
         } else {
-            next.copy(turn = next.nextSeat(seat), unoPending = null)
+            next.copy(turn = next.nextSeat(seat))
         }
     }
 
@@ -187,7 +187,7 @@ object UnoEngine {
     /** برگ تازه‌کشیده را نگه دار؛ نوبت می‌گذرد */
     fun keepDrawn(state: UnoState): UnoState {
         requireNotNull(state.drawnCard) { "برگ کشیده‌ای در کار نیست" }
-        return state.copy(drawnCard = null, turn = state.nextSeat(state.turn), unoPending = null)
+        return state.copy(drawnCard = null, turn = state.nextSeat(state.turn))
     }
 
     /** جریمه‌ی انباشته را بکش و نوبت را بده (کشنده نوبتش می‌سوزد) */
@@ -203,7 +203,6 @@ object UnoEngine {
             pendingDraw = 0,
             chainKind = null,
             turn = state.nextSeat(seat),
-            unoPending = null,
         )
     }
 
@@ -220,27 +219,8 @@ object UnoEngine {
             hands = hands,
             phase = UnoPhase.PLAYING,
             swapSeat = null,
-            unoPending = if (hands[seat].size == 1) seat else null,
         )
         return afterSwap.copy(turn = afterSwap.nextSeat(seat))
-    }
-
-    /** اعلام «اونو!» — پنجره‌ی جریمه بسته می‌شود */
-    fun callUno(state: UnoState, seat: Int): UnoState {
-        require(state.unoPending == seat) { "اعلام اونو برای این صندلی باز نیست" }
-        return state.copy(unoPending = null)
-    }
-
-    /** مچ‌گیری: بازیکنی که اونو نگفته دو برگ جریمه می‌کشد */
-    fun penalizeUno(state: UnoState): UnoState {
-        val seat = requireNotNull(state.unoPending) { "کسی در پنجره‌ی اونو نیست" }
-        val (drawn, pile, disc) = draw(state.drawPile, state.discard, UnoRules.UNO_PENALTY)
-        return state.copy(
-            hands = state.hands.replace(seat, state.hands[seat] + drawn),
-            drawPile = pile,
-            discard = disc,
-            unoPending = null,
-        )
     }
 
     // ------------------------------------------------------------------
@@ -248,7 +228,7 @@ object UnoEngine {
     // ------------------------------------------------------------------
 
     private fun applyPlay(state: UnoState, seat: Int, card: UnoCard, chosenColor: UnoColor?): UnoState {
-        var hands = state.hands.replace(seat, state.hands[seat] - card)
+        val hands = state.hands.replace(seat, state.hands[seat] - card)
         val discard = state.discard + card
         val color = chosenColor ?: card.color!!
         var direction = state.direction
@@ -306,21 +286,16 @@ object UnoEngine {
                 return next.copy(
                     phase = UnoPhase.CHOOSE_SWAP,
                     swapSeat = seat,
-                    unoPending = if (next.hands[seat].size == 1) seat else null,
                 )
             }
             if (card.number == 0) {
                 // همه‌ی دست‌ها یک قدم در جهت بازی می‌چرخند
                 val rotated = List(next.players) { i -> next.hands[next.nextSeat(i, -1)] }
-                hands = rotated
                 next = next.copy(hands = rotated)
             }
         }
 
-        return next.copy(
-            turn = next.nextSeat(seat, steps),
-            unoPending = if (hands[seat].size == 1) seat else null,
-        )
+        return next.copy(turn = next.nextSeat(seat, steps))
     }
 
     // ------------------------------------------------------------------
@@ -345,7 +320,6 @@ object UnoEngine {
             roundWinner = winner,
             matchWinner = matchWinner,
             totals = totals,
-            unoPending = null,
             drawnCard = null,
             swapSeat = null,
         )

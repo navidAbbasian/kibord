@@ -34,7 +34,7 @@ const val UNO_HUMAN = 0
 
 enum class UnoStage { Setup, NetEntry, NetJoin, NetLobby, Playing }
 
-enum class UnoSoundEvent { PLAY, DRAW, HIT, UNO_CALL, CAUGHT, ROUND_END, MATCH_WON, MATCH_LOST }
+enum class UnoSoundEvent { PLAY, DRAW, HIT, ROUND_END, MATCH_WON, MATCH_LOST }
 
 /** انیمیشن جابه‌جایی دست‌ها در هفت-صفر */
 data class UnoHandAnim(
@@ -46,9 +46,6 @@ data class UnoHandAnim(
 private val BOT_NAMES = listOf(
     "سارا", "نیما", "مهسا", "رضا", "شبنم", "پیمان", "غزل", "بابک", "ترانه", "امید", "نگار", "کاوه",
 )
-
-/** مهلت اعلام «اونو!» برای انسان */
-const val UNO_WINDOW_MS = 2500L
 
 data class UnoUiState(
     val stage: UnoStage = UnoStage.Setup,
@@ -63,8 +60,6 @@ data class UnoUiState(
     /** پیام گذرای رویدادها */
     val toast: String? = null,
     val toastId: Int = 0,
-    /** حباب «اونو!» روی صندلی */
-    val unoBubbleSeat: Int? = null,
     val handAnim: UnoHandAnim? = null,
     val dealing: Boolean = false,
     /** بعد از رویت خلاصه‌ی دست آخر، صفحه‌ی برنده (هر گوشی برای خودش) */
@@ -108,7 +103,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
 
     private val random = Random(System.nanoTime())
     private var botJob: Job? = null
-    private var unoTimerJob: Job? = null
     private var toastJob: Job? = null
     private var animJob: Job? = null
     private var animId = 0
@@ -199,7 +193,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
                 game = game,
                 thinkingSeat = null,
                 toast = null,
-                unoBubbleSeat = null,
                 handAnim = null,
                 dealing = true,
                 showFinal = false,
@@ -219,7 +212,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
     /** برگشت به تنظیمات — در چندگوشی یعنی ترک میز */
     fun backToSetup() {
         botJob?.cancel()
-        unoTimerJob?.cancel()
         if (_uiState.value.netMode) session.leave()
         _uiState.update {
             it.copy(
@@ -300,7 +292,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
             thinkingSeat = s.thinkingSeat,
             toast = s.toast,
             toastId = s.toastId,
-            unoBubbleSeat = s.unoBubbleSeat,
             handAnim = s.handAnim?.let { a -> UnoNetHandAnim(a.id, a.moves.map { listOf(it.first, it.second) }) },
             dealing = s.dealing,
         )
@@ -338,7 +329,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
                 thinkingSeat = room.thinkingSeat,
                 toast = room.toast,
                 toastId = room.toastId,
-                unoBubbleSeat = room.unoBubbleSeat,
                 handAnim = room.handAnim?.let { a -> UnoHandAnim(a.id, a.moves.map { m -> m[0] to m[1] }) },
                 dealing = room.dealing,
                 mySeat = mySeat,
@@ -355,7 +345,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
             val myBefore = b.hands.getOrNull(mySeat)?.size ?: 0
             val myNow = g.hands.getOrNull(mySeat)?.size ?: 0
             if (myNow > myBefore && g.discard.size == b.discard.size) emit(if (b.pendingDraw > 0) UnoSoundEvent.HIT else UnoSoundEvent.DRAW)
-            if (room.unoBubbleSeat != null && before.unoBubbleSeat != room.unoBubbleSeat) emit(UnoSoundEvent.UNO_CALL)
             val overNow = g.phase == UnoPhase.ROUND_OVER || g.phase == UnoPhase.MATCH_OVER
             val overBefore = b.phase == UnoPhase.ROUND_OVER || b.phase == UnoPhase.MATCH_OVER
             if (overNow && !overBefore) emit(UnoSoundEvent.ROUND_END)
@@ -398,7 +387,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
                 UnoMessage.KeepDrawn -> doKeepDrawn(seat)
                 is UnoMessage.StartColor -> doChooseStartColor(seat, msg.color)
                 is UnoMessage.Swap -> doChooseSwap(seat, msg.target)
-                UnoMessage.CallUno -> doCallUno(seat)
                 UnoMessage.NextRound -> nextRound()
                 UnoMessage.PlayAgain -> if (g.phase == UnoPhase.MATCH_OVER) playAgain()
                 is UnoMessage.State -> Unit
@@ -500,15 +488,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
         doChooseSwap(mySeat, target)
     }
 
-    /** دکمه‌ی «اونو!» */
-    fun humanCallUno() {
-        if (isClient) {
-            session.send(UnoMessage.CallUno)
-            return
-        }
-        doCallUno(mySeat)
-    }
-
     /** «دست بعدی» از خلاصه‌ی دست */
     fun nextRound() {
         if (isClient) {
@@ -597,15 +576,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
         runBots()
     }
 
-    private fun doCallUno(seat: Int) {
-        val g = gameOrNull() ?: return
-        if (g.unoPending != seat) return
-        unoTimerJob?.cancel()
-        updateGame(UnoEngine.callUno(g, seat))
-        emit(UnoSoundEvent.UNO_CALL)
-        bubble(seat)
-    }
-
     /** متن جریمه‌خوردن — در محلی خطاب به «تو»، در چندگوشی با اسم صندلی */
     private fun eatToast(seat: Int, amount: Int): String {
         val ui = _uiState.value
@@ -643,37 +613,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun updateGame(next: UnoState) {
         mutate { it.copy(game = next) }
-        armUnoTimer(next)
-    }
-
-    /** پنجره‌ی «اونو!»: ربات‌ها فوری می‌گویند؛ آدم‌ها ~۲.۵ ثانیه فرصت دارند */
-    private fun armUnoTimer(g: UnoState) {
-        val seat = g.unoPending
-        if (seat == null) {
-            unoTimerJob?.cancel()
-            return
-        }
-        if (!_uiState.value.isHuman(seat)) return // ربات‌ها در حلقه‌ی خودشان اعلام می‌کنند
-        if (unoTimerJob?.isActive == true) return
-        unoTimerJob = viewModelScope.launch {
-            delay(UNO_WINDOW_MS)
-            val now = gameOrNull() ?: return@launch
-            if (now.unoPending == seat) {
-                val caught = runCatching { UnoEngine.penalizeUno(now) }.getOrNull() ?: return@launch
-                mutate { it.copy(game = caught) }
-                emit(UnoSoundEvent.CAUGHT)
-                val ui = _uiState.value
-                showToast(if (!ui.netMode || seat == ui.mySeat) "مچت رو گرفتن! +۲ 😱" else "مچ ${ui.seatName(seat)} رو گرفتن! +۲ 😱")
-            }
-        }
-    }
-
-    private fun bubble(seat: Int) {
-        mutate { it.copy(unoBubbleSeat = seat) }
-        viewModelScope.launch {
-            delay(1500)
-            mutate { if (it.unoBubbleSeat == seat) it.copy(unoBubbleSeat = null) else it }
-        }
     }
 
     private fun playHandAnim(moves: List<Pair<Int, Int>>) {
@@ -704,14 +643,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
                     val ui = _uiState.value
                     when {
                         g.phase == UnoPhase.ROUND_OVER || g.phase == UnoPhase.MATCH_OVER -> return@launch
-
-                        // ربات به یک برگ رسیده: همیشه فوری «اونو!» می‌گوید
-                        g.unoPending != null && !ui.isHuman(g.unoPending!!) -> {
-                            val seat = g.unoPending!!
-                            mutate { it.copy(game = UnoEngine.callUno(g, seat)) }
-                            emit(UnoSoundEvent.UNO_CALL)
-                            bubble(seat)
-                        }
 
                         g.phase == UnoPhase.CHOOSE_COLOR -> {
                             if (ui.isHuman(g.turn)) return@launch
@@ -817,7 +748,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
     /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود */
     override fun onCleared() {
         botJob?.cancel()
-        unoTimerJob?.cancel()
         session.release()
         super.onCleared()
     }

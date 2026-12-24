@@ -41,7 +41,6 @@ data class UnoRoomSnapshot(
     val thinkingSeat: Int? = null,
     val toast: String? = null,
     val toastId: Int = 0,
-    val unoBubbleSeat: Int? = null,
     val handAnim: UnoNetHandAnim? = null,
     val dealing: Boolean = false,
 )
@@ -77,10 +76,6 @@ sealed class UnoMessage {
     @Serializable
     @SerialName("swap")
     data class Swap(val target: Int) : UnoMessage()
-
-    @Serializable
-    @SerialName("uno")
-    data object CallUno : UnoMessage()
 
     @Serializable
     @SerialName("next")

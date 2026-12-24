@@ -56,11 +56,6 @@ fun UnoGame(
                     sound?.playDorNextTurn()
                     sound?.vibrate(150)
                 }
-                UnoSoundEvent.UNO_CALL -> sound?.playCorrectWord()
-                UnoSoundEvent.CAUGHT -> {
-                    sound?.playTimerEnd()
-                    sound?.vibrate(200)
-                }
                 UnoSoundEvent.ROUND_END -> sound?.playRoundEnd()
                 UnoSoundEvent.MATCH_WON -> {
                     sound?.playGameOver()

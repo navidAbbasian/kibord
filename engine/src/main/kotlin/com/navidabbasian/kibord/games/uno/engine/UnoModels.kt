@@ -71,7 +71,6 @@ data class UnoSettings(
 object UnoRules {
     const val HAND_SIZE = 7
     const val DECK_SIZE = 108
-    const val UNO_PENALTY = 2
 
     /** سقف‌های مسابقه: صفر = تک‌دست */
     val TARGETS = listOf(0, 200, 500)
@@ -102,8 +101,6 @@ data class UnoState(
     val drawnCard: UnoCard? = null,
     /** بازیکنی که ۷ زده و منتظر انتخاب هم‌بازی برای تعویض است */
     val swapSeat: Int? = null,
-    /** بازیکنی که به یک برگ رسیده و هنوز «اونو!» نگفته */
-    val unoPending: Int? = null,
     val totals: List<Int>,
     /** امتیاز هر صندلی در دستِ تمام‌شده (برنده جمع دست بقیه را می‌گیرد) */
     val roundScores: List<Int>? = null,

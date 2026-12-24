@@ -59,7 +59,7 @@ class UnoProtocolTest {
     fun `commands round-trip and garbage is rejected`() {
         assertEquals(UnoMessage.Play(17, UnoColor.BLUE), decodeUnoMessage(UnoMessage.Play(17, UnoColor.BLUE).encode()))
         assertEquals(UnoMessage.Swap(3), decodeUnoMessage(UnoMessage.Swap(3).encode()))
-        assertTrue(decodeUnoMessage(UnoMessage.CallUno.encode()) is UnoMessage.CallUno)
+        assertTrue(decodeUnoMessage(UnoMessage.KeepDrawn.encode()) is UnoMessage.KeepDrawn)
         assertNull(decodeUnoMessage("nope"))
     }
 }

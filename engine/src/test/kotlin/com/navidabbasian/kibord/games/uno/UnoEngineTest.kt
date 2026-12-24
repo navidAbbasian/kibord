@@ -263,29 +263,35 @@ class UnoEngineTest {
     // ------------------------------------------------------------------
 
     @Test
-    fun `playing down to one card opens the uno window and calling closes it`() {
+    fun `one card passes play immediately with no declaration or penalty`() {
         val red1 = num(UnoColor.RED, 1)
+        val red2 = num(UnoColor.RED, 2)
+        val last = num(UnoColor.BLUE, 4)
         val s = state(
-            hands = listOf(listOf(red1, num(UnoColor.BLUE, 4)), listOf(num(UnoColor.RED, 2))),
+            hands = listOf(listOf(red1, last), listOf(red2, num(UnoColor.GREEN, 3))),
             top = num(UnoColor.RED, 5),
         )
         val after = UnoEngine.playCard(s, 0, red1)
-        assertEquals(0, after.unoPending)
-        val called = UnoEngine.callUno(after, 0)
-        assertNull(called.unoPending)
+        assertEquals(1, after.turn)
+        assertEquals(UnoPhase.PLAYING, after.phase)
+        assertEquals(listOf(last), after.hands[0])
+        val next = UnoEngine.playCard(after, 1, red2)
+        assertEquals(0, next.turn)
+        assertEquals(listOf(last), next.hands[0])
+        assertEquals(s.drawPile, next.drawPile)
     }
 
     @Test
-    fun `uncalled uno costs two penalty cards`() {
+    fun `last two cards can be played in succession after skipping an opponent`() {
+        val skip = card(UnoKind.SKIP, UnoColor.RED)
         val red1 = num(UnoColor.RED, 1)
         val s = state(
-            hands = listOf(listOf(red1, num(UnoColor.BLUE, 4)), listOf(num(UnoColor.RED, 2))),
+            hands = listOf(listOf(skip, red1), listOf(num(UnoColor.RED, 2))),
             top = num(UnoColor.RED, 5),
         )
-        val after = UnoEngine.playCard(s, 0, red1)
-        val caught = UnoEngine.penalizeUno(after)
-        assertNull(caught.unoPending)
-        assertEquals(3, caught.hands[0].size)
+        val after = UnoEngine.playCard(s, 0, skip)
+        assertEquals(0, after.turn)
+        assertEquals(0, UnoEngine.playCard(after, 0, red1).roundWinner)
     }
 
     // ------------------------------------------------------------------
@@ -501,8 +507,6 @@ class UnoEngineTest {
 
         s.phase == UnoPhase.CHOOSE_SWAP ->
             UnoEngine.chooseSwap(s, UnoBot.chooseSwapTarget(s, s.swapSeat!!))
-
-        s.unoPending != null -> UnoEngine.callUno(s, s.unoPending!!)
 
         s.pendingDraw > 0 -> {
             val stack = UnoBot.chooseStack(s, s.turn, random)

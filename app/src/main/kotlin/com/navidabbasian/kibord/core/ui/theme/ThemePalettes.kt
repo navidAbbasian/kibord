@@ -3,7 +3,7 @@ package com.navidabbasian.kibord.core.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * پالت دو سبک «رترو» و «پیکسلی». هر سبک هم حالت روشن دارد هم تیره
+ * پالت دو سبک «رترو» و «پاتوق». هر سبک هم حالت روشن دارد هم تیره
  * (تیره/روشن جدا از سبک انتخاب می‌شود). «جوهر» ([KiPalette.ink]) رنگ قاب و سایه‌ی سخت است.
  *
  * قاعده‌ی خوانایی (با تست [com.navidabbasian.kibord.core.ui.ThemeContrastTest] قفل شده):
@@ -94,69 +94,41 @@ val RetroDark = KiPalette(
     ),
 )
 
-// ======================= پیکسلی: پالت ۱۶رنگیِ کنسول‌های ۸ بیتی — نیمه‌شب، قرمز، زرد، سبز لیزری =======================
-val PixelDark = KiPalette(
-    dark = true,
-    background = Color(0xFF12122A),
-    surface = Color(0xFF1D1F45),
-    surfaceHigh = Color(0xFF2A2D63),
-    text = Color(0xFFFFF1E8),
-    textSoft = Color(0xFFC2C3E0),
-    ink = Color(0xFFFFF1E8),
-    primary = Color(0xFFFF2E6A),
-    onPrimary = Color(0xFF12122A),
-    secondary = Color(0xFFFFEC27),
-    onSecondary = Color(0xFF12122A),
-    tertiary = Color(0xFF00E436),
-    onTertiary = Color(0xFF12122A),
-    success = Color(0xFF00E436),
-    warning = Color(0xFFFFA300),
-    danger = Color(0xFFFF4D4D),
-    onDanger = Color(0xFF12122A),
-    gold = Color(0xFFFFEC27),
-    teamColors = listOf(
-        Color(0xFFFF2E6A), Color(0xFF29ADFF), Color(0xFF00E436), Color(0xFFFFEC27),
-        Color(0xFFFF77A8), Color(0xFFFFA300), Color(0xFF83769C), Color(0xFFFFCCAA),
-    ),
-    accents = listOf(
-        Color(0xFFE8003F), Color(0xFFE07000), Color(0xFFB88A00), Color(0xFF00A844),
-        Color(0xFF0097B2), Color(0xFF3A6FD8), Color(0xFF7B5FD6), Color(0xFFE0457F),
-    ),
+private val patoghAccents = listOf(
+    Color(0xFFBD482C), Color(0xFFC36825), Color(0xFFAC7905), Color(0xFF62832F),
+    Color(0xFF118479), Color(0xFF3676AD), Color(0xFF8456AF), Color(0xFFB63D76),
 )
 
-val PixelLight = KiPalette(
+val PatoghLight = KiPalette(
     dark = false,
-    background = Color(0xFFE8E6C8),
-    surface = Color(0xFFF7F5DC),
-    surfaceHigh = Color(0xFFD8D5B0),
-    text = Color(0xFF1D2B53),
-    textSoft = Color(0xFF4B5788),
-    ink = Color(0xFF1D2B53),
-    primary = Color(0xFFD1003C),
-    onPrimary = Color(0xFFF7F5DC),
-    secondary = Color(0xFFFFC800),
-    onSecondary = Color(0xFF1D2B53),
-    tertiary = Color(0xFF007A3D),
-    onTertiary = Color(0xFFF7F5DC),
-    success = Color(0xFF007A3D),
-    warning = Color(0xFFE08A00),
-    danger = Color(0xFFC02020),
-    onDanger = Color(0xFFF7F5DC),
-    gold = Color(0xFFFFC800),
+    background = Color(0xFFFFF9EE), surface = Color.White, surfaceHigh = Color(0xFFFFEADC),
+    text = Color(0xFF183343), textSoft = Color(0xFF536674), ink = Color(0xFF183343),
+    primary = Color(0xFFAA3816), onPrimary = Color.White,
+    secondary = Color(0xFFFFDD92), onSecondary = Color(0xFF483010),
+    tertiary = Color(0xFF11645F), onTertiary = Color.White,
+    success = Color(0xFF13745C), warning = Color(0xFFAE6504),
+    danger = Color(0xFFB42D40), onDanger = Color.White, gold = Color(0xFFFFBC44),
     teamColors = listOf(
-        Color(0xFFD1003C), Color(0xFF1A73C8), Color(0xFF007A3D), Color(0xFFE0A800),
-        Color(0xFFD1558A), Color(0xFFE08A00), Color(0xFF65589A), Color(0xFFAB5236),
+        Color(0xFFD0431E), Color(0xFFFFC45B), Color(0xFF53CDA9), Color(0xFF714B9B),
+        Color(0xFFA8BD4B), Color(0xFFFF9763), Color(0xFF2C699D), Color(0xFFF690AB),
     ),
-    accents = listOf(
-        Color(0xFFD1003C), Color(0xFFC76B00), Color(0xFFB88A00), Color(0xFF007A3D),
-        Color(0xFF007A8F), Color(0xFF1A73C8), Color(0xFF65589A), Color(0xFFC8407A),
-    ),
+    accents = patoghAccents,
 )
 
-/** پالتِ یک سبک در حالت روشن/تیره — برای سبک‌های «پوسته‌دار» (رترو، پیکسلی، گرافیتی) */
+val PatoghDark = PatoghLight.copy(
+    dark = true,
+    background = Color(0xFF14242E), surface = Color(0xFF233947), surfaceHigh = Color(0xFF57392F),
+    text = Color(0xFFFFF7E6), textSoft = Color(0xFFBDCBD3), ink = Color(0xFFFFF7E6),
+    primary = Color(0xFFFFB89A), onPrimary = Color(0xFF492B20),
+    tertiary = Color(0xFF74DECB), onTertiary = Color(0xFF0B403B),
+    success = Color(0xFF68E1BB), warning = Color(0xFFFFCA74),
+    danger = Color(0xFFFF9DA7), onDanger = Color(0xFF5D1021),
+)
+
+/** پالتِ یک سبک در حالت روشن/تیره — برای سبک‌های «پوسته‌دار» (رترو، پاتوق) */
 fun paletteFor(style: KiStyle, dark: Boolean): KiPalette? = when (style) {
     KiStyle.RETRO -> if (dark) RetroDark else RetroLight
-    KiStyle.PIXEL -> if (dark) PixelDark else PixelLight
+    KiStyle.PATOGH -> if (dark) PatoghDark else PatoghLight
     else -> null
 }
 

@@ -195,7 +195,7 @@ internal fun TeamPickerButton(modifier: Modifier = Modifier, onClick: () -> Unit
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     if (isSkinnedStyle) {
-        // رترو/پیکسلی: دکمه‌ی قاب‌دار با سایه‌ی سخت که با لمس روی سایه می‌نشیند
+        // رترو/پاتوق: دکمه‌ی قاب‌دار با سایه‌ی سخت که با لمس روی سایه می‌نشیند
         val skin = kiSkin
         val sink = if (pressed) skin.shadowOffset else 0.dp
         Box(
@@ -258,7 +258,7 @@ private fun AppearWrap(index: Int, content: @Composable () -> Unit) {
 }
 
 /**
- * کاشی بازی: ظاهرش از [rememberGameCardLook] می‌آید (کلاسیک: گرادیان + درخشش؛ رترو/پیکسلی:
+ * کاشی بازی: ظاهرش از [rememberGameCardLook] می‌آید (کلاسیک: گرادیان + درخشش؛ رترو/پاتوق:
  * کارتِ تخت با قابِ ضخیم و سایه‌ی سخت). ارتفاعش را از والد می‌گیرد تا شش کاشی همیشه در
  * یک صفحه جا شوند.
  */

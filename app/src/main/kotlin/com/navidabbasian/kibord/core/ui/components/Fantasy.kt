@@ -122,13 +122,12 @@ fun PhaseTransition(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val pixel = LocalKiStyle.current == KiStyle.PIXEL
+    val patogh = LocalKiStyle.current == KiStyle.PATOGH
     AnimatedContent(
         targetState = key,
         modifier = modifier,
         transitionSpec = {
-            // پیکسلی: تقریباً برش مستقیم مثل کنسول‌های قدیمی (بدون پرش و مقیاس)
-            if (pixel) return@AnimatedContent fadeIn(animationSpec = tween(90)) togetherWith fadeOut(animationSpec = tween(60))
+            if (patogh) return@AnimatedContent fadeIn(animationSpec = tween(170)) togetherWith fadeOut(animationSpec = tween(60))
             (fadeIn(animationSpec = tween(260)) +
                 scaleIn(
                     initialScale = 0.92f,
@@ -150,7 +149,7 @@ fun BobbingEmoji(
     modifier: Modifier = Modifier,
     phase: Float = 0f,
 ) {
-    val pixel = LocalKiStyle.current == KiStyle.PIXEL
+    val patogh = LocalKiStyle.current == KiStyle.PATOGH
     val transition = rememberInfiniteTransition(label = "bob")
     val t by transition.animateFloat(
         initialValue = 0f,
@@ -162,10 +161,7 @@ fun BobbingEmoji(
         text = emoji,
         fontSize = fontSize,
         modifier = modifier.graphicsLayer {
-            if (pixel) {
-                // پیکسلی: حرکتِ پله‌ایِ دو فریمی (بدون چرخش)، مثل انیمیشن اسپرایت
-                translationY = if (sin(t + phase) > 0f) 6f else -6f
-            } else {
+            if (!patogh) {
                 translationY = 10f * sin(t + phase)
                 // کسینوس هم‌تناوب با سینوس است ولی هم‌فاز نیست — لوپ بی‌پرش می‌ماند
                 rotationZ = 5f * cos(t + phase)
@@ -246,8 +242,6 @@ fun ConfettiOverlay(
     modifier: Modifier = Modifier,
     colors: List<Color> = com.navidabbasian.kibord.core.ui.theme.teamColorsOnDark,
 ) {
-    // پیکسلی: مربع‌های تخت و ساکن (بدون چرخش)؛ پوسته‌دارها با رنگ‌های پالت خودشان
-    val pixel = LocalKiStyle.current == KiStyle.PIXEL
     val palette = if (isSkinnedStyle) kiExtras.teamColors else colors
     val transition = rememberInfiniteTransition(label = "confetti")
     val t by transition.animateFloat(
@@ -269,15 +263,6 @@ fun ConfettiOverlay(
                 else -> 1f
             }
             val color = palette[p.colorIndex % palette.size]
-            if (pixel) {
-                val side = p.size * density * 0.8f
-                drawRect(
-                    color = color.copy(alpha = alpha.coerceIn(0f, 1f)),
-                    topLeft = androidx.compose.ui.geometry.Offset(x - side / 2f, y - side / 2f),
-                    size = androidx.compose.ui.geometry.Size(side, side),
-                )
-                return@forEach
-            }
             rotate(degrees = progress * 720f + p.delay * 360f, pivot = androidx.compose.ui.geometry.Offset(x, y)) {
                 drawRoundRect(
                     color = color.copy(alpha = alpha.coerceIn(0f, 1f)),

@@ -42,7 +42,7 @@ fun GlassCard(
     }
     val fill = containerColor ?: if (strong) extras.glassStrong else extras.glass
     val border = borderColor ?: if (strong || skinned) extras.glassBorderStrong else extras.glassBorder
-    // هر سبک کجی را با ضریب خودش می‌گیرد (پیکسلی صفر، رترو کم، کلاسیک کامل)
+    // هر سبک کجی را با ضریب خودش می‌گیرد (پاتوق صفر، رترو کم، کلاسیک کامل)
     val modifier = (if (tilt != 0f) modifier.graphicsLayer { rotationZ = kiTilt(tilt) } else modifier)
         .let { if (skinned) it.kiHardShadow(shape, extras.shadowColor, skin.shadowOffset) else it }
 

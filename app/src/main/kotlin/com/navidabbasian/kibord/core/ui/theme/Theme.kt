@@ -7,8 +7,6 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Shapes
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CornerBasedShape
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
@@ -65,14 +63,21 @@ private val LightExtras = KiBordExtras(
     teamColors = teamColorsOnLight,
 )
 
-// ---- سبک‌های پوسته‌دار (رترو، پیکسلی): همه از یک [KiPalette] ساخته می‌شوند ----
+// ---- سبک‌های پوسته‌دار (رترو، پاتوق): همه از یک [KiPalette] ساخته می‌شوند ----
 // «شیشه» همان سطحِ مات است و قابِ قوی همان «جوهر» تا کارت‌ها قابِ ضخیم و واضح بگیرند
+private val KiPalette.patogh get() = this === PatoghLight || this === PatoghDark
+private val KiPalette.frame get() = when {
+    !patogh -> ink.copy(alpha = .55f)
+    dark -> Color(0xFF374C58)
+    else -> Color(0xFFE9E2D5)
+}
+
 private fun skinnedExtras(p: KiPalette) = KiBordExtras(
     isDark = p.dark,
     glass = p.surface,
-    glassStrong = p.surfaceHigh,
-    glassBorder = p.ink.copy(alpha = 0.55f),
-    glassBorderStrong = p.ink,
+    glassStrong = if (p.patogh) p.surface else p.surfaceHigh,
+    glassBorder = p.frame,
+    glassBorderStrong = if (p.patogh) p.frame else p.ink,
     success = p.success,
     warning = p.warning,
     danger = p.danger,
@@ -100,20 +105,20 @@ private fun skinnedScheme(p: KiPalette): ColorScheme {
         onSurfaceVariant = p.textSoft,
         error = p.danger,
         onError = p.onDanger,
-        outline = p.ink,
+        outline = if (!p.patogh) p.ink else if (p.dark) Color(0xFF72829B) else Color(0xFF9BAAC3),
+        outlineVariant = p.frame,
+        secondaryContainer = p.surfaceHigh,
+        onSecondaryContainer = if (p.patogh) p.primary else p.text,
+        surfaceContainer = p.surface,
+        surfaceContainerHigh = p.surface,
+        surfaceContainerHighest = p.surfaceHigh,
+        surfaceContainerLow = p.background,
     )
 }
 
-/**
- * ظرف‌های متریال (دیالوگ، منو، ...) با گوشه‌ی سبک فعال. متریال فقط شکل‌های گوشه‌ای
- * می‌پذیرد، پس «پیکسلی» این‌جا با گوشه‌ی بریده (نزدیک‌ترین فرم) نشان داده می‌شود.
- */
 private fun skinnedShapes(): Shapes {
     val skin = KiStyleHolder.skin
-    fun c(r: Int): CornerBasedShape = when (skin.shapeKind) {
-        KiShapeKind.ROUND -> RoundedCornerShape((r * skin.radiusScale).dp)
-        KiShapeKind.PIXEL -> CutCornerShape((r / 3).coerceAtLeast(3).dp)
-    }
+    fun c(r: Int) = RoundedCornerShape((r * skin.radiusScale).dp)
     return Shapes(extraSmall = c(6), small = c(12), medium = c(16), large = c(24), extraLarge = c(32))
 }
 
@@ -127,16 +132,7 @@ private fun skinnedTypography(style: KiStyle): Typography = when (style) {
         titleMedium = KiBordTypography.titleMedium.copy(fontWeight = FontWeight.Bold),
         labelLarge = KiBordTypography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
     )
-    else -> KiBordTypography.copy(
-        // پیکسلی: وزن یکدست و سنگین، مثل متن کنسول‌های قدیمی
-        displayLarge = KiBordTypography.displayLarge.copy(fontWeight = FontWeight.ExtraBold),
-        displayMedium = KiBordTypography.displayMedium.copy(fontWeight = FontWeight.ExtraBold),
-        headlineLarge = KiBordTypography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
-        headlineMedium = KiBordTypography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
-        titleLarge = KiBordTypography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-        titleMedium = KiBordTypography.titleMedium.copy(fontWeight = FontWeight.Bold),
-        labelLarge = KiBordTypography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-    )
+    else -> KiBordTypography
 }
 
 val LocalKiBordExtras = staticCompositionLocalOf { DarkExtras }
@@ -210,7 +206,7 @@ fun KiBordTheme(
     }
 }
 
-/** پالتِ فعال برای سبک‌های پوسته‌دار؛ برای سوئیسی و کلاسیک تهی */
+/** پالتِ فعال برای سبک‌های پوسته‌دار؛ برای کلاسیک تهی */
 @Composable
 fun currentPalette(): KiPalette? = paletteFor(LocalKiStyle.current, LocalKiBordExtras.current.isDark)
 

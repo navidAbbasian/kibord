@@ -41,10 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
 import androidx.compose.ui.graphics.RectangleShape
-import com.navidabbasian.kibord.core.ui.theme.KiShapeKind
 import com.navidabbasian.kibord.core.ui.theme.KiStyle
 import com.navidabbasian.kibord.core.ui.theme.KiStyleHolder
-import com.navidabbasian.kibord.core.ui.theme.PixelShape
 import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
 import com.navidabbasian.kibord.core.ui.theme.kiSkin
 import com.navidabbasian.kibord.core.ui.theme.kiTilt
@@ -58,11 +56,8 @@ import kotlin.math.sin
  * نه دایره‌ی کامل، نه مستطیل؛ هر seed یک فرم یکتا می‌دهد.
  */
 fun blobShape(seed: Int): Shape {
-    when (KiStyleHolder.skin.shapeKind) {
-        KiShapeKind.PIXEL -> return PixelShape(steps = 3)
-        // رترو: مربع‌گردِ دهه‌ی ۷۰ به‌جای سنگریزه
-        KiShapeKind.ROUND -> if (KiStyleHolder.current == KiStyle.RETRO) return RoundedCornerShape(26)
-    }
+    if (KiStyleHolder.current == KiStyle.RETRO) return RoundedCornerShape(26)
+    if (KiStyleHolder.current == KiStyle.PATOGH) return RoundedCornerShape(20)
     fun pct(k: Int): Int = 34 + abs((seed * 31 + k * 17) % 29) // ۳۴ تا ۶۲ درصد
     return RoundedCornerShape(
         topStartPercent = pct(1),
@@ -81,7 +76,7 @@ fun rememberMorphingBlobShape(
     phase: Float = 0f,
     periodMs: Int = 5600,
 ): Shape {
-    // پوسته‌دارها: شکل ثابت (پیکسلی و رترو دگردیسی ندارند)
+    // پوسته‌دارها: شکل ثابت (پاتوق و رترو دگردیسی ندارند)
     if (isSkinnedStyle) return blobShape(phase.toInt() + 1)
     val transition = rememberInfiniteTransition(label = "blob")
     val t by transition.animateFloat(

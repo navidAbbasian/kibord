@@ -35,7 +35,6 @@ internal fun SkinnedBackdrop(
             drawRect(palette.background)
             when (kind) {
                 KiBackdrop.SUNBURST -> drawSunburst(palette)
-                KiBackdrop.PIXEL_GRID -> drawPixelGrid(palette)
                 else -> Unit
             }
         }
@@ -71,39 +70,4 @@ private fun DrawScope.drawSunburst(p: KiPalette) {
     colors.forEachIndexed { i, c ->
         drawRect(c, topLeft = Offset(0f, band * i), size = Size(w, band))
     }
-}
-
-/** پیکسلی: صفحه‌ی شطرنجیِ کم‌رنگ از «پیکسل»های درشت + چند ستاره‌ی پیکسلی */
-private fun DrawScope.drawPixelGrid(p: KiPalette) {
-    val cell = 14.dp.toPx()
-    val tint = (if (p.dark) Color.White else p.ink).copy(alpha = if (p.dark) 0.035f else 0.05f)
-    val cols = (size.width / cell).toInt() + 1
-    val rows = (size.height / cell).toInt() + 1
-    for (r in 0 until rows) {
-        for (c in 0 until cols) {
-            if ((r + c) % 2 == 0) drawRect(tint, Offset(c * cell, r * cell), Size(cell, cell))
-        }
-    }
-    // ستاره‌های پیکسلی: مختصات ثابت (نسبی)، اندازه‌ی ۱ تا ۲ پیکسلِ درشت
-    val unit = 4.dp.toPx()
-    val stars = listOf(
-        0.12f to 0.08f, 0.86f to 0.05f, 0.55f to 0.16f, 0.30f to 0.28f, 0.92f to 0.34f,
-        0.08f to 0.47f, 0.70f to 0.58f, 0.40f to 0.70f, 0.95f to 0.76f, 0.18f to 0.88f, 0.62f to 0.93f,
-    )
-    stars.forEachIndexed { i, (fx, fy) ->
-        val x = (fx * size.width / unit).toInt() * unit
-        val y = (fy * size.height / unit).toInt() * unit
-        val color = p.accents[(i * 3) % p.accents.size].copy(alpha = if (p.dark) 0.55f else 0.35f)
-        drawRect(color, Offset(x, y), Size(unit, unit))
-        if (i % 3 == 0) { // ستاره‌ی «به‌علاوه»
-            drawRect(color, Offset(x - unit, y), Size(unit, unit))
-            drawRect(color, Offset(x + unit, y), Size(unit, unit))
-            drawRect(color, Offset(x, y - unit), Size(unit, unit))
-            drawRect(color, Offset(x, y + unit), Size(unit, unit))
-        }
-    }
-    // «زمین» پله‌ای در پایین
-    val ground = 10.dp.toPx()
-    drawRect(p.accents[3].copy(alpha = if (p.dark) 0.30f else 0.30f), Offset(0f, size.height - ground), Size(size.width, ground))
-    drawRect(p.accents[3].copy(alpha = if (p.dark) 0.16f else 0.16f), Offset(0f, size.height - ground * 2), Size(size.width, ground))
 }

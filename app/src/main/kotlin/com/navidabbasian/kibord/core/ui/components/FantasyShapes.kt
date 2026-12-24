@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
 import androidx.compose.ui.graphics.RectangleShape
-import com.navidabbasian.kibord.core.ui.theme.KiShapeKind
 import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
 import com.navidabbasian.kibord.core.ui.theme.kiHardShadow
 import com.navidabbasian.kibord.core.ui.theme.kiShape
@@ -493,8 +492,7 @@ fun TicketCard(
     val extras = kiExtras
     val skinned = isSkinnedStyle
     val skin = kiSkin
-    // پیکسلی بلیت را پله‌ای می‌خواهد؛ رترو و کلاسیک همان بلیتِ بریده‌بریده را نگه می‌دارند
-    val shape: Shape = if (skinned && skin.shapeKind == KiShapeKind.PIXEL) kiShape(24.dp) else TicketShape()
+    val shape: Shape = if (skinned && skin.shadowOffset == 0.dp) kiShape(24.dp) else TicketShape()
     val borderColor = when {
         skinned -> extras.glassBorderStrong
         golden -> extras.gold

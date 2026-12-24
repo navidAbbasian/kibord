@@ -69,7 +69,7 @@ object WinnerCard {
 
         val bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        // سبک‌های پوسته‌دار (رترو، پیکسلی): پالت و قابِ همان سبک؛ حالت تیره/روشن از تنظیم اپ
+        // سبک‌های پوسته‌دار (رترو، پاتوق): پالت و قابِ همان سبک؛ حالت تیره/روشن از تنظیم اپ
         paletteFor(KiStyleHolder.current, isDarkMode(context))?.let { palette ->
             drawSkinned(canvas, palette, KiStyleHolder.current, black, bold, gameTitle, winnerText, scoreLines)
             return bitmap
@@ -173,27 +173,15 @@ object WinnerCard {
         val center = W / 2f
         val ink = p.ink.toArgb()
         val shadow = p.shadow.toArgb()
-        val frame = 14f
-        val lift = 22f
+        val frame = if (skin == KiStyle.PATOGH) 4f else 14f
+        val lift = if (skin == KiStyle.PATOGH) 0f else 22f
 
         canvas.drawRect(0f, 0f, W.toFloat(), H.toFloat(), Paint().apply { color = p.background.toArgb() })
 
         // یک «جعبه»: سایه‌ی سخت، پُرکننده و قاب — با گوشه‌ی سبک
         fun box(r: RectF, fill: Int) {
             fun path(rect: RectF): android.graphics.Path = android.graphics.Path().apply {
-                when (skin) {
-                    KiStyle.PIXEL -> {
-                        val u = 12f
-                        moveTo(rect.left, rect.top + 2 * u); lineTo(rect.left + u, rect.top + 2 * u); lineTo(rect.left + u, rect.top + u)
-                        lineTo(rect.left + 2 * u, rect.top + u); lineTo(rect.left + 2 * u, rect.top); lineTo(rect.right - 2 * u, rect.top)
-                        lineTo(rect.right - 2 * u, rect.top + u); lineTo(rect.right - u, rect.top + u); lineTo(rect.right - u, rect.top + 2 * u)
-                        lineTo(rect.right, rect.top + 2 * u); lineTo(rect.right, rect.bottom - 2 * u); lineTo(rect.right - u, rect.bottom - 2 * u)
-                        lineTo(rect.right - u, rect.bottom - u); lineTo(rect.right - 2 * u, rect.bottom - u); lineTo(rect.right - 2 * u, rect.bottom)
-                        lineTo(rect.left + 2 * u, rect.bottom); lineTo(rect.left + 2 * u, rect.bottom - u); lineTo(rect.left + u, rect.bottom - u)
-                        lineTo(rect.left + u, rect.bottom - 2 * u); lineTo(rect.left, rect.bottom - 2 * u); close()
-                    }
-                    else -> addRoundRect(rect, 34f, 34f, android.graphics.Path.Direction.CW)
-                }
+                addRoundRect(rect, 34f, 34f, android.graphics.Path.Direction.CW)
             }
             val sh = RectF(r.left + lift, r.top + lift, r.right + lift, r.bottom + lift)
             canvas.drawPath(path(sh), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = shadow })

@@ -37,12 +37,12 @@ class WinnerCardTest {
 
     @Test fun skinnedCardsUseTheirOwnBackground() {
         val corner = { s: KiStyle -> render(s).getPixel(2, 2) }
-        val pixels = listOf(KiStyle.RETRO, KiStyle.PIXEL, KiStyle.CLASSIC).map(corner)
+        val pixels = listOf(KiStyle.RETRO, KiStyle.PATOGH, KiStyle.CLASSIC).map(corner)
         assertEquals("each style has its own backdrop colour", pixels.toSet().size, pixels.size)
     }
 
     @Test fun cardIsNotBlankAndHasInk() {
-        val b = render(KiStyle.PIXEL)
+        val b = render(KiStyle.PATOGH)
         val bg = b.getPixel(2, 2)
         var different = 0
         for (y in 0 until b.height step 40) for (x in 0 until b.width step 40) if (b.getPixel(x, y) != bg) different++
@@ -50,7 +50,7 @@ class WinnerCardTest {
         assertNotEquals(0, different)
         val dir = File("build/theme-shots").apply { mkdirs() }
         if (System.getenv("THEME_SHOTS") == "1") {
-            for (s in listOf(KiStyle.RETRO, KiStyle.PIXEL)) {
+            for (s in listOf(KiStyle.RETRO, KiStyle.PATOGH)) {
                 File(dir, "winner-${s.key}.png").outputStream().use { render(s).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
             }
         }

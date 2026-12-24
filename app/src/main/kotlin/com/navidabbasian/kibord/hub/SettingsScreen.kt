@@ -350,7 +350,7 @@ private fun BlobToggleRow(
 }
 
 /**
- * کلید لغزنده. کلاسیک: بدنه‌ی بلاب و گره‌ی سفیدی که با فنر می‌لغزد. رترو/پیکسلی: ریلِ قاب‌دار
+ * کلید لغزنده. کلاسیک: بدنه‌ی بلاب و گره‌ی سفیدی که با فنر می‌لغزد. رترو/پاتوق: ریلِ قاب‌دار
  * با گره‌ی مربعیِ جوهری که بدون فنر، پله‌ای جابه‌جا می‌شود و روشن‌بودن را با رنگِ ریل نشان می‌دهد.
  */
 @Composable
@@ -437,7 +437,7 @@ private fun ThemePebbles(
         Triple(ThemeMode.DARK, "🌙", "تیره"),
     )
     if (isSkinnedStyle) {
-        // رترو/پیکسلی: سه کاشی قاب‌دار؛ گزینه‌ی انتخاب‌شده اکسنت می‌گیرد و روی سایه می‌نشیند
+        // رترو/پاتوق: سه کاشی قاب‌دار؛ گزینه‌ی انتخاب‌شده اکسنت می‌گیرد و روی سایه می‌نشیند
         Row(
             modifier = Modifier.fillMaxWidth().padding(end = kiSkin.shadowOffset),
             horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)
@@ -868,7 +868,7 @@ private fun StatPebble(value: String, label: String) {
 }
 
 /**
- * انتخاب سبک طراحی اپ: رترو، پیکسلی و کلاسیک. هر کارت سه نقطه‌رنگِ پیش‌نمایش دارد؛
+ * انتخاب سبک طراحی اپ: رترو، پاتوق و کلاسیک. هر کارت سه نقطه‌رنگِ پیش‌نمایش دارد؛
  * خودِ کارت‌ها از سبک فعال پیروی می‌کنند تا در هر سبک یکدست دیده شوند.
  */
 @Composable
@@ -879,8 +879,8 @@ private fun StyleChoice(
     val extras = kiExtras
     // (سبک، عنوان، توضیح، سه رنگِ پیش‌نمایش)
     val options = listOf(
+        StyleOption(KiStyle.PATOGH, "پاتوق", "پیش‌فرض · کرم، سبزآبی و مرجانی", listOf(Color(0xFF11645F), Color(0xFFFFDD92), Color(0xFFBD482C))),
         StyleOption(KiStyle.RETRO, "رترو", "دهه‌ی ۷۰؛ کرم، نارنجی و سبزآبی", listOf(Color(0xFFC13B14), Color(0xFFE9A820), Color(0xFF177268))),
-        StyleOption(KiStyle.PIXEL, "پیکسلی", "۸ بیتی؛ گوشه‌ی پله‌ای و رنگ‌های کنسولی", listOf(Color(0xFFFF2E6A), Color(0xFFFFEC27), Color(0xFF00E436))),
         StyleOption(KiStyle.CLASSIC, "کلاسیک", "همان ظاهر قبلی؛ بنفش و حباب‌دار", listOf(Color(0xFFA78BFA), Color(0xFFF98BA0), Color(0xFF63D8C7))),
     )
     Column(

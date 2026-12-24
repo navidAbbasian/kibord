@@ -123,7 +123,7 @@ internal fun BrowserFilters(active: Category, onPick: (Category) -> Unit, group:
                     Category.BOARD -> Icons.Default.Casino
                     Category.PARTY -> Icons.Default.Groups
                     Category.ONLINE -> Icons.Default.Public
-                    Category.FAVORITE -> Icons.Default.Favorite
+                    Category.OFFLINE -> Icons.Default.WifiOff
                 }
                 val fg = if (selected) c.onPrimary else c.onSurfaceVariant
                 Row(Modifier.homeFrame(14).background(if(selected) c.primary else c.surfaceVariant)
@@ -228,8 +228,8 @@ internal fun GameKind.goalLabel(goal:Int,size:Int) = when {
 }
 
 @Composable
-internal fun ModePicker(game:GameInfo,count:Int,away:Boolean,guide:()->Unit,select:(PlayMode)->Unit) {
-    game.modes(count,away).forEach { mode ->
+internal fun ModePicker(game:GameInfo,count:Int,away:Boolean,tab:Category,guide:()->Unit,select:(PlayMode)->Unit) {
+    game.tabModes(tab,count,away).forEach { mode ->
         val icon=when(mode) {
             PlayMode.BOT -> Icons.Default.SmartToy
             PlayMode.LAN -> Icons.Default.Wifi

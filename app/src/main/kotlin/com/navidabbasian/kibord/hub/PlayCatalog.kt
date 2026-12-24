@@ -13,7 +13,7 @@ internal enum class PlayMode(val title:String,val detail:String) {
     MATCH("حریف‌یابی آنلاین","حریف تصادفی یا رقابت رتبه‌دار")
 }
 internal enum class Category(val label:String) {
-    ALL("همه"), FAVORITE("محبوب‌ها"), CARDS("کارتی"), BOARD("رومیزی"), PARTY("دورهمی"), ONLINE("آنلاین")
+    ALL("همه"), ONLINE("آنلاین"), OFFLINE("آفلاین"), CARDS("کارتی"), BOARD("رومیزی"), PARTY("دورهمی")
 }
 
 internal val playCatalog:List<GameInfo> = run {
@@ -33,8 +33,8 @@ internal val GameInfo.category get()=when(id) {
     else -> Category.PARTY
 }
 private val GameInfo.nearbySeats get()=when(id) {
-    "uno","hokm","ludo" -> 2..4
-    "dooz","backgammon","khaj" -> 2..2
+    "uno","hokm","ludo","khaj" -> 2..4
+    "dooz","backgammon" -> 2..2
     "shelem" -> 4..4
     "kalamz" -> 4..20
     "dor" -> 4..12
@@ -50,6 +50,7 @@ private val GameInfo.pairs get()=id=="gandegoo"
 internal fun GameInfo.seatsLabel(remote:Boolean=false):String {
     val seats=if(remote) kind?.seats?:nearbySeats else nearbySeats
     return (when {
+        id=="khaj" -> "۲ یا ۴"
         pairs -> "۴ یا ۶"
         seats.last==Int.MAX_VALUE -> "حداقل ۴"
         seats.first==seats.last -> seats.first.toString()
@@ -65,8 +66,18 @@ internal fun GameInfo.modes(count:Int=0,away:Boolean=false):List<PlayMode> = bui
         if((kind!=null && id!="spy" && id!="khaj") || id=="who_am_i") add(PlayMode.LAN)
     }
     kind?.let {
-        if(count==0 || (away && count in it.seats)) add(PlayMode.PRIVATE)
+        if(count==0 || (away && count in it.sizes)) add(PlayMode.PRIVATE)
         if(count==0) add(PlayMode.MATCH)
+    }
+}
+
+internal fun GameInfo.tabModes(tab: Category, count: Int, away: Boolean) = modes(count,away).filter { mode ->
+    val online = mode == PlayMode.MATCH || mode == PlayMode.PRIVATE
+    when (tab) {
+        Category.ALL -> true
+        Category.ONLINE -> online
+        Category.OFFLINE -> !online
+        else -> category == tab
     }
 }
 

@@ -152,7 +152,11 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
             else BackHeader(heading,::back)
             if (main && tab==HubTab.HOME) {
                 Box(Modifier.widthIn(max=530.dp).padding(horizontal=11.dp,vertical=5.dp)) {
-                    BrowserFilters(category,{ category=it },
+                    BrowserFilters(category,{
+                        category=it
+                        if (it==Category.ONLINE) away=count>0
+                        if (it==Category.OFFLINE) away=false
+                    },
                         if(count>0) count.toPersianDigits()+" نفر" else "") { sheet=Sheet.GROUP }
                 }
             }
@@ -202,17 +206,9 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
                     else -> {
                         val invite=data.invitations.firstOrNull()
                         val tables=tab==HubTab.TABLES
-                        val filtered=playCatalog.filter {
-                            val visible = when(category) {
-                                Category.ALL -> true
-                                Category.FAVORITE -> it.id in favorites
-                                Category.ONLINE -> it.kind!=null
-                                else -> it.category==category
-                            }
-                            visible && it.modes(count,away).isNotEmpty()
-                        }
+                        val filtered=playCatalog.filter { it.tabModes(category,count,away).isNotEmpty() }
                         when {
-                            active!=null -> {
+                            active!=null && (tables || category!=Category.OFFLINE) -> {
                                 val match=data.match
                                 val opponents=match?.players?.filterIndexed { i,_->i!=match.seat }?.joinToString(" و ") { it.name }
                                 val status=when {
@@ -224,7 +220,7 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
                                 HomeHero(active,status,active.title+(opponents?.let { " با $it" }?:""),
                                     if(match==null) "دیدن میز" else if(match.result!=null) "دیدن نتیجه" else "ادامهٔ بازی") { show(Page.ACTIVE) }
                             }
-                            invite!=null && !tables -> HomeHero(playCatalog.first { it.kind==invite.game },
+                            invite!=null && !tables && category!=Category.OFFLINE -> HomeHero(playCatalog.first { it.kind==invite.game },
                                 "دعوت از طرف "+invite.host,"یه دست "+invite.game.tableTitle(invite.variant,invite.size)+"؟","دیدن میز") { tab=HubTab.TABLES }
                             !tables && category==Category.ALL && recent.isNotEmpty() && count==0 -> HomeHero(recent.first(),"آخرین بازی تو",
                                 "یه دست "+recent.first().title+"؟","دوباره بازی کن") { pick(recent.first()) }
@@ -252,15 +248,13 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
                             }
                         } else {
                             if(filtered.isEmpty()) {
-                                Caption(if(category==Category.FAVORITE && favorites.isEmpty())
-                                    "روی قلب گوشهٔ بنر بزن تا بازی‌های محبوبت اینجا جمع بشن."
-                                    else "بازی مناسب این فیلتر پیدا نشد.")
+                                Caption("بازی مناسب این فیلتر پیدا نشد.")
                                 Small("همهٔ بازی‌ها") { category=Category.ALL;count=0;away=false }
                             } else GameGrid(filtered,away || category==Category.ONLINE,favorites,{ id ->
                                 favorites = if (id in favorites) favorites-id else favorites+id
                                 GamePrefs.setNames(application,"favorite_games",favorites.toList())
                             }) { pick(it,count) }
-                            GameModeRow("تیم‌کشی","هم‌تیمی‌ها رو تصادفی انتخاب کن",Icons.Default.Shuffle,true) { onOpenGame(Routes.TEAM_PICKER) }
+                            if (category!=Category.ONLINE) GameModeRow("تیم‌کشی","هم‌تیمی‌ها رو تصادفی انتخاب کن",Icons.Default.Shuffle,true) { onOpenGame(Routes.TEAM_PICKER) }
                         }
                     }
                 }
@@ -308,7 +302,7 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
                     Sheet.GROUP -> GroupPicker(count,away) { n,remote ->
                         count=n;away=remote;category=Category.ALL;dismiss()
                     }
-                    Sheet.GAME -> ModePicker(game,group,away,{sheet=Sheet.RULES}) { launch(game,it,group) }
+                    Sheet.GAME -> ModePicker(game,group,away,if(tab==HubTab.TABLES) Category.ALL else category,{sheet=Sheet.RULES}) { launch(game,it,group) }
                     Sheet.RULES -> {
                         val guide=gameGuides.find { it.gameId==game.id }
                         Action("انتخاب روش بازی") { sheet=Sheet.GAME }

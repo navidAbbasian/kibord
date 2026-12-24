@@ -21,9 +21,24 @@ class PlayCatalogTest {
         }
     }
 
+    @Test fun onlineAndOfflineTabsPartitionEveryGameMode() {
+        assertEquals(listOf(Category.ALL,Category.ONLINE,Category.OFFLINE), Category.entries.take(3))
+        val online = setOf(PlayMode.MATCH,PlayMode.PRIVATE)
+        for(g in playCatalog) {
+            assertEquals(g.modes(),g.tabModes(Category.ALL,0,false))
+            assertEquals(g.modes().filter { it in online }, g.tabModes(Category.ONLINE,0,false))
+            assertEquals(g.modes().filterNot { it in online }, g.tabModes(Category.OFFLINE,0,false))
+        }
+        assertEquals(listOf(PlayMode.BOT,PlayMode.LAN),game("hokm").tabModes(Category.OFFLINE,0,false))
+        assertEquals(listOf(PlayMode.PHONE),game("dor").tabModes(Category.OFFLINE,0,false))
+        assertTrue(game("dor").tabModes(Category.ONLINE,0,false).isEmpty())
+        assertEquals(listOf(2,4),game("khaj").kind!!.sizes)
+        assertTrue(game("khaj").modes(3,true).isEmpty())
+    }
+
     @Test fun groupMatchesPersonCountAndTransport() {
         for(n in 2..12) for(g in playCatalog) {
-            assertEquals(g.kind?.seats?.contains(n)==true,g.modes(n,true)==listOf(PlayMode.PRIVATE))
+            assertEquals(g.kind?.sizes?.contains(n)==true,g.modes(n,true)==listOf(PlayMode.PRIVATE))
             assertTrue(g.modes(n,false).all { it==PlayMode.LAN || it==PlayMode.PHONE })
         }
         assertEquals(listOf(PlayMode.LAN),game("hokm").modes(3,false))

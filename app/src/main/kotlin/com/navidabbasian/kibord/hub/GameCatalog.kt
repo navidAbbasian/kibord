@@ -294,7 +294,7 @@ val moreGamesCatalog = listOf(
         banner = R.drawable.banner_khaj,
         accent = Color(0xFF1E967C),
         accentDark = Color(0xFF126151),
-        players = "۲ نفر — با ربات یا آنلاین",
+        players = "۲ یا ۴ نفر — با ربات یا آنلاین",
         route = Routes.KHAJ,
     ),
     GameInfo(

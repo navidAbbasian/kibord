@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.navidabbasian.kibord.core.ui.theme.boardColor
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -56,17 +57,17 @@ import com.navidabbasian.kibord.games.backgammon.engine.BgPlayer
 import com.navidabbasian.kibord.games.backgammon.engine.BgState
 import kotlinx.coroutines.delay
 
-// ---- پالت «اتاق بازی» تاریک برگرفته از عکس مرجع ----
-internal val RoomBg = Color(0xFF2A2320)
-internal val TopButtonBg = Color(0xFF3A302A)
-internal val PanelDark = Color(0xFF1F1A17)
-internal val AccentGold = Color(0xFFF2A93B)
+// ---- پالت اتاق بازی متناسب با میز ----
+internal val RoomBg get() = boardColor(0xFF0A2426,0xFF2A2320,0xFF25183E)
+internal val TopButtonBg get() = boardColor(0xFF193E40,0xFF3A302A,0xFF473163)
+internal val PanelDark get() = boardColor(0xFF081C20,0xFF1F1A17,0xFF1F1633)
+internal val AccentGold get() = boardColor(0xFFFFDA8B,0xFFF2A93B,0xFFFFCD9E)
 internal val DotGreen = Color(0xFF3BD16F)
 internal val DotGrey = Color(0xFF6B6259)
 internal val ClockBlue = Color(0xFF3C9BE8)
-internal val LineBlue = Color(0xFF2F9BF0)
-internal val LineDim = Color(0xFF473C34)
-internal val TextDim = Color(0xFFC9BEB4)
+internal val LineBlue get() = boardColor(0xFF5BCEBB,0xFF2F9BF0,0xFFB8A0F2)
+internal val LineDim get() = boardColor(0xFF2E5253,0xFF473C34,0xFF564469)
+internal val TextDim get() = boardColor(0xFFC1DCD4,0xFFC9BEB4,0xFFDECFFC)
 internal val DangerRed = Color(0xFFE85B5B)
 internal val DieCream = Color(0xFFF3E7C8)
 internal val DiePip = Color(0xFF3A2A1F)
@@ -186,9 +187,7 @@ internal fun BgPlayScreen(
             BgTurnLine(state = state, game = game, now = now)
 
             // ---- تخته + تاس‌های روی آن ----
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val boardW = maxWidth
-                val geo = BgBoardGeometry(Size(boardW.value, boardW.value / BG_BOARD_ASPECT))
+            BgBoardWithDice(game, state.rollNonce) {
                 BackgammonBoard(
                     state = game,
                     sourcesAbs = state.sourcesAbs,
@@ -208,12 +207,6 @@ internal fun BgPlayScreen(
                     onTapOff = viewModel::tapOff,
                     onTapCube = viewModel::offerDouble,
                 )
-                // تاس‌ها با مختصات چپ‌به‌راستِ خودِ بوم جانمایی می‌شوند
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Box(modifier = Modifier.matchParentSize()) {
-                        BgBoardDice(state = state, game = game, geo = geo)
-                    }
-                }
             }
 
             // ---- ناحیه‌ی فرمان زیر تخته ----
@@ -440,7 +433,7 @@ private fun BgAwayText(text: String) {
 
 /** آواتار گرد با حلقه: طلایی برای بازیکنِ نوبت، وگرنه رنگ مهره‌اش */
 @Composable
-private fun BgAvatar(player: BgPlayer, name: String, isTurn: Boolean, isNet: Boolean) {
+internal fun BgAvatar(player: BgPlayer, name: String, isTurn: Boolean, isNet: Boolean) {
     val ring = when {
         isTurn -> AccentGold
         player == BgPlayer.WHITE -> BgCheckerWhite
@@ -630,3 +623,24 @@ internal fun BgPillButton(text: String, primary: Boolean, onClick: () -> Unit) {
 }
 
 
+
+
+/** Canvas coordinates are physical. Both network and local tables render the same overlay in LTR. */
+@Composable
+internal fun BgBoardWithDice(
+    game: BgState,
+    rollKey: Any?,
+    modifier: Modifier = Modifier,
+    animateRoll: Boolean = true,
+    board: @Composable () -> Unit,
+) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val geo = BgBoardGeometry(Size(maxWidth.value, maxWidth.value / BG_BOARD_ASPECT))
+        board()
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Box(Modifier.matchParentSize()) {
+                BgBoardDice(rollKey, game, geo, animateRoll)
+            }
+        }
+    }
+}

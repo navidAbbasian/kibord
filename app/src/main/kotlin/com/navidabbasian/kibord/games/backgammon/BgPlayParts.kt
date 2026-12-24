@@ -7,6 +7,8 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -93,7 +95,7 @@ internal fun pipPositions(value: Int): List<Offset> {
  * تک‌تاس‌های پرتاب شروع هم هرکدام روی نیمه‌ی صاحبش می‌نشیند.
  */
 @Composable
-internal fun BgBoardDice(state: BgUiState, game: BgState, geo: BgBoardGeometry) {
+internal fun BgBoardDice(rollKey: Any?, game: BgState, geo: BgBoardGeometry, animateRoll: Boolean) {
     data class Die(val value: Int, val used: Boolean, val x: Float, val y: Float, val rot: Float)
 
     val dieS = geo.w * 0.075f
@@ -130,7 +132,8 @@ internal fun BgBoardDice(state: BgUiState, game: BgState, geo: BgBoardGeometry) 
     var flash by remember { mutableStateOf<List<Int>?>(null) }
     val progress = remember { Animatable(1f) }
     val bounce = remember { Animatable(1f) }
-    LaunchedEffect(state.rollNonce) {
+    LaunchedEffect(rollKey) {
+        if (!animateRoll) return@LaunchedEffect
         progress.snapTo(0f)
         bounce.snapTo(1f)
         val flashJob = launch {
@@ -159,7 +162,8 @@ internal fun BgBoardDice(state: BgUiState, game: BgState, geo: BgBoardGeometry) 
             tumbleRotation = dir * (1f - p) * (1f - p) * 540f,
             scale = (0.72f + 0.28f * p) * bounce.value,
             hop = sin(p * Math.PI.toFloat()) * 20f,
-            modifier = Modifier.offset(x = (die.x - dieS / 2f).dp, y = (die.y - dieS / 2f).dp),
+            modifier = Modifier.offset(x = (die.x - dieS / 2f).dp, y = (die.y - dieS / 2f).dp)
+                .semantics { contentDescription = "تاس ${die.value.toPersianDigits()}" + if (die.used) "، مصرف‌شده" else "" },
         )
     }
 }
@@ -475,4 +479,3 @@ internal fun BgHelpDialog(onDismiss: () -> Unit) {
         }
     }
 }
-

@@ -1,7 +1,13 @@
 package com.navidabbasian.kibord.games.hokm
 
+import com.navidabbasian.kibord.core.cards.DeskSetup
+import com.navidabbasian.kibord.core.cards.DeskTarget
+import com.navidabbasian.kibord.core.cards.DeskOption
+import com.navidabbasian.kibord.online.ui.Caption
+import com.navidabbasian.kibord.core.cards.DeskSystemBars
+import com.navidabbasian.kibord.hub.ApplyPlayChoice
+import com.navidabbasian.kibord.hub.PlayMode
 import com.navidabbasian.kibord.core.ui.components.kiPanel
-import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import com.navidabbasian.kibord.core.ui.theme.kiRound
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.activity.compose.BackHandler
@@ -10,10 +16,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +27,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -32,8 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,9 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.cards.PlayingCard
-import com.navidabbasian.kibord.core.ui.components.BlobTextField
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
-import com.navidabbasian.kibord.core.ui.components.ChoiceBubble
 import com.navidabbasian.kibord.core.ui.components.ConfettiOverlay
 import com.navidabbasian.kibord.core.ui.components.ExitConfirmDialog
 import com.navidabbasian.kibord.core.net.lan.LanServer
@@ -67,7 +65,6 @@ import com.navidabbasian.kibord.core.ui.net.NetConnectionOverlays
 import com.navidabbasian.kibord.core.ui.net.NetEntryScreen
 import com.navidabbasian.kibord.core.ui.net.NetJoinScreen
 import com.navidabbasian.kibord.core.ui.net.NetLobbyScreen
-import com.navidabbasian.kibord.core.ui.net.NetModeCard
 import com.navidabbasian.kibord.core.ui.components.GameHelpButton
 import com.navidabbasian.kibord.core.ui.components.GlassCard
 import com.navidabbasian.kibord.core.ui.components.KButton
@@ -91,6 +88,10 @@ fun HokmGame(
     viewModel: HokmViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+    ApplyPlayChoice { mode,count ->
+        HokmVariant.entries.find { it.playerCount==count }?.let(viewModel::setVariant)
+        if(mode==PlayMode.LAN) viewModel.chooseNetworkMode()
+    }
     val net by viewModel.net.collectAsState()
     val sound = LocalSoundManager.current
     var pendingExit by remember { mutableStateOf(false) }
@@ -131,6 +132,7 @@ fun HokmGame(
             onConfirm = { pendingExit = false; leaveToHub() },
             onDismiss = { pendingExit = false },
         )
+        if (state.stage == HokmStage.Playing) DeskSystemBars()
         PhaseTransition(key = state.stage) {
             when (state.stage) {
                 HokmStage.Setup -> {
@@ -224,161 +226,24 @@ fun HokmGame(
 
 @Composable
 private fun HokmSetupScreen(state: HokmUiState, viewModel: HokmViewModel) {
-    val accent = LocalGameAccent.current
-    val teamColors = kiExtras.teamColors
-    Box(modifier = Modifier.fillMaxSize()) {
-        GameHelpButton(gameId = "hokm", modifier = Modifier.align(Alignment.TopStart))
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(modifier = Modifier.height(28.dp))
-            BobbingEmoji(emoji = "🃏", fontSize = 60.sp)
-            Spacer(modifier = Modifier.height(10.dp))
-            StickerTitle(text = "حکم")
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "حاکم حکم می‌کنه، هفت دست می‌بره!",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-
-            BlobTextField(
-                value = state.playerName,
-                onValueChange = viewModel::setPlayerName,
-                placeholder = "اسمت چیه؟",
-                badge = "😎",
-                tilt = -1f,
-            )
-
-            Spacer(modifier = Modifier.height(22.dp))
-            HokmMatchOptions(state = state, viewModel = viewModel)
-            Spacer(modifier = Modifier.height(18.dp))
-            NetModeCard(onClick = viewModel::chooseNetworkMode)
-            Spacer(modifier = Modifier.height(30.dp))
-            KButton(text = "بزن بریم! 🃏", onClick = viewModel::startMatch)
-            Spacer(modifier = Modifier.height(32.dp))
-        }
-    }
-}
-
-
-/** گزینه‌های مسابقه: روش (۴/۳/۲ نفره)، هدف یا سقف بدهی — هم در تنظیمات محلی، هم برای میزبان چندگوشی */
-@Composable
-internal fun HokmMatchOptions(state: HokmUiState, viewModel: HokmViewModel) {
-    val accent = LocalGameAccent.current
-    val teamColors = kiExtras.teamColors
-    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        SectionLabel("چند نفره؟")
-        Spacer(modifier = Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
-        ) {
-            HokmVariant.entries.forEachIndexed { i, v ->
-                val selected = state.variant == v
-                ChoiceBubble(
-                    main = v.playerCount.toPersianDigits(),
-                    sub = "نفره",
-                    emoji = when (v) {
-                        HokmVariant.FOUR -> "👥"
-                        HokmVariant.THREE -> "🔺"
-                        HokmVariant.TWO -> "🤝"
-                    },
-                    size = 104.dp,
-                    mainFontSize = 30.sp,
-                    accent = if (selected) accent else teamColors.teamColorFor(i + 2).copy(alpha = 0.55f),
-                    tilt = if (i % 2 == 0) -3f else 3f,
-                    phase = i * 1.3f,
-                    modifier = Modifier.kiOffset(y = if (i == 1) 12.dp else 0.dp),
-                    onClick = { viewModel.setVariant(v) },
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = when (state.variant) {
-                HokmVariant.FOUR -> "تو و ${HokmUiState.BOT_NAMES[1]} یه تیم، ${HokmUiState.BOT_NAMES[0]} و ${HokmUiState.BOT_NAMES[2]} تیم مقابل"
-                HokmVariant.THREE -> "مردابادی! سهمیه‌های ۳/۵/۹ — یه دو از بازی بیرونه، طلب و بدهی رد و بدل می‌شه"
-                HokmVariant.TWO -> "تک به تک با ${HokmUiState.BOT_NAMES[0]} — نصف دسته کنار می‌مونه"
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-
-        Spacer(modifier = Modifier.height(22.dp))
-        if (state.variant == HokmVariant.THREE) {
-            // مردابادی پایانش حذفی است: به جای امتیاز، سقف بدهی انتخاب می‌شود
-            SectionLabel("سقف بدهی چند؟")
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
-            ) {
-                MordabadiRules.DEBT_LIMITS.forEachIndexed { i, t ->
-                    val selected = state.debtLimit == t
-                    ChoiceBubble(
-                        main = t.toPersianDigits(),
-                        sub = "بدهی",
-                        size = 96.dp,
-                        mainFontSize = 28.sp,
-                        accent = if (selected) accent else teamColors.teamColorFor(i + 5).copy(alpha = 0.55f),
-                        tilt = if (i % 2 == 0) 3f else -3f,
-                        phase = i * 1.1f + 0.5f,
-                        modifier = Modifier.kiOffset(y = if (i == 1) 12.dp else 0.dp),
-                        onClick = { viewModel.setDebtLimit(t) },
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "جمع بدهیت به سقف برسه حذف می‌شی — دو بازمانده دوئل می‌کنن!",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        } else {
-            SectionLabel("تا چند امتیاز؟")
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
-            ) {
-                listOf(3, 5, 7).forEachIndexed { i, t ->
-                    val selected = state.target == t
-                    ChoiceBubble(
-                        main = t.toPersianDigits(),
-                        sub = "امتیاز",
-                        size = 96.dp,
-                        mainFontSize = 28.sp,
-                        accent = if (selected) accent else teamColors.teamColorFor(i + 5).copy(alpha = 0.55f),
-                        tilt = if (i % 2 == 0) 3f else -3f,
-                        phase = i * 1.1f + 0.5f,
-                        modifier = Modifier.kiOffset(y = if (i == 1) 12.dp else 0.dp),
-                        onClick = { viewModel.setTarget(t) },
-                    )
-                }
-            }
-        }
-    }
+    DeskSetup(com.navidabbasian.kibord.protocol.GameKind.HOKM,state.playerName,viewModel::setPlayerName,
+        viewModel::startMatch,viewModel::chooseNetworkMode) { HokmMatchOptions(state,viewModel) }
 }
 
 @Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-        textAlign = TextAlign.Center,
-    )
+internal fun HokmMatchOptions(state:HokmUiState,viewModel:HokmViewModel) {
+    Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        val variants=listOf(HokmVariant.TWO,HokmVariant.THREE,HokmVariant.FOUR)
+        DeskOption("چند نفره؟",listOf("۲ نفر","۳ نفر","۴ نفر"),variants.indexOf(state.variant)) { viewModel.setVariant(variants[it]) }
+        Caption(when(state.variant) {
+            HokmVariant.TWO -> "تک به تک · نصف دسته کنار می‌مونه."
+            HokmVariant.THREE -> "مردابادی · سهمیه‌های ۳، ۵ و ۹ با طلب و بدهی"
+            HokmVariant.FOUR -> "بازیکن روبه‌رو یار توئه. با ۷ دست این دور رو می‌برید."
+        })
+        if(state.variant==HokmVariant.THREE)
+            DeskTarget(MordabadiRules.DEBT_LIMITS,state.debtLimit,viewModel::setDebtLimit,"سقف بدهی")
+        else DeskTarget(listOf(3,5,7),state.target,viewModel::setTarget)
+    }
 }
 
 // ---------------------------------------------------------------- آس‌کِشی

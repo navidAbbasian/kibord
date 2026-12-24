@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.navidabbasian.kibord.core.ui.theme.boardColor
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -51,10 +52,10 @@ fun LudoColor.paint(): Color = when (this) {
     LudoColor.BLUE -> Color(0xFF4C8DF5)
 }
 
-private val BoardCream = Color(0xFFFBF5E8)
-private val BoardCreamDark = Color(0xFFEFE5D0)
-private val GridLine = Color(0xFFB9AE98)
-private val BoardFrame = Color(0xFF5B4636)
+private val BoardCream get() = boardColor(0xFFFFFDF6,0xFFFBF5E8,0xFFFFF9FF)
+private val BoardCreamDark get() = boardColor(0xFFF4EEDC,0xFFEFE5D0,0xFFEDE4FF)
+private val GridLine get() = boardColor(0xFF8EA9A4,0xFFB9AE98,0xFFAD9ACD)
+private val BoardFrame get() = boardColor(0xFF135553,0xFF5B4636,0xFF5A3F85)
 
 /** هندسه‌ی پیکسلی صفحه: هر خانه‌ی ۱۵×۱۵ چند پیکسل است */
 private class BoardPx(val size: Float) {
@@ -184,6 +185,7 @@ fun LudoBoard(
         if (animActive) movingKey?.let { add(it) }
         if (animActive || poofActive) capturedKey?.let { add(it) }
     }
+    val tapToken by rememberUpdatedState(onTapToken)
     val tapCtx = rememberUpdatedState(TapCtx(game, legalTokens, skip))
 
     Canvas(
@@ -200,7 +202,7 @@ fun LudoBoard(
                         .minByOrNull { hypot(it.center.x - offset.x, it.center.y - offset.y) }
                         ?: return@detectTapGestures
                     if (hypot(hit.center.x - offset.x, hit.center.y - offset.y) <= px.cell * 1.1f) {
-                        onTapToken(hit.token)
+                        tapToken(hit.token)
                     }
                 }
             },

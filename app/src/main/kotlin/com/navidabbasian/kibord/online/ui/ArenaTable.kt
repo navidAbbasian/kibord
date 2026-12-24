@@ -2,8 +2,7 @@ package com.navidabbasian.kibord.online.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
-import com.navidabbasian.kibord.core.cards.PlayingCard
-import com.navidabbasian.kibord.games.uno.ui.UnoCardFace
+import com.navidabbasian.kibord.core.cards.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -14,14 +13,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.navidabbasian.kibord.core.ui.theme.*
 import com.navidabbasian.kibord.core.util.toPersianDigits
-import com.navidabbasian.kibord.games.backgammon.BackgammonBoard
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.navidabbasian.kibord.games.backgammon.*
 import com.navidabbasian.kibord.games.dooz.DoozBoardCanvas
 import com.navidabbasian.kibord.games.dooz.engine.DoozBoard
-import com.navidabbasian.kibord.games.ludo.ui.LudoBoard
 import com.navidabbasian.kibord.protocol.*
 
 @Composable
-internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: ()->Unit) {
+internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: ()->Unit, notice: String? = null) {
     val scene=g.scene
     val playing=g.result==null
     val mine=g.turn==g.seat
@@ -32,6 +39,147 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
         if (mayPlay && scene.moves.any { it.key==value })
             send(Command(Op.PLAY,id=g.id,seq=g.seq+1,value=value,target=extra))
     }
+    val wood = scene.bg != null
+    val isBoard = wood || scene.ludo != null
+    val felt=if(g.game==GameKind.SHELEM) FeltBlue else FeltInk
+    if(g.game.cardTable) DeskSystemBars()
+    val scheme = if (g.game.cardTable) darkColorScheme(surface=felt,background=felt,
+        onSurface=FeltCream,onSurfaceVariant=FeltMuted,primary=FeltGold,onPrimary=FeltInk,error=Color(0xFFFF9885)) else if (wood) darkColorScheme(surface=RoomBg,onSurface=Color.White,
+        onSurfaceVariant=TextDim,primary=AccentGold,outline=TextDim) else MaterialTheme.colorScheme
+    val scroll = rememberScrollState()
+    LaunchedEffect(g.id,playing) { scroll.scrollTo(0) }
+    MaterialTheme(colorScheme=scheme) {
+        Column(Modifier.fillMaxSize().then(if (wood) Modifier.background(RoomBg) else if(g.game.cardTable) Modifier.background(felt) else Modifier)
+            .statusBarsPadding().navigationBarsPadding().imePadding(),horizontalAlignment=Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically) {
+                IconButton(onClick=back) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack,"بازگشت",tint=scheme.onSurface)
+                }
+                Text(g.game.title,Modifier.weight(1f),fontSize=18.sp,fontWeight=FontWeight.Black,color=scheme.onSurface)
+                val hokm = scene.hokm
+                if (playing && hokm != null) {
+                    val me = hokm.seats.indexOf(g.seat)
+                    val summary = when {
+                        me < 0 -> "تماشای دوئل"
+                        hokm.seats.size == 3 -> "بدهی " + hokm.debts[me].toPersianDigits()+" از ۱۷"
+                        else -> "ما "+hokm.scores[me%2].toPersianDigits()+" · اونا "+hokm.scores[1-me%2].toPersianDigits()
+                    }
+                    DeskText(summary,12,FeltMuted,Modifier.padding(horizontal=8.dp))
+                } else if(playing && g.game.cardTable && g.game!=GameKind.UNO && g.game!=GameKind.KHAJ) {
+                    val scores=remember(g.seq,g.seat,scene.text) { PublicTable(g).scores }
+                    val team=g.seat.mod(2)
+                    if(scores.size==2) DeskText("ما "+scores[team].toPersianDigits()+" · اونا "+scores[1-team].toPersianDigits(),
+                        12,FeltMuted,Modifier.padding(horizontal=10.dp))
+                }
+                Text(if(g.ranked) "رتبه‌دار" else "دوستانه",color=scheme.onSurfaceVariant,fontSize=13.sp)
+                IconButton(onClick={menu=true}) {
+                    Icon(Icons.AutoMirrored.Outlined.Chat,"گفتگو و بازیکن‌ها",tint=scheme.onSurface)
+                }
+            }
+            if (isBoard) BoardPlayers(g)
+            if (playing) {
+                val label=when {
+                    notice!=null -> notice
+                    g.paused!=null -> "فرصت برگشت ${g.paused}"
+                    mine -> "نوبت توئه"
+                    else -> "نوبت ${g.players[g.turn].name}"
+                }
+                val time = when {
+                    g.paused!=null -> 60f
+                    wood -> 45f
+                    scene.moves.any { it.key=="call" } -> 6f
+                    g.game==GameKind.NAMES && g.scene.inputs.isNotEmpty() -> 90f
+                    else -> 30f
+                }
+                Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Text(label,Modifier.weight(1f),maxLines=2,overflow=TextOverflow.Ellipsis,color=scheme.onSurface,
+                        fontSize=14.sp,fontWeight=FontWeight.Bold)
+                    Text("${g.seconds.toPersianDigits()} ثانیه",color=if(g.seconds<=5) scheme.error else scheme.onSurfaceVariant,fontSize=13.sp)
+                }
+                LinearProgressIndicator(progress={ (g.seconds/time).coerceIn(0f,1f) },modifier=Modifier.fillMaxWidth(),
+                    color=when { g.seconds<=5 -> scheme.error; wood -> LineBlue; g.game.cardTable -> FeltGold; else -> brandAccent },
+                    trackColor=scheme.onSurface.copy(alpha=.12f))
+            }
+            if(g.game.cardTable && playing) key(g.id) { ArenaCardDesk(g,mayPlay,Modifier.weight(1f),play) }
+            else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter) {
+                val boardWidth=when {
+                    !playing -> 158.dp
+                    wood -> ((maxHeight-96.dp)*BG_BOARD_ASPECT).coerceIn(254.dp,500.dp)
+                    else -> (maxHeight-110.dp).coerceIn(238.dp,440.dp)
+                }
+                Column(Modifier.widthIn(max=530.dp).fillMaxWidth().verticalScroll(scroll)
+                    .padding(horizontal=if(wood) 0.dp else 12.dp,vertical=8.dp),
+                    horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                    when {
+                        g.game.cardTable -> Unit
+                        wood -> ArenaBackgammon(g,mayPlay,boardWidth) { play(it,"") }
+                        scene.ludo!=null -> ArenaLudo(g,mayPlay,boardWidth) { play(it,"") }
+                        else -> ArenaCardsAndGrid(g,mayPlay,play)
+                    }
+                    g.result?.let { r ->
+                        ArenaPanel {
+                            Caption(when {
+                                r.winners.isEmpty() -> "مساوی شد!"
+                                g.seat in r.winners -> "بردی!"
+                                else -> "باختی"
+                            },true)
+                            scene.khaj?.let { hand ->
+                                Caption(("تو "+hand.scores[g.seat]+" · حریف "+hand.scores[1-g.seat]).toPersianDigits())
+                            }
+                            Caption(r.reason)
+                            val delta = r.delta
+                            val change = when {
+                                delta==null -> "بدون تغییر رتبه"
+                                delta>0 -> "${delta.toPersianDigits()} امتیاز گرفتی"
+                                delta<0 -> "${(-delta).toPersianDigits()} امتیاز از دست دادی"
+                                else -> "امتیاز ثابت موند"
+                            }
+                            Caption("$change  ·  ${r.coins.toPersianDigits()} سکه")
+                            if (r.replay) Action(when {
+                                g.seat in r.requested -> "منتظر بقیه…"
+                                r.requested.isNotEmpty() -> "قبول بازی دوستانه"
+                                else -> "بازی دوباره · دوستانه"
+                            },ready && g.seat !in r.requested,true) { send(Command(Op.AGAIN,id=g.id)) }
+                            Action("برگشت به بازی‌ها",click=back)
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().background(if (wood) PanelDark else scheme.surface.copy(alpha=.9f))
+                .padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
+                Text(g.chat.lastOrNull() ?: "یه چیزی بگو…",
+                    Modifier.weight(1f).clickable { menu=true }.padding(12.dp),
+                    maxLines=1,overflow=TextOverflow.Ellipsis,color=scheme.onSurfaceVariant,fontSize=14.sp)
+                if (playing) TextButton(onClick=back,enabled=ready) { Text("تسلیم",color=scheme.error) }
+            }
+        }
+        if (menu) AlertDialog(
+            onDismissRequest={menu=false},title={Text("گفتگو و بازیکن‌ها")},
+            text={
+                Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    g.chat.forEach { Caption(it) }
+                    Wrap {
+                        ArenaWire.phrases.forEach { phrase ->
+                            Small(phrase,ready) { send(Command(Op.QUICK,id=g.id,value=phrase)); menu=false }
+                        }
+                    }
+                    g.players.forEachIndexed { i,p ->
+                        if (i!=g.seat && p.username.isNotEmpty())
+                            Small("گزارش یا مسدود کردن · "+p.name) { menu=false; selected=p }
+                    }
+                }
+            },
+            confirmButton={ TextButton(onClick={menu=false}) { Text("بستن گفتگو") } },
+        )
+        selected?.let { p -> SafetyMenu(p,g.id,send) { selected=null } }
+    }
+}
+
+@Composable
+private fun ArenaCardsAndGrid(g: GameView, mayPlay: Boolean, play: (String,String) -> Unit) {
+    val scene = g.scene
+    val playing = g.result == null
+    val mine = g.seat == g.turn
     ArenaPanel {
         for (row in g.players.indices.chunked(2)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -39,7 +187,6 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                     val p = g.players[i]
                     val marker = when {
                         scene.dooz!=null -> if (i==0) "❌" else "⭕"
-                        scene.bg!=null -> if (i==0) "⚪" else "⚫"
                         else -> (i+1).toPersianDigits()
                     }
                     val suffix = if (g.seat==i) " (تو)" else ""
@@ -49,25 +196,7 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                 }
             }
         }
-        if (playing) {
-            val label=when {
-                g.paused!=null -> "فرصت برگشت ${g.paused}"
-                mine -> "نوبت توئه"
-                else -> "نوبت ${g.players[g.turn].name}"
-            }
-            Caption("$label · ${g.seconds.toPersianDigits()} ثانیه",true)
-            LinearProgressIndicator(progress={ g.seconds / when {
-                g.paused!=null -> 60f
-                g.game==GameKind.BACKGAMMON -> 45f
-                g.game==GameKind.NAMES && g.seconds>30 -> 90f
-                else -> 30f
-            } },modifier=Modifier.fillMaxWidth(),color=if(g.seconds<=5) kiExtras.danger else brandAccent)
-        }
         Caption(scene.text.toPersianDigits())
-        scene.top?.let { UnoCardFace(it,54.dp) }
-        if (scene.played.isNotEmpty()) Wrap {
-            for (card in scene.played) PlayingCard(card,width=44.dp)
-        }
         if (scene.table.isNotEmpty()) Caption(scene.table.joinToString("   ·   ").toPersianDigits())
     }
     key(g.id) {
@@ -79,34 +208,8 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                         .semantics { contentDescription="صفحهٔ دوز" })
             }
         }
-        scene.ludo?.let { state ->
-            val tokens = scene.moves.mapNotNull { it.key.toIntOrNull() }.toSet()
-            LudoBoard(state,null,if(mayPlay) tokens else emptySet(),null,{ play(it.toString(),"") },
-                Modifier.widthIn(max=if(playing) 390.dp else 200.dp))
-        }
-        if (scene.bg!=null) OnlineBackgammon(g,mayPlay) { play(it,"") }
-        if (playing && scene.hand.isNotEmpty()) {
-            ArenaPanel {
-                Caption("برگ‌های تو · "+scene.hand.size.toPersianDigits(),true)
-                Wrap {
-                    when {
-                        scene.cards.isNotEmpty() -> scene.cards.forEach { card ->
-                            val legal = scene.moves.any { it.key==card.id }
-                            PlayingCard(card,Modifier.semantics { contentDescription=card.persianName },width=48.dp,
-                                dimmed=mine && !legal,
-                                onClick=if (legal && mayPlay) ({ play(card.id,"") }) else null)
-                        }
-                        scene.colors.isNotEmpty() -> scene.colors.forEachIndexed { index,card ->
-                            val legal = scene.moves.any { it.key.substringBefore(':')==card.id.toString() }
-                            val label = scene.hand[index]
-                            UnoCardFace(card,48.dp,modifier=Modifier.semantics { contentDescription=label }
-                                .clickable(enabled=mayPlay && legal && !card.isWild) { play(card.id.toString(),"") },
-                                compact=true,dimmed=mine && !legal)
-                        }
-                        else -> scene.hand.forEach { label -> Caption(label.toPersianDigits()) }
-                    }
-                }
-            }
+        if (playing && scene.hand.isNotEmpty()) ArenaPanel {
+            Wrap { scene.hand.forEach { label -> Caption(label.toPersianDigits()) } }
         }
         if (playing && scene.moves.isNotEmpty()) {
             if (scene.inputs.isNotEmpty()) {
@@ -117,7 +220,7 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                 }
                 Action(scene.moves.single().label,mayPlay,true) { play(scene.moves.single().key,fields.joinToString("|")) }
             } else if (scene.dooz==null) {
-                val choices=scene.moves.filterNot { it.label in scene.hand }
+                val choices=scene.moves
                 if (choices.size==1) Action(choices.first().label.toPersianDigits(),mayPlay,true) { play(choices.first().key,"") }
                 else Wrap {
                     choices.forEach { choice ->
@@ -126,71 +229,5 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                 }
             }
         }
-    }
-    scene.proof?.let { proof ->
-        Caption("تاس تأییدشده · "+proof.dice.joinToString(" و ").toPersianDigits())
-    }
-    g.result?.let { r ->
-        ArenaPanel {
-            Caption(when {
-                r.winners.isEmpty() -> "مساوی شد!"
-                g.seat in r.winners -> "بردی!"
-                else -> "باختی"
-            },true)
-            Caption(r.reason)
-            val delta = r.delta
-            val change = when {
-                delta==null -> "بدون تغییر رتبه"
-                delta>0 -> "${delta.toPersianDigits()} امتیاز گرفتی"
-                delta<0 -> "${(-delta).toPersianDigits()} امتیاز از دست دادی"
-                else -> "امتیاز ثابت موند"
-            }
-            Caption("$change  ·  ${r.coins.toPersianDigits()} سکه")
-            if (r.replay) Action(when {
-                g.seat in r.requested -> "منتظر بقیه…"
-                r.requested.isNotEmpty() -> "قبول بازی دوستانه"
-                else -> "بازی دوباره · دوستانه"
-            },ready && g.seat !in r.requested,true) { send(Command(Op.AGAIN,id=g.id)) }
-            Action("برگشت به لابی",click=back)
-        }
-    }
-    if (g.chat.isNotEmpty()) Caption(g.chat.joinToString("\n"))
-    Wrap {
-        Small(if (menu) "بستن گفتگو" else "گفتگو و بازیکن‌ها") { menu=!menu }
-        if (playing) Small("تسلیم",ready,back)
-    }
-    if (menu) ArenaPanel {
-        Wrap {
-            ArenaWire.phrases.forEach { phrase ->
-                Small(phrase,ready) { send(Command(Op.QUICK,id=g.id,value=phrase)) }
-            }
-        }
-        g.players.forEachIndexed { i,p ->
-            if (i!=g.seat && p.username.isNotEmpty())
-                Small("گزارش یا مسدود کردن · "+p.name) { selected=p }
-        }
-    }
-    selected?.let { p -> SafetyMenu(p,g.id,send) { selected=null } }
-}
-
-@Composable
-private fun OnlineBackgammon(g: GameView,enabled: Boolean,play:(String)->Unit) {
-    val cube = requireNotNull(g.scene.cube)
-    val board = requireNotNull(g.scene.bg)
-    var selected by remember(g.id,g.seq) { mutableStateOf<Int?>(null) }
-    val actions = if (enabled) g.scene.moves else emptyList()
-    val from = actions.mapNotNull { it.from }.toSet()
-    val targets = actions.filter { it.from!=null && it.from==selected }
-    fun hit(n:Int) {
-        val dest = targets.firstOrNull { it.to==n }
-        if (dest!=null) play(dest.key)
-        else selected = n.takeIf { it in from && selected!=n }
-    }
-    key(g.seq,selected,enabled) {
-        BackgammonBoard(state=board,sourcesAbs=from,selectedAbs=selected,
-            destsAbs=targets.mapNotNull { it.to }.toSet(),offIsDest=targets.any { it.to==0 },
-            cubeValue=cube.cubeValue,cubeOwner=cube.cubeOwner,crawford=cube.crawford,
-            cubeGlow=actions.any { it.key=="double" },onTapPoint=::hit,onTapEntry={ hit(25) },
-            onTapOff={ hit(0) },onTapCube={ if (actions.any { it.key=="double" }) play("double") })
     }
 }

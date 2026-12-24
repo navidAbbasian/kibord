@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.dooz
 
+import com.navidabbasian.kibord.hub.ApplyPlayChoice
+import com.navidabbasian.kibord.hub.PlayMode
 import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
 import com.navidabbasian.kibord.core.ui.components.KiPill
 import com.navidabbasian.kibord.core.ui.theme.kiOffset
@@ -131,6 +133,10 @@ fun DoozGame(
     viewModel: DoozViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+    ApplyPlayChoice { mode,_ ->
+        if(mode!=PlayMode.LAN) viewModel.setMode(if(mode==PlayMode.BOT) DoozMode.BOT else DoozMode.PVP)
+        if(mode==PlayMode.LAN) viewModel.chooseNetworkMode()
+    }
     val net by viewModel.net.collectAsState()
     val sound = LocalSoundManager.current
     var pendingExit by remember { mutableStateOf<(() -> Unit)?>(null) }

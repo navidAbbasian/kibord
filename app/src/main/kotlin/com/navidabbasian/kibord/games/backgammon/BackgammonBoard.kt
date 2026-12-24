@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.navidabbasian.kibord.core.ui.theme.boardColor
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -24,18 +25,18 @@ import com.navidabbasian.kibord.games.backgammon.engine.BgPlayer
 import com.navidabbasian.kibord.games.backgammon.engine.BgState
 import com.navidabbasian.kibord.games.backgammon.engine.pipCount
 
-// ---- پالت اتاق تاریک برگرفته از عکس مرجع — تخته در هر دو تم یک شکل است ----
-private val FrameWood = Color(0xFF4A3427)
-private val FrameEdge = Color(0xFF6A4C39)
-private val FieldTop = Color(0xFFC98A45)
-private val FieldBottom = Color(0xFFD9A35D)
-private val PointLight = Color(0xFFE9C98F)
-private val PointDark = Color(0xFF8E5A2B)
-private val BarWood = Color(0xFF3E2B1F)
-private val HingeGold = Color(0xFFD8B060)
+// ---- پالت قاب و زمین برای هر سبک ----
+private val FrameWood get() = boardColor(0xFF193F3B,0xFF4A3427,0xFF50387A)
+private val FrameEdge get() = boardColor(0xFF457D72,0xFF6A4C39,0xFFA086CA)
+private val FieldTop get() = boardColor(0xFFC5975B,0xFFC98A45,0xFFB695C8)
+private val FieldBottom get() = boardColor(0xFFE2B779,0xFFD9A35D,0xFFDDC1DB)
+private val PointLight get() = boardColor(0xFFF6E1B8,0xFFE9C98F,0xFFF8E3E5)
+private val PointDark get() = boardColor(0xFF155E58,0xFF8E5A2B,0xFF624289)
+private val BarWood get() = boardColor(0xFF133531,0xFF3E2B1F,0xFF382453)
+private val HingeGold get() = boardColor(0xFFFFDA8B,0xFFD8B060,0xFFFFCD9E)
 private val HingeGoldDark = Color(0xFFA88338)
-private val TrayDark = Color(0xFF1E1714)
-private val PillDark = Color(0xFF1C1816)
+private val TrayDark get() = boardColor(0xFF082123,0xFF1E1714,0xFF291B43)
+private val PillDark get() = boardColor(0xFF10282B,0xFF1C1816,0xFF2D2141)
 private val CubeDark = Color(0xFF1A1512)
 internal val BgCheckerWhite = Color(0xFFECECEC)
 internal val BgCheckerWhiteRing = Color(0xFFCFCFCF)

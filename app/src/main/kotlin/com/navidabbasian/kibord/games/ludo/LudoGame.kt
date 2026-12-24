@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.ludo
 
+import com.navidabbasian.kibord.hub.ApplyPlayChoice
+import com.navidabbasian.kibord.hub.PlayMode
 import com.navidabbasian.kibord.core.ui.components.kiPanel
 import com.navidabbasian.kibord.core.ui.components.tileTextColor
 import com.navidabbasian.kibord.core.ui.components.kiTile
@@ -99,6 +101,16 @@ fun LudoGame(
     viewModel: LudoViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+    ApplyPlayChoice { mode,count ->
+        if(mode!=PlayMode.LAN || count>0) LudoColor.entries.forEachIndexed { index,color ->
+            viewModel.setSeatKind(color,when {
+                index>=count.coerceIn(2,4) -> LudoSeatKind.EMPTY
+                index>0 && mode==PlayMode.BOT -> LudoSeatKind.BOT
+                else -> LudoSeatKind.HUMAN
+            })
+        }
+        if(mode==PlayMode.LAN) viewModel.chooseNetworkMode()
+    }
     val net by viewModel.net.collectAsState()
     val sound = LocalSoundManager.current
     var pendingExit by remember { mutableStateOf(false) }
@@ -660,7 +672,7 @@ private fun LudoTurnBanner(paint: Color, name: String, isBot: Boolean) {
 
 /** نشان کوچک هر بازیکن: رنگ، اسم، تعداد مهره‌های رسیده و رتبه */
 @Composable
-private fun LudoPlayerChip(
+internal fun LudoPlayerChip(
     color: LudoColor,
     name: String,
     isBot: Boolean,

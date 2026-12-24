@@ -60,6 +60,7 @@ fun BackgammonGame(
     viewModel: BackgammonViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+    val network=com.navidabbasian.kibord.hub.LocalPlayChoice.current.mode==com.navidabbasian.kibord.hub.PlayMode.LAN
     val net by viewModel.net.collectAsState()
     val sound = LocalSoundManager.current
 
@@ -116,7 +117,10 @@ fun BackgammonGame(
                     BackHandler { onExitToHub() }
                     BgVariantSelectScreen(
                         state = state,
-                        onPick = viewModel::chooseVariant,
+                        onPick = {
+                            viewModel.chooseVariant(it)
+                            if(network) viewModel.chooseNetworkMode()
+                        },
                     )
                 }
 

@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.games.uno
 
+import com.navidabbasian.kibord.core.cards.DeskSystemBars
+import com.navidabbasian.kibord.hub.ApplyPlayChoice
+import com.navidabbasian.kibord.hub.PlayMode
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +38,10 @@ fun UnoGame(
     viewModel: UnoViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+    ApplyPlayChoice { mode,count ->
+        if(count in 2..4) viewModel.setPlayers(count)
+        if(mode==PlayMode.LAN) viewModel.chooseNetworkMode()
+    }
     val net by viewModel.net.collectAsState()
     val sound = LocalSoundManager.current
     var pendingExit by remember { mutableStateOf(false) }
@@ -87,6 +94,7 @@ fun UnoGame(
             state.showFinal && game.matchWinner != null -> "winner"
             else -> "table"
         }
+        if (screen == "table") DeskSystemBars()
         PhaseTransition(key = screen) {
             when (screen) {
                 "setup" -> {

@@ -1,410 +1,342 @@
 package com.navidabbasian.kibord.hub
 
-import com.navidabbasian.kibord.core.ui.theme.brandAccentDeep
-import com.navidabbasian.kibord.core.ui.theme.brandAccent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Public
-import androidx.activity.compose.BackHandler
-import com.navidabbasian.kibord.online.ui.OnlineScreen
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.offset
-import androidx.compose.runtime.LaunchedEffect
+import com.navidabbasian.kibord.core.util.toPersianDigits
+import com.navidabbasian.kibord.online.ui.*
+import com.navidabbasian.kibord.protocol.*
+import android.app.Application
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.platform.LocalContext
-import com.navidabbasian.kibord.core.audio.LocalSoundManager
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.navidabbasian.kibord.core.settings.GamePrefs
-import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
-import com.navidabbasian.kibord.core.ui.components.KiBackground
-import com.navidabbasian.kibord.core.ui.components.PhaseTransition
-import com.navidabbasian.kibord.core.ui.components.StickerTitle
-import com.navidabbasian.kibord.core.ui.components.skinSurface
-import com.navidabbasian.kibord.core.ui.theme.bestContent
-import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
-import com.navidabbasian.kibord.core.ui.theme.kiShape
-import com.navidabbasian.kibord.core.ui.theme.kiSkin
-import com.navidabbasian.kibord.core.ui.components.blobShape
-import com.navidabbasian.kibord.core.ui.components.breathing
-import com.navidabbasian.kibord.core.ui.components.rememberMorphingBlobShape
-import kotlinx.coroutines.delay
-import com.navidabbasian.kibord.core.ui.theme.VioletDeep
-import com.navidabbasian.kibord.core.ui.theme.VioletPrimary
-import com.navidabbasian.kibord.core.ui.theme.kiExtras
+import com.navidabbasian.kibord.online.*
 
-enum class HubTab { SETTINGS, HOME, ONLINE, HOW_TO_PLAY }
-
-/** پوسته‌ی هاب: چهار تب + ناوبری پایین شیشه‌ای شناور */
-@Composable
-fun HubShell(onOpenGame: (String) -> Unit) {
-    var tab by rememberSaveable { mutableStateOf(HubTab.HOME) }
-
-    var arenaOpen by rememberSaveable { mutableStateOf(false) }
-
-    // راهنمای یک‌باره بعد از خوش‌آمدگویی: چند ثانیه تب آموزش را نشانه می‌گیرد
-    val context = LocalContext.current
-    var showHowToHint by rememberSaveable {
-        mutableStateOf(GamePrefs.getBool(context, "show_howto_hint", false))
-    }
-    val dismissHint: () -> Unit = {
-        if (showHowToHint) {
-            GamePrefs.setBool(context, "show_howto_hint", false)
-            showHowToHint = false
-        }
-    }
-    if (showHowToHint) {
-        LaunchedEffect(Unit) {
-            delay(8_000)
-            dismissHint()
-        }
-    }
-
-    BackHandler(enabled = tab == HubTab.ONLINE && !arenaOpen) { tab = HubTab.HOME }
-
-    KiBackground {
-        PhaseTransition(key = tab) {
-            when (tab) {
-                HubTab.HOME -> HubScreen(onOpenGame = onOpenGame)
-                HubTab.ONLINE -> OnlineScreen(
-                    onHome = { arenaOpen = false; tab = HubTab.HOME },
-                    arenaOpen = arenaOpen,
-                    onArena = { arenaOpen = it },
-                )
-                HubTab.HOW_TO_PLAY -> HowToPlayScreen()
-                HubTab.SETTINGS -> SettingsScreen(onOpenRoute = onOpenGame)
-            }
-        }
-        if (!arenaOpen) KiBordBottomNav(
-            currentTab = tab,
-            onTabSelected = {
-                if (it != HubTab.HOME) dismissHint()
-                tab = it
-            },
-            highlightHowToPlay = showHowToHint,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 12.dp)
-        )
-        // حباب راهنما و انگشتی که به تب آموزش اشاره می‌کند
-        if (showHowToHint && !arenaOpen) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(bottom = 84.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp)
-                        .breathing(intensity = 0.04f, periodMs = 1400)
-                ) {
-                    StickerTitle(
-                        text = "آموزش همه‌ی بازی‌ها اینجاست!",
-                        accent = brandAccent,
-                        rotation = -3f,
-                        fontSize = 16.sp,
-                    )
-                }
-                // انگشت با همان چیدمانِ چهارستونیِ نوار ناوبری چیده می‌شود تا
-                // در هر عرض صفحه دقیقاً وسط تب آموزش بایستد — نه وسط حباب
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp)
-                ) {
-                    Spacer(modifier = Modifier.weight(1f)) // جای تب تنظیمات
-                    Spacer(modifier = Modifier.weight(1f)) // جای تب خانه
-                    Spacer(modifier = Modifier.weight(1f)) // جای تب آنلاین
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        BobbingEmoji(emoji = "👇", fontSize = 28.sp)
-                    }
-                }
-            }
-        }
-    }
+private enum class Page(val title:String) {
+    MAIN(""), PRIVATE("میز خصوصی"), MATCH("حریف‌یابی"), ROOM("ورود با کد"), ACTIVE("میز من"),
+    RANK("رتبه‌بندی"), SHOP("فروشگاه"), PROFILE("کارنامه"), ACCOUNT("حساب من"),
+    SETTINGS("تنظیمات"), GUIDE("راهنما")
 }
+private enum class Sheet { MENU, JOIN, NEARBY, GROUP, GAME, RULES, TOGETHER }
+private const val RECENT="recent_games"
 
 @Composable
-fun KiBordBottomNav(
-    currentTab: HubTab,
-    onTabSelected: (HubTab) -> Unit,
-    modifier: Modifier = Modifier,
-    /** تب آموزش با تپش برجسته شود — راهنمای بعد از خوش‌آمدگویی */
-    highlightHowToPlay: Boolean = false,
-) {
-    if (isSkinnedStyle) {
-        SkinnedBottomNav(
-            currentTab = currentTab,
-            onTabSelected = onTabSelected,
-            modifier = modifier,
-            highlightHowToPlay = highlightHowToPlay,
-        )
+fun HubShell(onOpenGame:(String)->Unit) {
+    val application=LocalContext.current.applicationContext as Application
+    val account=viewModel<AccountViewModel> { AccountViewModel(application) }
+    val state by account.state.collectAsStateWithLifecycle()
+    val user=state.user
+    val vm=if(user!=null) viewModel<ArenaViewModel>(key="arena-"+user.id) { account.createArena(user.id) } else null
+    if(vm!=null) LifecycleStartEffect(vm) {
+        vm.start()
+        onStopOrDispose { vm.stop() }
+    }
+    val ui=vm?.state?.collectAsStateWithLifecycle()?.value?:ArenaUi()
+    val data=ui.data
+    val send:(Command)->Unit={ vm?.send(it) }
+    var page by rememberSaveable { mutableStateOf(Page.MAIN) }
+    var tab by rememberSaveable { mutableStateOf(HubTab.HOME) }
+    var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
+    var selected by rememberSaveable { mutableStateOf("uno") }
+    val game=playCatalog.find { it.id==selected } ?: playCatalog.first()
+    var category by rememberSaveable { mutableStateOf(Category.ALL) }
+    var count by rememberSaveable { mutableIntStateOf(0) }
+    var away by rememberSaveable { mutableStateOf(false) }
+    var group by rememberSaveable { mutableIntStateOf(0) }
+    var history by remember { mutableStateOf(GamePrefs.getNames(application,RECENT)) }
+    val recent=history.mapNotNull { id-> playCatalog.find { it.id==id } }
+    val activeKind=data.match?.game?:data.queue?.game
+    val active=playCatalog.find { it.kind!=null && it.kind==activeKind }
+    val needsLogin=page!=Page.MAIN || tab==HubTab.PEOPLE
+    val ranking=data.standings
+    val rankVisible=ranking!=null && page in listOf(Page.RANK,Page.MATCH,Page.PRIVATE,Page.PROFILE)
+    fun rememberGame(id:String) {
+        history=(listOf(id)+history).distinct().take(6)
+        GamePrefs.setNames(application,RECENT,history)
+    }
+    fun home() { tab=HubTab.HOME;page=Page.MAIN;sheet=null }
+    fun show(next:Page) { sheet=null;page=next }
+    fun pick(g:GameInfo,n:Int=0) { selected=g.id;group=n;sheet=Sheet.GAME }
+    fun launch(g:GameInfo,mode:PlayMode,n:Int=0) {
+        selected=g.id;group=n;sheet=null
+        when(mode) {
+            PlayMode.PRIVATE -> show(Page.PRIVATE)
+            PlayMode.MATCH -> show(Page.MATCH)
+            else -> {
+                rememberGame(g.id)
+                onOpenGame(g.localRoute(mode,n))
+            }
+        }
+    }
+    fun back() {
+        when {
+            rankVisible && page!=Page.RANK && ui.connected -> send(Command(Op.OPEN))
+            page!=Page.MAIN -> {
+                if(rankVisible) send(Command(Op.OPEN))
+                if(page==Page.MATCH || page==Page.PRIVATE) sheet=Sheet.GAME
+                page=Page.MAIN
+            }
+            tab!=HubTab.HOME -> home()
+        }
+    }
+    BackHandler(enabled=needsLogin && sheet==null) { back() }
+    LaunchedEffect(ui.stopped) {
+        if(ui.stopped=="deleted") { vm?.leave();home();account.logout() }
+    }
+    LaunchedEffect(active?.id) { if(active!=null) rememberGame(active.id) }
+    LaunchedEffect(page,ui.connected) {
+        if(page==Page.RANK && ui.ready && ranking==null) send(Command(Op.RANK,overall=true))
+    }
+    if(page==Page.SETTINGS || page==Page.GUIDE) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            BackHeader(page.title,::back)
+            if(page==Page.SETTINGS) SettingsScreen(onOpenRoute=onOpenGame) else HowToPlayScreen()
+        }
         return
     }
-    val extras = kiExtras
-    val barShape = rememberMorphingBlobShape(phase = 0.7f, periodMs = 7200)
-
-    Row(
-        modifier = modifier
-            .padding(horizontal = 24.dp)
-            .fillMaxWidth()
-            .height(66.dp)
-            .background(
-                if (extras.isDark) {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.97f)
-                } else {
-                    Color.White.copy(alpha = 0.95f)
-                },
-                barShape
-            )
-            .border(2.dp, extras.glassBorderStrong, barShape),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        NavPebbleItem(
-            icon = Icons.Default.Settings,
-            label = "تنظیمات",
-            selected = currentTab == HubTab.SETTINGS,
-            pebbleSize = 44.dp,
-            iconSize = 21.dp,
-            phase = 1.1f,
-            onClick = { onTabSelected(HubTab.SETTINGS) }
-        )
-        // خانه از تب‌های دیگر بزرگ‌تر است
-        NavPebbleItem(
-            icon = Icons.Default.Home,
-            label = "خانه",
-            selected = currentTab == HubTab.HOME,
-            pebbleSize = 51.dp,
-            iconSize = 25.dp,
-            phase = 2.4f,
-            onClick = { onTabSelected(HubTab.HOME) }
-        )
-        NavPebbleItem(
-            icon = Icons.Default.Public,
-            label = "آنلاین",
-            selected = currentTab == HubTab.ONLINE,
-            pebbleSize = 44.dp,
-            iconSize = 21.dp,
-            phase = 3.1f,
-            onClick = { onTabSelected(HubTab.ONLINE) }
-        )
-        NavPebbleItem(
-            icon = Icons.Default.MenuBook,
-            label = "آموزش",
-            selected = currentTab == HubTab.HOW_TO_PLAY,
-            pebbleSize = 44.dp,
-            iconSize = 21.dp,
-            phase = 3.7f,
-            highlighted = highlightHowToPlay,
-            onClick = { onTabSelected(HubTab.HOW_TO_PLAY) }
-        )
+    if(page==Page.ACCOUNT || (user==null && needsLogin)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            BackHeader("حساب من",::back)
+            AccountContent(state,account::login,account::register,account::checkUsername,account::guest,
+                onLogout={vm?.leave();account.logout();home()},account::restore,account::clearError,::home,::home)
+        }
+        return
     }
-}
-
-/** آیتم ناوبری: آیکن داخل سنگریزه‌ی مورف‌شونده — بنفش وقتی فعال، شیشه‌ای وقتی غیرفعال */
-@Composable
-private fun RowScope.NavPebbleItem(
-    icon: ImageVector,
-    label: String,
-    selected: Boolean,
-    pebbleSize: androidx.compose.ui.unit.Dp,
-    iconSize: androidx.compose.ui.unit.Dp,
-    phase: Float,
-    onClick: () -> Unit,
-    highlighted: Boolean = false,
-) {
-    val sound = LocalSoundManager.current
-    val extras = kiExtras
-    val pebble = rememberMorphingBlobShape(phase = phase, periodMs = 4800)
-    val bounce by animateFloatAsState(
-        targetValue = if (selected) 1.04f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-        label = "pebble_bounce"
-    )
-
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = { sound?.playButtonClick(); onClick() }
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(pebbleSize)
-                .then(
-                    when {
-                        highlighted -> Modifier.breathing(intensity = 0.10f, periodMs = 900, phase = phase)
-                        selected -> Modifier.breathing(intensity = 0.025f, periodMs = 2000, phase = phase)
-                        else -> Modifier
+    if(user!=null && active!=null && page in listOf(Page.ACTIVE,Page.PRIVATE,Page.MATCH,Page.ROOM)) {
+        LaunchedEffect(active.id) { page=Page.ACTIVE }
+        LobbyTheme { ArenaContent(user,ui,send,exit=::home,minimize=::home) }
+        return
+    }
+    LaunchedEffect(page,active,ui.ready) {
+        if(page==Page.ACTIVE && active==null && ui.ready) home()
+    }
+    val scroll=rememberScrollState()
+    val otherScroll=rememberScrollState()
+    LaunchedEffect(page,tab,rankVisible) { otherScroll.scrollTo(0) }
+    LobbyTheme {
+        val c=MaterialTheme.colorScheme
+        val main=page==Page.MAIN
+        val heading=when {
+            rankVisible -> "رتبه‌بندی"
+            page==Page.PRIVATE || page==Page.MATCH -> game.title+" · "+page.title
+            else -> page.title
+        }
+        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding(),
+            horizontalAlignment=Alignment.CenterHorizontally) {
+            if(main) HomeHeader({sheet=Sheet.JOIN},{sheet=Sheet.MENU})
+            else BackHeader(heading,::back)
+            Column(Modifier.weight(1f).widthIn(max=530.dp).fillMaxWidth()
+                .then(if(main) Modifier else Modifier.navigationBarsPadding())
+                .verticalScroll(if(main && tab==HubTab.HOME) scroll else otherScroll)
+                .padding(start=16.dp,end=16.dp,top=6.dp,bottom=20.dp),
+                horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(11.dp)) {
+                if(needsLogin || tab==HubTab.TABLES) {
+                    if(!ui.connected && user!=null) {
+                        if(ui.stopped==null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        Caption(ui.stopped?:"در حال اتصال به سرور…")
+                        if(ui.stopped!=null) Action("بازگشت به حساب") { show(Page.ACCOUNT) }
                     }
-                )
-                .graphicsLayer {
-                    scaleX = bounce
-                    scaleY = bounce
-                    rotationZ = if (selected) -4f else 0f
+                    data.note?.let { Caption(it,true) }
                 }
-                .background(
-                    if (selected) {
-                        Brush.radialGradient(
-                            colors = listOf(
-                                androidx.compose.ui.graphics.lerp(brandAccent, Color.White, 0.2f),
-                                brandAccent,
-                                brandAccentDeep
-                            ),
-                            center = androidx.compose.ui.geometry.Offset(0.32f, 0.25f),
-                            radius = 150f
-                        )
-                    } else {
-                        Brush.radialGradient(listOf(extras.glassStrong, extras.glassStrong))
-                    },
-                    pebble
-                )
-                .border(
-                    2.dp,
-                    when {
-                        highlighted -> brandAccent
-                        selected -> Color.White.copy(alpha = 0.55f)
-                        else -> extras.glassBorder
-                    },
-                    pebble
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(iconSize)
-            )
+                when {
+                    needsLogin && !ui.connected -> Unit
+                    rankVisible -> ArenaRank(ranking,ui.ready,send)
+                    page==Page.PRIVATE || page==Page.MATCH -> game.kind?.let {
+                        Mode(it,user?.isGuest!=false,data,ui.ready,send,privateOnly=page==Page.PRIVATE,initialSize=group)
+                        if(page==Page.MATCH && !it.party && user?.isGuest==true &&
+                            (data.extendedCards || !it.requiresExtendedCards(it.defaultSeats))) {
+                            Action("ورود یا ثبت‌نام برای بازی رتبه‌دار") { show(Page.ACCOUNT) }
+                        }
+                    }
+                    page==Page.PROFILE && user!=null -> {
+                        Career(user,data,ui.ready,send)
+                        Action("مدیریت حساب") { show(Page.ACCOUNT) }
+                    }
+                    page==Page.SHOP -> Shop(data.wallet,ui.ready,send)
+                    page==Page.ROOM -> RoomCode(ui.ready,send)
+                    page==Page.RANK -> {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        if(ui.ready) Small("دریافت جدول") { send(Command(Op.RANK,overall=true)) }
+                    }
+                    tab==HubTab.PEOPLE -> {
+                        if(user?.isGuest==true) {
+                            Caption("برای افزودن دوستان و دعوت مستقیم، حساب بساز.",true)
+                            Action("مدیریت حساب") { show(Page.ACCOUNT) }
+                        } else {
+                            GameModeRow("با دوست‌ها بازی کن","بازی رو انتخاب کن و از میز دعوت بفرست",Icons.Default.GroupAdd,true) { sheet=Sheet.TOGETHER }
+                            People(data,ui.ready,send)
+                        }
+                    }
+                    else -> {
+                        val invite=data.invitations.firstOrNull()
+                        val tables=tab==HubTab.TABLES
+                        val filtered=playCatalog.filter { (category==Category.ALL || it.category==category) && it.modes(count,away).isNotEmpty() }
+                        when {
+                            active!=null -> {
+                                val match=data.match
+                                val opponents=match?.players?.filterIndexed { i,_->i!=match.seat }?.joinToString(" و ") { it.name }
+                                val status=when {
+                                    match?.result!=null -> "نتیجهٔ بازی"
+                                    match==null -> "منتظر بازیکن‌ها"
+                                    match.seat==match.turn -> "نوبت توئه"
+                                    else -> "بازی در جریان"
+                                }
+                                HomeHero(active,status,active.title+(opponents?.let { " با $it" }?:""),
+                                    if(match==null) "دیدن میز" else if(match.result!=null) "دیدن نتیجه" else "ادامهٔ بازی") { show(Page.ACTIVE) }
+                            }
+                            invite!=null && !tables -> HomeHero(playCatalog.first { it.kind==invite.game },
+                                "دعوت از طرف "+invite.host,"یه دست "+invite.game.title+"؟","دیدن میز") { tab=HubTab.TABLES }
+                            !tables && recent.isNotEmpty() && count==0 -> HomeHero(recent.first(),"آخرین بازی تو",
+                                "یه دست "+recent.first().title+"؟","دوباره بازی کن") { pick(recent.first()) }
+                            !tables && filtered.isNotEmpty() -> HomeHero(filtered.find { it.kind==GameKind.LUDO }?:filtered.first(),
+                                if(count==0) "پیشنهاد کی بُرد؟" else "مناسب جمع شما","یه دست بازی کنیم؟","انتخاب تصادفی") { pick(filtered.random(),count) }
+                        }
+                        if(tables) {
+                            SectionTitle("میزهای من")
+                            for(inv in data.invitations) ArenaPanel {
+                                Caption(inv.host+" به "+inv.game.title+" دعوتت کرده",true)
+                                Wrap {
+                                    Small("قبول دعوت",ui.ready && active==null) {
+                                        show(Page.ROOM)
+                                        send(Command(Op.JOIN,value=inv.code))
+                                    }
+                                    Small("رد دعوت",ui.ready) { send(Command(Op.DECLINE,value=inv.code)) }
+                                }
+                            }
+                            if(invite==null && active==null) Caption("فعلاً میز باز یا دعوتی نداری.")
+                            GameModeRow("ورود به میز","با کد میز یا وای‌فای نزدیک",Icons.Default.Key,true) { sheet=Sheet.JOIN }
+                            GameModeRow("ساخت میز خصوصی","بازی رو انتخاب کن و دوست‌هات رو دعوت کن",Icons.Default.GroupAdd,true) { sheet=Sheet.TOGETHER }
+                            if(recent.isNotEmpty()) {
+                                SectionTitle("بازی‌های اخیر")
+                                GameGrid(recent) { pick(it) }
+                            }
+                        } else {
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                                Text("چی بازی کنیم؟",Modifier.weight(1f),fontSize=17.sp,fontWeight=FontWeight.Black,color=c.onSurface)
+                                TextButton(onClick={sheet=Sheet.GROUP},contentPadding=PaddingValues(horizontal=4.dp)) {
+                                    Icon(Icons.Default.Tune,null,Modifier.size(18.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(if(count>0) count.toPersianDigits()+" نفر · "+if(away)"از راه دور" else "کنار هم" else "چند نفرید؟",
+                                        fontWeight=FontWeight.Bold,fontSize=13.sp)
+                                }
+                            }
+                            Segments(Category.entries.map { it.label },category.ordinal) { category=Category.entries[it] }
+                            if(filtered.isEmpty()) {
+                                Caption("با این تعداد، بازی توی این دسته نداریم.")
+                                Small("همهٔ دسته‌ها") { category=Category.ALL }
+                            } else GameGrid(filtered,away) { pick(it,count) }
+                            GameModeRow("تیم‌کشی","هم‌تیمی‌ها رو تصادفی انتخاب کن",Icons.Default.Shuffle,true) { onOpenGame(Routes.TEAM_PICKER) }
+                        }
+                    }
+                }
+            }
+            if(main) KiBordBottomNav(tab,{tab=it},invitations=data.invitations.size,requests=data.contacts.requests.size)
+        }
+
+        sheet?.let { panel ->
+            val dismiss={sheet=null}
+            val title=when(panel) {
+                Sheet.MENU -> user?.displayName?:"حساب من"
+                Sheet.GAME -> game.title
+                Sheet.RULES -> "راهنمای "+game.title
+                Sheet.GROUP -> "چند نفرید؟"
+                Sheet.JOIN -> "ورود به میز"
+                Sheet.NEARBY -> "میز نزدیک · انتخاب بازی"
+                Sheet.TOGETHER -> "میز خصوصی · انتخاب بازی"
+            }
+            val subtitle=when(panel) {
+                Sheet.GAME -> if(group==0) "چطوری بازی کنیم؟" else group.toPersianDigits()+" نفر · "+if(away)"از راه دور" else "کنار هم"
+                Sheet.JOIN -> "میز دوست‌هات رو پیدا کن"
+                Sheet.MENU -> if(user!=null && !user.isGuest) data.wallet.coins.toPersianDigits()+" سکه" else ""
+                else -> ""
+            }
+            PlaySheet(title,subtitle,game.takeIf { panel==Sheet.GAME || panel==Sheet.RULES },dismiss) {
+                when(panel) {
+                    Sheet.MENU -> {
+                        GameModeRow(if(user==null)"ورود یا ثبت‌نام" else "حساب من","پروفایل و مدیریت حساب",Icons.Default.AccountCircle,true) { show(Page.ACCOUNT) }
+                        if(user!=null) GameModeRow("کارنامه","نتیجهٔ بازی‌ها و رتبهٔ من",Icons.Default.Insights,true) { show(Page.PROFILE) }
+                        GameModeRow("رتبه‌بندی","برترین بازیکن‌ها و دوستان",Icons.Default.EmojiEvents,true) { show(Page.RANK) }
+                        if(user?.isGuest==false) GameModeRow("فروشگاه","جایزهٔ روزانه، مأموریت‌ها و نشان‌ها",Icons.Default.Storefront,true) { show(Page.SHOP) }
+                        GameModeRow("تیم‌کشی","تقسیم بازیکن‌ها به تیم‌ها",Icons.Default.Shuffle,true) { dismiss();onOpenGame(Routes.TEAM_PICKER) }
+                        GameModeRow("راهنمای بازی‌ها","قوانین و نکته‌ها",Icons.AutoMirrored.Filled.MenuBook,true) { show(Page.GUIDE) }
+                        GameModeRow("تنظیمات","ظاهر، صدا و تنظیمات بازی",Icons.Default.Settings,true) { show(Page.SETTINGS) }
+                    }
+                    Sheet.JOIN -> {
+                        GameModeRow("ورود با کد","کد شش‌حرفی میز آنلاین",Icons.Default.Key,true) { show(Page.ROOM) }
+                        GameModeRow("پیدا کردن میز نزدیک","روی وای‌فای مشترک یا هات‌اسپات",Icons.Default.Wifi,true) { sheet=Sheet.NEARBY }
+                    }
+                    Sheet.NEARBY -> GameGrid(playCatalog.filter { PlayMode.LAN in it.modes() }) { launch(it,PlayMode.LAN) }
+                    Sheet.TOGETHER -> GameGrid(playCatalog.filter { it.kind!=null },true) { launch(it,PlayMode.PRIVATE) }
+                    Sheet.GROUP -> GroupPicker(count,away) { n,remote ->
+                        count=n;away=remote;category=Category.ALL;dismiss()
+                    }
+                    Sheet.GAME -> ModePicker(game,group,away,{sheet=Sheet.RULES}) { launch(game,it,group) }
+                    Sheet.RULES -> {
+                        val guide=gameGuides.find { it.gameId==game.id }
+                        Action("انتخاب روش بازی") { sheet=Sheet.GAME }
+                        Caption(game.tagline)
+                        guide?.steps?.forEach { (heading,explanation) ->
+                            SectionTitle(heading)
+                            Text(explanation,Modifier.fillMaxWidth(),color=c.onSurfaceVariant)
+                        }
+                        guide?.tips?.forEach { Text("• $it",Modifier.fillMaxWidth(),color=c.onSurface) }
+                    }
+                }
+            }
         }
     }
 }
 
-/**
- * نوار ناوبری رترو/پیکسلی: نوارِ قاب‌دار با سایه‌ی سخت؛ هر تب یک کاشی است (آیکون + برچسب).
- * تب فعال اکسنت می‌گیرد و با سایه برجسته می‌شود؛ تبِ راهنما (بعد از خوش‌آمدگویی) قابِ اکسنت دارد.
- */
 @Composable
-private fun SkinnedBottomNav(
-    currentTab: HubTab,
-    onTabSelected: (HubTab) -> Unit,
-    modifier: Modifier = Modifier,
-    highlightHowToPlay: Boolean = false,
-) {
-    val extras = kiExtras
-    val skin = kiSkin
-    val barShape = kiShape(24.dp)
-    Row(
-        modifier = modifier
-            .padding(start = 24.dp, end = 24.dp + skin.shadowOffset)
-            .fillMaxWidth()
-            .height(74.dp)
-            .skinSurface(barShape, extras.glassStrong)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SkinnedNavItem(Icons.Default.Settings, "تنظیمات", currentTab == HubTab.SETTINGS, false) { onTabSelected(HubTab.SETTINGS) }
-        SkinnedNavItem(Icons.Default.Home, "خانه", currentTab == HubTab.HOME, false) { onTabSelected(HubTab.HOME) }
-        SkinnedNavItem(Icons.Default.Public, "آنلاین", currentTab == HubTab.ONLINE, false) { onTabSelected(HubTab.ONLINE) }
-        SkinnedNavItem(Icons.Default.MenuBook, "آموزش", currentTab == HubTab.HOW_TO_PLAY, highlightHowToPlay) { onTabSelected(HubTab.HOW_TO_PLAY) }
+private fun BackHeader(title:String,back:()->Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically) {
+        IconButton(onClick=back) { Icon(Icons.AutoMirrored.Filled.ArrowBack,"بازگشت",tint=MaterialTheme.colorScheme.onSurface) }
+        SectionTitle(title)
     }
 }
 
 @Composable
-private fun RowScope.SkinnedNavItem(
-    icon: ImageVector,
-    label: String,
-    selected: Boolean,
-    highlighted: Boolean,
-    onClick: () -> Unit,
-) {
-    val sound = LocalSoundManager.current
-    val extras = kiExtras
-    val skin = kiSkin
-    val accent = brandAccent
-    val shape = kiShape(16.dp)
-    val fg = if (selected) bestContent(accent) else MaterialTheme.colorScheme.onSurface
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .then(
-                when {
-                    selected -> Modifier.skinSurface(shape, accent, shadowOffset = 3.dp)
-                    highlighted -> Modifier
-                        .background(extras.glass, shape)
-                        .border(skin.borderWidth, accent, shape)
-                    else -> Modifier
+private fun SectionTitle(title:String) {
+    Text(title,Modifier.fillMaxWidth(),color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Black,fontSize=19.sp)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlaySheet(title:String,subtitle:String,game:GameInfo?,close:()->Unit,content:@Composable ColumnScope.()->Unit) {
+    val c=MaterialTheme.colorScheme
+    ModalBottomSheet(onDismissRequest=close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),
+        containerColor=c.background,contentColor=c.onSurface) {
+        key(title) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start=16.dp,end=16.dp,bottom=22.dp),
+                horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                    if(game!=null) Poster(game,Modifier.size(64.dp,56.dp).clip(RoundedCornerShape(13.dp)))
+                    Column(Modifier.weight(1f)) {
+                        SectionTitle(title)
+                        if(subtitle.isNotBlank()) Text(subtitle,color=c.onSurfaceVariant,fontSize=13.sp)
+                    }
+                    IconButton(onClick=close) { Icon(Icons.Default.Close,"بستن") }
                 }
-            )
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = { sound?.playButtonClick(); onClick() }
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(imageVector = icon, contentDescription = label, tint = fg, modifier = Modifier.size(24.dp))
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
-            color = fg,
-            maxLines = 1,
-        )
+                content()
+            }
+        }
     }
 }

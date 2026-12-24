@@ -10,9 +10,9 @@ import com.navidabbasian.kibord.core.ui.theme.GandeGooAccent
 import com.navidabbasian.kibord.core.ui.theme.GandeGooAccentDark
 import com.navidabbasian.kibord.core.ui.theme.KalamzAccent
 import com.navidabbasian.kibord.core.ui.theme.KalamzAccentDark
-import com.navidabbasian.kibord.core.ui.theme.PantomimeClassicAccent
-import com.navidabbasian.kibord.core.ui.theme.PantomimeClassicAccentDark
-import com.navidabbasian.kibord.core.ui.theme.PantomimeRivalAccent
+// import com.navidabbasian.kibord.core.ui.theme.PantomimeClassicAccent
+// import com.navidabbasian.kibord.core.ui.theme.PantomimeClassicAccentDark
+// import com.navidabbasian.kibord.core.ui.theme.PantomimeRivalAccent
 import com.navidabbasian.kibord.core.ui.theme.ForeheadAccent
 import com.navidabbasian.kibord.core.ui.theme.ForeheadAccentDark
 import com.navidabbasian.kibord.core.ui.theme.MafiaAccent
@@ -29,7 +29,7 @@ import com.navidabbasian.kibord.core.ui.theme.WhoAmIAccentDark
 import com.navidabbasian.kibord.core.ui.theme.SpyAccentDark
 import com.navidabbasian.kibord.core.ui.theme.TabooAccent
 import com.navidabbasian.kibord.core.ui.theme.TabooAccentDark
-import com.navidabbasian.kibord.core.ui.theme.PantomimeRivalAccentDark
+// import com.navidabbasian.kibord.core.ui.theme.PantomimeRivalAccentDark
 import com.navidabbasian.kibord.core.ui.theme.SedaAccent
 import com.navidabbasian.kibord.core.ui.theme.SedaAccentDark
 import com.navidabbasian.kibord.core.ui.theme.EsmFamilSoratiAccent
@@ -83,6 +83,7 @@ object Routes {
     const val LUDO = "game/ludo"
     const val DOOZ = "game/dooz"
     const val HOKM = "game/hokm"
+    const val KHAJ = "game/khaj"
     const val SHELEM = "game/shelem"
     const val UNO = "game/uno"
     const val BACKGAMMON = "game/backgammon"
@@ -134,26 +135,26 @@ val gameCatalog = listOf(
 
 /** بازی‌های بخش «بازی‌های بیشتر» — با هر بازی تازه، این فهرست بلندتر می‌شود */
 val moreGamesCatalog = listOf(
-    GameInfo(
-        id = "pantomime_classic",
-        title = "پانتومیم کلاسیک",
-        tagline = "بدون کلام! با موضوع طلایی ۳۰ امتیازی پرریسک",
-        emoji = "🤫",
-        accent = PantomimeClassicAccent,
-        accentDark = PantomimeClassicAccentDark,
-        players = "۴+ نفر — ۲ تیم",
-        route = Routes.PANTOMIME_CLASSIC,
-    ),
-    GameInfo(
-        id = "pantomime_rival",
-        title = "پانتومیم رقابتی",
-        tagline = "جدول امتیازها — اجرا کن و خانه‌ها رو فتح کن",
-        emoji = "⚔️",
-        accent = PantomimeRivalAccent,
-        accentDark = PantomimeRivalAccentDark,
-        players = "۴ یا ۶ نفر",
-        route = Routes.PANTOMIME_RIVAL,
-    ),
+//     GameInfo(
+//         id = "pantomime_classic",
+//         title = "پانتومیم کلاسیک",
+//         tagline = "بدون کلام! با موضوع طلایی ۳۰ امتیازی پرریسک",
+//         emoji = "🤫",
+//         accent = PantomimeClassicAccent,
+//         accentDark = PantomimeClassicAccentDark,
+//         players = "۴+ نفر — ۲ تیم",
+//         route = Routes.PANTOMIME_CLASSIC,
+//     ),
+//     GameInfo(
+//         id = "pantomime_rival",
+//         title = "پانتومیم رقابتی",
+//         tagline = "جدول امتیازها — اجرا کن و خانه‌ها رو فتح کن",
+//         emoji = "⚔️",
+//         accent = PantomimeRivalAccent,
+//         accentDark = PantomimeRivalAccentDark,
+//         players = "۴ یا ۶ نفر",
+//         route = Routes.PANTOMIME_RIVAL,
+//     ),
     GameInfo(
         id = "esm_famil_sorati",
         title = "اسم فامیل سرعتی",
@@ -281,8 +282,18 @@ val moreGamesCatalog = listOf(
         emoji = "🃏",
         accent = HokmAccent,
         accentDark = HokmAccentDark,
-        players = "۲ تا ۴ نفر — با ربات یا هات‌اسپات",
+        players = "۲ تا ۴ نفر — با ربات، هات‌اسپات یا آنلاین",
         route = Routes.HOKM,
+    ),
+    GameInfo(
+        id = "khaj",
+        title = "۷ خاج",
+        tagline = "چهاربرگ بازی کن، سور بزن و هفت خاج جمع کن",
+        emoji = "♣️",
+        accent = Color(0xFF1E967C),
+        accentDark = Color(0xFF126151),
+        players = "۲ نفر — با ربات یا آنلاین",
+        route = Routes.KHAJ,
     ),
     GameInfo(
         id = "shelem",

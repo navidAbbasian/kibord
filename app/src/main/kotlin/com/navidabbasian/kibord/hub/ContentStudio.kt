@@ -114,12 +114,12 @@ fun ContentStudioSection() {
             accent = brandAccent,
             onClick = { sound?.playButtonClick(); dialog = ContentDialog.GANDEGOO },
         )
-        KButton(
-            text = "🎭 محتوای جدید برای پانتومیم",
-            style = KButtonStyle.Glass,
-            accent = brandAccent,
-            onClick = { sound?.playButtonClick(); dialog = ContentDialog.PANTOMIME },
-        )
+//         KButton(
+//             text = "🎭 محتوای جدید برای پانتومیم",
+//             style = KButtonStyle.Glass,
+//             accent = brandAccent,
+//             onClick = { sound?.playButtonClick(); dialog = ContentDialog.PANTOMIME },
+//         )
         KButton(
             text = "📚 محتوای من — دیدنِ افزوده‌های محلی",
             style = KButtonStyle.Glass,

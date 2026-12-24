@@ -4,14 +4,18 @@ import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import com.navidabbasian.kibord.protocol.GameKind
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.PersonOutline
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -37,8 +41,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.navidabbasian.kibord.core.ui.components.*
-import com.navidabbasian.kibord.core.ui.theme.brandAccent
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.online.AccountAction
 import com.navidabbasian.kibord.online.AccountState
@@ -54,17 +56,21 @@ fun OnlineScreen(onHome: () -> Unit, arenaOpen: Boolean, onArena: (Boolean) -> U
         if (!arenaOpen && (state.user != null || state.retryRestore)) account.restore()
     }
     val player = state.user
+    var managing by rememberSaveable(player?.id) { mutableStateOf(false) }
     if (arenaOpen && player != null) {
-        ArenaScreen(player, account) { onArena(false) }
+        ArenaScreen(player,account,manage={ managing=true; onArena(false) },exit=onHome)
         return
     }
-    LaunchedEffect(arenaOpen, state.busy, player) {
-        if (arenaOpen && state.busy == null && player == null) onArena(false)
+    LaunchedEffect(arenaOpen, state.busy, player, managing) {
+        if (state.busy==null && !state.retryRestore) {
+            if (player!=null && !managing && !arenaOpen) onArena(true)
+            if (player==null && arenaOpen) onArena(false)
+        }
     }
     AccountContent(
         state, onLogin = account::login, onRegister = account::register, onCheck = account::checkUsername,
         onGuest = account::guest, onLogout = account::logout, onRetry = account::restore,
-        onEdit = account::clearError, onHome = onHome, onArena = { onArena(true) },
+        onEdit = account::clearError, onHome = onHome, onArena = { managing=false; onArena(true) },
     )
 }
 
@@ -84,75 +90,74 @@ internal fun AccountContent(
     val user = state.user
     var switchGuest by remember(user?.id) { mutableStateOf(false) }
     val form = user == null || switchGuest
-    val accent = brandAccent
-    val colors = MaterialTheme.colorScheme
-    val scroll = rememberScrollState()
-    LaunchedEffect(user?.id, form) { scroll.scrollTo(0) }
-    BackHandler(enabled = switchGuest) { switchGuest = false; onEdit() }
+    LobbyTheme {
+        val colors = MaterialTheme.colorScheme
+        val accent = colors.primary
+        val scroll = rememberScrollState()
+        LaunchedEffect(user?.id, form) { scroll.scrollTo(0) }
+        BackHandler(enabled = switchGuest) { switchGuest = false; onEdit() }
 
-    Column(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
-            .verticalScroll(scroll).padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 106.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
         Column(
-            modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth()
-                .kiPanel(kiShape(28.dp)).padding(horizontal = 18.dp, vertical = 22.dp),
+            modifier = Modifier.fillMaxSize().background(colors.background).statusBarsPadding().navigationBarsPadding().imePadding()
+                .verticalScroll(scroll).padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 106.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.Center,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxWidth(),
+            Column(
+                modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth()
+                    .background(colors.surface,kiShape(30.dp)).padding(horizontal = 18.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Box(Modifier.size(54.dp).kiTile(accent, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(
-                        when {
-                            form -> Icons.Default.Public
-                            user?.isGuest == true -> Icons.Default.PersonOutline
-                            else -> Icons.Default.AccountCircle
-                        },
-                        contentDescription = null, tint = tileTextColor(accent), modifier = Modifier.size(32.dp)
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (form) {
+                        Box(Modifier.size(75.dp,54.dp)) {
+                            GameArt(GameKind.BACKGAMMON,Modifier.align(Alignment.CenterStart).size(48.dp,46.dp).rotate(12f).clip(kiShape(15.dp)))
+                            GameArt(GameKind.LUDO,Modifier.align(Alignment.CenterEnd).size(46.dp,44.dp).rotate(-10f).clip(kiShape(15.dp)))
+                        }
+                    } else Icon(if (user?.isGuest==true) Icons.Default.PersonOutline else Icons.Default.AccountCircle,
+                        null,tint=accent,modifier=Modifier.size(46.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            when {
+                                form -> "کی بُرد؟ آنلاین"
+                                user?.isGuest == true -> "حساب مهمان"
+                                else -> "حساب من"
+                            },
+                            color = colors.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Black,
+                        )
+                        Text(
+                            when {
+                                state.retryRestore -> "ارتباط با سرور قطع شده"
+                                state.busy == AccountAction.RESTORE -> "در حال بررسی حساب…"
+                                form -> "حریف پیدا کن یا با دوستات بازی کن"
+                                else -> "با موفقیت وارد شدی"
+                            },
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                        )
+                    }
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        when {
-                            form -> "کی بُرد؟ آنلاین"
-                            user?.isGuest == true -> "حساب مهمان"
-                            else -> "حساب من"
-                        },
-                        color = colors.onSurface, fontSize = 21.sp, fontWeight = FontWeight.Black,
-                    )
-                    Text(
-                        when {
-                            state.retryRestore -> "ارتباط با سرور قطع شده"
-                            state.busy == AccountAction.RESTORE -> "در حال بررسی حساب…"
-                            form -> "برای بازی‌های حضوری حساب لازم نداری."
-                            else -> "با موفقیت وارد شدی"
-                        },
-                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                    )
-                }
-            }
 
-            when {
-                state.busy == AccountAction.RESTORE || state.busy == AccountAction.LOGOUT ->
-                    CircularProgressIndicator(color = accent)
-                state.retryRestore -> {
-                    ErrorNotice(state.error)
-                    KButton("تلاش دوباره", onRetry, accent = accent)
-                    LogoutButton(user, onLogout)
+                when {
+                    state.busy == AccountAction.RESTORE || state.busy == AccountAction.LOGOUT ->
+                        CircularProgressIndicator(color = accent)
+                    state.retryRestore -> {
+                        ErrorNotice(state.error)
+                        Action("تلاش دوباره",primary=true,click=onRetry)
+                        LogoutButton(user, onLogout)
+                    }
+                    user != null && !switchGuest -> {
+                        Profile(user, state, onHome, onLogout, onArena, onSwitch = { onEdit(); switchGuest = true })
+                    }
+                    else -> AccountForm(
+                        state, onLogin, onRegister, onCheck, onGuest, onEdit,
+                        onCancelSwitch = if (switchGuest) ({ switchGuest = false; onEdit() }) else null
+                    )
                 }
-                user != null && !switchGuest -> {
-                    Profile(user, state, onHome, onLogout, onArena, onSwitch = { onEdit(); switchGuest = true })
-                }
-                else -> AccountForm(
-                    state, onLogin, onRegister, onCheck, onGuest, onEdit,
-                    onCancelSwitch = if (switchGuest) ({ switchGuest = false; onEdit() }) else null
-                )
             }
         }
     }
@@ -186,28 +191,34 @@ private fun AccountForm(
     val latinStyle = MaterialTheme.typography.titleMedium.copy(
         color = colors.onSurface, textDirection = TextDirection.Ltr, textAlign = TextAlign.Left,
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        KiPill("ورود", !register, { if (!busy) { register = false; onEdit() } }, accent = brandAccent)
-        KiPill("ثبت‌نام", register, { if (!busy) { register = true; onEdit() } }, accent = brandAccent)
+    Row(Modifier.fillMaxWidth().background(colors.background,kiShape(20.dp)).padding(4.dp)) {
+        listOf("ورود","ثبت‌نام").forEachIndexed { index,title ->
+            val selected = register == (index==1)
+            Text(title,Modifier.weight(1f).clip(kiShape(17.dp))
+                .background(if(selected) colors.primary else androidx.compose.ui.graphics.Color.Transparent)
+                .clickable(enabled=!busy) { register=index==1; onEdit() }.padding(vertical=9.dp),
+                color=if(selected) colors.onPrimary else colors.onSurfaceVariant,textAlign=TextAlign.Center,
+                fontWeight=FontWeight.Bold)
+        }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (register) {
-            BlobTextField(
+            OutlinedTextField(
                 displayName, { if (!busy) { displayName = it; onEdit() } },
-                "نام نمایشی (اختیاری)", color = brandAccent, badge = "👤",
-                fieldModifier = Modifier.semantics { contentDescription = "نام نمایشی" }, enabled = !busy, placeholderAlpha = 0.85f,
+                label = { Text("نام نمایشی (اختیاری)") },
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "نام نمایشی" }, enabled = !busy, singleLine = true, shape = kiShape(17.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             )
         }
-        BlobTextField(
-            username, { if (!busy) { username = it; onEdit() } }, "نام کاربری",
-            fieldModifier = Modifier.semantics { contentDescription = "نام کاربری" }, enabled = !busy, placeholderAlpha = 0.85f,
-            color = brandAccent, badge = "@", textStyle = latinStyle,
+        OutlinedTextField(
+            username, { if (!busy) { username = it; onEdit() } }, label = { Text("نام کاربری") },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "نام کاربری" }, enabled = !busy, singleLine = true, shape = kiShape(17.dp),
+            textStyle = latinStyle,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false, imeAction = ImeAction.Next
             ),
-            trailing = if (!register) null else ({
+            trailingIcon = if (!register) null else ({
                 TextButton(enabled = !busy, onClick = { focus.clearFocus(); onCheck(username) }) {
                     Text("بررسی", color = colors.onSurface)
                 }
@@ -220,15 +231,15 @@ private fun AccountForm(
                 else -> "۳ تا ۲۴ نویسه از حروف انگلیسی، رقم یا زیرخط"
             })
         }
-        BlobTextField(
+        OutlinedTextField(
             password, { if (!busy) { password = it; onEdit() } },
-            if (register) "رمز عبور (حداقل ۶ نویسه)" else "رمز عبور",
-            fieldModifier = Modifier.semantics { contentDescription = "رمز عبور" }, enabled = !busy, placeholderAlpha = 0.85f,
-            textStyle = latinStyle, color = brandAccent,
+            label = { Text(if (register) "رمز عبور (حداقل ۶ نویسه)" else "رمز عبور") },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "رمز عبور" }, enabled = !busy, singleLine = true, shape = kiShape(17.dp),
+            textStyle = latinStyle,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
             visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
-            trailing = {
+            trailingIcon = {
                 IconButton(onClick = { reveal = !reveal }, enabled = !busy) {
                     Icon(
                         if (reveal) Icons.Default.VisibilityOff else Icons.Default.Visibility,
@@ -242,22 +253,22 @@ private fun AccountForm(
     if (onCancelSwitch != null) Help(if (register) "با ثبت‌نام، آمار بازی‌های مهمان به حساب جدید منتقل می‌شه." else "با ورود به حساب قبلی، دسترسی به این مهمان از دست می‌ره.")
     if (register) Help("اطلاعات شخصی‌ات رو توی نام نمایشی نذار.")
     AccountPrivacy()
-    KButton(
-        text = when (state.busy) {
+    Action(
+        label = when (state.busy) {
             AccountAction.LOGIN -> "در حال ورود…"
             AccountAction.REGISTER -> "در حال ساخت حساب…"
             else -> if (register) "ساخت حساب" else "ورود به حساب"
         },
-        onClick = submit, enabled = !busy, accent = brandAccent,
+        click = submit, enabled = !busy, primary=true,
     )
     if (onCancelSwitch == null) {
-        KButton(
+        Action(
             if (state.busy == AccountAction.GUEST) "در حال ورود…" else "ورود به‌عنوان مهمان",
-            { focus.clearFocus(); onGuest() }, style = KButtonStyle.Glass, enabled = !busy,
+            click={ focus.clearFocus(); onGuest() }, enabled = !busy,
         )
         Help("مهمان بدون رتبه و سکه است. بعد از خروج نمی‌تونی به همون مهمان برگردی.")
     } else {
-        KButton("برگشت به مهمان", onCancelSwitch, style = KButtonStyle.Glass, enabled = !busy)
+        Action("برگشت به مهمان", click=onCancelSwitch, enabled = !busy)
     }
 }
 
@@ -291,7 +302,7 @@ private fun AccountPrivacy() {
 private fun Profile(user: UserDto, state: AccountState, onHome: () -> Unit, onLogout: () -> Unit, onArena: () -> Unit, onSwitch: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
-        modifier = Modifier.fillMaxWidth().kiPanel(kiShape(18.dp), strong = false).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().background(colors.background,kiShape(18.dp)).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(user.displayName, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
@@ -304,9 +315,9 @@ private fun Profile(user: UserDto, state: AccountState, onHome: () -> Unit, onLo
     }
     ErrorNotice(state.error)
     if (state.temporary) Help("ورود فقط تا بسته شدن برنامه روی این دستگاه باقی می‌مونه.")
-    KButton("بازی‌های آنلاین", onArena, accent = brandAccent)
-    if (user.isGuest) KButton("ورود یا ساخت حساب", onSwitch, style = KButtonStyle.Glass, accent = brandAccent)
-    KButton("برگشت به خانه", onHome, style = KButtonStyle.Glass, accent = brandAccent)
+    Action("انتخاب بازی",primary=true,click=onArena)
+    if (user.isGuest) Action("ورود یا ساخت حساب",click=onSwitch)
+    Action("برگشت به خانه",click=onHome)
     LogoutButton(user, onLogout)
 }
 

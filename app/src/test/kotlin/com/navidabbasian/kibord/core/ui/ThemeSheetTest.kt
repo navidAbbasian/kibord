@@ -56,6 +56,10 @@ import com.navidabbasian.kibord.games.gandegoo.GandeGooGame
 import com.navidabbasian.kibord.games.hokm.HokmGame
 import com.navidabbasian.kibord.games.kalamz.KalamzGame
 import com.navidabbasian.kibord.games.ludo.LudoGame
+import androidx.compose.ui.draw.clipToBounds
+import com.navidabbasian.kibord.games.backgammon.engine.*
+import com.navidabbasian.kibord.games.ludo.engine.*
+import com.navidabbasian.kibord.core.cards.Card
 import com.navidabbasian.kibord.games.mafia.MafiaGame
 import com.navidabbasian.kibord.games.nofoozi.NofooziGame
 import com.navidabbasian.kibord.games.pantomime.classic.ClassicPantomimeGame
@@ -87,7 +91,7 @@ import java.io.File
 /**
  * «برگه‌ی تماس»: صفحه‌ی اولِ چند بازی/صفحه کنار هم در یک تصویر، برای بازبینی چشمیِ تم‌ها.
  * فقط با THEME_SHOTS=1 در /tmp/theme-shots.cfg اجرا می‌شود؛ خروجی: app/build/theme-shots/sheet-<نام>-<سبک>-<روشن|تیره>.png
- * فیلتر (همان فایل): THEME_SHEET=hub,games1 و THEME_STYLE=retro,pixel و THEME_DARK=0,1
+ * فیلتر (همان فایل): THEME_SHEET=hub,games1 و THEME_STYLE=retro,patogh و THEME_DARK=0,1
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -158,7 +162,7 @@ class ThemeSheetTest {
     private fun Accounts(user: UserDto?) {
         Box {
             AccountContent(AccountState(user), { _, _ -> }, { _, _, _ -> }, {}, noop, noop, noop, noop, noop)
-            KiBordBottomNav(HubTab.ONLINE, {}, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+            KiBordBottomNav(HubTab.HOME, {}, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
         }
     }
 
@@ -169,14 +173,39 @@ class ThemeSheetTest {
         DoozContent(player, DoozUi(state, connected = true), {}, noop)
     }
 
+    @Composable private fun BoardPreview(bg:Boolean,rolled:Boolean) {
+        val kind=if(bg) GameKind.BACKGAMMON else GameKind.LUDO
+        val people=listOf(Person("sara","سارا"),Person("nima","نیما"))
+        val roll=Choice("roll","تاس بریز")
+        val scene=if (bg) {
+            val board=BgEngine(BgRules.STANDARD).createGame()
+            Scene("", if (rolled) listOf(Choice("0","۲۴ به ۱۸ · تاس ۶",24,18)) else listOf(roll),
+                bg=if(rolled) board.copy(phase=BgPhase.MOVING,turn=BgPlayer.WHITE,dice=listOf(6,4),remainingDice=listOf(6,4)) else board,
+                cube=BgMatchRules.newMatch(3))
+        } else {
+            val game=LudoEngine.newGame(LudoColor.entries.map { c ->
+                LudoSeat(c,if(c in listOf(LudoColor.RED,LudoColor.YELLOW)) LudoSeatKind.HUMAN else LudoSeatKind.EMPTY,c.name)
+            })
+            Scene("",if(rolled) listOf(Choice("0","مهرهٔ ۱")) else listOf(roll),
+                ludo=if(rolled) LudoEngine.roll(game,6) else game)
+        }
+        val state=GameView("2",kind,true,people,0,0,1,25,scene)
+        ArenaContent(player,ArenaUi(ArenaState(match=state),true),{},noop)
+    }
+
     private val sheets: Map<String, List<@Composable () -> Unit>> = mapOf(
+        "dice" to listOf(
+            { BoardPreview(true,true) },{ BoardPreview(true,false) },
+            { BoardPreview(false,true) },{ BoardPreview(false,false) }
+        ),
         "arena" to listOf(
             { ArenaContent(player,ArenaUi(ArenaState(wallet=Wallet(coins=70)),true),{},noop) },
             { ArenaContent(player,ArenaUi(ArenaState(queue=QueueView(GameKind.HOKM,4,true,33,2,400)),true),{},noop) },
             { ArenaContent(player,ArenaUi(ArenaState(match=GameView("1",GameKind.HOKM,true,
                 listOf("سارا","نیما","ربات ۱","ربات ۲").map { Person("",it) },0,0,1,25,
                 Scene("حکم دل · دست‌ها ۲ و ۱",listOf(Choice("HA","♥ A")),listOf("♥ A","♠ J","♣ 9","♦ 7"),
-                    listOf("۲ · ♥ ۸","۳ · ♥ ۹")))),true),{},noop) },
+                    listOf("۲ · ♥ ۸","۳ · ♥ ۹"),cards=listOf("HA","SJ","C9","D7").mapNotNull(Card::parse),
+                    played=listOf("H8","H9").mapNotNull(Card::parse)))),true),{},noop) },
             { ArenaContent(player,ArenaUi(ArenaState(standings=Standings(GameKind.LUDO,false,false,false,
                 DoozTable(false,listOf(DoozRank("سارا",score,1,true)),DoozRank("سارا",score,1,true),1))),true),{},noop) }
         ),
@@ -267,7 +296,7 @@ class ThemeSheetTest {
                 KiBordTheme(darkTheme = dark, style = style) {
                     Row {
                         items.forEach { screen ->
-                            Box(modifier = Modifier.width(360.dp).height(heightDp.dp)) { KiBackground { screen() } }
+                            Box(modifier = Modifier.width(360.dp).height(heightDp.dp).clipToBounds()) { KiBackground { screen() } }
                         }
                     }
                 }
@@ -281,71 +310,73 @@ class ThemeSheetTest {
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    @Test fun dice_retro_light() = shoot("dice", KiStyle.RETRO, false)
+    @Test fun dice_patogh_dark() = shoot("dice", KiStyle.PATOGH, true)
     @Test fun arena_retro_light() = shoot("arena", KiStyle.RETRO, false)
-    @Test fun arena_pixel_dark() = shoot("arena", KiStyle.PIXEL, true)
+    @Test fun arena_patogh_dark() = shoot("arena", KiStyle.PATOGH, true)
     @Test fun arena_classic_light() = shoot("arena", KiStyle.CLASSIC, false)
     @Test fun dooz_retro_light() = shoot("dooz", KiStyle.RETRO, false)
-    @Test fun dooz_pixel_dark() = shoot("dooz", KiStyle.PIXEL, true)
+    @Test fun dooz_patogh_dark() = shoot("dooz", KiStyle.PATOGH, true)
     @Test fun dooz_classic_light() = shoot("dooz", KiStyle.CLASSIC, false)
     @Test fun online_retro_light() = shoot("online", KiStyle.RETRO, false)
-    @Test fun online_pixel_dark() = shoot("online", KiStyle.PIXEL, true)
+    @Test fun online_patogh_dark() = shoot("online", KiStyle.PATOGH, true)
     @Test fun online_classic_light() = shoot("online", KiStyle.CLASSIC, false)
     @Test fun hub_retro_light() = shoot("hub", KiStyle.RETRO, false)
     @Test fun hub_retro_dark() = shoot("hub", KiStyle.RETRO, true)
-    @Test fun hub_pixel_light() = shoot("hub", KiStyle.PIXEL, false)
-    @Test fun hub_pixel_dark() = shoot("hub", KiStyle.PIXEL, true)
+    @Test fun hub_patogh_light() = shoot("hub", KiStyle.PATOGH, false)
+    @Test fun hub_patogh_dark() = shoot("hub", KiStyle.PATOGH, true)
     @Test fun hub_classic_light() = shoot("hub", KiStyle.CLASSIC, false)
     @Test fun hub_classic_dark() = shoot("hub", KiStyle.CLASSIC, true)
     @Test fun hub2_retro_light() = shoot("hub2", KiStyle.RETRO, false)
     @Test fun hub2_retro_dark() = shoot("hub2", KiStyle.RETRO, true)
-    @Test fun hub2_pixel_light() = shoot("hub2", KiStyle.PIXEL, false)
-    @Test fun hub2_pixel_dark() = shoot("hub2", KiStyle.PIXEL, true)
+    @Test fun hub2_patogh_light() = shoot("hub2", KiStyle.PATOGH, false)
+    @Test fun hub2_patogh_dark() = shoot("hub2", KiStyle.PATOGH, true)
     @Test fun hub2_classic_light() = shoot("hub2", KiStyle.CLASSIC, false)
     @Test fun hub2_classic_dark() = shoot("hub2", KiStyle.CLASSIC, true)
     @Test fun games1_retro_light() = shoot("games1", KiStyle.RETRO, false)
     @Test fun games1_retro_dark() = shoot("games1", KiStyle.RETRO, true)
-    @Test fun games1_pixel_light() = shoot("games1", KiStyle.PIXEL, false)
-    @Test fun games1_pixel_dark() = shoot("games1", KiStyle.PIXEL, true)
+    @Test fun games1_patogh_light() = shoot("games1", KiStyle.PATOGH, false)
+    @Test fun games1_patogh_dark() = shoot("games1", KiStyle.PATOGH, true)
     @Test fun games1_classic_light() = shoot("games1", KiStyle.CLASSIC, false)
     @Test fun games1_classic_dark() = shoot("games1", KiStyle.CLASSIC, true)
     @Test fun games2_retro_light() = shoot("games2", KiStyle.RETRO, false)
     @Test fun games2_retro_dark() = shoot("games2", KiStyle.RETRO, true)
-    @Test fun games2_pixel_light() = shoot("games2", KiStyle.PIXEL, false)
-    @Test fun games2_pixel_dark() = shoot("games2", KiStyle.PIXEL, true)
+    @Test fun games2_patogh_light() = shoot("games2", KiStyle.PATOGH, false)
+    @Test fun games2_patogh_dark() = shoot("games2", KiStyle.PATOGH, true)
     @Test fun games2_classic_light() = shoot("games2", KiStyle.CLASSIC, false)
     @Test fun games2_classic_dark() = shoot("games2", KiStyle.CLASSIC, true)
     @Test fun games3_retro_light() = shoot("games3", KiStyle.RETRO, false)
     @Test fun games3_retro_dark() = shoot("games3", KiStyle.RETRO, true)
-    @Test fun games3_pixel_light() = shoot("games3", KiStyle.PIXEL, false)
-    @Test fun games3_pixel_dark() = shoot("games3", KiStyle.PIXEL, true)
+    @Test fun games3_patogh_light() = shoot("games3", KiStyle.PATOGH, false)
+    @Test fun games3_patogh_dark() = shoot("games3", KiStyle.PATOGH, true)
     @Test fun games3_classic_light() = shoot("games3", KiStyle.CLASSIC, false)
     @Test fun games3_classic_dark() = shoot("games3", KiStyle.CLASSIC, true)
     @Test fun games4_retro_light() = shoot("games4", KiStyle.RETRO, false)
     @Test fun games4_retro_dark() = shoot("games4", KiStyle.RETRO, true)
-    @Test fun games4_pixel_light() = shoot("games4", KiStyle.PIXEL, false)
-    @Test fun games4_pixel_dark() = shoot("games4", KiStyle.PIXEL, true)
+    @Test fun games4_patogh_light() = shoot("games4", KiStyle.PATOGH, false)
+    @Test fun games4_patogh_dark() = shoot("games4", KiStyle.PATOGH, true)
     @Test fun games4_classic_light() = shoot("games4", KiStyle.CLASSIC, false)
     @Test fun games4_classic_dark() = shoot("games4", KiStyle.CLASSIC, true)
     @Test fun games5_retro_light() = shoot("games5", KiStyle.RETRO, false)
     @Test fun games5_retro_dark() = shoot("games5", KiStyle.RETRO, true)
-    @Test fun games5_pixel_light() = shoot("games5", KiStyle.PIXEL, false)
-    @Test fun games5_pixel_dark() = shoot("games5", KiStyle.PIXEL, true)
+    @Test fun games5_patogh_light() = shoot("games5", KiStyle.PATOGH, false)
+    @Test fun games5_patogh_dark() = shoot("games5", KiStyle.PATOGH, true)
     @Test fun games5_classic_light() = shoot("games5", KiStyle.CLASSIC, false)
     @Test fun games5_classic_dark() = shoot("games5", KiStyle.CLASSIC, true)
     @Test fun games6_retro_light() = shoot("games6", KiStyle.RETRO, false)
     @Test fun games6_retro_dark() = shoot("games6", KiStyle.RETRO, true)
-    @Test fun games6_pixel_light() = shoot("games6", KiStyle.PIXEL, false)
-    @Test fun games6_pixel_dark() = shoot("games6", KiStyle.PIXEL, true)
+    @Test fun games6_patogh_light() = shoot("games6", KiStyle.PATOGH, false)
+    @Test fun games6_patogh_dark() = shoot("games6", KiStyle.PATOGH, true)
     @Test fun games6_classic_light() = shoot("games6", KiStyle.CLASSIC, false)
     @Test fun games6_classic_dark() = shoot("games6", KiStyle.CLASSIC, true)
     @Test fun gallery_retro_light() = shoot("gallery", KiStyle.RETRO, false)
     @Test fun gallery_retro_dark() = shoot("gallery", KiStyle.RETRO, true)
-    @Test fun gallery_pixel_light() = shoot("gallery", KiStyle.PIXEL, false)
-    @Test fun gallery_pixel_dark() = shoot("gallery", KiStyle.PIXEL, true)
+    @Test fun gallery_patogh_light() = shoot("gallery", KiStyle.PATOGH, false)
+    @Test fun gallery_patogh_dark() = shoot("gallery", KiStyle.PATOGH, true)
     @Test fun gallery_classic_light() = shoot("gallery", KiStyle.CLASSIC, false)
     @Test fun gallery_classic_dark() = shoot("gallery", KiStyle.CLASSIC, true)
     @Test fun settingstall_retro_light() = shoot("settingstall", KiStyle.RETRO, false)
     @Test fun settingstall_retro_dark() = shoot("settingstall", KiStyle.RETRO, true)
-    @Test fun settingstall_pixel_light() = shoot("settingstall", KiStyle.PIXEL, false)
-    @Test fun settingstall_pixel_dark() = shoot("settingstall", KiStyle.PIXEL, true)
+    @Test fun settingstall_patogh_light() = shoot("settingstall", KiStyle.PATOGH, false)
+    @Test fun settingstall_patogh_dark() = shoot("settingstall", KiStyle.PATOGH, true)
 }

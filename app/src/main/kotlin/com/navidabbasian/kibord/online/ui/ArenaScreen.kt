@@ -2,6 +2,9 @@ package com.navidabbasian.kibord.online.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -22,8 +25,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.navidabbasian.kibord.core.ui.components.*
-import com.navidabbasian.kibord.core.ui.theme.brandAccent
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.core.util.formatMillisAsClock
 import com.navidabbasian.kibord.core.util.toPersianDigits
@@ -31,7 +32,7 @@ import com.navidabbasian.kibord.online.*
 import com.navidabbasian.kibord.protocol.*
 
 @Composable
-internal fun ArenaScreen(user: UserDto,account: AccountViewModel,exit: () -> Unit) {
+internal fun ArenaScreen(user: UserDto,account: AccountViewModel,manage: () -> Unit,exit: () -> Unit) {
     val vm = viewModel<ArenaViewModel>(key="arena-"+user.id) { account.createArena(user.id) }
     val ui by vm.state.collectAsStateWithLifecycle()
     LifecycleStartEffect(vm) {
@@ -45,15 +46,12 @@ internal fun ArenaScreen(user: UserDto,account: AccountViewModel,exit: () -> Uni
             account.logout()
         }
     }
-    ArenaContent(user,ui,vm::send) {
-        vm.leave()
-        exit()
-    }
+    ArenaContent(user,ui,vm::send,exit={ vm.leave(); exit() },manage={ vm.leave(); manage() })
 }
 
 @Composable
 internal fun ArenaPanel(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().kiPanel(kiShape(22.dp)).padding(16.dp),
+    Column(Modifier.fillMaxWidth().lobbyPanel(22).padding(16.dp),
         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
 }
 
@@ -69,8 +67,12 @@ internal fun Caption(text: String, modifier: Modifier = Modifier, strong: Boolea
 
 @Composable
 internal fun Action(label: String,enabled: Boolean=true,primary: Boolean=false,click: () -> Unit) {
-    KButton(label,click,style=if (primary) KButtonStyle.Primary else KButtonStyle.Glass,
-        enabled=enabled,accent=brandAccent)
+    val colors = MaterialTheme.colorScheme
+    Button(onClick=click,enabled=enabled,modifier=Modifier.fillMaxWidth().heightIn(min=50.dp),shape=kiShape(18.dp),
+        colors=ButtonDefaults.buttonColors(
+            containerColor=if(primary) colors.primary else colors.secondaryContainer,
+            contentColor=if(primary) colors.onPrimary else colors.onSecondaryContainer,
+        )) { Text(label,fontWeight=FontWeight.Bold,fontSize=15.sp) }
 }
 
 @Composable
@@ -87,13 +89,9 @@ internal fun Wrap(content: @Composable FlowRowScope.() -> Unit) {
         verticalArrangement=Arrangement.spacedBy(3.dp),content=content)
 }
 
-private enum class Page(val title: String) {
-    HOME("بازی‌های آنلاین"), GAME("انتخاب بازی"), SHOP("فروشگاه و مأموریت‌ها"), PEOPLE("دوستان"), PROFILE("کارنامهٔ من"),
-}
-
 @Composable
-internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, exit: () -> Unit) {
-    var page by rememberSaveable { mutableStateOf(Page.HOME) }
+internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, exit: () -> Unit, manage: () -> Unit = exit, minimize:(()->Unit)?=null) {
+    var page by rememberSaveable { mutableStateOf(LobbyPage.HOME) }
     var selected by rememberSaveable { mutableStateOf(GameKind.DOOZ) }
     var resign by remember { mutableStateOf(false) }
     val data = ui.data
@@ -105,17 +103,17 @@ internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, e
         match != null -> match.game.title + if (match.ranked) " · رتبه‌دار" else " · دوستانه"
         q != null -> if (q.room.isBlank()) "حریف‌یابی" else "اتاق خصوصی"
         ranking != null -> if (ranking.overall) "رتبه‌بندی کلی" else "برترین‌های "+ranking.game.title
-        page == Page.GAME -> selected.title
+        page == LobbyPage.GAME -> selected.title
         else -> page.title
     }
     val back: () -> Unit = {
         when {
             !ui.connected -> exit()
-            match?.result!=null -> send(Command(Op.LEAVE,id=match.id))
+            match?.result!=null -> { page=LobbyPage.HOME; send(Command(Op.LEAVE,id=match.id)) }
             match!=null -> resign=true
             q!=null -> send(Command(Op.CANCEL))
             ranking!=null -> send(Command(Op.OPEN))
-            page!=Page.HOME -> page=Page.HOME
+            page!=LobbyPage.HOME -> page=LobbyPage.HOME
             else -> exit()
         }
     }
@@ -125,93 +123,92 @@ internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, e
         resign=false
         scroll.scrollTo(0)
     }
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
-        .verticalScroll(scroll).padding(horizontal=16.dp,vertical=10.dp),
-        horizontalAlignment=Alignment.CenterHorizontally) {
-        Column(Modifier.widthIn(max=500.dp).fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally,
-            verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                IconButton(onClick=back) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack,"بازگشت",tint=MaterialTheme.colorScheme.onSurface)
+    if (match != null) {
+        key(match.id) {
+            ArenaTable(match,ready,send,back,if (ui.connected) data.note else "اتصال قطع شد. در حال برگشت به میز…")
+        }
+    } else LobbyTheme {
+        val home = page==LobbyPage.HOME && ranking==null && q==null
+        val tabs = ui.connected && q==null && page !in listOf(LobbyPage.GAME,LobbyPage.ROOM)
+        val open: (LobbyPage) -> Unit = { target ->
+            if (ready) {
+                if (target==LobbyPage.RANK) send(Command(Op.RANK,overall=true))
+                else {
+                    if (ranking!=null) send(Command(Op.OPEN))
+                    page=target
                 }
-                Text(title,Modifier.weight(1f),fontSize=20.sp,fontWeight=FontWeight.Black,color=MaterialTheme.colorScheme.onSurface)
-                if (ui.connected && match==null && !user.isGuest)
-                    Caption("🪙 "+data.wallet.coins.toPersianDigits(),true)
             }
-            if (!ui.connected) {
-                if (ui.stopped==null) LinearProgressIndicator(Modifier.fillMaxWidth(),color=brandAccent)
-                Caption(if (ui.stopped=="deleted") "حساب حذف شد." else ui.stopped ?:
-                    if (match!=null) "اتصال قطع شد. در حال برگشت به میز…" else "در حال اتصال به سرور…")
-                if (ui.stopped!=null) Action("بازگشت به حساب",click=exit)
-            }
-            data.note?.let { Caption(it,true) }
-            if (match==null && q==null && ready) data.invitations.firstOrNull()?.let { invite ->
-                ArenaPanel {
-                    Caption("${invite.host} به ${invite.game.title} دعوتت کرده",true)
-                    Wrap {
-                        Small("قبول دعوت") { send(Command(Op.JOIN,value=invite.code)) }
-                        Small("رد دعوت") { send(Command(Op.DECLINE,value=invite.code)) }
+        }
+        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding(),
+            horizontalAlignment=Alignment.CenterHorizontally) {
+            if (!home || !ui.connected) {
+                Row(Modifier.fillMaxWidth().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically) {
+                    IconButton(onClick=back) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack,"بازگشت",tint=MaterialTheme.colorScheme.onSurface)
                     }
+                    Text(title,Modifier.weight(1f),fontSize=20.sp,fontWeight=FontWeight.Black,color=MaterialTheme.colorScheme.onSurface)
+                    if (ui.connected && !user.isGuest)
+                        Caption("🪙 "+data.wallet.coins.toPersianDigits(),Modifier.padding(end=10.dp),true)
                 }
             }
-            when {
-                match!=null -> ArenaTable(match,ready,send,back)
-                !ui.connected -> Unit
-                q!=null -> ArenaWaiting(q,data.contacts,ready,send)
-                ranking!=null -> ArenaRank(ranking,ready,send)
-                page==Page.PROFILE -> Career(user,data,ready,send)
-                page==Page.SHOP -> Shop(data.wallet,ready,send)
-                page==Page.PEOPLE -> People(data,ready,send)
-                page==Page.GAME -> Mode(selected,user.isGuest,data,ready,send)
-                else -> {
+            Column(Modifier.weight(1f).widthIn(max=530.dp).fillMaxWidth()
+                .then(if(tabs) Modifier else Modifier.navigationBarsPadding())
+                .verticalScroll(scroll).padding(horizontal=16.dp,vertical=14.dp),
+                horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                if (!ui.connected) {
+                    if (ui.stopped==null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Caption(if (ui.stopped=="deleted") "حساب حذف شد." else ui.stopped ?: "در حال اتصال به سرور…")
+                    if (ui.stopped!=null) Action("بازگشت به حساب",click=manage)
+                }
+                data.note?.let { Caption(it,true) }
+                if (q==null && ready) data.invitations.firstOrNull()?.let { invite ->
                     ArenaPanel {
-                        Caption("${data.wallet.wearing} ${user.displayName}",true)
-                        if (user.isGuest) Caption("مهمان · بازی دوستانه بدون رتبه و سکه")
+                        Caption("${invite.host} به ${invite.game.title} دعوتت کرده",true)
                         Wrap {
-                            Small("کارنامه") { page=Page.PROFILE }
-                            if (!user.isGuest) {
-                                Small("دوستان" + if (data.contacts.requests.isNotEmpty())
-                                    " (${data.contacts.requests.size.toPersianDigits()})" else "") { page=Page.PEOPLE }
-                                Small("فروشگاه") { page=Page.SHOP }
-                            }
-                            Small("رتبه‌بندی کلی",ready) { send(Command(Op.RANK,overall=true)) }
+                            Small("قبول دعوت") { send(Command(Op.JOIN,value=invite.code)) }
+                            Small("رد دعوت") { send(Command(Op.DECLINE,value=invite.code)) }
                         }
                     }
-                    val entries = GameKind.entries
-                    val symbols = listOf("❌","🎲","🟢","🎨","♠","🃏","✏️","🎭","🕵️","🔍")
-                    for (row in entries.chunked(2)) {
-                        if (row.first().party && row.first()==GameKind.NAMES) Caption("دورهمی دوستانه",true)
-                        Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                            for (kind in row) {
-                                Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,
-                                    verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                                    Action(symbols[kind.ordinal]+" "+kind.title,ready,primary=!kind.party) {
-                                        selected=kind
-                                        page=Page.GAME
-                                    }
-                                    val count=if (kind.seats.first==kind.seats.last) kind.seats.first.toString()
-                                        else "${kind.seats.first} تا ${kind.seats.last}"
-                                    val rating=data.ratings[kind]?.elo ?: 1200
-                                    Caption(("$count نفر" + if (kind.party || user.isGuest) "" else " · $rating").toPersianDigits())
-                                }
-                            }
-                        }
+                }
+                when {
+                    !ui.connected -> Unit
+                    q!=null -> ArenaWaiting(q,data.contacts,ready,send)
+                    ranking!=null -> ArenaRank(ranking,ready,send)
+                    page==LobbyPage.PROFILE -> {
+                        Career(user,data,ready,send)
+                        Action("مدیریت حساب",click=manage)
                     }
-                    RoomCode(ready,send)
+                    page==LobbyPage.SHOP -> Shop(data.wallet,ready,send)
+                    page==LobbyPage.PEOPLE -> People(data,ready,send)
+                    page==LobbyPage.ROOM -> RoomCode(ready,send)
+                    page==LobbyPage.GAME -> Mode(selected,user.isGuest,data,ready,send)
+                    else -> LobbyHome(user,data,ready,open) {
+                        selected=it
+                        page=LobbyPage.GAME
+                    }
                 }
             }
+            if (tabs) LobbyTabs(user,if (ranking!=null) LobbyPage.RANK else page,data.contacts.requests.size,open)
         }
     }
     if (resign && match!=null && match.result==null) AlertDialog(
         onDismissRequest={resign=false},shape=kiShape(24.dp),title={Text("تسلیم می‌شی؟")},
-        text={Text(if (match.ranked) "شکست ثبت می‌شه و امتیاز از دست می‌دی." else "با ترک میز این دست رو می‌بازی.")},
+        text={
+            Column {
+                Text(if (match.ranked) "با تسلیم شدن امتیاز از دست می‌دی." else "با تسلیم شدن این دست رو می‌بازی.")
+                if(minimize!=null) {
+                    TextButton(onClick={resign=false;minimize()}) { Text("رفتن به خانه با میز باز") }
+                    Text("زمان بازی ادامه داره. از بالای صفحهٔ بازی‌ها برگرد.",fontSize=13.sp)
+                }
+            }
+        },
         confirmButton={TextButton(enabled=ready,onClick={resign=false; send(Command(Op.RESIGN,id=match.id))}) {Text("تسلیم می‌شم")}},
         dismissButton={TextButton(onClick={resign=false}) {Text("ادامهٔ بازی")}},
     )
 }
 
 @Composable
-private fun RoomCode(ready: Boolean,send: (Command)->Unit) {
+internal fun RoomCode(ready: Boolean,send: (Command)->Unit) {
     var code by rememberSaveable { mutableStateOf("") }
     ArenaPanel {
         OutlinedTextField(code,{code=it.uppercase().filter { letter -> letter in 'A'..'Z' }.take(6)},
@@ -223,41 +220,61 @@ private fun RoomCode(ready: Boolean,send: (Command)->Unit) {
 }
 
 @Composable
-private fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,send: (Command)->Unit) {
-    var size by rememberSaveable(game) { mutableIntStateOf(game.seats.first) }
+internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,send: (Command)->Unit,
+                  privateOnly:Boolean?=null,initialSize:Int=0) {
+    var size by rememberSaveable(game) { mutableIntStateOf(initialSize.takeIf { it in game.seats }?:game.defaultSeats) }
     val score = data.ratings[game] ?: DoozScore()
-    ArenaPanel {
-        Caption(when (game) {
-            GameKind.DOOZ -> "سه مهره در یک خط · هر نوبت ۳۰ ثانیه"
-            GameKind.BACKGAMMON -> "استاندارد تا ۳ امتیاز · کوبه و تاس قابل بررسی"
-            GameKind.LUDO -> "هر چهار مهره رو زودتر به مقصد برسون."
-            GameKind.UNO -> "یک دست کلاسیک · آخرین برگت رو بازی کن تا ببری."
-            GameKind.HOKM -> "تیم‌های روبه‌رو · تا ۳ امتیاز"
-            GameKind.SHELEM -> "خواندن، خواباندن و انتخاب حکم · تا ۵۰۰ امتیاز"
-            GameKind.NAMES -> "جواب‌ها رو با حرف مشخص بنویس. داوری با بقیه‌ست. یکتا ۱۰ و تکراری ۵ امتیاز."
-            GameKind.MAFIA -> "شب نقش‌ها فعال می‌شن، روز با اشاره به مظنون‌ها رأی می‌دید."
-            GameKind.SPY -> "جاسوس کلمه رو نمی‌دونه. با سرنخ‌ها و رأی‌گیری پیداش کن."
-            GameKind.INFILTRATOR -> "یکی از شما واژهٔ متفاوت داره. سرنخ بده و رأی بده."
-        })
-        if (game.seats.first!=game.seats.last) Wrap {
-            game.seats.forEach { n ->
-                FilterChip(selected=size==n,onClick={size=n},label={Text(n.toPersianDigits()+" نفر")})
-            }
+    GameArt(game,Modifier.size(132.dp,102.dp).clip(kiShape(24.dp)))
+    Caption(when (game) {
+        GameKind.DOOZ -> "سه مهره در یک خط · هر نوبت ۳۰ ثانیه"
+        GameKind.BACKGAMMON -> "استاندارد تا ۳ امتیاز · کوبه و تاس قابل بررسی"
+        GameKind.LUDO -> "هر چهار مهره رو زودتر به مقصد برسون."
+        GameKind.UNO -> "یک دست کلاسیک · آخرین برگت رو بازی کن تا ببری."
+        GameKind.KHAJ -> "چهاربرگ دونفره · جمع ۱۱، سور و هفت خاج · تا ۶۲ امتیاز"
+        GameKind.HOKM -> when(size) {
+            2 -> "تک‌به‌تک · تا ۳ امتیاز"
+            3 -> "مردابادی · سهمیه‌های ۳، ۵ و ۹ · سقف بدهی ۱۷ و دوئل نهایی"
+            else -> "تیم‌های روبه‌رو · تا ۳ امتیاز"
         }
-        if (!game.party && !guest) {
-            Caption("${score.elo.toPersianDigits()} امتیاز  ·  ${score.games.toPersianDigits()} بازی فصل",true)
-            Action("پیدا کردن حریف رتبه‌دار",ready,true) { send(Command(Op.QUEUE,game,size,ranked=true)) }
+        GameKind.SHELEM -> "خواندن، خواباندن و انتخاب حکم · تا ۵۰۰ امتیاز"
+        GameKind.NAMES -> "جواب‌ها رو با حرف مشخص بنویس. داوری با بقیه‌ست. یکتا ۱۰ و تکراری ۵ امتیاز."
+        GameKind.MAFIA -> "شب نقش‌ها فعال می‌شن، روز با اشاره به مظنون‌ها رأی می‌دید."
+        GameKind.SPY -> "جاسوس کلمه رو نمی‌دونه. با سرنخ‌ها و رأی‌گیری پیداش کن."
+        GameKind.INFILTRATOR -> "یکی از شما واژهٔ متفاوت داره. سرنخ بده و رأی بده."
+    })
+    if (game.seats.first!=game.seats.last) Wrap {
+        game.seats.forEach { n ->
+            FilterChip(selected=size==n,onClick={size=n},label={
+                Text(if(game==GameKind.HOKM && n==3) "۳ نفر · مردابادی" else n.toPersianDigits()+" نفر")
+            })
         }
-        Action("حریف تصادفی · دوستانه",ready,guest || game.party) { send(Command(Op.QUEUE,game,size)) }
-        Action("ساخت اتاق و دعوت",ready) { send(Command(Op.HOST,game,size)) }
-        if (!game.party) Small("جدول رتبه‌بندی",ready) { send(Command(Op.RANK,game)) }
-        if (game.teams) Caption("بعد از یک دقیقه، اگر دو نفر حاضر باشن بقیهٔ صندلی‌ها با ربات پر می‌شن و بازی بی‌رتبه می‌شه.")
     }
-    RoomCode(ready,send)
+    if (!data.extendedCards && game.requiresExtendedCards(size)) {
+        ArenaPanel {
+            Caption(if (game==GameKind.KHAJ) "۷ خاج آنلاین هنوز روی این سرور فعال نیست. از صفحهٔ بازی «با ربات» رو انتخاب کن."
+                else "این حالت حکم هنوز روی سرور فعال نیست. برای بازی آنلاین ۴ نفر رو انتخاب کن.",true)
+        }
+        return
+    }
+    if (privateOnly!=true && !game.party && !guest) {
+        GameModeRow("پیدا کردن حریف رتبه‌دار","${score.elo.toPersianDigits()} امتیاز  ·  ${score.games.toPersianDigits()} بازی فصل",
+            Icons.Default.EmojiEvents,ready) { send(Command(Op.QUEUE,game,size,ranked=true)) }
+    }
+    if(privateOnly!=true) GameModeRow("حریف تصادفی · دوستانه","بدون تغییر رتبه",Icons.Default.Public,ready) {
+        send(Command(Op.QUEUE,game,size))
+    }
+    if(privateOnly!=false) GameModeRow("ساخت اتاق و دعوت","ورود با کد یا دعوت مستقیم",Icons.Default.GroupAdd,ready) {
+        send(Command(Op.HOST,game,size))
+    }
+    if (!game.party) Small("جدول رتبه‌بندی",ready) { send(Command(Op.RANK,game)) }
+    if (game.hasTeams(size)) Caption("بعد از یک دقیقه، اگر دو نفر حاضر باشن بقیهٔ صندلی‌ها با ربات پر می‌شن و بازی بی‌رتبه می‌شه.")
+
+    if(privateOnly!=false) RoomCode(ready,send)
 }
 
 @Composable
 private fun ArenaWaiting(q: QueueView,contacts: Contacts,ready: Boolean,send: (Command)->Unit) {
+    GameArt(q.game,Modifier.size(142.dp,110.dp).clip(kiShape(22.dp)))
     ArenaPanel {
         Caption("${q.game.title} · "+if (q.ranked) "رتبه‌دار" else "دوستانه",true)
         if (q.room.isNotEmpty()) {
@@ -265,7 +282,7 @@ private fun ArenaWaiting(q: QueueView,contacts: Contacts,ready: Boolean,send: (C
                 color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Black) }
             Caption(q.players.joinToString(" · "))
         } else {
-            CircularProgressIndicator(Modifier.size(46.dp),color=brandAccent)
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical=8.dp))
             if (q.ranked) Caption("اختلاف امتیاز تا "+q.window.toPersianDigits())
         }
         Caption("${q.ready.toPersianDigits()} نفر حاضر · ظرفیت ${q.size.toPersianDigits()} نفر")

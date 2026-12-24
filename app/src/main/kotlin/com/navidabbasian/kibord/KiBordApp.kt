@@ -22,6 +22,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.navArgument
+import com.navidabbasian.kibord.hub.LocalPlayChoice
+import com.navidabbasian.kibord.hub.PlayChoice
+import com.navidabbasian.kibord.hub.PlayMode
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -36,8 +41,8 @@ import com.navidabbasian.kibord.core.ui.theme.GandeGooAccent
 import com.navidabbasian.kibord.core.ui.theme.KalamzAccent
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
 import com.navidabbasian.kibord.core.ui.theme.gameAccentFor
-import com.navidabbasian.kibord.core.ui.theme.PantomimeClassicAccent
-import com.navidabbasian.kibord.core.ui.theme.PantomimeRivalAccent
+// import com.navidabbasian.kibord.core.ui.theme.PantomimeClassicAccent
+// import com.navidabbasian.kibord.core.ui.theme.PantomimeRivalAccent
 import com.navidabbasian.kibord.core.ui.theme.SedaAccent
 import com.navidabbasian.kibord.core.ui.theme.ForeheadAccent
 import com.navidabbasian.kibord.core.ui.theme.MafiaAccent
@@ -57,6 +62,7 @@ import com.navidabbasian.kibord.core.ui.theme.UnoAccent
 import com.navidabbasian.kibord.games.ludo.LudoGame
 import com.navidabbasian.kibord.games.dooz.DoozGame
 import com.navidabbasian.kibord.games.hokm.HokmGame
+import com.navidabbasian.kibord.games.khaj.KhajGame
 import com.navidabbasian.kibord.games.shelem.ShelemGame
 import com.navidabbasian.kibord.games.uno.UnoGame
 import com.navidabbasian.kibord.games.backgammon.BackgammonGame
@@ -65,8 +71,8 @@ import com.navidabbasian.kibord.games.esmfamil.EsmFamilGame
 import com.navidabbasian.kibord.games.esmfamilsorati.EfsGame
 import com.navidabbasian.kibord.games.gandegoo.GandeGooGame
 import com.navidabbasian.kibord.games.kalamz.KalamzGame
-import com.navidabbasian.kibord.games.pantomime.classic.ClassicPantomimeGame
-import com.navidabbasian.kibord.games.pantomime.rival.RivalPantomimeGame
+// import com.navidabbasian.kibord.games.pantomime.classic.ClassicPantomimeGame
+// import com.navidabbasian.kibord.games.pantomime.rival.RivalPantomimeGame
 import com.navidabbasian.kibord.games.sedasazi.SedaGame
 import com.navidabbasian.kibord.games.forehead.ForeheadGame
 import com.navidabbasian.kibord.games.mafia.MafiaGame
@@ -100,8 +106,6 @@ fun KiBordApp() {
     if (showOnboarding) {
         OnboardingScreen(onDone = {
             GamePrefs.setBool(context, "onboarding_done", true)
-            // بعد از خوش‌آمدگویی، هاب چند ثانیه تبِ آموزش را نشان کاربر می‌دهد
-            GamePrefs.setBool(context, "show_howto_hint", true)
             showOnboarding = false
         })
         return
@@ -183,16 +187,16 @@ fun KiBordApp() {
                 GandeGooGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
-        composable(Routes.PANTOMIME_CLASSIC) {
-            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(PantomimeClassicAccent)) {
-                ClassicPantomimeGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
-            }
-        }
-        composable(Routes.PANTOMIME_RIVAL) {
-            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(PantomimeRivalAccent)) {
-                RivalPantomimeGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
-            }
-        }
+//         composable(Routes.PANTOMIME_CLASSIC) {
+//             CompositionLocalProvider(LocalGameAccent provides gameAccentFor(PantomimeClassicAccent)) {
+//                 ClassicPantomimeGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
+//             }
+//         }
+//         composable(Routes.PANTOMIME_RIVAL) {
+//             CompositionLocalProvider(LocalGameAccent provides gameAccentFor(PantomimeRivalAccent)) {
+//                 RivalPantomimeGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
+//             }
+//         }
         composable(Routes.SEDASAZI) {
             CompositionLocalProvider(LocalGameAccent provides gameAccentFor(SedaAccent)) {
                 SedaGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
@@ -248,35 +252,49 @@ fun KiBordApp() {
                 EfsGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
-        composable(Routes.BACKGAMMON) {
+        localGame(Routes.BACKGAMMON) {
             CompositionLocalProvider(LocalGameAccent provides gameAccentFor(BackgammonAccent)) {
                 BackgammonGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
-        composable(Routes.LUDO) {
+        localGame(Routes.LUDO) {
             CompositionLocalProvider(LocalGameAccent provides gameAccentFor(LudoAccent)) {
                 LudoGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
-        composable(Routes.DOOZ) {
+        localGame(Routes.DOOZ) {
             CompositionLocalProvider(LocalGameAccent provides gameAccentFor(DoozAccent)) {
                 DoozGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
-        composable(Routes.HOKM) {
+        localGame(Routes.KHAJ) {
+            KhajGame(onExit = { navController.popBackStack(Routes.HUB, inclusive = false) })
+        }
+        localGame(Routes.HOKM) {
             CompositionLocalProvider(LocalGameAccent provides gameAccentFor(HokmAccent)) {
                 HokmGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
-        composable(Routes.SHELEM) {
+        localGame(Routes.SHELEM) {
             CompositionLocalProvider(LocalGameAccent provides gameAccentFor(ShelemAccent)) {
                 ShelemGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
-        composable(Routes.UNO) {
+        localGame(Routes.UNO) {
             CompositionLocalProvider(LocalGameAccent provides gameAccentFor(UnoAccent)) {
                 UnoGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
+    }
+}
+
+private fun NavGraphBuilder.localGame(route:String, content:@Composable ()->Unit) {
+    composable("$route?play={play}&count={count}", arguments=listOf(
+        navArgument("play") { defaultValue="" }, navArgument("count") { defaultValue="0" }
+    )) { entry ->
+        val args=entry.arguments
+        val choice=PlayChoice(PlayMode.entries.find { it.name==args?.getString("play") },
+            args?.getString("count")?.toIntOrNull()?:0)
+        CompositionLocalProvider(LocalPlayChoice provides choice,content=content)
     }
 }

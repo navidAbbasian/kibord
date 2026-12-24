@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.games.shelem
 
+import com.navidabbasian.kibord.core.cards.DeskSystemBars
+import com.navidabbasian.kibord.hub.ApplyPlayChoice
+import com.navidabbasian.kibord.hub.PlayMode
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +38,9 @@ fun ShelemGame(
     viewModel: ShelemViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+    ApplyPlayChoice { mode,_ ->
+        if(mode==PlayMode.LAN) viewModel.chooseNetworkMode()
+    }
     val net by viewModel.net.collectAsState()
     val sound = LocalSoundManager.current
     var pendingExit by remember { mutableStateOf(false) }
@@ -79,6 +85,7 @@ fun ShelemGame(
             game.phase == ShelemPhase.MATCH_OVER && state.showFinal -> "winner"
             else -> "table"
         }
+        if (screen == "table") DeskSystemBars()
         PhaseTransition(key = screen) {
             when (screen) {
                 "setup" -> {

@@ -132,7 +132,7 @@ internal fun People(data: ArenaState,ready: Boolean,send: (Command)->Unit) {
     ArenaPanel {
         Caption("دوستان من",true)
         if (people.friends.isEmpty()) Caption("دوستت رو با نام کاربری پیدا کن. وقتی دوست شدید از اتاق خصوصی دعوتش کن.")
-        else Caption("برای دعوت، از لابی یک بازی انتخاب کن و اتاق بساز.")
+        else Caption("از «با دوست‌ها بازی کن» یه میز بساز و از همون‌جا دعوت بفرست.")
         people.friends.forEach { p ->
             Caption("${p.name} · ${p.username} · ${p.status}",true)
             Wrap {

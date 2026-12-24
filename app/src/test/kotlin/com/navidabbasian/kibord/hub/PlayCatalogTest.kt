@@ -1,0 +1,61 @@
+package com.navidabbasian.kibord.hub
+
+import androidx.compose.ui.unit.dp
+import com.navidabbasian.kibord.core.cards.*
+import com.navidabbasian.kibord.protocol.GameKind
+import org.junit.Assert.*
+import org.junit.Test
+
+class PlayCatalogTest {
+    private fun game(id:String)=playCatalog.single { it.id==id }
+
+    @Test fun allGamesHaveALaunchAndOneGuide() {
+        assertEquals(21,playCatalog.distinctBy { it.id }.size)
+        assertEquals(GameKind.entries.toSet(),playCatalog.mapNotNull { it.kind }.toSet())
+        playCatalog.forEach { g ->
+            assertTrue(g.modes().isNotEmpty())
+            assertTrue(g.id,gameGuides.any { it.gameId==g.id })
+            assertEquals(g.kind!=null,PlayMode.MATCH in g.modes())
+            assertEquals(g.kind!=null,PlayMode.PRIVATE in g.modes())
+        }
+    }
+
+    @Test fun groupMatchesPersonCountAndTransport() {
+        for(n in 2..12) for(g in playCatalog) {
+            assertEquals(g.kind?.seats?.contains(n)==true,g.modes(n,true)==listOf(PlayMode.PRIVATE))
+            assertTrue(g.modes(n,false).all { it==PlayMode.LAN || it==PlayMode.PHONE })
+        }
+        assertEquals(listOf(PlayMode.LAN),game("hokm").modes(3,false))
+        for (size in 2..4) assertEquals(listOf(PlayMode.PRIVATE),game("hokm").modes(size,true))
+        assertFalse(playCatalog.any { it.id.startsWith("pantomime_") })
+        assertTrue(game("gandegoo").modes(5).isEmpty())
+        assertEquals(listOf(PlayMode.LAN),game("esm_famil").modes(11))
+        assertEquals("game/uno?play=LAN&count=3",game("uno").localRoute(PlayMode.LAN,3))
+    }
+
+    @Test fun noRankIsCoveredAndOnlyLongUnoHandsPaginate() {
+        for(w in listOf(296,336,370,392,496)) for(size in 1..24) {
+            for(uno in listOf(true,false)) {
+                val grid=handLayout(w.dp,size,uno)
+                assertTrue(grid.width.value>=44f)
+                assertTrue(grid.width.value*grid.columns+4*(grid.columns-1)<=w+.01f)
+                if(uno) assertTrue(grid.rows<=2) else assertTrue(grid.pageSize>=size)
+                assertTrue(grid.rows*grid.columns>=minOf(size,grid.pageSize))
+            }
+        }
+        assertTrue(handLayout(360.dp,24,true).pageSize<24)
+        for(size in 12..16) {
+            val small=handLayout(336.dp,size,false,compact=true)
+            assertEquals(2,small.rows)
+            assertTrue(small.width>=36.dp)
+        }
+    }
+
+    @Test fun partnerAlwaysSitsOpposite() {
+        for(seat in 0..3) {
+            val state=DeskState(CardGame.HOKM,seat,List(4) { it.toString() },List(4) { 13 },0,emptyList(),emptySet(),true)
+            assertEquals(2,state.side((seat+2)%4))
+            assertEquals(0,state.side(seat))
+        }
+    }
+}

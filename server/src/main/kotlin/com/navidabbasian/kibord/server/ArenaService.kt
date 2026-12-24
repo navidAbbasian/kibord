@@ -13,7 +13,8 @@ class ArenaService internal constructor(
     private val users: UserRepository,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
-    class Client(val user: User) {
+    class Client(val user: User, val extendedCards: Boolean = true) {
+        fun supports(game: GameKind, size: Int) = extendedCards || !game.requiresExtendedCards(size)
         val id get() = user.id
         val out = Channel<ArenaState>(Channel.CONFLATED)
         var contacts = Contacts()
@@ -32,7 +33,7 @@ class ArenaService internal constructor(
                               val room: String = "", val host: Boolean = false) {
         fun seconds(t: Long) = ((t - since) / 1000).toInt()
         fun window(t: Long) = minOf(400, 100 + seconds(t) / 5 * 50)
-        fun canFill(t: Long) = !game.party && (host || (room.isEmpty() && seconds(t) >= if (game.teams) 60 else 30))
+        fun canFill(t: Long) = !game.party && (host || (room.isEmpty() && seconds(t) >= if (game.hasTeams(size)) 60 else 30))
     }
 
     private class Table(val game: GameKind, val members: List<User?>, val players: List<Person>,
@@ -119,7 +120,7 @@ class ArenaService internal constructor(
             advance(table,t)
             val seat = table.ids.indexOf(c.id)
             table.again.remove(seat)
-            if (table.ending == null && seat !in table.bots) {
+            if (table.ending == null && seat !in table.bots && table.round.competing(seat)) {
                 if (table.away.isEmpty()) table.paused = t
                 table.away[seat] = t
             }
@@ -156,7 +157,7 @@ class ArenaService internal constructor(
                 }
                 ticket != null -> emit(c,t,"اول از صف خارج شو.")
                 cmd.op == Op.QUEUE || cmd.op == Op.HOST -> {
-                    require(cmd.size in cmd.game.seats)
+                    require(cmd.size in cmd.game.seats && c.supports(cmd.game,cmd.size))
                     val host = cmd.op == Op.HOST
                     require(!cmd.ranked || (!c.user.isGuest && !cmd.game.party && !host))
                     if (!starts.allow(c.id.toString())) return emit(c,t,"کمی بعد بازی تازه بساز.")
@@ -171,6 +172,7 @@ class ArenaService internal constructor(
                     val code = cmd.value.trim().uppercase()
                     val host = pending.values.find { it.host && it.room == code }
                         ?: return emit(c,t,"اتاق پیدا نشد یا بازی شروع شده.")
+                    if (!c.supports(host.game,host.size)) return emit(c,t,"برای این میز بازی رو به‌روز کن.")
                     val players = room(code)
                     require(players.none { blocked(c,it) } && players.size < host.size)
                     c.board = null
@@ -241,6 +243,7 @@ class ArenaService internal constructor(
         require(c.contacts.friends.any { it.username == cmd.target })
         val guest = online.values.find { it.user.username==cmd.target }
             ?: return emit(c,t,"دوستت الان آنلاین نیست.")
+        if (!guest.supports(ticket.game,ticket.size)) return emit(c,t,"دوستت برای این میز باید بازی رو به‌روز کنه.")
         require(!blocked(c,guest) && guest.id !in active && guest.id !in pending)
         val invitation = Invite(c.user.username,ticket.room,ticket.game)
         guest.invitations = (guest.invitations + invitation).distinct().takeLast(10)
@@ -291,7 +294,7 @@ class ArenaService internal constructor(
                 if (players.size==ticket.size) break
             }
             if (players.size == ticket.size) start(players,ticket,t)
-            else if (ticket.game.teams && ticket.seconds(t)>=60 && players.size>=2 &&
+            else if (ticket.game.hasTeams(ticket.size) && ticket.seconds(t)>=60 && players.size>=2 &&
                 players.all { pending.getValue(it.id).seconds(t)>=60 }) start(players,ticket.copy(ranked=false),t)
         }
     }
@@ -344,7 +347,7 @@ class ArenaService internal constructor(
                 else -> emit(c,t)
             }
             table.ending != null -> emit(c,t,"نتیجه در حال ثبت است.")
-            cmd.op == Op.RESIGN && seat !in table.bots -> forfeit(table,seat,"تسلیم",t)
+            cmd.op == Op.RESIGN && seat !in table.bots && table.round.competing(seat) -> forfeit(table,seat,"تسلیم",t)
             cmd.op == Op.PLAY && seat !in table.bots && table.away.isEmpty() && cmd.seq == table.seq+1 -> {
                 table.round.act(seat,cmd.value,cmd.target)
                 table.next(t,seat)
@@ -362,7 +365,7 @@ class ArenaService internal constructor(
     }
 
     private fun forfeit(table: Table,seat: Int,reason: String,t: Long) {
-        val winners = table.players.indices.filter { if (table.game.teams) it%2 != seat%2 else it != seat }
+        val winners = table.players.indices.filter(table.round::competing).filter { if (table.game.hasTeams(table.players.size)) it%2 != seat%2 else it != seat }
         finish(table,winners,reason,setOf(seat),t)
     }
 
@@ -459,7 +462,11 @@ class ArenaService internal constructor(
                 else -> "آنلاین"
             })
         })
-        val state = ArenaState(c.wallet,c.ratings,wait,table?.let { view(c,it,t) },c.board,contacts,c.invitations,c.found,note)
+        val ratings = if (c.extendedCards) c.ratings else c.ratings - GameKind.KHAJ
+        val supported = table == null || c.supports(table.game,table.players.size)
+        val state = ArenaState(c.wallet,ratings,wait,table?.takeIf { supported }?.let { view(c,it,t) },
+            c.board,contacts,c.invitations,c.found,if (supported) note else "برای برگشت به میز بازی رو به‌روز کن.",
+            extendedCards = c.extendedCards)
         if (!changedOnly || state!=c.previous) c.out.trySend(state)
         c.previous=state
     }

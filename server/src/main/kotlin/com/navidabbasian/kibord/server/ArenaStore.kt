@@ -54,7 +54,7 @@ internal fun changes(match: Completed, scores: List<DoozScore>): List<Int> {
         else -> 0
     }
     fun duel(i: Int, j: Int) = (result(i).compareTo(result(j)) + 1) / 2.0
-    if (match.kind.teams) {
+    if (match.kind.hasTeams(match.members.size)) {
         val groups = (0..1).map { team -> scores.filterIndexed { i,_ -> i % 2 == team } }
         val avg = groups.map { members -> members.map { it.elo }.average() }
         val teamDelta = (0..1).map { team ->

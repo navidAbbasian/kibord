@@ -10,6 +10,7 @@ import kotlin.random.asKotlinRandom
 internal val shuffle = SecureRandom().asKotlinRandom()
 
 internal abstract class Round {
+    open fun competing(seat: Int) = true
     abstract val turn: Int
     abstract val winners: List<Int>?
     open val turnSeconds get() = 30
@@ -33,7 +34,8 @@ internal fun round(kind: GameKind, names: List<String>): Round = when (kind) {
     GameKind.DOOZ -> GridRound()
     GameKind.BACKGAMMON -> BackgammonRound()
     GameKind.LUDO -> LudoRound(names)
-    GameKind.HOKM -> HokmRound()
+    GameKind.HOKM -> HokmRound(names.size)
+    GameKind.KHAJ -> KhajRound()
     GameKind.SHELEM -> ShelemRound()
     GameKind.UNO -> ColorRound(names.size)
     GameKind.NAMES -> NamesRound(names)

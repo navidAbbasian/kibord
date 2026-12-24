@@ -11,6 +11,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Assume.assumeNotNull
+import com.navidabbasian.kibord.games.khaj.KhajRules
 import org.junit.Test
 import com.navidabbasian.kibord.server.Db
 import java.net.HttpURLConnection
@@ -50,11 +51,13 @@ class ArenaIntegrationTest {
                 fun connect(i: Int) = ArenaSocket(users[i].token,"ws://127.0.0.1:$port/ws/v2")
                 users.indices.forEach { index ->
                     sockets += connect(index)
-                    sockets.last().until { it.wallet.played==0 && !it.terminal }
+                    val lobby = sockets.last().until { it.wallet.played==0 && !it.terminal }
+                    assertTrue(lobby.extendedCards)
                 }
-                val games = listOf(GameKind.BACKGAMMON,GameKind.LUDO,GameKind.UNO,GameKind.HOKM,GameKind.SHELEM)
-                for (kind in games) {
-                    val count = kind.seats.first
+                val games = listOf(GameKind.BACKGAMMON to 2, GameKind.LUDO to 2, GameKind.UNO to 2,
+                    GameKind.HOKM to 2, GameKind.HOKM to 3, GameKind.HOKM to 4, GameKind.SHELEM to 4,
+                    GameKind.KHAJ to 2)
+                for ((kind,count) in games) {
                     val players = sockets.take(count).toMutableList()
                     players.forEach { it.send(Command(Op.QUEUE,kind,count,ranked=true)) }
                     val views = players.map { s -> s.until { it.match?.game==kind }.match!! }
@@ -79,7 +82,11 @@ class ArenaIntegrationTest {
                         actor.until { it.match?.paused==null }
                     }
                     val choice=initial.scene.moves.first()
-                    actor.send(Command(Op.PLAY,id=id,seq=1,value=choice.key))
+                    if (kind==GameKind.HOKM) assertEquals(count,initial.scene.hokm!!.seats.size)
+                    val target = initial.scene.khaj?.let { view ->
+                        KhajRules.choices(initial.scene.cards.first(),view.table).first().joinToString(",") { it.id }
+                    }.orEmpty()
+                    actor.send(Command(Op.PLAY,id=id,seq=1,value=choice.key,target=target))
                     val after=players.map { it.until { s -> s.match?.seq==1 }.match!! }
                     assertTrue(after.all { it.id==id && it.turn==after.first().turn })
                     if (choice.key=="roll") after.forEach {
@@ -89,6 +96,7 @@ class ArenaIntegrationTest {
                     val finals=players.map { it.until { s -> s.match?.result!=null }.match!!.result!! }
                     assertTrue(finals.all { it.winners==finals.first().winners })
                     assertTrue(finals[turn].delta!! < 0)
+                    if(kind==GameKind.HOKM && count<4) assertEquals(count-1,finals[turn].winners.size)
                     assertEquals(0,finals[turn].coins)
                     players.forEach { s ->
                         s.send(Command(Op.LEAVE,id=id))

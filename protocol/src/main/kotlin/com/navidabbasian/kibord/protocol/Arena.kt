@@ -1,6 +1,10 @@
 package com.navidabbasian.kibord.protocol
 
 import com.navidabbasian.kibord.core.cards.Card
+import com.navidabbasian.kibord.core.cards.Suit
+import com.navidabbasian.kibord.games.hokm.engine.HokmPhase
+import com.navidabbasian.kibord.games.hokm.engine.TrickCard
+import com.navidabbasian.kibord.games.khaj.KhajView
 import com.navidabbasian.kibord.games.uno.engine.UnoCard
 import com.navidabbasian.kibord.games.backgammon.engine.BgMatch
 import com.navidabbasian.kibord.games.backgammon.engine.BgState
@@ -11,11 +15,16 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 
 @Serializable
-enum class GameKind(val title: String, val seats: IntRange, val teams: Boolean = false, val party: Boolean = false) {
+enum class GameKind(val title: String, val seats: IntRange, private val teams: Boolean = false, val party: Boolean = false) {
     DOOZ("دوز", 2..2), BACKGAMMON("تخته‌نرد", 2..2), LUDO("منچ", 2..4), UNO("اونو", 2..4),
-    HOKM("حکم", 4..4, true), SHELEM("شلم", 4..4, true),
+    HOKM("حکم", 2..4, true), SHELEM("شلم", 4..4, true),
     NAMES("اسم‌فامیل", 2..8, party = true), MAFIA("مافیا", 5..10, party = true),
     SPY("جاسوس", 3..10, party = true), INFILTRATOR("نفوذی", 3..10, party = true),
+    KHAJ("۷ خاج", 2..2);
+
+    val defaultSeats get() = if (this == HOKM) 4 else seats.first
+    fun hasTeams(size: Int) = teams && size == 4
+    fun requiresExtendedCards(size: Int) = this == KHAJ || (this == HOKM && size != 4)
 }
 
 @Serializable enum class Op {
@@ -24,7 +33,7 @@ enum class GameKind(val title: String, val seats: IntRange, val teams: Boolean =
 }
 
 @Serializable data class Command(
-    val op: Op, val game: GameKind = GameKind.DOOZ, val size: Int = game.seats.first, val ranked: Boolean = false,
+    val op: Op, val game: GameKind = GameKind.DOOZ, val size: Int = game.defaultSeats, val ranked: Boolean = false,
     val id: String = "", val seq: Int = 0, val value: String = "", val target: String = "",
     val lifetime: Boolean = false, val friends: Boolean = false, val overall: Boolean = false,
 )
@@ -58,6 +67,14 @@ object FairRoll {
     }.getOrDefault(false)
 }
 
+/** All indices inside this projection are local to the current hand. A duel keeps the original seat ids. */
+@Serializable data class HokmView(
+    val seats: List<Int>, val counts: List<Int>, val phase: HokmPhase,
+    val hakem: Int, val trump: Suit?, val tricks: List<Int>, val scores: List<Int>,
+    val quotas: List<Int>, val debts: List<Int>, val balances: List<Int>,
+    val trick: List<TrickCard>, val previous: List<TrickCard>, val giving: Boolean,
+)
+
 /** The two board games have no secret pieces. Card engines never cross this boundary. */
 @Serializable data class Scene(
     val text: String, val moves: List<Choice> = emptyList(), val hand: List<String> = emptyList(),
@@ -66,6 +83,7 @@ object FairRoll {
     val cards: List<Card> = emptyList(), val colors: List<UnoCard> = emptyList(),
     val played: List<Card> = emptyList(), val top: UnoCard? = null,
     val commitment: String? = null, val proof: RollProof? = null,
+    val hokm: HokmView? = null, val khaj: KhajView? = null,
 )
 @Serializable data class Person(val username: String, val name: String, val status: String = "", val frame: String = "")
 @Serializable data class QueueView(
@@ -100,6 +118,8 @@ object FairRoll {
     val queue: QueueView? = null, val match: GameView? = null, val standings: Standings? = null,
     val contacts: Contacts = Contacts(), val invitations: List<Invite> = emptyList(),
     val found: Person? = null, val note: String? = null, val terminal: Boolean = false,
+    /** Servers predating two- and three-player Hokm omit this field. */
+    val extendedCards: Boolean = false,
 )
 
 object ArenaWire {

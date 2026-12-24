@@ -122,7 +122,14 @@ fun Application.module(deps: Deps) {
             val db = withContext(Dispatchers.IO) { deps.users.ping() }
             call.respond(
                 if (db) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
-                mapOf("arena" to if (deps.arena == null) "0" else "2", "dooz" to "1", "status" to if (db) "ok" else "degraded", "db" to db.toString(), "online" to deps.connections.count().toString()),
+                mapOf(
+                    "arena" to if (deps.arena == null) "0" else "2",
+                    "cards" to if (deps.arena == null) "0" else "2",
+                    "dooz" to "1",
+                    "status" to if (db) "ok" else "degraded",
+                    "db" to db.toString(),
+                    "online" to deps.connections.count().toString(),
+                ),
             )
         }
 
@@ -193,7 +200,7 @@ fun Application.module(deps: Deps) {
                     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized"))
                     return@webSocket
                 }
-                val c = ArenaService.Client(user)
+                val c = ArenaService.Client(user, extendedCards = call.request.headers["X-KiBord-Cards"] == "2")
                 val handle = deps.connections.add(user.id,this)
                 val writer = launch {
                     for (state in c.out) {

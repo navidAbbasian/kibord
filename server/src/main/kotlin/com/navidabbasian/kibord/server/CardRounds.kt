@@ -5,6 +5,8 @@ import com.navidabbasian.kibord.core.cards.Suit
 import com.navidabbasian.kibord.games.hokm.engine.*
 import com.navidabbasian.kibord.games.shelem.engine.*
 import com.navidabbasian.kibord.games.uno.engine.*
+import com.navidabbasian.kibord.games.khaj.KhajRules
+import com.navidabbasian.kibord.protocol.HokmView
 import com.navidabbasian.kibord.protocol.Choice
 import com.navidabbasian.kibord.protocol.Scene
 
@@ -15,36 +17,111 @@ private fun team(n: Int) = listOf(n, n + 2)
 private fun scores(seat: Int, values: List<Int>) =
     "تیم تو ${seat % 2 + 1}  ·  امتیاز تیم‌ها ${values.joinToString(" و ")}"
 
-internal class HokmRound : Round() {
+internal class HokmRound(private val count: Int) : Round() {
+    private var seats = (0 until count).toList()
+    private val variant = HokmVariant.entries.single { it.playerCount == count }
     private var game = HokmRules.startHand(
-        HokmRules.newMatch(HokmVariant.FOUR, 3, HokmRules.firstHakemDeal(HokmVariant.FOUR, shuffle).hakem), shuffle
+        if (count == 3) MordabadiRules.newMatch(17, shuffle)
+        else HokmRules.newMatch(variant, 3, HokmRules.firstHakemDeal(variant, shuffle).hakem), shuffle
     )
-    override val turn get() = if (game.phase == HokmPhase.CHOOSE_TRUMP) game.hakem else game.turn
-    override val winners get() = game.matchWinnerTeam?.let(::team)
-    private var last = emptyList<String>()
-    override fun view(seat: Int): Scene {
-        val title = if (game.phase == HokmPhase.CHOOSE_TRUMP) "انتخاب حکم" else "حکم ${game.trump?.persian.orEmpty()}"
-        return Scene(scores(seat, game.scores) + "\n$title  ·  دست‌ها ${game.teamTricksAll.joinToString(" و ")}",
-            options(seat) {
-                if (game.phase == HokmPhase.CHOOSE_TRUMP) trumps()
-                else HokmRules.legalMoves(game, seat).map(Card::choice)
-            }, game.hands[seat].map(Card::label),
-            game.trick.map { "${it.seat + 1} · ${it.card.label()}" }.ifEmpty { last },
-            cards = game.hands[seat], played = game.trick.map { it.card })
-    }
+    private var pending: BotCollect? = null
+    private var previous = emptyList<TrickCard>()
+    private val actor get() = pending?.debtor ?: MordabadiRules.collector(game)
+        ?: if (game.phase == HokmPhase.CHOOSE_TRUMP) game.hakem else game.turn
+    override val turn get() = seats[actor]
+    override fun competing(seat: Int) = seat in seats
+    override val winners get() = game.matchWinnerTeam?.let { if (count == 4) team(it) else listOf(seats[it]) }
 
-    override fun apply(key: String, input: String) {
-        game = if (game.phase == HokmPhase.CHOOSE_TRUMP) HokmRules.chooseTrump(game, Suit.valueOf(key))
-        else HokmRules.play(game, turn, requireNotNull(Card.parse(key)))
-        if (game.trickComplete) {
-            last = listOf("دست قبل") + game.trick.map { "${it.seat + 1} · ${it.card.label()}" }
-            game = HokmRules.collectTrick(game)
-            if (game.phase == HokmPhase.HAND_OVER) game = HokmRules.startHand(game, shuffle)
+    private fun demandKey(debtor: Int, suit: Suit) = "take/$debtor/${suit.name}"
+    private fun demands() = buildList {
+        for (debtor in MordabadiRules.debtors(game)) {
+            val suits = MordabadiRules.availableSuits(game, actor).toMutableList()
+            if (MordabadiRules.canDemandTrump(game, actor, debtor)) suits.add(checkNotNull(game.trump))
+            suits.forEach { suit -> add(Choice(demandKey(debtor,suit), "${suit.symbol} ${suit.persian}", from = debtor)) }
         }
     }
 
-    override fun bot() = (if (game.phase == HokmPhase.CHOOSE_TRUMP) HokmBot.chooseTrump(game.hands[turn]).name
-        else HokmBot.choosePlay(game, turn).id) to ""
+    override fun view(seat: Int): Scene {
+        val hand = game.hands.getOrNull(seats.indexOf(seat)).orEmpty()
+        val title = if (game.phase == HokmPhase.CHOOSE_TRUMP) "انتخاب حکم" else "حکم ${game.trump?.persian.orEmpty()}"
+        val standing = when {
+            count == 4 -> scores(seat, game.scores)
+            game.isMordabadi -> "مردابادی · بدهی " + game.totalDebts.joinToString(" و ")
+            else -> "امتیاز " + game.scores.joinToString(" و ")
+        }
+        fun labels(cards: List<TrickCard>) = cards.map { "${seats[it.seat]+1} · ${it.card.label()}" }
+        val moves = options(seat) {
+            when (game.phase) {
+                HokmPhase.CHOOSE_TRUMP -> trumps()
+                HokmPhase.COLLECTION -> if (pending == null) demands() else hand.map(Card::choice)
+                else -> HokmRules.legalMoves(game, actor).map(Card::choice)
+            }
+        }
+        return Scene(standing + "\n$title  ·  دست‌ها ${game.teamTricksAll.joinToString(" و ")}",
+            moves, hand.map(Card::label), labels(game.trick).ifEmpty {
+                if (previous.isEmpty()) emptyList() else listOf("دست قبل") + labels(previous)
+            }, cards = hand, played = game.trick.map { it.card },
+            hokm = HokmView(seats, game.hands.map { it.size }, game.phase, game.hakem, game.trump,
+                game.teamTricksAll, game.scores, game.quotas, game.totalDebts, game.balances,
+                game.trick, previous, pending != null))
+    }
+
+    override fun apply(key: String, input: String) {
+        when (game.phase) {
+            HokmPhase.CHOOSE_TRUMP -> game = HokmRules.chooseTrump(game, Suit.valueOf(key))
+            HokmPhase.COLLECTION -> {
+                val request = pending
+                if (request != null) {
+                    game = MordabadiRules.exchange(game, request.debtor, request.suit, requireNotNull(Card.parse(key))).state
+                    pending = null
+                } else {
+                    val (_, id, name) = key.split('/')
+                    val debtor = id.toInt()
+                    val suit = Suit.valueOf(name)
+                    if (MordabadiRules.debtorVoidIn(game, debtor, suit)) pending = BotCollect(debtor, suit)
+                    else game = MordabadiRules.exchange(game, debtor, suit).state
+                }
+            }
+            else -> game = HokmRules.play(game, actor, requireNotNull(Card.parse(key)))
+        }
+        if (!game.trickComplete) return
+        previous = game.trick
+        game = HokmRules.collectTrick(game)
+        if (game.phase == HokmPhase.HAND_OVER) {
+            previous = emptyList()
+            if (game.lastResult?.eliminatedSeat != null) {
+                val duel = MordabadiRules.startDuel(game, shuffle)
+                seats = duel.seats
+                game = duel.state
+            } else game = HokmRules.startHand(game, shuffle)
+        }
+    }
+
+    override fun bot(): Pair<String, String> {
+        val key = when (game.phase) {
+            HokmPhase.CHOOSE_TRUMP -> HokmBot.chooseTrump(game.hands[actor]).name
+            HokmPhase.COLLECTION -> if (pending != null) MordabadiRules.botWorstCard(game, actor).id
+                else MordabadiRules.botCollect(game)?.let { demandKey(it.debtor,it.suit) } ?: demands().first().key
+            else -> HokmBot.choosePlay(game, actor).id
+        }
+        return key to ""
+    }
+}
+
+internal class KhajRound : Round() {
+    private var game = KhajRules.start(shuffle)
+    override val turn get() = game.turn
+    override val winners get() = game.winner?.let { listOf(it) }
+    override fun view(seat: Int): Scene {
+        val hand = game.hands[seat]
+        return Scene("۷ خاج · " + game.scores.joinToString(" و "), options(seat) { hand.map(Card::choice) },
+            hand.map(Card::label), cards = hand, khaj = game.view())
+    }
+    override fun apply(key: String, input: String) {
+        val selected = if (input.isEmpty()) emptyList() else input.split(',').map { requireNotNull(Card.parse(it)) }
+        game = KhajRules.play(game, requireNotNull(Card.parse(key)), selected, shuffle)
+    }
+    override fun bot() = KhajRules.bot(game).let { (card,take) -> card.id to take.joinToString(",") { it.id } }
 }
 
 internal class ShelemRound : Round() {

@@ -14,10 +14,16 @@ class RoundTest {
             assertTrue("$game $n", ++n <= 5000 && scene.moves.isNotEmpty())
             val spectator = session.view((seat + 1) % seats)
             assertTrue(spectator.moves.isEmpty())
-            if (game.teams) assertTrue(scene.hand.intersect(spectator.hand.toSet()).isEmpty())
+            if (game in listOf(GameKind.HOKM,GameKind.KHAJ,GameKind.SHELEM)) assertTrue(scene.hand.intersect(spectator.hand.toSet()).isEmpty())
             if (game == GameKind.BACKGAMMON) {
                 assertEquals(scene.bg, spectator.bg)
                 assertEquals(scene.cube, spectator.cube)
+            }
+            if (game == GameKind.HOKM) {
+                val h = requireNotNull(scene.hokm)
+                assertEquals(h.seats, (0 until seats).filter(session::competing))
+                assertEquals(h.counts[h.seats.indexOf(seat)], scene.cards.size)
+                for (i in 0 until seats) if (!session.competing(i)) assertTrue(session.view(i).cards.isEmpty())
             }
             session.stepBot()
             if (scene.moves.any { it.key == "roll" }) {
@@ -27,14 +33,18 @@ class RoundTest {
             }
         }
         assertTrue(session.winners!!.all { it in 0 until seats })
-        if (game.teams) assertEquals(2, session.winners!!.size)
+        if (game.hasTeams(seats)) assertEquals(2, session.winners!!.size)
+        if (game in listOf(GameKind.HOKM,GameKind.KHAJ) && seats < 4) {
+            assertTrue(session.competing(session.winners!!.single()))
+        }
         for (seat in 0 until seats) assertTrue(session.view(seat).moves.isEmpty())
     }
 
     @Test fun twentyMatches() = repeat(20) { simulate(GameKind.BACKGAMMON, 2) }
     @Test fun colors() { for (n in 2..4) repeat(4) { simulate(GameKind.UNO, n) } }
     @Test fun ludo() { for (n in 2..4) simulate(GameKind.LUDO, n) }
-    @Test fun hokm() = repeat(3) { simulate(GameKind.HOKM, 4) }
+    @Test fun hokm() = repeat(3) { for (size in 2..4) simulate(GameKind.HOKM, size) }
+    @Test fun khaj() = repeat(3) { simulate(GameKind.KHAJ, 2) }
     @Test fun shelem() = repeat(3) { simulate(GameKind.SHELEM, 4) }
 
     @Test fun cubeAndTamper() {

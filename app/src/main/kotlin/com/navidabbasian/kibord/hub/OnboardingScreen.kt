@@ -9,7 +9,6 @@ import com.navidabbasian.kibord.core.ui.theme.brandAccent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -38,11 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.navidabbasian.kibord.R
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
 import com.navidabbasian.kibord.core.ui.components.KButton
@@ -66,12 +63,12 @@ private val onboardSteps = listOf(
     OnboardStep(
         emoji = "📵",
         title = "بازی محلی بدون حساب",
-        body = "برای بازی‌های حضوری اینترنت و ثبت‌نام لازم نیست. با چند گوشی هم می‌تونید از طریق وای‌فای یا هات‌اسپات بازی کنید.\n\nاگه خواستی، از تب «آنلاین» حساب بساز، وارد شو یا به‌عنوان مهمان ادامه بده.",
+        body = "برای بازی‌های حضوری اینترنت و ثبت‌نام لازم نیست. با چند گوشی هم می‌تونید از طریق وای‌فای یا هات‌اسپات بازی کنید.\n\nبرای بازی از راه دور اول بازی رو انتخاب کن، بعد با حساب خودت یا به‌عنوان مهمان وارد شو.",
     ),
     OnboardStep(
         emoji = "👨‍👩‍👧‍👦",
         title = "دور هم جمع شید و بترکونید!",
-        body = "یه بازی انتخاب کن، گوشی رو دست‌به‌دست کن یا با تیم‌چین تیم بشید — بعدش ببینید «کی برد؟»\n\nراستی، آموزش قدم‌به‌قدم همه‌ی بازی‌ها توی بخش «آموزش 📖» پایین صفحه‌ی خونه منتظرته!",
+        body = "«چند نفرید؟» رو بزن تا بازی‌های مناسب جمعتون رو ببینی. برای تیم‌کشی روی عکس حسابت بزن.\n\nبرای دیدن قوانین، هر بازی رو که دوست داری انتخاب کن و «راهنمای بازی» رو بزن.",
     ),
 )
 
@@ -103,17 +100,9 @@ fun OnboardingScreen(onDone: () -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    // رترو/پیکسلی: تصویر گام روی یک تابلوی قاب‌دار می‌نشیند؛ کلاسیک همان قبلی
+                    // رترو/پاتوق: تصویر گام روی یک تابلوی قاب‌دار می‌نشیند؛ کلاسیک همان قبلی
                     val art: @Composable () -> Unit = {
-                        if (page == 0) {
-                            Image(
-                                painter = painterResource(id = R.drawable.logo_kibord),
-                                contentDescription = "مسکات کی برد؟",
-                                modifier = Modifier.size(160.dp)
-                            )
-                        } else {
-                            BobbingEmoji(emoji = step.emoji, fontSize = 76.sp)
-                        }
+                        BobbingEmoji(emoji = step.emoji, fontSize = 76.sp)
                     }
                     if (isSkinnedStyle) {
                         Box(

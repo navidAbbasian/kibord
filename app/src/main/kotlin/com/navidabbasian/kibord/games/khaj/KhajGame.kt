@@ -19,10 +19,15 @@ import kotlinx.coroutines.delay
 class KhajModel : ViewModel() {
     var game by mutableStateOf(KhajRules.start())
         private set
+    var reviewing by mutableStateOf(false)
+        private set
+    fun continuePlay() { reviewing = false }
     fun play(card: Card, take: List<Card>) {
+        if (reviewing) return
         game = KhajRules.play(game,card,take)
+        reviewing = game.points.isNotEmpty() && game.winner==null
     }
-    fun restart() { game = KhajRules.start() }
+    fun restart() { game = KhajRules.start(); reviewing = false }
 }
 
 @Composable
@@ -31,19 +36,32 @@ fun KhajGame(onExit: () -> Unit, model: KhajModel = viewModel()) {
     var exit by remember { mutableStateOf(false) }
     BackHandler { if(game.winner!=null) onExit() else exit=true }
     DeskSystemBars()
-    LaunchedEffect(game, exit) {
-        if (!exit && game.turn==1 && game.winner==null) {
-            delay(if (game.points.isEmpty()) 1250 else 2600)
+    val refill = game.last!=null && game.hands.all { it.size==4 }
+    var dealing by remember(game) { mutableStateOf(refill) }
+    LaunchedEffect(game) {
+        if (refill) {
+            delay(KhajRules.DEAL_MILLIS.toLong())
+            dealing=false
+        }
+    }
+    LaunchedEffect(game, exit, model.reviewing, dealing) {
+        if (!model.reviewing && !dealing && !exit && game.turn==1 && game.winner==null) {
+            delay(1250)
             val (card, take) = KhajRules.bot(game)
             model.play(card,take)
         }
     }
-    KhajDesk(game.view(), game.hands[0], 0, game.turn, listOf("تو","ربات"),
-        game.turn==0 && game.winner==null && !exit, local=true, play=model::play)
+    if (model.reviewing) {
+        KhajScore(game.view(),0,"ربات",Modifier.fillMaxSize().systemBarsPadding(),next=model::continuePlay)
+    } else KhajDesk(game.view(), game.hands[0], 0, game.turn, listOf("تو","ربات"),
+        game.turn==0 && game.winner==null && !exit && !dealing, local=true, dealing=dealing, play=model::play)
     if (exit || game.winner!=null) {
         AlertDialog(onDismissRequest={if(exit) exit=false else onExit()},
             title={Text(when(game.winner) { 0 -> "بردی!"; 1 -> "ربات برد"; else -> "از بازی خارج می‌شی؟" })},
-            text={Text("تو "+game.scores[0].toPersianDigits()+" · ربات "+game.scores[1].toPersianDigits())},
+            text={
+                if(game.winner!=null) ScoreRows(game.view(),0,"ربات")
+                else Text("تو "+game.scores[0].toPersianDigits()+" · ربات "+game.scores[1].toPersianDigits())
+            },
             confirmButton={ TextButton(onClick={ if(exit) exit=false else model.restart() }) {
                 Text(if(exit) "ادامه‌ی بازی" else "دوباره بازی کنیم")
             } },
@@ -54,7 +72,7 @@ fun KhajGame(onExit: () -> Unit, model: KhajModel = viewModel()) {
 
 @Composable
 internal fun KhajDesk(view: KhajView, hand: List<Card>, me: Int, turn: Int, names: List<String>,
-                      enabled: Boolean, modifier: Modifier = Modifier, local: Boolean = false,
+                      enabled: Boolean, modifier: Modifier = Modifier, local: Boolean = false, dealing: Boolean = false,
                       play: (Card,List<Card>) -> Unit) {
     var choosing by remember(view.table,hand,turn,enabled) { mutableStateOf<Card?>(null) }
     val other = 1-me
@@ -68,7 +86,8 @@ internal fun KhajDesk(view: KhajView, hand: List<Card>, me: Int, turn: Int, name
         caption=if(view.stock==0) "پخش آخر" else "باقی‌مانده "+view.stock.toPersianDigits(),
         bubbles=mapOf(other to ("خاج "+view.clubs[other].toPersianDigits()+" · سور "+view.surs[other].toPersianDigits())),
         status=when {
-            view.points.isNotEmpty() -> "امتیاز دور قبل · تو "+view.points[me].toPersianDigits()+" و حریف "+view.points[other].toPersianDigits()
+            dealing -> if (view.stock==0) "پخش آخر · چهار کارت تازه" else "پخش چهار کارت تازه"
+            view.points.isNotEmpty() -> "دست "+view.round.toPersianDigits()+" · "+if(turn==me) "شروع با توئه" else "شروع با "+names[turn]
             view.sur -> if(turn==me) "حریف سور زد · نوبت توئه" else "سور زدی! ۵ امتیاز"
             turn==me -> "نوبت توئه · جمع ۱۱ یا کارت هم‌تصویر"
             else -> "نوبت "+names[turn]

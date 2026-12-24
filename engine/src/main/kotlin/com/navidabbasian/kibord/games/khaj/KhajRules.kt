@@ -10,7 +10,13 @@ data class KhajView(
     val table: List<Card>, val counts: List<Int>, val stock: Int, val scores: List<Int>,
     val clubs: List<Int>, val surs: List<Int>, val round: Int, val last: Card?,
     val taken: List<Card>, val sur: Boolean, val points: List<Int>,
+    val summary: List<KhajTally> = emptyList(),
 )
+
+@Serializable
+data class KhajTally(val cards: Int, val clubs: Int, val surs: Int) {
+    val total get() = cards + clubs + surs
+}
 
 data class KhajState(
     val hands: List<List<Card>>, val table: List<Card>, val stock: List<Card>, val turn: Int,
@@ -19,13 +25,16 @@ data class KhajState(
     val round: Int = 1, val lastTaker: Int? = null, val winner: Int? = null,
     val last: Card? = null, val taken: List<Card> = emptyList(),
     val sur: Boolean = false, val points: List<Int> = emptyList(),
+    val summary: List<KhajTally> = emptyList(),
 ) {
     fun view() = KhajView(table, hands.map { it.size }, stock.size, scores,
-        piles.map { cards -> cards.count { it.suit == Suit.CLUBS } }, surs, round, last, taken, sur, points)
+        piles.map { cards -> cards.count { it.suit == Suit.CLUBS } }, surs, round, last, taken, sur, points, summary)
 }
 
 object KhajRules {
     const val TARGET = 62
+    const val SCORE_MILLIS = 7000
+    const val DEAL_MILLIS = 1500
 
     fun start(random: Random = Random.Default): KhajState {
         val deck = Deck.shuffled(random)
@@ -70,8 +79,10 @@ object KhajRules {
         else -> 0
     }
 
-    fun score(cards: List<Card>, surs: Int) = cards.sumOf(::value) + 5 * surs +
-        if (cards.count { it.suit == Suit.CLUBS } >= 7) 7 else 0
+    private fun tally(cards: List<Card>, surs: Int) = KhajTally(cards.sumOf(::value),
+        if (cards.count { it.suit == Suit.CLUBS } >= 7) 7 else 0, 5 * surs)
+
+    fun score(cards: List<Card>, surs: Int) = tally(cards, surs).total
 
     fun play(state: KhajState, card: Card, take: List<Card>, random: Random = Random.Default): KhajState {
         val me = state.turn
@@ -88,19 +99,20 @@ object KhajRules {
         if (take.isNotEmpty()) piles[me] = piles[me] + take + card
         val next = state.copy(hands = hands, table = table, turn = 1-me, piles = piles, surs = surs,
             lastTaker = if (take.isEmpty()) state.lastTaker else me, last = card, taken = take, sur = sur,
-            points = emptyList())
+            points = emptyList(), summary = emptyList())
         if (hands.any { it.isNotEmpty() }) return next
         if (state.stock.isNotEmpty()) {
             return next.copy(hands = listOf(state.stock.take(4), state.stock.subList(4,8)), stock = state.stock.drop(8))
         }
         val collector = checkNotNull(next.lastTaker)
         piles[collector] = piles[collector] + table
-        val points = List(2) { score(piles[it], surs[it]) }
+        val summary = List(2) { tally(piles[it], surs[it]) }
+        val points = summary.map { it.total }
         val totals = List(2) { state.scores[it] + points[it] }
         if (totals.max() >= TARGET && totals[0] != totals[1]) {
-            return next.copy(table = emptyList(), points = points, scores = totals, winner = totals.indexOf(totals.max()))
+            return next.copy(table = emptyList(), points = points, summary = summary, scores = totals, winner = totals.indexOf(totals.max()))
         }
-        return start(random).copy(scores = totals, round = state.round+1, turn = state.round % 2, points = points)
+        return start(random).copy(scores = totals, round = state.round+1, turn = state.round % 2, points = points, summary = summary)
     }
 
     /** Uses only the bot's own cards and the face-up table. */

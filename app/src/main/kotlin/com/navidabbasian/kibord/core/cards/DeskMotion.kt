@@ -95,16 +95,16 @@ internal class DeskMotion {
     val flights=mutableStateListOf<Flight>()
     val drop get()=middle.inflate(middle.width*.1f).contains(pointer)
     fun anchor(seat:Int)=chairs[seat]?:middle.center
-    fun deal(d:DeskState) {
+    fun deal(d:DeskState,delayMs:Int=0) {
         if(middle==Rect.Zero) return
         val source=if(d.uno) deck else middle.center
         d.hand.forEachIndexed { index,c ->
             val to=locations[c.key]?:return@forEachIndexed
-            flights+=Flight(c,source,to,tableWidth,handWidth,flip=true,wait=index*44,duration=310,hideKey=c.key)
+            flights+=Flight(c,source,to,tableWidth,handWidth,flip=true,wait=delayMs+index*44,duration=310,hideKey=c.key)
         }
         d.names.indices.filter { it!=d.me && (d.counts.getOrNull(it)?:0)>0 }.forEach { seat ->
             repeat(3) { i ->
-                flights+=Flight(null,source,anchor(seat),tableWidth,22.dp,wait=i*130+seat*31,duration=290)
+                flights+=Flight(null,source,anchor(seat),tableWidth,22.dp,wait=delayMs+i*130+seat*31,duration=290)
             }
         }
     }
@@ -124,6 +124,7 @@ internal class DeskMotion {
     fun update(old:DeskState,d:DeskState) {
         if(old.me!=d.me || old.names.size!=d.names.size || middle==Rect.Zero) return
         if (d.khaj != null) {
+            if (old.khaj==d.khaj) return
             val view = d.khaj
             view.last?.let { card ->
                 arrive(Played(old.turn,DeskCard(card)),d)
@@ -135,7 +136,7 @@ internal class DeskMotion {
                 }
             }
             floor.keys.retainAll(view.table.map { it.id }.toSet())
-            if (view.counts.all { it==4 }) deal(d)
+            if (view.counts.all { it==4 }) deal(d, if (view.taken.isEmpty()) 450 else 790)
             return
         } else if (d.uno) {
             if(d.top!=null && d.top!=old.top && old.top!=null) {

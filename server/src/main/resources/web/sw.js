@@ -1,5 +1,5 @@
-const version = 'kibord-shell-2'
-const files = ['index.html','app.js','cards.js','app.css','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png',
+const version = 'kibord-shell-3'
+const files = ['index.html','app.js','boards.js','cards.js','app.css','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png',
   'avatar_fox.webp','avatar_owl.webp','banner_dooz.webp','vazirmatn_regular.ttf','vazirmatn_extrabold.ttf'].map(name=>'/play/'+name)
 self.addEventListener('install', event=>event.waitUntil(caches.open(version).then(cache=>cache.addAll(files))))
 self.addEventListener('activate', event=>event.waitUntil(caches.keys().then(keys=>Promise.all(

@@ -1,3 +1,4 @@
+import {boardDesk} from './boards.js'
 const ranks='ACE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN JACK QUEEN KING'.split(' ')
 const labels='A 2 3 4 5 6 7 8 9 10 J Q K'.split(' ')
 const suits={SPADES:'♠︎',HEARTS:'♥︎',DIAMONDS:'♦︎',CLUBS:'♣︎'}
@@ -33,6 +34,7 @@ export function captures(c,table){
 }
 
 export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
+  const boards=boardDesk({btn,esc,fa,avatar,modal,move})
   const cleanMotion=()=>document.querySelectorAll('.flying').forEach(el=>el.remove())
   let root,m,s,hand,selected,signature,lastTurn,enabled,connected,options=[],lastMotion,drag,bid=0,filter="",page=0
   const name=i=>i===m.seat?'تو':fa(m.players[i]?.name||'نفر '+(i+1))
@@ -81,6 +83,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     if(s.unoPenalty)return name(s.unoPenalty.seat)+' · '+fa(s.unoPenalty.count)+' کارت جریمه'
     if(s.transition)return (s.trickWinner!=null?'دست برای '+name(s.trickWinner)+' · ':'')+esc(s.transition)
     if(m.breakMillis)return s.khaj?.points.length?'امتیازهای دست قبل':'پخش کارت‌های تازه'
+    if(s.shelem&&s.text.includes('خال اولین کارت'))return m.turn===m.seat?'خال اولین کارتت حکم می‌شه':'خال اولین کارت '+name(m.turn)+' حکم می‌شه'
     if(m.missed===2)return 'آخرین فرصت '+name(m.turn)+' · غیبت بعدی یعنی پایان بازی'
     if(s.fineTable?.previous===m.turn&&!s.fineTable.drawn)return 'جایزه · '+name(m.turn)+' دوباره کارت بکش'
     return (m.turn===m.seat?'نوبت توئه':'نوبت '+name(m.turn))+(m.missed?' · یک غیبت':'')
@@ -274,6 +277,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     })))
   }
   function action(key){
+    if(key.startsWith('board-'))return boards.action(key.slice(6))
     if(!m)return
     if(key==='chat')return chat()
     if(key.startsWith('safety')){
@@ -397,19 +401,21 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     if(enabled&&s.moves.length===1&&s.moves[0].key==='penaltyDraw'){
       queueMicrotask(()=>{if(enabled&&turn===lastTurn)move('penaltyDraw')})
     }
+    const isBoard=!!(s.bg||s.ludo)
     const report=summary()
     const scroll=el.querySelector('.rack')?.scrollTop||0
     const remaining=m.missed?20:30
-    el.innerHTML='<section class="desk '+m.game+'">'+banner(title)+
+    el.innerHTML='<section class="desk '+m.game+'">'+banner(title)+(isBoard&&!m.result?boards.players(m):'')+
       '<div class="turnline"><b>'+(m.result?'پایان بازی':caption())+(m.automatic!=null?'<br>کامپیوتر به‌جای '+name(m.automatic)+' بازی کرد':'')+'</b><time>'+timer+'</time></div>'+
       (!m.result&&(!f||m.paused)?'<progress value="'+m.seconds+'" max="'+(m.paused?60:remaining)+'"></progress>':'')+
-      (m.result?result(m.result):'<p>'+headline()+'</p>')+
+      (m.result?result(m.result):isBoard?'':'<p>'+headline()+'</p>')+
       (report?'<article>'+report+'</article>':'')+
-      (m.result?'':(f?fineTable(f):table())+'<div class="controls">'+controls()+'</div>'+rack()+
+      (m.result?'':(isBoard?boards.layout(m):(f?fineTable(f):table())+'<div class="controls">'+controls()+'</div>'+rack())+
         '<div class="bottom">'+act('chat',esc(m.chat.at(-1)||'یه چیزی بگو…'),'plain')+btn('resign','تسلیم','plain')+'</div>')+'</section>'
     const rackEl=el.querySelector('.rack')
     if(rackEl)rackEl.scrollTop=scroll
-    if(!m.result)motion(old)
+    if(isBoard&&!m.result)boards.mount(el,m,old,enabled)
+    else {boards.reset();if(!m.result)motion(old)}
   }
   document.addEventListener('pointerdown',e=>{
     if(!enabled || !e.isPrimary || e.button!==0)return
@@ -452,5 +458,5 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   }
   document.addEventListener('pointerup',end)
   document.addEventListener('pointercancel',end)
-  return {render,action,reset(){if(m){cleanMotion();drag=null;hand=null;s=null;options=[]}m=null;enabled=false;signature=lastMotion=null}}
+  return {render,action,reset(){boards.reset();if(m){cleanMotion();drag=null;hand=null;s=null;options=[]}m=null;enabled=false;signature=lastMotion=null}}
 }

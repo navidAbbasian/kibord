@@ -48,7 +48,9 @@ private data class WebMode(
     val teams: Boolean, val preferred: Boolean,
 )
 
-private val webModes = (webCards + GameKind.DOOZ).flatMap { game ->
+internal val webBoards = setOf(GameKind.BACKGAMMON, GameKind.LUDO)
+
+private val webModes = (webCards + webBoards + GameKind.DOOZ).flatMap { game ->
     game.sizes.flatMap { size ->
         game.variants.filter { it.fits(size) }.map { variant ->
             WebMode(game, game.title, size, variant, game.variantTitle(variant,size),

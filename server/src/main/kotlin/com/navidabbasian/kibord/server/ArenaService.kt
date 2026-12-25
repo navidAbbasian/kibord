@@ -14,11 +14,13 @@ class ArenaService internal constructor(
     private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
     class Client(user: User, val extendedCards: Boolean = true, val variantsEnabled: Boolean = true, val draftEnabled: Boolean = true, val extraUno: Boolean = true,val modernCards:Boolean=true,
-                 val processId:UUID?=null, val generation:Long=0,val fineVotes:Boolean=true,val web:Boolean=false, val webCardsEnabled:Boolean=false) {
+                 val processId:UUID?=null, val generation:Long=0,val fineVotes:Boolean=true,val web:Boolean=false, val webCardsEnabled:Boolean=false,
+                 val webBoardsEnabled:Boolean=false) {
         var user = user
             internal set
         fun supports(game: GameKind, size: Int, variant: GameVariant, goal: Int) =
-            (!web || game==GameKind.DOOZ || (webCardsEnabled && game in webCards)) && variant.fits(size) && (fineVotes || game!=GameKind.JARIME) && (modernCards || (!game.traditional && !variant.advanced)) &&
+            (!web || game==GameKind.DOOZ || (webCardsEnabled && game in webCards) ||
+                (webBoardsEnabled && game in webBoards)) && variant.fits(size) && (fineVotes || game!=GameKind.JARIME) && (modernCards || (!game.traditional && !variant.advanced)) &&
             (draftEnabled || (game != GameKind.HOKM || size == 4) && (game != GameKind.KHAJ || size == 2)) &&
                 (extraUno || !variant.needsNewUnoRules) &&
                 (extendedCards || !game.requiresExtendedCards(size)) &&
@@ -258,6 +260,11 @@ class ArenaService internal constructor(
                     val ticketNew = Ticket(cmd.game,cmd.size,cmd.ranked,t,if (host) code() else "",host,cmd.variant,cmd.goal,
                         teamToken=if (host && cmd.game.hasTeams(cmd.size,cmd.variant) && cmd.value=="teams") UUID.randomUUID().toString() else "")
                     c.board = null
+                    if (host && c.web && cmd.value=="bots") {
+                        // Start privately, without exposing a joinable room or entering matchmaking.
+                        start(listOf(c),ticketNew,t)
+                        return
+                    }
                     pending[c.id] = ticketNew
                     notifyFriends(c,t)
                     if (!host) pair(t)

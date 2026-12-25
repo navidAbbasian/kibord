@@ -1,3 +1,5 @@
+import {rollNonce,verifyRoll} from './boards.js'
+let sentNonce=''
 import {cardDesk} from './cards.js'
 const main=document.querySelector('main'), dialog=document.querySelector('dialog'), toast=document.querySelector('#toast')
 const paths={
@@ -19,6 +21,7 @@ const cards=cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close:()=>dialog.
   const m=state.match
   if(!m || pending || !ready || m.paused || m.result)return
   dialog.close()
+  if(value==='roll')target=sentNonce=rollNonce()
   pending=send('PLAY',{id:m.id,seq:m.seq+1,value,target})
   draw()
 }})
@@ -64,13 +67,24 @@ function disconnect(){
   socket=null
   ready=false
   pending=null
+  sentNonce=''
   old?.close()
 }
 function connect(){
   if(!user || stopped || local || socket || navigator.onLine===false)return
   clearTimeout(reconnect)
-  const ws=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/v2?client=web&cards=1&process='+processId+'&generation='+(++generation))
+  const ws=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/v2?client=web&cards=1&boards=1&process='+processId+'&generation='+(++generation))
+  let chain=Promise.resolve()
   ws.onmessage=e=>{
+    chain=chain.then(()=>receive(e)).catch(error=>{
+      if(socket!==ws)return
+      console.error(error)
+      disconnect()
+      draw()
+      notify('خواندن وضعیت بازی ناموفق بود')
+    })
+  }
+  async function receive(e){
     if(socket!==ws)return
     const next=JSON.parse(e.data)
     if(next.terminal){
@@ -82,6 +96,17 @@ function connect(){
       notify(next.note||'نشست بسته شد')
       return
     }
+    if(next.match?.scene.proof){
+      const valid=await verifyRoll(next.match,ready?state.match:null,sentNonce)
+      if(socket!==ws)return
+      if(!valid){
+        disconnect()
+        draw()
+        notify('تاس تأیید نشد، اتصال قطع شد')
+        return
+      }
+    }
+    if(!ready||next.note||next.match?.seq!==state.match?.seq)sentNonce=''
     attempt=0
     ready=true
     if(next.match?.scene.fineTable?.ballot || next.note || next.match?.seq!==state.match?.seq || next.match?.id!==state.match?.id)pending=null
@@ -111,7 +136,7 @@ let modes=[], picked, manual=false
 const findMode=q=>modes.find(x=>x.game===q.game && x.size===(q.size??q.players.length) && x.variant===q.variant)
 const title=q=>[findMode(q)?.title||q.game,findMode(q)?.label].filter(Boolean).map(esc).join(' · ')
 const goalLabel=(x,g)=>x.game==='JARIME'?(g?fa(g)+' دسته':'خودکار'):
-  !g?'تک‌دست':fa(g)+' '+(x.game==='DOOZ'||x.game==='HOKM'&&x.size!==3?'برد':x.game==='HOKM'?'بدهی':'امتیاز')
+  !g||x.game==='BACKGAMMON'&&g===1?'تک‌دست':fa(g)+' '+(x.game==='DOOZ'||x.game==='HOKM'&&x.size!==3?'برد':x.game==='HOKM'?'بدهی':'امتیاز')
 function playerRange(game){
   const n=modes.filter(x=>x.game===game).map(x=>x.size)
   return fa(Math.min(...n))+(Math.max(...n)>Math.min(...n)?' تا '+fa(Math.max(...n)):'')+' نفر'
@@ -132,7 +157,7 @@ function gameMenu(game){
   manual=true
   goal=picked.defaultGoal
   modal(esc(picked.title),'<img class="cover" src="/play/banner_'+game.toLowerCase()+'.webp" alt="">'+
-    btn('host',icon('host')+'بازی با دوست‌ها')+btn('quick',icon('quick')+'حریف‌یابی آنلاین','gold')+
+    btn('bots','بازی با ربات')+btn('host',icon('host')+'بازی با دوست‌ها')+btn('quick',icon('quick')+'حریف‌یابی آنلاین','gold')+
     btn('join',icon('join')+'ورود با کد')+btn('rank',icon('rank')+'برترین‌ها'))
 }
 function waiting(q){
@@ -197,7 +222,7 @@ function settings(){
   const sizes=[...new Set(choices.map(x=>x.size))]
   const variants=[...new Set(choices.map(x=>x.variant))]
   const chips=values=>'<div class="chips">'+values.join('')+'</div>'
-  modal(esc(picked.title)+' · '+(mode==='host'?'میز خصوصی':'حریف‌یابی'),
+  modal(esc(picked.title)+' · '+(mode==='bots'?'بازی با ربات':mode==='host'?'میز خصوصی':'حریف‌یابی'),
     (variants.length>1?'<p>مدل بازی</p>'+chips(variants.map(v=>btn('variant-'+v,esc(choices.find(x=>x.variant===v).label),v===picked.variant?'chosen':''))):'')+
     '<p>'+esc(picked.hint)+'</p>'+
     '<p>'+(picked.game==='HOKM'?'مدل حکم':'تعداد بازیکن‌ها')+'</p>'+chips(sizes.filter(n=>choices.some(x=>x.size===n&&x.variant===picked.variant)).map(n=>{
@@ -206,7 +231,7 @@ function settings(){
     }))+
     (picked.goals.length>1?'<p>'+(picked.game==='JARIME'?'تعداد بسته‌های ورق':picked.game==='HOKM'&&picked.size===3?'سقف بدهی':picked.game==='DOOZ'?'تا چند برد؟':'تا چند امتیاز؟')+'</p>'+chips(picked.goals.map(n=>btn('goal'+n,goalLabel(picked,n),n===goal?'chosen':''))):'')+
     (mode==='host'&&picked.teams?chips([btn('teams','انتخاب هم‌تیمی',manual?'chosen':''),btn('random','تیمی تصادفی',!manual?'chosen':'')]):'')+
-    (mode==='host'?btn('create','ساخت اتاق و دعوت','gold'):btn('queue','حریف تصادفی · دوستانه','gold')+btn('ranked',user.isGuest?'ثبت‌نام برای بازی رتبه‌دار':'بازی رتبه‌دار')))
+    (mode==='bots'?btn('startBots','شروع بازی با ربات','gold'):mode==='host'?btn('create','ساخت اتاق و دعوت','gold'):btn('queue','حریف تصادفی · دوستانه','gold')+btn('ranked',user.isGuest?'ثبت‌نام برای بازی رتبه‌دار':'بازی رتبه‌دار')))
 }
 function startLocal(){
   disconnect()
@@ -270,7 +295,16 @@ async function action(key){
         '<input name="username" autocomplete="username" dir="ltr" autocapitalize="none" placeholder="نام کاربری" aria-label="نام کاربری" required>'+
         '<input name="password" dir="ltr" type="password" autocomplete="'+(reg?'new':'current')+'-password" aria-label="رمز عبور" placeholder="رمز عبور" required><button class="gold">'+(reg?'ثبت‌نام':'ورود')+'</button></form>')
     }
-    case 'host':case 'quick':dialog.close();mode=key;return settings()
+    case 'startBots':
+      if(!ready){
+        afterLogin=key
+        if(!user)return login('guest')
+        stopped=false
+        return connect()
+      }
+      dialog.close()
+      return send('HOST',{game:picked.game,variant:picked.variant,size:picked.size,goal,value:'bots'})
+    case 'bots':case 'host':case 'quick':dialog.close();mode=key;return settings()
     case 'ranked':if(user.isGuest){afterLogin='quick';return action('register')}
     case 'queue':case 'create':dialog.close();return send(key==='create'?'HOST':'QUEUE',{game:picked.game,variant:picked.variant,size:picked.size,goal,ranked:key==='ranked',value:key==='create'&&picked.teams&&manual?'teams':''})
     case 'join':return modal('ورود به میز','<form data-kind="join"><input id="code" name="code" aria-label="کد شش‌حرفی" autocomplete="off" placeholder="ABCDEF" required value="'+invite+'"><button class="gold">پیوستن</button></form>'+(invite?'<a href="kibord://join/'+invite+'">باز کردن در اپ اندروید</a>':''))

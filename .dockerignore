@@ -6,6 +6,8 @@
 app/**
 !app/src/main/assets/*.json
 !app/src/main/res/drawable-nodpi/banner_dooz.webp
+!app/src/main/res/drawable-nodpi/banner_backgammon.webp
+!app/src/main/res/drawable-nodpi/banner_ludo.webp
 !app/src/main/res/drawable-nodpi/banner_uno.webp
 !app/src/main/res/drawable-nodpi/banner_hokm.webp
 !app/src/main/res/drawable-nodpi/banner_shelem.webp

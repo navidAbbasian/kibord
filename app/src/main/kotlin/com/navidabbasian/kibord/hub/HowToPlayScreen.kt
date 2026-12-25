@@ -9,6 +9,7 @@ import com.navidabbasian.kibord.core.ui.components.rememberGameCardLook
 import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import com.navidabbasian.kibord.core.ui.theme.kiTilt
 import com.navidabbasian.kibord.core.ui.theme.brandAccent
+import com.navidabbasian.kibord.games.uno.ui.UnoCardGuide
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -373,12 +374,9 @@ val gameGuides = listOf(
         gameId = "uno",
         steps = listOf(
             "بازی کردن کارت" to "با یک لمس کارت رو انتخاب کن. دوباره همون کارت رو بزن یا بکش و وسط میز رها کن.",
-            "هم‌رنگ یا هم‌شکل بنداز" to "روی برگِ رو باید برگی هم‌رنگ، هم‌عدد یا هم‌نماد بندازی؛ وایلدها همیشه آزادن.",
+            "هم‌رنگ یا هم‌شکل بنداز" to "به رنگ، عدد یا علامت کارت وسط نگاه کن. یکی از این سه مورد باید با کارت تو یکی باشه. قانون کارت‌های تغییر رنگ رو بالا ببین.",
             "چیزی نداری؟ یکی بکش" to "اگه برگ قابل بازی نداری یه برگ می‌کشی؛ اگه به‌درد خورد همون لحظه می‌تونی بندازیش.",
-            "برگ‌های شیطون" to "«رد شدن» نفر بعد رو می‌پره، «برعکس» جهت رو می‌چرخونه، +۲ و +۴ نفر بعد رو جریمه می‌کنن؛ +۴ فقط وقتی قانونیه که از رنگ فعال چیزی نداشته باشی.",
             "تک‌کارت" to "وقتی یه برگ برات می‌مونه، اونو خودکار اعلام می‌شه و بازی ادامه پیدا می‌کنه.",
-            "هفت-صفر" to "تو این مدل با ۷ دستت رو با هرکی خواستی عوض می‌کنی و با ۰ دستِ همه یه قدم می‌چرخه!",
-            "بی‌رحم" to "جریمه رو می‌تونی با +۲ روی +۲ (یا +۴ روی +۴) پاس بدی؛ اولین نفری که نتونه، کل کوه جریمه رو می‌کشه.",
             "برنده کیه؟" to "هر کی دستش رو خالی کنه امتیاز برگ‌های بقیه رو جمع می‌کنه؛ اول به سقف برسی قهرمانی!",
         ),
         tips = listOf(
@@ -602,6 +600,7 @@ private fun GuideCard(game: GameInfo, guide: GameGuide?, index: Int) {
                     )
                     .padding(16.dp)
             ) {
+                if (game.id == "uno") UnoCardGuide()
                 guide.steps.forEachIndexed { i, (title, desc) ->
                     Row(
                         modifier = Modifier

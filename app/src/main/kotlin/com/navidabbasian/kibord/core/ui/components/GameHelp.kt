@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.ui.components
 
+import com.navidabbasian.kibord.games.uno.ui.UnoCardGuide
 import androidx.compose.material3.Text
 import com.navidabbasian.kibord.core.ui.theme.kiRound
 import androidx.compose.foundation.background
@@ -97,6 +98,7 @@ fun GameHelpButton(
                     }
                     Spacer(modifier = Modifier.height(14.dp))
 
+                    if (gameId == "uno") UnoCardGuide()
                     guide.steps.forEachIndexed { i, (title, body) ->
                         Row(modifier = Modifier.padding(vertical = 5.dp)) {
                             Box(

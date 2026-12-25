@@ -184,6 +184,41 @@ class ArenaContentTest {
         assertTrue(rule.onNodeWithText("نیما").fetchSemanticsNode().boundsInRoot.center.x < center)
     }
 
+    @Test fun forcedDrawDoesNotAskForInputAndOnlyTheRecipientSeesTheFaces() {
+        val hand=List(6) { UnoCard(it,UnoKind.NUMBER,UnoColor.BLUE,it+1) }
+        val hit=UnoPenalty(0,4)
+        val scene=Scene("رنگ آبی ↻",colors=hand,top=UnoCard(21,UnoKind.WILD_DRAW_FOUR,null),
+            table=listOf("1 · 6 برگ","2 · 2 برگ","3 · 4 برگ"),transition="پخش کارت‌های جریمه",
+            unoScores=listOf(0,0,0),unoPenalty=hit)
+        show(GameView("m",GameKind.UNO,false,players,0,1,2,30,scene,breakMillis=hit.pauseMillis))
+        start()
+        rule.onNodeWithTag("uno-penalty").assertIsDisplayed().assertTextContains("۴ کارت جریمه گرفتی")
+        rule.onNodeWithText("قبول جریمه").assertDoesNotExist()
+        rule.runOnIdle {
+            assertTrue(sent.isEmpty())
+            val before=DeskState(CardGame.UNO,0,players.map { it.name },listOf(2,2,5),2,
+                hand.take(2).map { DeskCard(it) },emptySet(),false)
+            val after=before.copy(hand=hand.map { DeskCard(it) },penalty=hit,turn=1,counts=listOf(6,2,4))
+            val motion=DeskMotion()
+            motion.middle=androidx.compose.ui.geometry.Rect(1f,1f,100f,100f)
+            motion.update(before,after)
+            assertEquals(after.hand.takeLast(4),motion.flights.map { it.card })
+            assertTrue(motion.flights.zipWithNext().all { (a,b) -> a.wait < b.wait })
+            assertTrue(motion.flights.all { it.wait+it.duration < hit.pauseMillis })
+            motion.flights.clear()
+            motion.update(before.copy(me=1),after.copy(me=1))
+            assertEquals(4,motion.flights.size)
+            assertTrue(motion.flights.all { it.card==null })
+        }
+    }
+
+    @Test fun olderServerForcedPenaltyIsSubmittedOnce() {
+        table(GameKind.UNO,Scene("اونو",moves=listOf(Choice("penaltyDraw","جریمه")),pendingDraw=2))
+        start()
+        rule.onNodeWithText("قبول جریمه").assertDoesNotExist()
+        rule.runOnIdle { assertEquals(Command(Op.PLAY,id="m",seq=2,value="penaltyDraw"),sent.single()) }
+    }
+
     @Test fun unoDeclarationRequiresNoTapEvenWithAnOlderServer() {
         table(GameKind.UNO,Scene("اونو",moves=listOf(Choice("call","اونو!"),Choice("penalty","جریمهٔ دو برگ")),
             table=listOf("1 · 1 برگ","2 · 2 برگ")))
@@ -412,6 +447,22 @@ class ArenaContentTest {
         rule.onNodeWithContentDescription("بازگشت").performClick()
         rule.onNodeWithText("دوستان").performClick()
         rule.onNodeWithText("جست‌وجو").assertExists()
+    }
+
+    @Test fun unoHelpShowsTheSevenSpecialCardsWithTheirNamesAndEffects() {
+        rule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KiBordTheme { com.navidabbasian.kibord.core.ui.components.GameHelpButton("uno") }
+            }
+        }
+        rule.onNodeWithText("؟").performClick()
+        rule.onNodeWithText("کارت‌های ویژهٔ اونو").assertIsDisplayed()
+        for (i in 1..7) {
+            rule.onNodeWithTag("uno-guide-$i").performScrollTo().assertIsDisplayed()
+        }
+        rule.onNodeWithContentDescription("کارت مثبت دو").assertExists()
+        rule.onNodeWithText("فقط وقتی رنگ فعال رو نداری",substring=true).assertExists()
+        rule.onNodeWithText("صفر · گردش دست‌ها").assertExists()
     }
 
     @Test fun changingColorUsesTheWildCardThatWasTapped() {

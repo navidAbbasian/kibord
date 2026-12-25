@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.games.uno.ui.UnoCardGuide
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -303,6 +304,7 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
                         val guide=gameGuides.find { it.gameId==game.id }
                         Action("انتخاب روش بازی") { sheet=Sheet.GAME }
                         Caption(game.tagline)
+                        if (game.id == "uno") UnoCardGuide()
                         guide?.steps?.forEach { (heading,explanation) ->
                             SectionTitle(heading)
                             Text(explanation,Modifier.fillMaxWidth(),color=c.onSurfaceVariant)

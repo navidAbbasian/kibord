@@ -130,7 +130,23 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                 else -> 40.dp
             }
             val rowGap=if(compact) 15.dp else 19.dp
-            val cardSpace=maxHeight-control-hud-footer-labelHeight-rowGap*grid.rows-10.dp-221.dp
+            // Reserve space for the largest hand up front. Hand rows, filters and
+            // turn-specific controls can change without moving the felt or seats.
+            val reserve=when(d.game) {
+                CardGame.KHAJ -> 1
+                CardGame.UNO -> 2
+                CardGame.SHELEM -> handLayout(usable,16,false,compact).rows
+                CardGame.HOKM -> handLayout(usable,if(d.names.size==3) 17 else 13,false,compact).rows
+            }
+            val extra=when(d.game) {
+                CardGame.UNO -> 53.dp
+                CardGame.SHELEM -> 51.dp
+                else -> 0.dp
+            }
+            val reservedHand=(51.dp+rowGap)*reserve+extra+10.dp+(if(compact && !d.uno) 32.dp else 40.dp)
+            val stage=(maxHeight-hud-reservedHand).coerceIn(260.dp,(width*1.30f).coerceIn(260.dp,570.dp))
+            val stageWidth=minOf(width,(stage*.86f+52.dp).coerceAtLeast(308.dp))
+            val cardSpace=maxHeight-control-hud-footer-labelHeight-rowGap*grid.rows-10.dp-stage
             val heightLimit=(cardSpace/(1.42f*grid.rows)).coerceAtLeast(36.dp)
             val spec=grid.copy(width=minOf(grid.width,heightLimit))
             val last=(list.lastIndex.coerceAtLeast(0))/spec.pageSize
@@ -138,9 +154,7 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
             val chunk=list.drop(current*spec.pageSize).take(spec.pageSize)
             val height=spec.width*1.42f*spec.rows+rowGap*spec.rows+10.dp
             val free=maxHeight-height-control-hud-footer-labelHeight
-            val showHint=free>=365.dp && d.phase==DeskPhase.PLAY && d.hand.isNotEmpty()
-            val stage=(free-if(showHint) 38.dp else 0.dp).coerceIn(211.dp,(width*1.24f).coerceIn(211.dp,510.dp))
-            val margin=((free-stage-if(showHint) 38.dp else 0.dp)/2).coerceIn(0.dp,70.dp)
+            val showHint=free>=stage+38.dp && d.phase==DeskPhase.PLAY && d.hand.isNotEmpty()
             SideEffect { m.handWidth=spec.width }
             LaunchedEffect(m) {
                 if(d.khaj!=null || d.trick.isEmpty() && d.hand.size in listOf(5,7,9,12,13) &&
@@ -164,7 +178,7 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                 m.locations.keys.retainAll(keys)
             }
             Box(Modifier.fillMaxSize().onGloballyPositioned { m.origin=it.positionInRoot() },contentAlignment=Alignment.TopCenter) {
-                Column(Modifier.width(width).verticalScroll(rememberScrollState()).padding(top=margin),
+                Column(Modifier.width(width).verticalScroll(rememberScrollState()),
                     horizontalAlignment=Alignment.CenterHorizontally) {
                     if(!d.uno) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         Row(Modifier.fillMaxWidth().height(hud).padding(horizontal=13.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -175,7 +189,7 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                             DeskText(d.leftScore,14,Color(0xffffb19a))
                         }
                     }
-                    DeskStage(d,m,status,Modifier.fillMaxWidth().height(stage)
+                    DeskStage(d,m,status,Modifier.width(stageWidth).height(stage)
                         .pointerInput(selected) { detectTapGestures { selected=null } },action)
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         if(labelHeight>0.dp) Row(Modifier.fillMaxWidth().height(labelHeight).padding(horizontal=13.dp),verticalAlignment=Alignment.CenterVertically) {

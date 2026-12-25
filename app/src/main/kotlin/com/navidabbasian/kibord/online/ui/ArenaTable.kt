@@ -108,11 +108,15 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                     else -> 30f
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Text(label,Modifier.weight(1f),maxLines=2,overflow=TextOverflow.Ellipsis,color=scheme.onSurface,
+                    val cardNotice = if (g.game.cardTable) g.automatic?.let { actor ->
+                        "کامپیوتر به‌جای "+g.players[actor].name+" بازی کرد"
+                    } else null
+                    Text(if (cardNotice==null) label else "$label\n$cardNotice",Modifier.weight(1f),
+                        minLines=if(g.game.cardTable) 2 else 1,maxLines=2,overflow=TextOverflow.Ellipsis,color=scheme.onSurface,
                         fontSize=14.sp,fontWeight=FontWeight.Bold)
                     Text(if(g.breakMillis>0 && g.paused==null) ((g.breakMillis+999)/1000).toPersianDigits()+" ثانیه مکث" else "${g.seconds.toPersianDigits()} ثانیه",color=if(g.seconds<=5) scheme.error else scheme.onSurfaceVariant,fontSize=13.sp)
                 }
-                g.automatic?.let { actor ->
+                if (!g.game.cardTable) g.automatic?.let { actor ->
                     Text("کامپیوتر به‌جای "+g.players[actor].name+" بازی کرد",color=scheme.primary,fontSize=13.sp)
                 }
                 LinearProgressIndicator(progress={ (g.seconds/time).coerceIn(0f,1f) },modifier=Modifier.fillMaxWidth(),

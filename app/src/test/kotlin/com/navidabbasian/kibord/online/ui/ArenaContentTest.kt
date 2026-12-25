@@ -54,6 +54,28 @@ class ArenaContentTest {
         ui.value=ArenaUi(ArenaState(match=match),true)
     }
 
+    @Test fun mordabadiFeltAndDropTargetStayFixedAsTheHandShrinks() {
+        val desk=mutableStateOf(DeskState(CardGame.HOKM,0,listOf("سارا","علی","نیما"),listOf(17,17,17),0,
+            sample.map { DeskCard(it) },emptySet(),false))
+        rule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KiBordTheme { CardDesk(desk.value) {} }
+            }
+        }
+        fun bounds(tag:String)=rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+        val felt=bounds("card-table-felt")
+        val drop=bounds("card-table-center")
+        assertTrue(felt.height>felt.width)
+        for(n in listOf(13,10,7,3,1,0)) {
+            rule.runOnIdle {
+                desk.value=desk.value.copy(hand=sample.take(n).map { DeskCard(it) },turn=n%3,
+                    actions=if(n==3) listOf(DeskAction("test","انتخاب")) else emptyList())
+            }
+            assertEquals(felt,bounds("card-table-felt"))
+            assertEquals(drop,bounds("card-table-center"))
+        }
+    }
+
     @Test fun draftShowsOnlyTheFirstAndRequiresAnExplicitDecision() {
         val h=HokmView(listOf(0,1),listOf(4,4),HokmPhase.DRAFT,0,null,listOf(0,0),listOf(0,0),
             emptyList(),emptyList(),emptyList(),emptyList(),emptyList(),false,DraftView(36))

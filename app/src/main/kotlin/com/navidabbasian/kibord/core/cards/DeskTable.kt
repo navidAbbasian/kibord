@@ -247,7 +247,9 @@ internal fun DeskStage(d:DeskState,m:DeskMotion,caption:String,modifier:Modifier
         val w=minOf((maxWidth-148.dp)/3.35f,maxHeight/(if(d.uno) 5.85f else 6.65f),
             if(d.uno) 62.dp else 56.dp).coerceAtLeast(36.dp)
         SideEffect { m.tableWidth=w }
-        FeltBoard(d.isBlue,Modifier.matchParentSize().padding(horizontal=maxWidth*.063f,vertical=33.dp))
+        val feltWidth=minOf(maxWidth*.874f,(maxHeight-34.dp)*.86f)
+        FeltBoard(d.isBlue,Modifier.align(Alignment.Center).size(feltWidth,feltWidth/.86f)
+            .testTag("card-table-felt"))
         for (seat in d.names.indices) if (seat!=d.me) {
             val alignment=when(d.side(seat)){
                 1 -> Alignment.CenterEnd

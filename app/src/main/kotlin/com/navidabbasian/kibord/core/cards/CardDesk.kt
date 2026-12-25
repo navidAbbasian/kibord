@@ -114,8 +114,8 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
             val usable=width-24.dp
             val base=handLayout(usable,d.hand.size,d.uno)
             val large=d.uno && d.hand.size>base.pageSize
-            val chosenFilter=filter.takeIf { f->large && d.hand.any { (it.hue?.ordinal?:4)==f } }?:-1
-            val list=if(chosenFilter<0) d.hand else d.hand.filter { (it.hue?.ordinal?:4)==chosenFilter }
+            val chosenFilter=filter.takeIf { f->large && d.hand.any { (it.suit?.ordinal?:it.hue?.ordinal?:4)==f } }?:-1
+            val list=if(chosenFilter<0) d.hand else d.hand.filter { (it.suit?.ordinal?:it.hue?.ordinal?:4)==chosenFilter }
             val compact=maxHeight<580.dp
             val grid=handLayout(usable,list.size,d.uno,compact)
             val hasPanel=d.turn==d.me && (d.phase==DeskPhase.BID || d.phase==DeskPhase.BURY || d.actions.isNotEmpty())
@@ -247,10 +247,11 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                     if(large) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         Row(Modifier.fillMaxWidth().height(footer).padding(horizontal=8.dp),
                             horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
-                            for (i in listOf(-1,0,3,2,1,4)) {
+                            for (i in (if(d.sevenSuit!=null) listOf(-1,0,1,2,3) else listOf(-1,0,3,2,1,4))) {
+                                val suit=Suit.entries.getOrNull(i)?.takeIf { d.sevenSuit!=null }
                                 val hue=UnoColor.entries.getOrNull(i)
-                                val n=d.hand.count { (it.hue?.ordinal?:4)==i }
-                                val label=if(i==-1) "همه" else (hue?.faName?:"تغییر رنگ")+"، "+n.toPersianDigits()+" کارت"
+                                val n=d.hand.count { (it.suit?.ordinal?:it.hue?.ordinal?:4)==i }
+                                val label=if(i==-1) "همه" else (suit?.persian?:hue?.faName?:"تغییر رنگ")+"، "+n.toPersianDigits()+" کارت"
                                 val selectedColor=chosenFilter==i
                                 Row(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(13.dp))
                                     .background(Color.White.copy(if(selectedColor) .16f else .06f))
@@ -258,7 +259,7 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                                     .semantics { contentDescription=label; this.selected=selectedColor }
                                     .clickable(enabled=n>0||i==-1) { filter=i;page=0;selected=null },
                                     horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
-                                    if(i!=-1) ColorShape(hue,Modifier.size(14.dp))
+                                    if(suit!=null) DeskText(suit.symbol,16,FeltGold) else if(i!=-1) ColorShape(hue,Modifier.size(14.dp))
                                     DeskText(if(i==-1) "همه" else n.toPersianDigits(),12,modifier=Modifier.padding(horizontal=2.dp))
                                 }
                             }

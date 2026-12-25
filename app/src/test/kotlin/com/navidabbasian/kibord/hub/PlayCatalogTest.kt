@@ -7,6 +7,35 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlayCatalogTest {
+    @Test fun penaltyHasOneIndependentDestinationPerSuitPerPack() {
+        for (packs in 1..4) {
+            val table=PenaltyTable(10,packs)
+            table.draw()
+            val rows=penaltySlots(table.center.size)
+            assertEquals(packs,rows.size)
+            for(suit in Suit.entries) {
+                val column=rows.map { it[suit.ordinal] }
+                assertEquals(packs,column.distinct().size)
+                assertTrue(column.all { it%4==suit.ordinal })
+            }
+            assertEquals(table.face().keys().filter { it.startsWith("-") }.toSet(),
+                rows.flatten().map { (-1-it).toString() }.toSet())
+        }
+    }
+
+    @Test fun sevenSeatsStayInOrderAroundTheTable() {
+        for(count in 2..6) for(me in 0 until count) {
+            val state=DeskState(CardGame.UNO,me,List(count){ "player" },List(count){null},me,
+                emptyList(),emptySet(),true,sevenSuit=Suit.HEARTS)
+            assertEquals(0,state.side(me))
+            if(count>2) {
+                assertEquals(1,state.side((me+1)%count))
+                assertEquals(3,state.side((me+count-1)%count))
+                assertEquals(count-3,state.names.indices.count { state.side(it)==2 })
+            }
+        }
+    }
+
     @Test fun everyContentBankHasAPlayableGame() {
         com.navidabbasian.kibord.protocol.Bank.entries.forEach { assertEquals(it.game,it.info.id) }
     }

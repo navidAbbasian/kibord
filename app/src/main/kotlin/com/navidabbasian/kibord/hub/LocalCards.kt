@@ -10,6 +10,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
@@ -33,12 +36,17 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
     if(confirm) AlertDialog(onDismissRequest={confirm=false},title={Text("بازی رو ترک می‌کنی؟")},
         confirmButton={TextButton(onClick=leave){Text("خروج")}},
         dismissButton={TextButton(onClick={confirm=false}){Text("ادامه")}})
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal=14.dp)
-        .verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally,
-        verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text(playCatalog.first { it.id==id }.title,Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
-            TextButton(onClick=::exit) { Text("خروج") }
+    val playing=round!=0
+    if(playing) DeskSystemBars()
+    val base=if(playing) Modifier.background(FeltInk) else Modifier.verticalScroll(rememberScrollState()).padding(horizontal=14.dp)
+    Column(Modifier.fillMaxSize().then(base).safeDrawingPadding(),
+        horizontalAlignment=Alignment.CenterHorizontally,
+        verticalArrangement=Arrangement.spacedBy(if(playing) 0.dp else 12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
+            val title=playCatalog.first { it.id==id }.title
+            if(playing) DeskText(title,19,Modifier.weight(1f))
+            else Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
+            TextButton(onClick=::exit) { Text("خروج",color=if(playing) FeltGold else MaterialTheme.colorScheme.primary) }
         }
         if(round==0) {
             Poster(playCatalog.first { it.id==id },Modifier.fillMaxWidth().aspectRatio(2f))
@@ -66,164 +74,130 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
             val turn=a?.turn ?: b!!.turn
             val winner=a?.winner ?: b?.winner
             val bot=bots && turn!=0
+            var review by remember { mutableStateOf(false) }
+            var locked by remember { mutableStateOf(false) }
             fun update() {
+                review=false
+                locked=(b?.pauseMs ?: 0)>0
                 covered=!bots && seven && turn!=a?.turn
                 tick++
             }
             val revision=tick
             LaunchedEffect(revision) {
-                if(bot && winner==null) {
-                    delay(850)
+                if(locked) {
+                    val duration=b!!.pauseMs.toLong()
+                    if(b.placed && b.motion?.to!=null && duration>=3000) {
+                        delay(1000)
+                        review=true
+                        delay(duration-1000)
+                    } else delay(duration)
+                    locked=false
+                }
+                if(bot && winner==null && b?.ballot==null) {
+                    delay(if(b==null) 850L else 1800L)
                     if(a!=null) a.auto() else b!!.auto()
                     update()
                 }
             }
-            if(winner!=null) {
-                Text(if(winner<0) "مساوی" else "برنده • نفر ${winner+1}".toPersianDigits(),
-                    style=MaterialTheme.typography.headlineMedium)
-                Text((a?.event ?: b!!.event).toPersianDigits())
-                if(b!=null) b.penalties.forEachIndexed { index,total ->
-                    Text("نفر ${index+1}  •  $total جریمه".toPersianDigits())
-                }
-                Button(onClick={round++}) { Text("دوباره") }
-                TextButton(onClick={round=0}) { Text("تغییر نفرات") }
-            } else if(covered) {
-                DeskBack(86.dp)
-                Text("گوشی رو بده به نفر ${turn+1}".toPersianDigits())
-                Button(onClick={covered=false}) { Text("نمایش دستم") }
-            } else {
-                Text(("نوبت نفر ${turn+1}" + if(bot) " • ربات" else "").toPersianDigits(),
-                    style=MaterialTheme.typography.titleMedium)
-                Text((a?.event ?: b!!.event).toPersianDigits())
-                key(revision) {
-                    if(a!=null) SevenHand(a.face(turn),!bot) { a.perform(it); update() }
-                    else PenaltyBoard(b!!.face(),!bot) { b.perform(it); update() }
+            CompositionLocalProvider(LocalContentColor provides FeltCream) {
+                if(winner!=null) {
+                    Column(Modifier.verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally) {
+                        Text(if(winner<0) "مساوی" else "برنده • نفر ${winner+1}".toPersianDigits(),
+                            style=MaterialTheme.typography.headlineMedium)
+                        Text((a?.event ?: b!!.event).toPersianDigits())
+                        if(b!=null) b.penalties.forEachIndexed { index,total ->
+                            Text("نفر ${index+1}  •  $total جریمه".toPersianDigits())
+                        }
+                        Button(onClick={round++}) { Text("دوباره") }
+                        TextButton(onClick={round=0}) { Text("تغییر نفرات") }
+                    }
+                } else if(covered) {
+                    Spacer(Modifier.weight(1f))
+                    DeskBack(86.dp)
+                    Text("گوشی رو بده به نفر ${turn+1}".toPersianDigits())
+                    Button(onClick={covered=false}) { Text("نمایش دستم") }
+                } else {
+                    val names=List(count) { "نفر ${it+1}".toPersianDigits() }
+                    val me=if(bots || b!=null) 0 else turn
+                    DeskText((a?.event ?: b!!.event).toPersianDigits(),13,FeltMuted,Modifier.padding(horizontal=10.dp),lines=2)
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        if(a!=null) SevenHand(a.face(me),!bot,names,me) { a.perform(it); update() }
+                        else {
+                            val table=checkNotNull(b)
+                            PenaltyBoard(table.face(),!bot && !locked && table.ballot==null,names,me,
+                                socialEnabled=!locked || review,shared=!bots,social={ seat,key ->
+                                    if((!locked || review) && tick==revision) {
+                                        table.social(seat,key,if(bots) (1 until count).toSet() else emptySet())
+                                        update()
+                                    }
+                                }) { key ->
+                                if(!locked && tick==revision) { table.perform(key); update() }
+                            }
+                        }
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
     }
 }
 
 @Composable
-internal fun OnlineTraditional(g:GameView,active:Boolean,modifier:Modifier,play:(String)->Unit) {
+internal fun OnlineTraditional(g:GameView,active:Boolean,modifier:Modifier,socialEnabled:Boolean,play:(String)->Unit) {
     val names=g.players.map { it.name }
-    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(10.dp),
-        horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        Text(g.scene.text.toPersianDigits())
-        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            names.forEachIndexed { i,name ->
-                Text(("${i+1} • "+name+if(g.seat==i) " (تو)" else "").toPersianDigits(),
-                    color=if(i==g.turn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-            }
-        }
-        key(g.id,g.seq) {
-            g.scene.seven?.let { SevenHand(it,active,names,play) }
-            g.scene.fineTable?.let { PenaltyBoard(it,active,g.seat,play) }
+    key(g.id) {
+        Box(modifier.fillMaxWidth()) {
+            g.scene.seven?.let { SevenHand(it,active,names,g.seat,play) }
+            g.scene.fineTable?.let { PenaltyBoard(it,active,names,g.seat,
+                socialEnabled=socialEnabled,social={ _,key -> play(key) },play=play) }
         }
     }
 }
 
 @Composable
-private fun SevenHand(game:SevenFace, active:Boolean, names:List<String> = emptyList(), play:(String)->Unit) {
-    var selected by remember { mutableStateOf<Card?>(null) }
-    var giving by remember { mutableStateOf(false) }
-    var gift by remember { mutableStateOf<Card?>(null) }
-    val hand=game.hand
-    val chosen=selected
-    Row(Modifier.fillMaxWidth().background(Color(0xff10534c),RoundedCornerShape(54.dp)).padding(24.dp),
-        horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
-        DeskBack(62.dp)
-        DeskFace(DeskCard(game.top),72.dp)
-        Text(game.suit.symbol + if(game.step==1) " ↻" else " ↺",color=Color.White,
-            style=MaterialTheme.typography.headlineMedium)
+private fun SevenHand(game:SevenFace, active:Boolean, names:List<String>, me:Int, play:(String)->Unit) {
+    var pending by remember(game,active) { mutableStateOf<Card?>(null) }
+    val draw=active && game.legal.isEmpty()
+    val state=DeskState(
+        game=CardGame.UNO, me=me, names=names, counts=List(names.size){null}, turn=game.turn,
+        hand=game.hand.sorted().map { DeskCard(it) }, legal=game.legal.map { it.id }.toSet(),
+        enabled=active, top=DeskCard(game.top), sevenSuit=game.suit, direction=game.step,
+        draw=if(draw) DeskAction("draw","بکش ×${game.debt.coerceAtLeast(1)}".toPersianDigits()) else null,
+        caption=if(game.debt>0) "جریمه ${game.debt}".toPersianDigits() else ""
+    )
+    CardDesk(state,Modifier.fillMaxSize()) { key ->
+        val card=game.legal.find { it.id==key }
+        if(card?.rank==Rank.JACK || card?.rank==Rank.TWO && game.hand.size>1) pending=card
+        else play(key)
     }
-    if(!active && names.isEmpty()) return
-    if(!active) Text("دست تو") else
-    if(game.legal.isEmpty()) {
-        Button(onClick={play("draw")}) {
-            Text("کشیدن ${game.debt.coerceAtLeast(1)} کارت".toPersianDigits())
-        }
-    } else if(giving && chosen!=null) {
-        Text(if(gift==null) "کارت هدیه رو انتخاب کن" else "هدیه رو به کی می‌دی؟")
-        if(gift!=null) Row(Modifier.horizontalScroll(rememberScrollState())) {
-            (0 until game.seats).filter { it!=game.turn }.forEach { i ->
-                TextButton(onClick={play("${chosen.id}:$i:${gift!!.id}")}) { Text(names.getOrNull(i) ?: "نفر ${i+1}".toPersianDigits()) }
-            }
-        }
-        TextButton(onClick={giving=false; gift=null}) { Text("انصراف") }
-    } else if(chosen?.rank==Rank.JACK) {
-        Row { Suit.entries.forEach { suit ->
-            TextButton(onClick={play("${chosen.id}:${suit.name}")}) { Text(suit.symbol+" "+suit.persian) }
-        } }
-    } else Text("لمس اول انتخاب، لمس دوم بازی")
-    hand.sorted().chunked(5).forEach { row ->
-        Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-            row.forEach { card ->
-                val enabled=active && (if(giving) card!=selected else card in game.legal)
-                val offset by androidx.compose.animation.core.animateDpAsState(
-                    if(card==selected || card==gift) (-8).dp else 0.dp,label="selection")
-                DeskFace(DeskCard(card),50.dp,Modifier.offset { androidx.compose.ui.unit.IntOffset(0,offset.roundToPx()) }.clickable(enabled=enabled) {
+    pending?.let { chosen ->
+        var gift by remember(chosen) { mutableStateOf<Card?>(null) }
+        val jack=chosen.rank==Rank.JACK
+        fun submit(value:String) { pending=null; play(value) }
+        AlertDialog(onDismissRequest={pending=null},containerColor=FeltInk,titleContentColor=FeltCream,
+            title={Text(if(jack) "خال بعدی" else if(gift==null) "کارت هدیه رو انتخاب کن" else "هدیه رو به کی می‌دی؟")},
+            text={
+                Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     when {
-                        giving -> gift=card
-                        selected!=card -> selected=card
-                        card.rank==Rank.TWO && hand.size>1 -> giving=true
-                        card.rank!=Rank.JACK -> { play(card.id) }
+                        jack -> Suit.entries.forEach { suit ->
+                            DeskButton(suit.symbol+"  "+suit.persian,Modifier.fillMaxWidth()) { submit("${chosen.id}:${suit.name}") }
+                        }
+                        gift==null -> game.hand.sorted().filter { it!=chosen }.chunked(4).forEach { group ->
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
+                                group.forEach { card -> DeskFace(DeskCard(card),48.dp,Modifier.clickable { gift=card }) }
+                            }
+                        }
+                        else -> {
+                            DeskFace(DeskCard(checkNotNull(gift)),54.dp,Modifier.align(Alignment.CenterHorizontally))
+                            names.indices.filter { it!=me }.forEach { i ->
+                                DeskButton(names[i],Modifier.fillMaxWidth()) { submit("${chosen.id}:$i:${gift!!.id}") }
+                            }
+                        }
                     }
-                },raised=card==selected || card==gift,marked=enabled)
-            }
-        }
+                }
+            },confirmButton={TextButton(onClick={pending=null}){Text("انصراف",color=FeltGold)}})
     }
 }
 
-@Composable
-private fun PenaltyBoard(game:PenaltyFace, active:Boolean, me:Int=game.turn, play:(String)->Unit) {
-    val card=game.drawn
-    val enabled=active && card!=null
-    Column(Modifier.fillMaxWidth().background(Color(0xff10534c),RoundedCornerShape(24.dp)).padding(8.dp),
-        horizontalAlignment=Alignment.CenterHorizontally) {
-        Text("وسط میز • آس تا شاه",color=Color.White)
-        game.center.indices.chunked(4).forEach { row ->
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                row.forEach { index ->
-                    val level=game.center[index]
-                    val suit=Suit.entries[index%4]
-                    Box(Modifier.padding(2.dp).size(48.dp,68.dp).border(1.dp,Color.White.copy(.5f),RoundedCornerShape(6.dp))
-                        .clickable(enabled=enabled){play((-1-index).toString())}, contentAlignment=Alignment.Center) {
-                        if(level==0) Text("A"+suit.symbol,color=Color.White)
-                        else DeskFace(DeskCard(Card(suit,if(level==1) Rank.ACE else Rank.entries[level-2])),46.dp)
-                    }
-                }
-            }
-        }
-    }
-    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-        if(card==null) {
-            DeskBack(54.dp)
-            Button(onClick={play("draw")},enabled=active) { Text("کارت بکش") }
-        } else {
-            var show by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit){show=true}
-            Box(Modifier.size(60.dp,86.dp)){
-                androidx.compose.animation.AnimatedVisibility(show,enter=fadeIn()+slideInHorizontally(tween(250)) { it }) {
-                    DeskFace(DeskCard(card),58.dp)
-                }
-            }
-            Text(if(active) "مقصد رو لمس کن" else "در حال انتخاب مقصد")
-        }
-    }
-    game.shown.indices.chunked(5).forEach { row ->
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
-            row.forEach { seat ->
-                Column(Modifier.background(if(seat==game.turn) MaterialTheme.colorScheme.secondaryContainer
-                    else MaterialTheme.colorScheme.surfaceVariant,RoundedCornerShape(10.dp))
-                    .clickable(enabled=enabled){play(seat.toString())}.padding(4.dp),
-                    horizontalAlignment=Alignment.CenterHorizontally) {
-                    Text((if(seat==me) "خودم" else "نفر ${seat+1}").toPersianDigits())
-                    val top=game.shown[seat]
-                    if(top==null) DeskBack(42.dp) else DeskFace(DeskCard(top),42.dp)
-                }
-            }
-        }
-    }
+internal fun penaltySlots(count:Int) = List(count/Suit.entries.size) { deck ->
+    Suit.entries.map { suit -> deck*Suit.entries.size+suit.ordinal }
 }

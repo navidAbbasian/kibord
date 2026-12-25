@@ -146,8 +146,12 @@ private fun UnoPiles(d:DeskState,m:DeskMotion,w:Dp,action:(String)->Unit) {
                     }
                 }
                 Row(Modifier.padding(top=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                    ColorShape(d.color,Modifier.size(11.dp))
-                    DeskText(d.color?.faName?:"رنگ",11)
+                    if (d.sevenSuit != null) {
+                        DeskText(d.sevenSuit.symbol+" "+d.sevenSuit.persian,12,FeltGold)
+                    } else {
+                        ColorShape(d.color,Modifier.size(11.dp))
+                        DeskText(d.color?.faName?:"رنگ",11)
+                    }
                 }
             }
         }
@@ -276,7 +280,15 @@ internal fun DeskStage(d:DeskState,m:DeskMotion,caption:String,modifier:Modifier
         val feltWidth=minOf(maxWidth*.874f,(maxHeight-34.dp)*.86f)
         FeltBoard(d.isBlue,Modifier.align(Alignment.Center).size(feltWidth,feltWidth/.86f)
             .testTag("card-table-felt"))
-        for (seat in d.names.indices) if (seat!=d.me) {
+        if (d.names.size > 4) {
+            Row(Modifier.align(Alignment.TopCenter).fillMaxWidth(.94f).padding(top=4.dp)) {
+                for (offset in d.names.size-2 downTo 2) {
+                    val seat=(d.me+offset)%d.names.size
+                    Seat(d,seat,m,true,Modifier.weight(1f))
+                }
+            }
+        }
+        for (seat in d.names.indices) if (seat!=d.me && !(d.names.size>4 && d.side(seat)==2)) {
             val alignment=when(d.side(seat)){
                 1 -> Alignment.CenterEnd
                 2 -> Alignment.TopCenter

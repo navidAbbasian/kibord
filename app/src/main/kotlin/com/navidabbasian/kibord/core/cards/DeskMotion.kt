@@ -63,6 +63,7 @@ internal data class DeskState(
     val piles: List<Int> = emptyList(),
     val pairedUno:Boolean=false,
     val twoSided:Boolean=false,
+    val sevenSuit:Suit?=null,
 ) {
     val uno get() = game==CardGame.UNO
     val isBlue get() = game==CardGame.SHELEM
@@ -76,6 +77,7 @@ internal data class DeskState(
         return when {
             delta==0 -> 0
             n==2 -> 2
+            n>4 -> when(delta) { 1 -> 1; n-1 -> 3; else -> 2 }
             n==3 && delta==2 -> 3
             else -> delta
         }

@@ -33,11 +33,15 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
     val scene=g.scene
     val playing=g.result==null
     val mine=g.turn==g.seat
+    val fine=scene.fineTable
+    val manual=fine?.manual==true
+    val canVote=manual && playing && ready && g.paused==null &&
+        (g.breakMillis==0 || fine?.motion?.to!=null && g.breakMillis<=2000)
     val mayPlay=ready && playing && mine && g.paused==null && g.seconds>0 && g.breakMillis==0
     var menu by remember(g.id) { mutableStateOf(false) }
     var selected by remember(g.id) { mutableStateOf<Person?>(null) }
     val play: (String,String)->Unit = { value,extra ->
-        if (mayPlay && scene.moves.any { it.key==value })
+        if ((mayPlay && scene.moves.any { it.key==value }) || (canVote && value.contains(':')))
             send(Command(Op.PLAY,id=g.id,seq=g.seq+1,value=value,target=extra))
     }
     val wood = scene.bg != null
@@ -87,6 +91,7 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                 val label=when {
                     notice!=null -> notice
                     g.paused!=null -> "فرصت برگشت ${g.paused}"
+                    manual && (g.breakMillis>0 || fine?.ballot!=null) -> scene.text.toPersianDigits()
                     g.breakMillis>0 && scene.hokm?.exchange!=null -> "وصول طلب"
                     g.breakMillis>0 && scene.transition.isNotBlank() -> {
                         val won = scene.trickWinner?.takeIf { scene.played.isNotEmpty() }
@@ -114,17 +119,17 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                     Text(if (cardNotice==null) label else "$label\n$cardNotice",Modifier.weight(1f),
                         minLines=if(g.game.cardTable) 2 else 1,maxLines=2,overflow=TextOverflow.Ellipsis,color=scheme.onSurface,
                         fontSize=14.sp,fontWeight=FontWeight.Bold)
-                    Text(if(g.breakMillis>0 && g.paused==null) ((g.breakMillis+999)/1000).toPersianDigits()+" ثانیه مکث" else "${g.seconds.toPersianDigits()} ثانیه",color=if(g.seconds<=5) scheme.error else scheme.onSurfaceVariant,fontSize=13.sp)
+                    if(!manual || g.paused!=null || fine?.ballot!=null || g.breakMillis>0) Text(if(g.breakMillis>0 && g.paused==null) ((g.breakMillis+999)/1000).toPersianDigits()+" ثانیه مکث" else "${g.seconds.toPersianDigits()} ثانیه",color=if(g.seconds<=5) scheme.error else scheme.onSurfaceVariant,fontSize=13.sp)
                 }
                 if (!g.game.cardTable) g.automatic?.let { actor ->
                     Text("کامپیوتر به‌جای "+g.players[actor].name+" بازی کرد",color=scheme.primary,fontSize=13.sp)
                 }
-                LinearProgressIndicator(progress={ (g.seconds/time).coerceIn(0f,1f) },modifier=Modifier.fillMaxWidth(),
+                if(!manual || g.paused!=null) LinearProgressIndicator(progress={ (g.seconds/time).coerceIn(0f,1f) },modifier=Modifier.fillMaxWidth(),
                     color=when { g.seconds<=5 -> scheme.error; wood -> LineBlue; g.game.cardTable -> FeltGold; else -> brandAccent },
                     trackColor=scheme.onSurface.copy(alpha=.12f))
             }
             if(g.game.traditional && playing)
-                com.navidabbasian.kibord.hub.OnlineTraditional(g,mayPlay && scene.moves.isNotEmpty(),Modifier.weight(1f)) { play(it,"") }
+                com.navidabbasian.kibord.hub.OnlineTraditional(g,mayPlay && scene.moves.isNotEmpty(),Modifier.weight(1f),canVote) { play(it,"") }
             else if(g.game.cardTable && playing) key(g.id) { ArenaCardDesk(g,mayPlay,Modifier.weight(1f),play) }
             else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter) {
                 val boardWidth=when {

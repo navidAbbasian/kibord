@@ -245,7 +245,7 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
         GameKind.LUDO -> "سه شش پیاپی نوبت رو می‌سوزونه. مهره‌ها روی خونهٔ شروع هم زده می‌شن."
         GameKind.UNO -> "کارت هم‌رنگ یا هم‌شماره بازی کن و دستت رو خالی کن."
         GameKind.HAFT -> "هم‌خال یا هم‌عدد بنداز. با هفت جریمه رو برگردون."
-        GameKind.JARIME -> "اول وسط، بعد روی دستهٔ بقیه و آخر روی دستهٔ خودت. جریمه از هر نفر یک کارت."
+        GameKind.JARIME -> "اول وسط، بعد روی دستهٔ بقیه و آخر روی دستهٔ خودت. جریمه فقط با رأی اکثریت."
         GameKind.KHAJ -> if (size==4) "دو به دو · یارت روبه‌روته و امتیازتون مشترکه · تا ۶۲ امتیاز"
             else "چهاربرگ دونفره · جمع ۱۱، سور و هفت خاج · تا ۶۲ امتیاز"
         GameKind.HOKM -> when(size) {
@@ -271,7 +271,7 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
             })
         }
     }
-    if(!data.modernCards && (game.traditional || variant.advanced)) {
+    if((!data.modernCards && (game.traditional || variant.advanced)) || (game==GameKind.JARIME && !data.fineVotes)) {
         Caption("این مدل به نسخهٔ تازهٔ سرور نیاز داره.")
         return
     }

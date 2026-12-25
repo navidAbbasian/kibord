@@ -1,6 +1,7 @@
 package com.navidabbasian.kibord.core.cards
 
 import androidx.compose.animation.core.*
+import com.navidabbasian.kibord.games.uno.engine.UnoPenalty
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.filled.*
@@ -49,6 +50,7 @@ internal data class DeskState(
     val color:UnoColor?=null,
     val direction:Int=1,
     val handAnim:UnoHandAnim?=null,
+    val penalty:UnoPenalty?=null,
     val draw:DeskAction?=null,
     val actions:List<DeskAction> = emptyList(),
     val bids:List<Int> = emptyList(),
@@ -105,7 +107,8 @@ internal class DeskMotion {
     fun deal(d:DeskState,delayMs:Int=0) {
         if(middle==Rect.Zero) return
         val source=if(d.uno) deck else middle.center
-        d.hand.forEachIndexed { index,c ->
+        val extra = d.penalty?.takeIf { it.seat == d.me }?.count ?: 0
+        d.hand.dropLast(extra).forEachIndexed { index,c ->
             val to=locations[c.key]?:return@forEachIndexed
             flights+=Flight(c,source,to,tableWidth,handWidth,flip=true,wait=delayMs+index*44,duration=310,hideKey=c.key)
         }
@@ -115,6 +118,18 @@ internal class DeskMotion {
             }
         }
     }
+    fun dealPenalty(d: DeskState, hit: UnoPenalty) {
+        val mine = hit.seat == d.me
+        val received = if (mine) d.hand.takeLast(hit.count) else emptyList()
+        repeat(hit.count) { i ->
+            val card = received.getOrNull(i)
+            val target = card?.let { locations[it.key] } ?: anchor(hit.seat)
+            flights += Flight(card, deck, target, tableWidth, if (mine) handWidth else 26.dp,
+                flip = mine, wait = hit.firstCardDelay + i * hit.staggerMillis, duration = 530,
+                startAngle = -8f, endAngle = if (mine) 0f else 10f, hideKey = card?.key)
+        }
+    }
+
     fun arrive(p:Played,d:DeskState,wait:Int=0) {
         val self=p.seat==d.me
         val released=release?.takeIf { self && it.first==p.card.key }?.second
@@ -149,6 +164,10 @@ internal class DeskMotion {
             if(d.top!=null && d.top!=old.top && old.top!=null) {
                 val seat=if (old.hand.any { it.key==d.top.key }) d.me else old.turn
                 arrive(Played(seat,d.top),d)
+            }
+            if (d.penalty != null) {
+                if (old.penalty != d.penalty || d.top != old.top) dealPenalty(d,d.penalty)
+                return
             }
             val transfer = d.handAnim
             if (transfer != null && transfer.id != old.handAnim?.id) {

@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.*
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -65,7 +66,7 @@ private fun BackFan(count:Int,w:Dp) {
 private fun Seat(d:DeskState,seat:Int,m:DeskMotion,compact:Boolean,modifier:Modifier) {
     val side=d.side(seat)
     val top=side==2
-    val current=seat==d.turn
+    val current=seat==(d.penalty?.seat ?: d.turn)
     val count=d.counts.getOrNull(seat)
     val shade=androidx.compose.ui.graphics.lerp(if(d.isBlue) FeltBlue else FeltInk, FeltCream, .08f)
     val name=d.names.getOrNull(seat).orEmpty().ifBlank { "بازیکن "+(seat+1).toPersianDigits() }
@@ -129,7 +130,7 @@ private fun UnoPiles(d:DeskState,m:DeskMotion,w:Dp,action:(String)->Unit) {
                     DeskBack(w,Modifier.offset(y=2.5.dp))
                     DeskBack(w)
                 }
-                DeskText(draw?.title?:"کارت بکش",11,if(draw!=null&&d.enabled) FeltGold else FeltMuted,
+                DeskText(if (d.penalty!=null) "جریمه" else draw?.title?:"کارت بکش",11,if(draw!=null&&d.enabled || d.penalty!=null) FeltGold else FeltMuted,
                     Modifier.widthIn(max=w+18.dp).padding(top=10.dp))
             }
             Column(horizontalAlignment=Alignment.CenterHorizontally) {
@@ -270,13 +271,35 @@ internal fun DeskStage(d:DeskState,m:DeskMotion,caption:String,modifier:Modifier
             contentAlignment=Alignment.Center) {
             if (d.khaj!=null) KhajFloor(d.khaj,m) else CenterPlay(d,m,w,action)
         }
-        val myTurn=d.turn==d.me
+        val hit = d.penalty
+        // The moving cards pass behind the notice so it stays legible throughout the deal.
+        if (hit != null) {
+            Box(Modifier.matchParentSize().onGloballyPositioned { m.origin=it.positionInRoot() }) {
+                DeskFlights(m,m.handWidth)
+            }
+        }
+        val myTurn=(hit?.seat ?: d.turn)==d.me
         Row(Modifier.align(Alignment.BottomCenter).padding(horizontal=10.dp,vertical=2.dp)
             .onGloballyPositioned { m.chairs[d.me]=it.centerOnScreen() }
             .background(shade,CircleShape).border(1.4.dp,if(myTurn) FeltGold else FeltMuted.copy(.28f),CircleShape)
             .padding(horizontal=7.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
             PlayerAvatar(LocalSeatAvatars.current.getOrNull(d.me).orEmpty(),Modifier.size(if(compact) 30.dp else 36.dp).border(2.dp,if(myTurn) FeltGold else shade,CircleShape))
-            DeskText(caption,13,if(myTurn) FeltGold else FeltCream,Modifier.padding(horizontal=9.dp).widthIn(max=224.dp),lines=2)
+            if (hit == null) {
+                DeskText(caption,13,if(myTurn) FeltGold else FeltCream,Modifier.padding(horizontal=9.dp).widthIn(max=224.dp),lines=2)
+            } else {
+                val count = hit.count.toPersianDigits()
+                val message = if (myTurn) "$count کارت جریمه گرفتی" else d.names[hit.seat]+" $count کارت جریمه گرفت"
+                val pulse = remember(hit) { Animatable(.85f) }
+                LaunchedEffect(hit) {
+                    pulse.animateTo(1f, spring(dampingRatio = .42f))
+                }
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    DeskText(message,14,FeltInk,Modifier.padding(horizontal=6.dp).widthIn(max=222.dp)
+                        .graphicsLayer { scaleX=pulse.value; scaleY=pulse.value }
+                        .background(FeltGold,CircleShape).padding(horizontal=10.dp,vertical=5.dp)
+                        .testTag("uno-penalty"),lines=2)
+                }
+            }
         }
     }
 }

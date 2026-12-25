@@ -5,6 +5,7 @@ import com.navidabbasian.kibord.hub.ApplyPlayChoice
 import com.navidabbasian.kibord.hub.PlayMode
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -178,7 +179,7 @@ fun UnoGame(
 
                 else -> {
                     BackHandler { pendingExit = true }
-                    UnoTableScreen(state = state, game = game!!, viewModel = viewModel)
+                    key(game!!.roundNumber) { UnoTableScreen(state = state, game = game, viewModel = viewModel) }
                 }
             }
         }

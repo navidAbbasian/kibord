@@ -106,13 +106,15 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
             }
             return
         }
-        // Older servers can still issue a separate declaration turn.
+        // Older servers can still emit a turn with no actual choice.
+        val forcedPenalty = keys.singleOrNull() == "penaltyDraw"
         LaunchedEffect(g.id,g.seq,mayPlay) {
             if (mayPlay && "call" in keys) play("call","")
+            else if (mayPlay && forcedPenalty) play("penaltyDraw","")
         }
         var wild by remember(g.seq) { mutableStateOf<Int?>(null) }
         val legal=keys.mapNotNull { k->k.substringBefore(':').toIntOrNull()?.toString() }.toSet()
-        val draw=keys.find { it=="draw" || it=="penaltyDraw" }
+        val draw=keys.find { it=="draw" || it=="penaltyDraw" && !forcedPenalty }
         val swaps=scene.moves.filter { it.key.startsWith("swap/") }
         val startColor=UnoColor.entries.any { it.name in keys }
         val color=UnoColor.entries.find { scene.text.contains("رنگ "+it.faName) }?:scene.top?.color
@@ -125,13 +127,14 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
             game=CardGame.UNO,me=g.seat,turn=g.turn,names=names,
             counts=names.indices.map { i->scene.table.getOrNull(i)?.substringAfter("·")?.trim()?.substringBefore(" ")?.toIntOrNull() },
             hand=cards,top=scene.top?.let { DeskCard(it) },color=color,
-            direction=direction,legal=legal,enabled=mayPlay && wild==null,
+            direction=direction,legal=legal,enabled=mayPlay && wild==null,penalty=scene.unoPenalty,
             handAnim=zero?.let { card -> UnoHandAnim(card.id,names.indices.map { it to (it+direction).mod(names.size) }) },
-            draw=draw?.let { DeskAction(it,if(it=="draw") "کارت بکش" else if (scene.pendingDraw>0) "جریمه · "+scene.pendingDraw.toPersianDigits() else "جریمه بکش") },
+            draw=draw?.let { DeskAction(it,if(it=="draw") "کارت بکش" else "قبول جریمه") },
             actions=scene.moves.filter { it.key=="keep" }.map { DeskAction(it.key,it.label) },
             status=when {
                 swaps.isNotEmpty() -> "دستت رو با یکی عوض کن"
-                scene.pendingDraw>0 && legal.isNotEmpty() -> "جریمه رو بکش یا کارت هم‌نوع بنداز"
+                forcedPenalty -> "در حال پخش جریمه"
+                scene.pendingDraw>0 && legal.isNotEmpty() -> scene.pendingDraw.toPersianDigits()+" جریمه · هم‌نوع بنداز یا قبول کن"
                 "keep" in keys -> "کارت تازه رو بازی کن یا نگه دار"
                 else -> ""
             }

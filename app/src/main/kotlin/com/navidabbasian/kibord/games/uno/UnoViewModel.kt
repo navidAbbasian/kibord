@@ -344,7 +344,8 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
             if (g.discard.size > b.discard.size) emit(UnoSoundEvent.PLAY)
             val myBefore = b.hands.getOrNull(mySeat)?.size ?: 0
             val myNow = g.hands.getOrNull(mySeat)?.size ?: 0
-            if (myNow > myBefore && g.discard.size == b.discard.size) emit(if (b.pendingDraw > 0) UnoSoundEvent.HIT else UnoSoundEvent.DRAW)
+            if (g.penalty != null && b.penalty == null) emit(UnoSoundEvent.HIT)
+            else if (myNow > myBefore && g.discard.size == b.discard.size) emit(UnoSoundEvent.DRAW)
             val overNow = g.phase == UnoPhase.ROUND_OVER || g.phase == UnoPhase.MATCH_OVER
             val overBefore = b.phase == UnoPhase.ROUND_OVER || b.phase == UnoPhase.MATCH_OVER
             if (overNow && !overBefore) emit(UnoSoundEvent.ROUND_END)
@@ -514,7 +515,7 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun doPlay(seat: Int, card: UnoCard, chosenColor: UnoColor?) {
         val g = gameOrNull() ?: return
-        if (_uiState.value.dealing || g.turn != seat || g.phase != UnoPhase.PLAYING) return
+        if (_uiState.value.dealing || g.penalty != null || g.turn != seat || g.phase != UnoPhase.PLAYING) return
         if (g.drawnCard != null) return
         val next = runCatching { UnoEngine.playCard(g, seat, card, chosenColor) }.getOrNull() ?: return
         afterPlay(g, next, seat, card)
@@ -522,13 +523,10 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun doDrawTap(seat: Int) {
         val g = gameOrNull() ?: return
-        if (_uiState.value.dealing || g.turn != seat || g.phase != UnoPhase.PLAYING) return
+        if (_uiState.value.dealing || g.penalty != null || g.turn != seat || g.phase != UnoPhase.PLAYING) return
         if (g.pendingDraw > 0) {
-            val amount = g.pendingDraw
             val next = runCatching { UnoEngine.resolvePendingDraw(g) }.getOrNull() ?: return
             updateGame(next)
-            emit(UnoSoundEvent.HIT)
-            showToast(eatToast(seat, amount))
             runBots()
             return
         }
@@ -573,13 +571,6 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
             else "${ui.seatName(seat)} دستش رو با ${ui.seatName(target)} عوض کرد! 🔄",
         )
         runBots()
-    }
-
-    /** متن جریمه‌خوردن — در محلی خطاب به «تو»، در چندگوشی با اسم صندلی */
-    private fun eatToast(seat: Int, amount: Int): String {
-        val ui = _uiState.value
-        return if (!ui.netMode && seat == ui.mySeat) "+${amount.toPersianDigits()} خوردی! 😵"
-        else "${ui.seatName(seat)} +${amount.toPersianDigits()} خورد!"
     }
 
     // ------------------------------------------------------------------
@@ -633,13 +624,21 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
         botJob?.cancel()
         botJob = viewModelScope.launch {
             try {
-                if (_uiState.value.dealing) {
+                if (_uiState.value.dealing && gameOrNull()?.penalty == null) {
                     delay(1100)
                     mutate { it.copy(dealing = false) }
                 }
                 while (true) {
                     val g = gameOrNull() ?: return@launch
                     val ui = _uiState.value
+                    val penalty = g.penalty
+                    if (penalty != null) {
+                        delay(penalty.firstCardDelay.toLong())
+                        emit(UnoSoundEvent.HIT)
+                        delay((penalty.pauseMillis - penalty.firstCardDelay).toLong())
+                        mutate { it.copy(game = g.copy(penalty = null), dealing = false) }
+                        continue
+                    }
                     when {
                         g.phase == UnoPhase.ROUND_OVER || g.phase == UnoPhase.MATCH_OVER -> return@launch
 
@@ -658,32 +657,19 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
                             showToast("${ui.seatName(seat)} دستش رو با ${ui.seatName(target)} عوض کرد! 🔄")
                         }
 
-                        g.pendingDraw > 0 && !ui.isHuman(g.turn) -> {
+                        g.pendingDraw > 0 -> {
+                            // Only a player with a legal counter in Merciless has a choice.
+                            if (ui.isHuman(g.turn)) return@launch
                             think(g.turn)
                             val stack = UnoBot.chooseStack(g, g.turn, random)
                             if (stack != null) {
                                 val color = if (stack.isWild) UnoBot.pickColor(g.hands[g.turn], random) else null
                                 val next = UnoEngine.playCard(g, g.turn, stack, color)
-                                updateGame(next)
-                                emit(UnoSoundEvent.PLAY)
-                                showToast("${ui.seatName(g.turn)} سوارش کرد: +${next.pendingDraw.toPersianDigits()}! 🔥")
-                                if (next.phase != UnoPhase.PLAYING) emit(UnoSoundEvent.ROUND_END)
-                            } else {
-                                val amount = g.pendingDraw
-                                updateGame(UnoEngine.resolvePendingDraw(g))
-                                emit(UnoSoundEvent.DRAW)
-                                showToast("${ui.seatName(g.turn)} +${amount.toPersianDigits()} خورد!")
-                            }
-                        }
-
-                        g.pendingDraw > 0 && ui.isHuman(g.turn) -> {
-                            // در بی‌رحم اگر برگی برای سوار کردن هست، انتخاب با آدم است
-                            if (UnoEngine.legalPlays(g, g.turn).isNotEmpty()) return@launch
-                            delay(900)
-                            val amount = g.pendingDraw
-                            updateGame(UnoEngine.resolvePendingDraw(g))
-                            emit(UnoSoundEvent.HIT)
-                            showToast(eatToast(g.turn, amount))
+                                afterBotPlay(g, next, g.turn, stack)
+                                if (next.pendingDraw > 0) {
+                                    showToast("${ui.seatName(g.turn)} جریمه رو به ${next.pendingDraw.toPersianDigits()} کارت رسوند")
+                                }
+                            } else updateGame(UnoEngine.resolvePendingDraw(g))
                         }
 
                         g.drawnCard != null -> {

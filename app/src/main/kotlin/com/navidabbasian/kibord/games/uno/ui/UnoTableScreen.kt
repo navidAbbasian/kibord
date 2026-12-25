@@ -55,7 +55,7 @@ import com.navidabbasian.kibord.core.cards.*
 fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
     val me=state.mySeat
     val hand=game.hands[me]
-    val active=game.phase==UnoPhase.PLAYING && game.turn==me && !state.dealing
+    val active=game.phase==UnoPhase.PLAYING && game.turn==me && !state.dealing && game.penalty==null
     val drawn=game.drawnCard
     var pendingWild by remember(game.turn,hand,game.phase) { mutableStateOf<UnoCard?>(null) }
     val startColor=game.phase==UnoPhase.CHOOSE_COLOR && game.turn==me && !state.dealing
@@ -65,7 +65,7 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
         UnoMode.MERCILESS -> "بی‌رحم"
     }
     val desk=DeskState(
-        game=CardGame.UNO,me=me,names=game.hands.indices.map(state::seatName),
+        game=CardGame.UNO,me=me,names=game.hands.indices.map(state::seatName),penalty=game.penalty,
         counts=game.hands.map { it.size },turn=game.turn,
         hand=hand.map { DeskCard(it) },legal=UnoEngine.legalPlays(game,me).mapTo(mutableSetOf()) { it.id.toString() },
         enabled=active&&pendingWild==null,
@@ -77,16 +77,16 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
         status=when {
             state.dealing -> "پخش کارت‌ها"
             active && drawn!=null -> "کارت تازه رو بازی کن یا نگه دار"
-            active && game.pendingDraw>0 -> "جریمه رو بکش یا کارت بذار"
+            active && game.pendingDraw>0 -> "هم‌نوع بنداز یا جریمه رو قبول کن"
             else -> ""
         },
         top=DeskCard(game.topCard),color=game.currentColor,direction=game.direction,handAnim=state.handAnim,
-        draw=if(active && drawn==null) DeskAction("draw",if(game.pendingDraw>0) "جریمه بکش" else "کارت بکش") else null,
+        draw=if(active && drawn==null) DeskAction("draw",if(game.pendingDraw>0) "قبول جریمه" else "کارت بکش") else null,
         actions=when {
             active && drawn!=null -> listOf(DeskAction("keep","نگه دار"))
             else -> emptyList()
         },
-        note=state.toast
+        note=state.toast.takeIf { game.penalty==null }
     )
     Box(Modifier.fillMaxSize()) {
         LocalDesk(desk) { key ->
@@ -156,7 +156,7 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
                 kotlinx.coroutines.delay(2300)
                 reveal = true
             }
-            if (reveal) RoundOverOverlay(state = state, game = game, viewModel = viewModel)
+            if (reveal && game.penalty == null) RoundOverOverlay(state = state, game = game, viewModel = viewModel)
         }
     }
 }

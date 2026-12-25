@@ -157,13 +157,17 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
             val showHint=free>=stage+38.dp && d.phase==DeskPhase.PLAY && d.hand.isNotEmpty()
             SideEffect { m.handWidth=spec.width }
             LaunchedEffect(m) {
-                if(d.khaj!=null || d.trick.isEmpty() && d.hand.size in listOf(5,7,9,12,13) &&
+                if(d.penalty != null) {
+                    withFrameNanos { }
+                    if (d.penalty.opening) m.deal(d)
+                    m.dealPenalty(d,d.penalty)
+                } else if(d.khaj!=null || d.trick.isEmpty() && d.hand.size in listOf(5,7,9,12,13) &&
                     (d.uno || d.phase==DeskPhase.TRUMP || d.phase==DeskPhase.BID)) {
                     withFrameNanos { }
                     m.deal(d)
                 }
             }
-            LaunchedEffect(d.hand,d.top,d.counts,d.trick,d.lastTrick,d.phase,d.khaj,d.handAnim?.id) {
+            LaunchedEffect(d.hand,d.top,d.counts,d.trick,d.lastTrick,d.phase,d.khaj,d.handAnim?.id,d.penalty) {
                 val lastState=old
                 if (d.uno && added.isNotEmpty()) {
                     filter=-1
@@ -177,7 +181,7 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                 val keys=(d.hand+lastState.hand).mapTo(mutableSetOf()) { it.key }
                 m.locations.keys.retainAll(keys)
             }
-            Box(Modifier.fillMaxSize().onGloballyPositioned { m.origin=it.positionInRoot() },contentAlignment=Alignment.TopCenter) {
+            Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter) {
                 Column(Modifier.width(width).verticalScroll(rememberScrollState()),
                     horizontalAlignment=Alignment.CenterHorizontally) {
                     if(!d.uno) CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -256,7 +260,11 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                         }
                     }
                 }
-                Box(Modifier.matchParentSize()) { DeskFlights(m,spec.width) }
+                if (d.penalty==null) {
+                    Box(Modifier.matchParentSize().onGloballyPositioned { m.origin=it.positionInRoot() }) {
+                        DeskFlights(m,spec.width)
+                    }
+                }
                 if (!d.note.isNullOrBlank()) DeskText(d.note,12,FeltCream,
                     Modifier.align(Alignment.TopStart).padding(6.dp).widthIn(max=width*.67f)
                         .background(FeltInk.copy(.96f),RoundedCornerShape(14.dp)).padding(8.dp),lines=3)

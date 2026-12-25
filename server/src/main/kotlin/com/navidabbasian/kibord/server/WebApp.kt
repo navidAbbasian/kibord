@@ -1,6 +1,6 @@
 package com.navidabbasian.kibord.server
 
-import com.navidabbasian.kibord.protocol.AuthResponse
+import com.navidabbasian.kibord.protocol.*
 import io.ktor.http.*
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.http.content.staticResources
@@ -38,7 +38,28 @@ internal suspend fun RoutingCall.signedIn(deps:Deps,user:User,status:HttpStatusC
     } else respond(status,AuthResponse(jwt,user.toDto()))
 }
 
+internal val webCards = setOf(GameKind.UNO, GameKind.HOKM, GameKind.SHELEM,
+    GameKind.KHAJ, GameKind.HAFT, GameKind.JARIME)
+
+@kotlinx.serialization.Serializable
+private data class WebMode(
+    val game: GameKind, val title: String, val size: Int, val variant: GameVariant,
+    val label: String, val hint: String, val goals: List<Int>, val defaultGoal: Int,
+    val teams: Boolean, val preferred: Boolean,
+)
+
+private val webModes = (webCards + GameKind.DOOZ).flatMap { game ->
+    game.sizes.flatMap { size ->
+        game.variants.filter { it.fits(size) }.map { variant ->
+            WebMode(game, game.title, size, variant, game.variantTitle(variant,size),
+                variant.hint, game.goals(size), game.defaultGoal(size), game.hasTeams(size,variant),
+                size == game.defaultSeats && variant == GameVariant.DEFAULT)
+        }
+    }
+}
+
 internal fun Route.webApp(deps:Deps) {
+    get("/api/v1/web/modes") { call.respond(webModes) }
     get("/") { call.respondRedirect("/play/") }
     get("/api/v1/web/session") {
         call.response.header("Cache-Control","no-store")

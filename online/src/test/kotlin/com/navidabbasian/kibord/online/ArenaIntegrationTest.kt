@@ -75,7 +75,7 @@ class ArenaIntegrationTest {
                     }
                     val inbox = kotlinx.coroutines.channels.Channel<ArenaState>(64)
                     val browser = http.newWebSocket(okhttp3.Request.Builder()
-                        .url("ws://127.0.0.1:$port/ws/v2?client=web&process=${UUID.randomUUID()}&generation=1")
+                        .url("ws://127.0.0.1:$port/ws/v2?client=web&cards=1&process=${UUID.randomUUID()}&generation=1")
                         .header("Origin",origin).header("Cookie",cookie).build(),object:okhttp3.WebSocketListener(){
                             override fun onMessage(webSocket:okhttp3.WebSocket,text:String) {
                                 inbox.trySend(ArenaWire.state(text))
@@ -120,6 +120,50 @@ class ArenaIntegrationTest {
                             browser.send(ArenaWire.encode(Command(Op.LEAVE,id=b.id)))
                             phone.until { it.match==null }
                             web { it.match==null }
+                        }
+                        val games = listOf(GameKind.UNO,GameKind.HOKM,GameKind.SHELEM,
+                            GameKind.KHAJ,GameKind.HAFT,GameKind.JARIME)
+                        fun submit(cmd:Command) = assertTrue(browser.send(ArenaWire.encode(cmd)))
+                        for(game in games) for(variant in game.variants) {
+                            val sizes = when(game) {
+                                GameKind.HOKM,GameKind.KHAJ -> game.sizes
+                                GameKind.JARIME -> listOf(10)
+                                GameKind.HAFT -> listOf(6)
+                                else -> listOf(if(variant.fits(game.defaultSeats)) game.defaultSeats else 4)
+                            }
+                            for(size in sizes) {
+                                // Keep the production move limiter enabled across rounds.
+                                delay(720)
+                                val goal = game.goals(size).last()
+                                submit(Command(Op.HOST,game,size,variant=variant,goal=goal))
+                                val room=web { it.queue!=null }.queue!!
+                                phone.send(Command(Op.JOIN,value=room.room))
+                                if(size>2) {
+                                    web { it.queue?.ready==2 }
+                                    submit(Command(Op.FILL))
+                                }
+                                val a=phone.until { it.match!=null }.match!!
+                                val b=web { it.match?.id==a.id }.match!!
+                                for(view in listOf(a,b)) {
+                                    assertEquals(game,view.game)
+                                    assertEquals(variant,view.variant)
+                                    assertEquals(size,view.players.size)
+                                    assertEquals(goal,view.goal)
+                                    if(view.turn!=view.seat) assertTrue(view.scene.moves.isEmpty())
+                                }
+                                assertNotEquals(a.seat,b.seat)
+                                fun privateIds(scene:Scene) = (scene.seven?.hand?:scene.cards).map { it.id } +
+                                    scene.colors.map { it.id.toString() }
+                                assertTrue(privateIds(a.scene).intersect(privateIds(b.scene).toSet()).isEmpty())
+                                if(game==GameKind.JARIME) assertEquals(16,b.scene.fineTable!!.center.size)
+                                phone.send(Command(Op.RESIGN,id=a.id))
+                                phone.until { it.match?.result!=null }
+                                web { it.match?.result!=null }
+                                phone.send(Command(Op.LEAVE,id=a.id))
+                                submit(Command(Op.LEAVE,id=a.id))
+                                phone.until { it.match==null }
+                                web { it.match==null }
+                            }
                         }
                     } finally {
                         browser.close(1000,null)

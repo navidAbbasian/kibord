@@ -222,15 +222,16 @@ fun Application.module(deps: Deps) {
                 val processId=(if(web) call.request.queryParameters["process"] else call.request.headers["X-KiBord-Process"])?.let {
                     runCatching { java.util.UUID.fromString(it) }.getOrNull()
                 }
-                val c = ArenaService.Client(user,processId=processId,
+                val browserCards = web && call.request.queryParameters["cards"]=="1"
+                val c = ArenaService.Client(user,processId=processId, webCardsEnabled=browserCards,
                     generation=(if(web) call.request.queryParameters["generation"] else call.request.headers["X-KiBord-Generation"])?.toLongOrNull() ?: 0L,
                     web=web,
-                    extendedCards = call.request.headers["X-KiBord-Cards"] == "2",
-                    extraUno = call.request.headers["X-KiBord-Uno"] == "2",
+                    extendedCards = browserCards || call.request.headers["X-KiBord-Cards"] == "2",
+                    extraUno = browserCards || call.request.headers["X-KiBord-Uno"] == "2",
                     variantsEnabled = web || call.request.headers["X-KiBord-Variants"] == "1",
-                    fineVotes = call.request.headers["X-KiBord-Fine"] == "1",
-                    modernCards = call.request.headers["X-KiBord-Modern"] == "1",
-                    draftEnabled = call.request.headers["X-KiBord-Draft"] == "1")
+                    fineVotes = browserCards || call.request.headers["X-KiBord-Fine"] == "1",
+                    modernCards = browserCards || call.request.headers["X-KiBord-Modern"] == "1",
+                    draftEnabled = browserCards || call.request.headers["X-KiBord-Draft"] == "1")
                 val handle = deps.connections.add(user.id,this)
                 val writer = launch {
                     for (state in c.out) {

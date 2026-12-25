@@ -119,11 +119,15 @@ object FairRoll {
     }.getOrDefault(false)
 }
 
-/** All indices inside this projection are local to the current hand. A duel keeps the original seat ids. */
-@Serializable data class WonHand(val winner: Int, val cards: List<TrickCard>)
-fun com.navidabbasian.kibord.games.khaj.KhajState.capturedHands() = captures.map { capture ->
-    WonHand(capture.seat,capture.cards.map { TrickCard(capture.seat,it) })
-}
+@Serializable data class ShelemView(
+    val declarer: Int?, val contract: Int, val live: List<Int>, val tricks: List<Int>,
+    val history: List<com.navidabbasian.kibord.games.shelem.engine.HandResult> = emptyList(),
+)
+
+@Serializable data class HokmReport(
+    val number: Int, val result: com.navidabbasian.kibord.games.hokm.engine.HandResult,
+    val seats: List<Int>, val totals: List<Int>,
+)
 
 @Serializable data class SwapView(val collector: Int, val debtor: Int, val gave: Card?, val took: Card?)
 @Serializable data class DraftView(val left: Int, val first: Card? = null, val picked: Int? = null,
@@ -146,7 +150,8 @@ fun com.navidabbasian.kibord.games.khaj.KhajState.capturedHands() = captures.map
     val commitment: String? = null, val proof: RollProof? = null,
     val hokm: HokmView? = null, val khaj: KhajView? = null,
     val pendingDraw: Int = 0, val unoScores: List<Int> = emptyList(), val unoRound: Int = 1,
-    val collected: List<WonHand> = emptyList(), val transition: String = "",
+    val shelem: ShelemView? = null, val hokmReport: HokmReport? = null,
+    val trickWinner: Int? = null, val unoGain: List<Int> = emptyList(), val transition: String = "",
     val unoPenalty: UnoPenalty? = null,
 )
 @Serializable data class Person(val username: String, val name: String, val status: String = "", val frame: String = "", val avatar: String = "")

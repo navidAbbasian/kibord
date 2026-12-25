@@ -104,16 +104,14 @@ class ArenaContentTest {
         rule.runOnIdle { assertTrue(sent.isEmpty()) }
     }
 
-    @Test fun trickHistoryAndEndBannerAreVisibleToAllSeats() {
+    @Test fun trickCountIsReadOnlyAndEndBannerIsVisibleToAllSeats() {
         val cards=sample.take(3).mapIndexed { i,c -> TrickCard(i,c) }
-        val game=hokm(triple.copy(phase=HokmPhase.PLAYING,trick=cards),sample.drop(3),emptyList())
+        val game=hokm(triple.copy(phase=HokmPhase.PLAYING,trick=cards,tricks=listOf(1,0,0)),sample.drop(3),emptyList())
         val view=game.copy(breakMillis=2200,scene=game.scene.copy(played=sample.take(3),
-            collected=listOf(WonHand(0,cards)),transition="جمع کردن دست"))
+            trickWinner=0,transition="جمع کردن دست"))
         show(view)
         start()
-        rule.onNodeWithContentDescription("دست ۱ · تو").performClick()
-        rule.onNodeWithText("دست ۱ · برنده سارا").assertExists()
-        rule.onNodeWithText("برگشت به میز").performClick()
+        rule.onNodeWithContentDescription("دست‌های تو · ۱").assertHasNoClickAction()
         for (seat in players.indices) {
             rule.runOnIdle { show(view.copy(seat=seat,breakMillis=0,result=Finish(listOf(0),"پایان بازی",null,0,emptyList(),true))) }
             rule.onNodeWithText("برنده").assertExists()

@@ -65,7 +65,7 @@ internal fun HokmPlayScreen(state:HokmUiState,viewModel:HokmViewModel) {
         game.stock.size,game.stock.firstOrNull()?.takeIf { me == turn && game.peeked }) else null
     val desk=DeskState(
         draft=draft,actions=if(me<0) emptyList() else draftActions(draft),
-        collected=publicTricks(game.played,game.playerCount,game.hakem,game.trump),
+        piles=tricks,
         game=CardGame.HOKM,me=seat,names=names,counts=game.hands.map { it.size },
         turn=turn,hand=remember(myHand) { myHand.map(::DeskCard) },legal=legal.mapTo(mutableSetOf()) { it.id },enabled=enabled,phase=phase,
         leftScore=if(game.isMordabadi) "" else "اونا "+tricks[other].toPersianDigits(),

@@ -15,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import com.navidabbasian.kibord.core.cards.*
 import com.navidabbasian.kibord.core.util.toPersianDigits
-import com.navidabbasian.kibord.games.shelem.engine.ShelemRules
 import com.navidabbasian.kibord.games.uno.UnoHandAnim
 import com.navidabbasian.kibord.games.uno.engine.UnoColor
 import com.navidabbasian.kibord.games.uno.engine.UnoKind
@@ -81,9 +80,13 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
     val scene=g.scene
     val keys=scene.moves.map { it.key }
     val names=g.players.map { it.name }
+    if (scene.hasReport) {
+        Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) { CardReport(g) }
+        return
+    }
     scene.khaj?.let { view ->
         if (g.breakMillis>0 && view.points.size==2 && scene.transition.isEmpty()) {
-            KhajScore(view,g.seat%2,if(names.size==4) "حریف" else names[1-g.seat],modifier,g.breakMillis,history=scene.collected)
+            KhajScore(view,g.seat%2,if(names.size==4) "حریف" else names[1-g.seat],modifier,g.breakMillis)
             return
         }
         KhajDesk(view, scene.cards, g.seat, g.turn, names, mayPlay, modifier, dealing=g.breakMillis>0 && scene.transition.isEmpty()) { card, take ->
@@ -100,7 +103,7 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
             Column(modifier.verticalScroll(rememberScrollState())) {
                 DeskText("امتیازهای پایان دست "+(scene.unoRound-1).toPersianDigits(),20,FeltGold,Modifier.fillMaxWidth())
                 names.forEachIndexed { index,name ->
-                    DeskText(name+" · "+scene.unoScores[index].toPersianDigits(),17,Modifier.fillMaxWidth())
+                    DeskText(unoLine(name,scene,index),17,Modifier.fillMaxWidth())
                 }
                 DeskText("دست بعدی تا "+((g.breakMillis+999)/1000).toPersianDigits()+" ثانیهٔ دیگه",15,FeltMuted,Modifier.fillMaxWidth())
             }
@@ -185,32 +188,18 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
     var declarer by rememberSaveable(g.id) { mutableIntStateOf(-1) }
     var previousHand by remember(g.id) { mutableStateOf(emptyList<String>()) }
     var bid by rememberSaveable(g.id) { mutableIntStateOf(0) }
-    var pointsUs by rememberSaveable(g.id) { mutableIntStateOf(0) }
-    var pointsThem by rememberSaveable(g.id) { mutableIntStateOf(0) }
-    var lastScored by rememberSaveable(g.id) { mutableIntStateOf(0) }
-    var reliable by rememberSaveable(g.id) { mutableStateOf(true) }
     val side=g.seat%2
     LaunchedEffect(g.seq,stage) {
-        if(stage==DeskPhase.BID || (!p.shelem && stage==DeskPhase.TRUMP)) {
-            pointsUs=0;pointsThem=0;lastScored=0;reliable=true
-            previousHand=ids
-        }
+        if(stage==DeskPhase.BID) previousHand=ids
         if(stage==DeskPhase.BURY || stage==DeskPhase.TRUMP) declarer=g.turn
         if(stage==DeskPhase.BID) declarer=-1
         if(stage==DeskPhase.BID || stage==DeskPhase.PLAY) bid=p.bid?:0
-        if(p.shelem && stage==DeskPhase.PLAY && (p.tricks?:0)>lastScored) {
-            if(p.tricks!=lastScored+1 || p.previous.size!=4 || p.trump==null) reliable=false
-            else {
-                val cards=p.previous.mapNotNull { Card.parse(it.card.key) }
-                val winner=p.previous[trickWinnerIndex(cards,p.trump)].seat
-                if(winner%2==side) pointsUs+=ShelemRules.points(cards) else pointsThem+=ShelemRules.points(cards)
-            }
-            lastScored=p.tricks?:0
+        scene.shelem?.let {
+            declarer=it.declarer ?: -1
+            if (it.contract > 0) bid=it.contract
         }
     }
-    val scores=if(p.shelem && !reliable) emptyList() else if(p.shelem) {
-        if(side==0) listOf(pointsUs,pointsThem) else listOf(pointsThem,pointsUs)
-    } else p.won
+    val scores=if(p.shelem) scene.shelem?.live.orEmpty() else p.won
     val actions=when {
         stage==DeskPhase.BID && "pass" in keys -> listOf(DeskAction("pass","پاس"))
         bury && sending -> listOf(DeskAction("stop","توقف ثبت"))
@@ -233,11 +222,13 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
     }
     val desk=DeskState(
         game=if(p.shelem) CardGame.SHELEM else CardGame.HOKM,
-        collected=scene.collected,
+        piles=scene.shelem?.tricks ?: p.won,
         names=names,me=g.seat,counts=names.indices.map(p::count),turn=g.turn,
         hand=remember(scene.cards,p.trump) { scene.cards.sortedForHand(p.trump).map(::DeskCard) },
         legal=if(sending) emptySet() else ids.intersect(keys.toSet()),enabled=mayPlay,phase=stage,
         trump=p.trump,caption=caption,
+        subtitle=if (p.scores.size==2) "ما "+p.scores[side].toPersianDigits()+" · اونا "+
+            p.scores[1-side].toPersianDigits()+" · تا "+g.goal.toPersianDigits() else "",
         rightScore="ما "+(scores.getOrNull(side)?.toPersianDigits()?:"–"),
         leftScore="اونا "+(scores.getOrNull(1-side)?.toPersianDigits()?:"–"),
         trick=p.trick,lastTrick=p.previous,dealer=declarer.takeIf { it>=0 },bubbles=p.bubbles,
@@ -259,7 +250,6 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
             key=="clear" -> marked=emptyList()
             key=="undo" -> { sending=false;marked=emptyList();play(key,"") }
             key=="bury" && remaining.size+accepted==4 -> {
-                if(accepted==0) pointsUs=ShelemRules.points(remaining.mapNotNull(Card::parse))
                 sending=true
             }
             bury && key in ids && !sending -> marked=when {
@@ -292,11 +282,7 @@ private fun OnlineHokmDesk(g: GameView, h: HokmView, mayPlay: Boolean, modifier:
     val desk = DeskState(
         draft=h.draft,actions=if (me >= 0) draftActions(h.draft) else emptyList(),
         game=CardGame.HOKM, me=seat, names=names, counts=h.counts, turn=turn,
-        collected=remember(g.scene.collected,h.seats) {
-            g.scene.collected.filter { it.winner in h.seats && it.cards.all { play -> play.seat in h.seats } }
-                .map { hand -> hand.copy(winner=h.seats.indexOf(hand.winner),
-                    cards=hand.cards.map { it.copy(seat=h.seats.indexOf(it.seat)) }) }
-        },
+        piles=h.tricks,
         hand=remember(g.scene.cards,h.trump) { g.scene.cards.sortedForHand(h.trump).map(::DeskCard) },
         legal=g.scene.moves.mapTo(mutableSetOf()) { it.key }, enabled=mayPlay && me>=0, phase=phase,
         leftScore=if(triple) "" else "اونا "+h.tricks[1-seat%2].toPersianDigits(),
@@ -312,7 +298,7 @@ private fun OnlineHokmDesk(g: GameView, h: HokmView, mayPlay: Boolean, modifier:
             me < 0 -> "تماشای دوئل نهایی · "+names[seat]+" و "+names[1-seat]
             h.draft?.picked!=null -> g.scene.transition
             h.draft!=null && me==turn -> if (h.draft?.first == null) "از هر جفت یک برگ بردار" else "اگه ردش کنی دومی مال توئه"
-            g.breakMillis>0 && h.trick.isNotEmpty() && g.scene.collected.isNotEmpty() -> "دست برای "+g.players[g.scene.collected.last().winner].name
+            g.breakMillis>0 && h.trick.isNotEmpty() && g.scene.trickWinner!=null -> "دست برای "+g.players[requireNotNull(g.scene.trickWinner)].name
             h.giving && me==turn -> "از این خال نداری، یک کارت به طلبکار بده"
             h.phase==HokmPhase.COLLECTION -> "وصول طلب‌ها"
             phase==DeskPhase.TRUMP && me==turn -> "حکم رو انتخاب کن"
@@ -358,4 +344,18 @@ private fun OnlineHokmDesk(g: GameView, h: HokmView, mayPlay: Boolean, modifier:
             confirmButton={TextButton(onClick={open=true}) { Text("انتخاب خال") }}
         )
     }
+}
+
+internal val Scene.hasReport get() = hokmReport != null || !shelem?.history.isNullOrEmpty()
+
+@Composable
+internal fun CardReport(g: GameView) {
+    val names=g.players.map { it.name }
+    g.scene.hokmReport?.let { HokmScores(it,names,g.seat) }
+    g.scene.shelem?.let { ShelemReport(it.history,g.seat,names,g.goal) }
+}
+
+internal fun unoLine(name: String, scene: Scene, index: Int): String {
+    val gain=scene.unoGain.getOrNull(index)?.let { " · این دست +"+it.toPersianDigits() }.orEmpty()
+    return name+gain+" · مجموع "+scene.unoScores[index].toPersianDigits()
 }

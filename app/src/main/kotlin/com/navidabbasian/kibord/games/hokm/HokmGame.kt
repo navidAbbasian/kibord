@@ -474,6 +474,11 @@ private fun HokmWinnerScreen(
                             )
                         }
                     }
+                    game.lastResult?.let { last ->
+                        val counts = last.teamTricks.joinToString(" – ") { it.toPersianDigits() }
+                        Text("دست آخر · $counts  ·  "+state.teamName(winnerTeam)+" +"+last.points.toPersianDigits(),
+                            style=MaterialTheme.typography.bodyMedium,modifier=Modifier.fillMaxWidth(),textAlign=TextAlign.Center)
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "${game.handNumber.toPersianDigits()} دست بازی شد — تا ${state.target.toPersianDigits()} امتیاز",

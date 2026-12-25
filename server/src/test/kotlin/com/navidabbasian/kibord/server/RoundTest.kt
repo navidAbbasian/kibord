@@ -33,6 +33,27 @@ class RoundTest {
                 for (i in 0 until seats) if (!session.competing(i)) assertTrue(session.view(i).cards.isEmpty())
             }
             session.stepBot()
+            if (game == GameKind.SHELEM && session.breakMillis > 0) {
+                val table = session.pausedScene(seat,session.breakMillis)
+                assertEquals(4,table.played.size)
+                val visible = requireNotNull(table.shelem)
+                assertTrue(visible.history.isEmpty())
+                assertEquals(scene.shelem!!.tricks.sum()+1,visible.tricks.sum())
+                if (visible.tricks.sum()==12) {
+                    val report = session.pausedScene(seat,1000)
+                    assertTrue(report.cards.isEmpty() && report.played.isEmpty() && report.moves.isEmpty())
+                    val score = requireNotNull(report.shelem)
+                    assertEquals(165,score.live.sum())
+                    assertEquals(score.live,score.history.last().breakdown.map { it.total })
+                    for (player in 0..3) assertEquals(report,session.pausedScene(player,1000))
+                }
+            }
+            if (game == GameKind.HOKM && session.breakMillis > 10000) {
+                val report = session.pausedScene(seat,1000)
+                assertTrue(report.cards.isEmpty() && report.moves.isEmpty())
+                assertNotNull(report.hokmReport)
+                assertEquals(report,session.pausedScene((seat+1)%seats,1000))
+            }
             if (game == GameKind.UNO && session.breakMillis > 0) {
                 val last = session.pausedScene(seat,session.breakMillis)
                 val other = session.pausedScene((seat+1)%seats,session.breakMillis)
@@ -79,8 +100,9 @@ class RoundTest {
         game.stepBot()
         assertTrue(game.breakMillis >= 2000)
         assertEquals(2,game.breakView(first).played.size)
-        assertEquals(game.breakView(first).collected,game.breakView(1-first).collected)
-        assertEquals(1,game.view(first).collected.size)
+        assertEquals(game.breakView(first).trickWinner,game.breakView(1-first).trickWinner)
+        assertEquals(1,game.view(first).hokm!!.tricks.sum())
+        assertTrue(game.view(first).hokm!!.previous.isEmpty())
         assertTrue(game.breakView(first).moves.isEmpty())
     }
 
@@ -182,16 +204,14 @@ class RoundTest {
             when {
                 n==47 -> {
                     assertEquals(2,v.round)
-                    assertTrue(game.view(0).collected.isEmpty())
                     assertEquals(listOf(0,0),v.clubs)
                     assertEquals(22300,game.breakMillis)
                     val last = game.pausedScene(0,game.breakMillis)
-                    assertTrue(last.collected.isEmpty())
                     assertTrue(last.cards.isEmpty())
                     assertEquals(last,game.pausedScene(1,20001))
                     val score=game.pausedScene(0,20000)
                     val tally=checkNotNull(score.khaj)
-                    assertEquals(52,score.collected.sumOf { it.cards.size })
+                    assertTrue(score.cards.isEmpty())
                     assertEquals(13,tally.clubs.sum())
                     assertEquals(tally.scores,tally.points)
                     assertEquals(tally.points,tally.summary.map { it.total })

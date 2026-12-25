@@ -113,6 +113,7 @@ val HIDDEN_CARD = Card(Suit.SPADES, Rank.TWO)
 fun HokmState.redactedFor(seat: Int): HokmState {
     if (seat == -1) return this
     return copy(
+        played = emptyList(),
         hands = hands.mapIndexed { i, hand -> if (i == seat) hand else List(hand.size) { HIDDEN_CARD } },
         stock = List(stock.size) { if (it == 0 && peeked && turn == seat) stock.first() else HIDDEN_CARD },
     )

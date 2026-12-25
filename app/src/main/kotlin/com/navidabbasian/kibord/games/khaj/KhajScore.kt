@@ -4,10 +4,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import com.navidabbasian.kibord.protocol.WonHand
+
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,8 +20,7 @@ import kotlin.math.roundToInt
 /** A score sheet replaces the table, so the new hand is dealt only after the tally. */
 @Composable
 internal fun KhajScore(view: KhajView, me: Int, opponent: String, modifier: Modifier,
-                       breakMillis: Int? = null, next: (() -> Unit)? = null,
-                       history: List<WonHand> = emptyList()) {
+                       breakMillis: Int? = null, next: (() -> Unit)? = null) {
     val progress = remember(view.round) { Animatable(0f) }
     LaunchedEffect(progress) { progress.animateTo(1f, tween(1450, easing=LinearEasing)) }
     val first = view.round - 1
@@ -46,7 +42,7 @@ internal fun KhajScore(view: KhajView, me: Int, opponent: String, modifier: Modi
                 }
             }
             DeskText("پایان دست "+first.toPersianDigits(),24,FeltGold)
-            ScoreRows(view, me, opponent, ((progress.value-.38f)/.62f).coerceIn(0f,1f), history)
+            ScoreRows(view, me, opponent, ((progress.value-.38f)/.62f).coerceIn(0f,1f))
             DeskText("هدف بازی ۶۲ امتیازه",13,FeltMuted)
             val title="شروع دست "+view.round.toPersianDigits()
             if(next!=null) {
@@ -63,8 +59,7 @@ internal fun KhajScore(view: KhajView, me: Int, opponent: String, modifier: Modi
 }
 
 @Composable
-internal fun ScoreRows(view: KhajView, me: Int, opponent: String, progress: Float = 1f,
-                       history: List<WonHand> = emptyList()) {
+internal fun ScoreRows(view: KhajView, me: Int, opponent: String, progress: Float = 1f) {
     val other=1-me
     val shape=kiShape(21.dp)
     Column(Modifier.fillMaxWidth().background(FeltInk,shape).border(1.dp,FeltGold.copy(.46f),shape)
@@ -91,33 +86,5 @@ internal fun ScoreRows(view: KhajView, me: Int, opponent: String, progress: Floa
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(FeltMuted.copy(.28f)))
         fun total(i:Int)=(view.scores[i]-view.points[i]+(progress*view.points[i]).roundToInt()).toPersianDigits()
         Line("مجموع",total(me),total(other),FeltGold,20)
-        if (history.isNotEmpty()) {
-            val mine = if (view.counts.size == 4) "تیم ما" else "تو"
-            var chosen by remember(view.round) { mutableStateOf<Int?>(null) }
-            DeskText("شمارش دستی کارت‌ها",14,FeltGold)
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                DeskButton(mine,Modifier.weight(1f)) { chosen=me }
-                DeskButton(opponent,Modifier.weight(1f)) { chosen=other }
-            }
-            chosen?.let { side ->
-                val cards = remember(history,side) {
-                    history.filter { it.winner % 2 == side }.flatMap { trick -> trick.cards.map { it.card } }
-                        .sortedForHand()
-                }
-                AlertDialog(
-                    onDismissRequest={chosen=null},
-                    title={ Text("کارت‌های "+if(side==me) mine else opponent) },
-                    text={
-                        Column(Modifier.verticalScroll(rememberScrollState()),
-                            verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                            Text(cards.size.toPersianDigits()+" کارت · "+
-                                cards.count { it.suit==Suit.CLUBS }.toPersianDigits()+" خاج")
-                            if (cards.isNotEmpty()) HandGrid(cards)
-                        }
-                    },
-                    confirmButton={ TextButton(onClick={chosen=null}) { Text("برگشت به امتیازها") } }
-                )
-            }
-        }
     }
 }

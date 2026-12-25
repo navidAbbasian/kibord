@@ -97,6 +97,7 @@ fun ShelemState.redactedFor(seat: Int): ShelemState {
     if (seat < 0) return this
     val iAmDeclarer = declarer == seat
     return copy(
+        playedCards = emptyList(),
         hands = hands.mapIndexed { i, hand -> if (i == seat) hand else List(hand.size) { HIDDEN } },
         kitty = if (iAmDeclarer) kitty else List(kitty.size) { HIDDEN },
         discarded = if (iAmDeclarer) discarded else List(discarded.size) { HIDDEN },

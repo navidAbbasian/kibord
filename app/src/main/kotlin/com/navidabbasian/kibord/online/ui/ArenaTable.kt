@@ -89,8 +89,8 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                     g.paused!=null -> "فرصت برگشت ${g.paused}"
                     g.breakMillis>0 && scene.hokm?.exchange!=null -> "وصول طلب"
                     g.breakMillis>0 && scene.transition.isNotBlank() -> {
-                        val won = scene.collected.lastOrNull()?.takeIf { scene.played.isNotEmpty() }
-                        if (won != null) "دست برای "+g.players[won.winner].name+" · "+scene.transition
+                        val won = scene.trickWinner?.takeIf { scene.played.isNotEmpty() }
+                        if (won != null) "دست برای "+g.players[won].name+" · "+scene.transition
                         else scene.transition
                     }
                     g.breakMillis>0 && g.game==GameKind.DOOZ -> "دست بعدی تا "+((g.breakMillis+999)/1000).toPersianDigits()+" ثانیهٔ دیگه"
@@ -136,14 +136,15 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                     g.result?.let { r ->
                         ArenaPanel {
                             ResultBanner(g.game.tableTitle(g.variant,g.players.size),g.players,g.seat,r.winners,r.inactive)
+                            if (scene.hasReport) CardReport(g)
                             scene.khaj?.let { hand ->
                                 val team = g.seat % 2
                                 val four = g.players.size == 4
-                                if (hand.points.size==2 && hand.counts.all { it==0 }) ScoreRows(hand,team,if(four) "حریف" else g.players[1-team].name,history=scene.collected)
+                                if (hand.points.size==2 && hand.counts.all { it==0 }) ScoreRows(hand,team,if(four) "حریف" else g.players[1-team].name)
                                 else Caption(((if (four) "ما " else "تو ")+hand.scores[team]+" · حریف "+hand.scores[1-team]).toPersianDigits())
                             }
-                            if(g.goal>0 && g.game==GameKind.UNO)
-                                scene.unoScores.forEachIndexed { i,points -> Caption(g.players[i].name+" · "+points.toPersianDigits()) }
+                            if(g.game==GameKind.UNO && scene.unoGain.isNotEmpty())
+                                scene.unoScores.forEachIndexed { i,_ -> Caption(unoLine(g.players[i].name,scene,i)) }
                             Caption(r.reason)
                             val delta = r.delta
                             val change = when {

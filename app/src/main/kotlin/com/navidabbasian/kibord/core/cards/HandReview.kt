@@ -13,7 +13,6 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import com.navidabbasian.kibord.protocol.*
 import com.navidabbasian.kibord.core.util.toPersianDigits
-import com.navidabbasian.kibord.games.hokm.engine.TrickCard
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 
@@ -73,81 +72,31 @@ internal fun SwapFlight(id: Long, collector: Int, debtor: Int, me: Int, names: L
     }
 }
 
-internal fun publicTricks(played: List<Card>, size: Int, first: Int, trump: Suit?): List<WonHand> {
-    var leader = first
-    return played.chunked(size).filter { it.size == size }.map { group ->
-        val cards = group.mapIndexed { i,c -> TrickCard((leader+i)%size,c) }
-        leader = cards[trickWinnerIndex(group,trump)].seat
-        WonHand(leader,cards)
-    }
-}
-
-/** The pile index follows play order. Opposite seats share their tricks only in pairs. */
 @Composable
 internal fun BoxScope.TrickPiles(d: DeskState, width: androidx.compose.ui.unit.Dp) {
-    if (d.collected.isEmpty() || d.game !in listOf(CardGame.HOKM, CardGame.SHELEM)) return
-    var selected by remember(d.names, d.collected.first()) { mutableStateOf<Int?>(null) }
-    val groups = remember(d.collected, d.team, d.me) {
-        d.collected.indices.groupBy { index ->
-            val winner = d.collected[index].winner
-            if (d.team) (winner - d.me).mod(2) else d.side(winner)
+    d.piles.forEachIndexed { index, count ->
+        if (count <= 0) return@forEachIndexed
+        val side = if (d.team) (index - d.me).mod(2) else d.side(index)
+        val position = when (side) {
+            0 -> Alignment.BottomStart
+            3 -> Alignment.TopStart
+            else -> Alignment.TopEnd
         }
-    }
-    groups.forEach { (side, indices) ->
-        key(side) {
-            val position = when {
-                side == 0 -> Alignment.BottomStart
-                side == 3 -> Alignment.TopStart
-                else -> Alignment.TopEnd
-            }
-            val label = when {
-                d.team -> if (side == 0) "ما" else "حریف"
-                side == 0 -> "تو"
-                else -> d.names[d.collected[indices.first()].winner]
-            }
-            val scroll = rememberScrollState()
-            LaunchedEffect(indices.size) { scroll.scrollTo(0) }
-            Column(Modifier.align(position).widthIn(max = width * .30f)
-                .padding(horizontal = 3.dp, vertical = 2.dp)
-                .background(FeltInk.copy(alpha = .82f), RoundedCornerShape(12.dp)),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                DeskText(label, 11, FeltGold, Modifier.padding(horizontal = 5.dp))
-                Row(Modifier.horizontalScroll(scroll)) {
-                    indices.asReversed().forEach { index ->
-                        val number = (index + 1).toPersianDigits()
-                        Box(Modifier.size(39.dp, 42.dp)
-                            .semantics { contentDescription = "دست $number · $label" }
-                            .clickable { selected = index }, contentAlignment = Alignment.Center) {
-                            DeskBack(23.dp, Modifier.offset(x = 3.dp, y = 2.dp))
-                            DeskBack(23.dp, Modifier.offset(x = 1.dp, y = 1.dp))
-                            DeskBack(23.dp, Modifier.offset(x = (-1).dp))
-                            DeskText(number, 12, FeltGold, Modifier.background(FeltInk, RoundedCornerShape(5.dp))
-                                .padding(horizontal = 3.dp))
-                        }
-                    }
-                }
+        val label = when {
+            d.team -> if (side == 0) "ما" else "حریف"
+            side == 0 -> "تو"
+            else -> d.names[index]
+        }
+        Column(Modifier.align(position).widthIn(max = width * .30f)
+            .clearAndSetSemantics { contentDescription = "دست‌های $label · " + count.toPersianDigits() }
+            .background(FeltInk.copy(.82f), RoundedCornerShape(12.dp)).padding(4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            DeskText(label,11,FeltGold)
+            Box(Modifier.size(54.dp,38.dp),contentAlignment = Alignment.Center) {
+                for (i in -1..1) DeskBack(23.dp,Modifier.offset(x=(i*9).dp).graphicsLayer { rotationZ=i*15f })
+                DeskText(count.toPersianDigits(),17,FeltCream,Modifier
+                    .background(FeltInk.copy(.95f),RoundedCornerShape(9.dp)).padding(horizontal=5.dp))
             }
         }
     }
-    val index = selected ?: return
-    val hand = d.collected.getOrNull(index) ?: return
-    AlertDialog(
-        onDismissRequest = { selected = null },
-        title = { Text("دست " + (index + 1).toPersianDigits() + " · برنده " + d.names[hand.winner]) },
-        text = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                hand.cards.forEach { play ->
-                    BoxWithConstraints(Modifier.weight(1f)) {
-                        Column(Modifier.fillMaxWidth(),horizontalAlignment = Alignment.CenterHorizontally) {
-                            PlayingCard(play.card, Modifier.semantics { contentDescription = play.card.persianName },
-                                width = minOf(64.dp, this@BoxWithConstraints.maxWidth))
-                            Text(d.names[play.seat], fontSize = 12.sp,
-                                fontWeight = if (play.seat == hand.winner) FontWeight.Bold else FontWeight.Normal)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { selected = null }) { Text("برگشت به میز") } },
-    )
 }

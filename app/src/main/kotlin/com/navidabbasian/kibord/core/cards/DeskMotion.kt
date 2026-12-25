@@ -60,7 +60,7 @@ internal data class DeskState(
     val buried:Int=0,
     val note:String?=null,
     val khaj: KhajView? = null,
-    val collected: List<com.navidabbasian.kibord.protocol.WonHand> = emptyList(),
+    val piles: List<Int> = emptyList(),
 ) {
     val uno get() = game==CardGame.UNO
     val isBlue get() = game==CardGame.SHELEM

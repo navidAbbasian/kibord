@@ -7,6 +7,7 @@ import androidx.compose.animation.core.*
 import com.navidabbasian.kibord.games.khaj.KhajView
 import com.navidabbasian.kibord.games.khaj.KhajRules
 import kotlinx.coroutines.delay
+import com.navidabbasian.kibord.games.shelem.engine.ShelemRules
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -211,7 +212,7 @@ private fun CenterPlay(d:DeskState,m:DeskMotion,w:Dp,action:(String)->Unit) {
                 }
                 if(bid) DeskText(d.highBid?.let { "بالاترین پیشنهاد "+it.toPersianDigits() }?:"شروع از ۱۰۰",12)
                 else if(d.me==d.turn && d.buried==0) {
-                    val points=com.navidabbasian.kibord.games.shelem.engine.ShelemRules.points(d.marked.mapNotNull(Card::parse))
+                    val points=ShelemRules.points(d.marked.mapNotNull(Card::parse)) + if (d.marked.size == 4) ShelemRules.STACK_POINTS else 0
                     DeskText(points.toPersianDigits()+" امتیاز برای تیم تو",12)
                 }
             }
@@ -236,8 +237,29 @@ private fun CenterPlay(d:DeskState,m:DeskMotion,w:Dp,action:(String)->Unit) {
                                 pathEffect=PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(),3.dp.toPx())))
                             drawRoundRect(if(active) FeltGold else FeltCream.copy(.36f),cornerRadius=CornerRadius(7.dp.toPx()),style=dash)
                         }
-                    } else if(!m.inFlight(c.key)) DeskFace(c,w)
+                    } else if(!m.inFlight(c.key)) {
+                        DeskFace(c,w)
+                        if (d.isBlue) {
+                            val value = remember(c.key) { Card.parse(c.key)?.let(ShelemRules::cardPoints) ?: 0 }
+                            if (value > 0) DeskText("\u200E+" + value.toPersianDigits(),13,FeltCream,
+                                Modifier.align(Alignment.BottomCenter).offset(y=8.dp)
+                                    .background(FeltInk,RoundedCornerShape(9.dp)).padding(horizontal=4.dp))
+                        }
+                    }
                 }
+            }
+            if (d.isBlue && d.trick.size == 4) {
+                val pulse = remember(d.trick) { Animatable(0f) }
+                LaunchedEffect(pulse) {
+                    delay(460)
+                    pulse.animateTo(1f, spring(dampingRatio=.62f,stiffness=260f))
+                }
+                DeskText("\u200E+" + ShelemRules.STACK_POINTS.toPersianDigits(),18,FeltInk,
+                    Modifier.align(Alignment.Center).graphicsLayer {
+                        alpha=pulse.value.coerceIn(0f,1f)
+                        scaleX=pulse.value
+                        scaleY=pulse.value
+                    }.background(FeltGold,CircleShape).padding(horizontal=7.dp,vertical=2.dp))
             }
         }
         else -> DeskText(d.status,14,FeltCream,Modifier.padding(horizontal=4.dp),lines=3)
@@ -289,7 +311,7 @@ internal fun DeskStage(d:DeskState,m:DeskMotion,caption:String,modifier:Modifier
             }
         }
         val myTurn=(hit?.seat ?: d.turn)==d.me
-        val pileSpace = if (d.collected.isNotEmpty()) maxWidth*.30f else 0.dp
+        val pileSpace = if (d.piles.any { it > 0 }) maxWidth*.30f else 0.dp
         Row(Modifier.align(Alignment.BottomCenter).padding(start=pileSpace)
             .padding(horizontal=10.dp,vertical=2.dp)
             .onGloballyPositioned { m.chairs[d.me]=it.centerOnScreen() }

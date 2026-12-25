@@ -78,7 +78,7 @@ fun KhajGame(onExit: () -> Unit, model: KhajModel = viewModel()) {
     }
     val finalPlay = last
     if (model.reviewing && finalPlay==null) {
-        KhajScore(game.view(),0,if(four) "حریف" else "ربات",Modifier.fillMaxSize().background(FeltInk).systemBarsPadding(),next=model::continuePlay,history=game.capturedHands())
+        KhajScore(game.view(),0,if(four) "حریف" else "ربات",Modifier.fillMaxSize().background(FeltInk).systemBarsPadding(),next=model::continuePlay)
     } else KhajDesk(finalPlay ?: game.view(), if (finalPlay!=null) emptyList() else game.hands[0], 0, game.turn, names,
         finalPlay==null && game.turn==0 && game.winner==null && !exit && !dealing, local=true, dealing=dealing,
         play=model::play)
@@ -87,7 +87,7 @@ fun KhajGame(onExit: () -> Unit, model: KhajModel = viewModel()) {
             title={Text(when(game.winner) { 0 -> if(four) "تیم شما برد!" else "بردی!"; 1 -> if(four) "تیم حریف برد" else "ربات برد"; else -> "از بازی خارج می‌شی؟" })},
             text={
                 if(game.winner!=null) Column(Modifier.verticalScroll(rememberScrollState())) {
-                    ScoreRows(game.view(),0,if (four) "حریف" else "ربات",history=game.capturedHands())
+                    ScoreRows(game.view(),0,if (four) "حریف" else "ربات")
                 }
                 else Text((if (four) "ما " else "تو ")+game.scores[0].toPersianDigits()+" · حریف "+game.scores[1].toPersianDigits())
             },

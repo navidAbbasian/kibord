@@ -307,134 +307,18 @@ fun ShelemTrumpSheet(hand: List<Card>, onPick: (Suit) -> Unit) {
     }
 }
 
-/** پایان دست: ریزِ حساب — شرط، گرفته/نگرفته، ویدو، دست آخر، تغییر امتیاز */
 @Composable
 fun ShelemHandEndOverlay(state: ShelemUiState, game: ShelemState, onNext: () -> Unit) {
-    val r = game.handResult ?: return
-    val extras = kiExtras
     val sound = LocalSoundManager.current
-    val declName = if (r.declarer == state.mySeat) "تو" else state.seatName(r.declarer)
-    val declTeamName = state.teamName(r.declarerTeam)
-    val oppTeam = 1 - r.declarerTeam
-    val weMade = (r.declarerTeam == state.myTeam) == r.made
-    val title = when {
-        r.shelem -> "شلم! 🔥"
-        r.made -> "شرط گرفته شد ✅"
-        else -> "شرط نگرفت ❌"
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.55f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { },
-        contentAlignment = Alignment.Center,
-    ) {
-        TicketCard(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            tilt = -1.2f,
-            golden = r.shelem,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 18.dp)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                BobbingEmoji(emoji = if (weMade) "🎉" else "😬", fontSize = 38.sp)
-                Spacer(modifier = Modifier.height(6.dp))
-                StickerTitle(
-                    text = title,
-                    fontSize = 22.sp,
-                    rotation = 1.5f,
-                    accent = if (weMade) extras.success else extras.danger,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "دست ${r.handNumber.toPersianDigits()} · حاکم: $declName ($declTeamName) · حکم ${r.trump.symbol} ${r.trump.persian}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                BreakdownRow("شرط", r.bid.toPersianDigits())
-                BreakdownRow("امتیاز دست‌های $declTeamName", r.trickPoints[r.declarerTeam].toPersianDigits())
-                BreakdownRow("ویدو (کارت‌های خوابیده)", "+${r.kittyPoints.toPersianDigits()}")
-                BreakdownRow(
-                    "دست آخر (+۵)",
-                    if (r.lastTrickTeam == r.declarerTeam) "مال $declTeamName" else "مال ${state.teamName(oppTeam)}",
-                )
-                BreakdownRow(
-                    "جمع $declTeamName",
-                    "${r.declarerPoints.toPersianDigits()} از ${r.bid.toPersianDigits()}",
-                    strong = true,
-                )
-                BreakdownRow("جمع ${state.teamName(oppTeam)}", r.opponentPoints.toPersianDigits())
-                if (r.doubled) {
-                    BreakdownRow(if (r.bid == ShelemRules.MAX_BID) "شرط ۱۶۵ گرفته شد — دوبرابر!" else "شلم — دوبرابر!", "×۲", strong = true)
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    GainChip(label = state.teamName(0), gain = r.teamGain[0], total = game.scores[0], color = shelemTeamColor(0))
-                    GainChip(label = state.teamName(1), gain = r.teamGain[1], total = game.scores[1], color = shelemTeamColor(1))
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                KButton(
-                    text = if (game.phase == ShelemPhase.MATCH_OVER) "نتیجه‌ی نهایی 🏆" else "دست بعدی 🎴",
-                    onClick = { sound?.playButtonClick(); onNext() },
-                )
-            }
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.65f))
+        .clickable(interactionSource=remember { MutableInteractionSource() }, indication=null) { }
+        .padding(16.dp),contentAlignment=Alignment.Center) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            com.navidabbasian.kibord.core.cards.ShelemReport(game.history,state.mySeat,
+                game.hands.indices.map(state::seatName),game.settings.targetScore)
+            KButton(text=if (game.phase==ShelemPhase.MATCH_OVER) "نتیجهٔ نهایی" else "دست بعدی",
+                onClick={ sound?.playButtonClick(); onNext() })
         }
-    }
-}
-
-@Composable
-private fun BreakdownRow(label: String, value: String, strong: Boolean = false) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = if (strong) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = value,
-            style = if (strong) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
-
-@Composable
-private fun GainChip(label: String, gain: Int, total: Int, color: Color) {
-    val extras = kiExtras
-    val sign = if (gain >= 0) "+" else "−"
-    Column(
-        modifier = Modifier
-            .background(color.copy(alpha = 0.2f), kiShape(14.dp))
-            .border(1.dp, color.copy(alpha = 0.7f), kiShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(text = label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            text = "$sign${kotlin.math.abs(gain).toPersianDigits()}",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Black,
-            color = if (gain >= 0) extras.success else extras.danger,
-        )
-        Text(
-            text = "جمع: ${total.toPersianDigits()}",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
     }
 }

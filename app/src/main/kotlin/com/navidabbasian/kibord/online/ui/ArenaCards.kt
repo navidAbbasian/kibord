@@ -323,15 +323,20 @@ private fun OnlineHokmDesk(g: GameView, h: HokmView, mayPlay: Boolean, modifier:
             title={ Text("وصول طلب · "+h.balances[me].toPersianDigits()) },
             text={
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (g.scene.moves.any { it.key.endsWith("/"+h.trump?.name) }) {
-                        Text("تا "+MordabadiRules.trumpDemandsLeft(h.balances[me]).toPersianDigits()+" بار می‌تونی حکم بخوای.")
-                    }
                     g.scene.moves.groupBy { it.from }.forEach { (debtor,choices) ->
-                        Text(names[checkNotNull(debtor)]+" · بدهی "+(-h.balances[debtor]).toPersianDigits())
+                        val target = checkNotNull(debtor)
+                        val credit = MordabadiRules.creditFrom(h.balances,me,target)
+                        val limit = MordabadiRules.trumpDemandsLeft(credit)
+                        Text("وصول از "+names[target]+" · "+credit.toPersianDigits()+" طلب",
+                            style=MaterialTheme.typography.titleMedium)
+                        if (limit > 0) {
+                            Text("تا "+limit.toPersianDigits()+" بار می‌تونی از همین نفر حکم بخوای.")
+                            if (g.scene.cards.none { it.suit==h.trump }) Text("برای گرفتن حکم، پایین‌ترین کارتت رو می‌دی.")
+                        } else Text("برای حکم حداقل ۳ طلب از همین نفر لازمه.")
                         Wrap {
                             choices.forEach { choice ->
-                                val cost = if(choice.key.endsWith("/"+h.trump?.name)) " · ۱ طلب" else ""
-                                Small(choice.label+cost, true) { play(choice.key) }
+                                val label = if(choice.key.endsWith("/"+h.trump?.name)) "حکم "+choice.label+" · ۱ طلب" else choice.label
+                                Small(label, true) { play(choice.key) }
                             }
                         }
                     }

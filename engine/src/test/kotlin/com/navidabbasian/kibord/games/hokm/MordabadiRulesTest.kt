@@ -355,7 +355,7 @@ class MordabadiRulesTest {
     }
 
     @Test
-    fun `trump eligibility depends on the collector regardless of how debts are split`() {
+    fun `trump requires three credits against the same debtor`() {
         val lowCredit = mord(
             quotas = listOf(9, 5, 3),
             balances = listOf(2, -4, 2),
@@ -370,12 +370,33 @@ class MordabadiRulesTest {
             balances = listOf(3, -2, -1),
             hands = listOf(cards("S2", "H2"), cards("SA"), cards("D4")),
         )
-        assertTrue(MordabadiRules.canDemandTrump(lowDebt, 0, 1))
-        assertTrue(MordabadiRules.canDemandTrump(lowDebt, 0, 2))
-        val out = MordabadiRules.exchange(lowDebt,2,Suit.SPADES,c("D4"))
-        assertTrue(out.debtorWasVoid)
+        for (seat in 1..2) {
+            assertFalse(MordabadiRules.canDemandTrump(lowDebt,0,seat))
+            assertThrows(IllegalArgumentException::class.java) {
+                MordabadiRules.exchange(lowDebt,seat,Suit.SPADES)
+            }
+        }
+        val mixed = lowDebt.copy(balances=listOf(5,-3,-2))
+        assertTrue(MordabadiRules.canDemandTrump(mixed,0,1))
+        assertFalse(MordabadiRules.canDemandTrump(mixed,0,2))
+        val after = MordabadiRules.exchange(mixed,1,Suit.SPADES).state
+        assertEquals(listOf(4,-2,-2),after.balances)
+        assertFalse(MordabadiRules.canDemandTrump(after,0,1))
+    }
+
+    @Test
+    fun `eight tricks against five grants one trump demand even without trump`() {
+        val settled = MordabadiRules.settle(mord(quotas=listOf(5,9,3),tricksWon=listOf(8,6,3)))
+        assertEquals(listOf(3,-3,0),settled.balances)
+        val start = HokmRules.startHand(settled,Random(9))
+        val actual = HokmRules.chooseTrump(start,Suit.SPADES)
+        assertEquals(0,MordabadiRules.collector(actual))
+        assertTrue(MordabadiRules.canDemandTrump(actual,0,1))
+        val out=MordabadiRules.exchange(actual.copy(hands=listOf(cards("HK","D3"),cards("SA","S2"),cards("C9"))),1,Suit.SPADES)
+        assertEquals(c("D3"),out.gaveCard)
+        assertEquals(c("SA"),out.tookCard)
         assertEquals(listOf(2,-2,0),out.state.balances)
-        assertFalse(MordabadiRules.canDemandTrump(out.state, 0, 1))
+        assertFalse(MordabadiRules.canDemandTrump(out.state,0,1))
     }
 
     @Test
@@ -539,7 +560,7 @@ class MordabadiRulesTest {
     }
 
     @Test
-    fun `bot with three credits can request a trump from a debtor who owes only two`() {
+    fun `bot never combines split claims`() {
         val s = mord(
             quotas = listOf(3, 9, 5),
             balances = listOf(-1, 3, -2),
@@ -547,7 +568,7 @@ class MordabadiRulesTest {
         )
         val pick = MordabadiRules.botCollect(s)!!
         assertEquals(2, pick.debtor)
-        assertEquals(Suit.SPADES, pick.suit)
+        assertFalse(pick.suit == Suit.SPADES)
     }
 
     @Test

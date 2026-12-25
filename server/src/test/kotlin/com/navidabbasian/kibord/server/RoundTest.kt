@@ -29,6 +29,12 @@ class RoundTest {
             if (game == GameKind.HOKM) {
                 val h = requireNotNull(scene.hokm)
                 assertEquals(h.seats, (0 until seats).filter(session::competing))
+                if (h.phase.name == "COLLECTION" && !h.giving) {
+                    for (debtor in h.balances.indices) {
+                        val allowed = h.balances[seat] >= 3 && h.balances[debtor] <= -3
+                        assertEquals(allowed, scene.moves.any { it.key=="take/$debtor/${h.trump!!.name}" })
+                    }
+                }
                 assertEquals(h.counts[h.seats.indexOf(seat)], scene.cards.size)
                 for (i in 0 until seats) if (!session.competing(i)) assertTrue(session.view(i).cards.isEmpty())
             }

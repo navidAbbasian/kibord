@@ -38,7 +38,11 @@ object MordabadiRules {
     /** سهمیه‌های سه صندلی — جمعشان ۱۷ است */
     val QUOTAS = listOf(3, 5, 9)
 
-    /** Each exchange uses one credit. Only balances above two allow asking for trump. */
+    // Three seats, zero-sum settlement: either one creditor or one debtor.
+    // Thus the smaller of the two outstanding amounts is exactly this pair's debt.
+    fun creditFrom(balances: List<Int>, creditor: Int, debtor: Int): Int =
+        minOf(balances.getOrElse(creditor) { 0 }, -balances.getOrElse(debtor) { 0 }).coerceAtLeast(0)
+
     fun trumpDemandsLeft(credit: Int): Int = (credit - 2).coerceAtLeast(0)
 
     /** سقف‌های بدهی که سازنده‌ی مسابقه انتخاب می‌کند */
@@ -82,13 +86,9 @@ object MordabadiRules {
     fun availableSuits(state: HokmState, seat: Int): List<Suit> =
         Suit.entries.filter { s -> s != state.trump && state.hands[seat].any { it.suit == s } }
 
-    /** The threshold applies to the collector even if the debt is split across two players. */
-    fun canDemandTrump(state: HokmState, collectorSeat: Int, debtor: Int): Boolean {
-        val trump = state.trump ?: return false
-        return trumpDemandsLeft(state.balances.getOrElse(collectorSeat) { 0 }) > 0 &&
-            state.balances.getOrElse(debtor) { 0 } < 0 &&
-            state.hands[collectorSeat].any { it.suit == trump }
-    }
+    fun canDemandTrump(state: HokmState, collectorSeat: Int, debtor: Int): Boolean =
+        state.trump != null && trumpDemandsLeft(creditFrom(state.balances, collectorSeat, debtor)) > 0 &&
+            state.hands[collectorSeat].isNotEmpty()
 
     /** بدهکار از این خال کارتی ندارد و باید کارت دلخواه بدهد */
     fun debtorVoidIn(state: HokmState, debtor: Int, suit: Suit): Boolean =
@@ -134,9 +134,11 @@ object MordabadiRules {
         val trumpDemand = suit == state.trump
         require(state.balances[collectorSeat] > 0) { "طلب کافی نیست" }
         if (trumpDemand) require(canDemandTrump(state, collectorSeat, debtor)) {
-            "برای حکم‌خواهی باید حداقل سه طلب و یک کارت حکم داشته باشی"
+            "برای حکم‌خواهی از همین بازیکن حداقل سه طلب لازم داری"
         }
-        val ownSuit = state.hands[collectorSeat].filter { it.suit == suit }
+        val ownSuit = state.hands[collectorSeat].filter { it.suit == suit }.ifEmpty {
+            if (trumpDemand) state.hands[collectorSeat] else emptyList()
+        }
         require(ownSuit.isNotEmpty()) { "طلبکار از این خال کارتی ندارد" }
         val give = ownSuit.minBy { it.rank.order }
 

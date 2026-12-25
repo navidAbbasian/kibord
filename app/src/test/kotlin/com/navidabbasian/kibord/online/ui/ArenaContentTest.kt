@@ -97,6 +97,7 @@ class ArenaContentTest {
     @Test fun inspectActualHandAndReturnToDebtWithoutChoosing() {
         show(hokm(triple,sample,listOf(Choice("take/1/CLUBS","خاج",from=1))))
         start()
+        rule.onNodeWithText("وصول از علی · ۲ طلب").assertExists()
         rule.onNodeWithText("دیدن دستم").performClick()
         rule.onNode(hasContentDescription(sample.first().persianName) and hasAnyAncestor(isDialog())).assertExists()
         rule.onNodeWithText("انتخاب خال").performClick()

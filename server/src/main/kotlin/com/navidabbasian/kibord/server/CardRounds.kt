@@ -62,7 +62,7 @@ internal class HokmRound(private val count: Int, goal: Int) : TrickRound(count) 
     private fun demands() = buildList {
         for (debtor in MordabadiRules.debtors(game)) {
             val suits = MordabadiRules.availableSuits(game, actor).toMutableList()
-            if (MordabadiRules.canDemandTrump(game, actor, debtor)) suits.add(checkNotNull(game.trump))
+            if (MordabadiRules.canDemandTrump(game, actor, debtor)) suits.add(0,checkNotNull(game.trump))
             suits.forEach { suit -> add(Choice(demandKey(debtor,suit), "${suit.symbol} ${suit.persian}", from = debtor)) }
         }
     }

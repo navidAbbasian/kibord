@@ -1,6 +1,8 @@
 package com.navidabbasian.kibord.games.hokm
 
 import com.navidabbasian.kibord.core.ui.theme.kiShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -165,6 +167,7 @@ internal fun CollectionSheet(state: HokmUiState, game: HokmState, me: Int, onExc
     var debtor by remember(game) { mutableIntStateOf(debtors.minByOrNull { game.balances[it] } ?: -1) }
     if (debtor !in debtors && debtors.isNotEmpty()) debtor = debtors.first()
     val trump = game.trump
+    val credit = MordabadiRules.creditFrom(game.balances,me,debtor)
     val canTrump = debtor >= 0 && MordabadiRules.canDemandTrump(game, me, debtor)
 
     Box(
@@ -184,6 +187,7 @@ internal fun CollectionSheet(state: HokmUiState, game: HokmState, me: Int, onExc
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -235,6 +239,12 @@ internal fun CollectionSheet(state: HokmUiState, game: HokmState, me: Int, onExc
                     Spacer(modifier = Modifier.height(12.dp))
                 }
 
+                if (debtor >= 0) Text("وصول از "+state.nameOf(debtor)+" · "+credit.toPersianDigits()+" طلب",
+                    color=accent,fontWeight=FontWeight.Bold)
+                if (canTrump && game.hands[me].none { it.suit == trump }) {
+                    Text("حکم نداری؛ برای گرفتن حکم، پایین‌ترین کارتت رو می‌دی.")
+                }
+                Spacer(Modifier.height(8.dp))
                 // خال‌های غیرحکم
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Suit.entries.filter { it != trump }.forEach { suit ->
@@ -295,10 +305,9 @@ internal fun CollectionSheet(state: HokmUiState, game: HokmState, me: Int, onExc
                     ) {
                         Text(
                             text = when {
-                                game.balances[me] < 3 -> "حکم ${trump.symbol} · حداقل ۳ طلب لازم داری"
-                                !canTrump -> "حکم ${trump.symbol} · حکم توی دستت نیست"
+                                !canTrump -> "حکم ${trump.symbol} · حداقل ۳ طلب از همین نفر لازمه"
                                 else -> "حکم ${trump.symbol} · ۱ طلب · تا " +
-                                    MordabadiRules.trumpDemandsLeft(game.balances[me]).toPersianDigits() + " بار"
+                                    MordabadiRules.trumpDemandsLeft(credit).toPersianDigits() + " بار"
                             },
                             style = MaterialTheme.typography.titleSmall,
                             color = if (canTrump) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,

@@ -1,20 +1,16 @@
 package com.navidabbasian.kibord.games.uno.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -85,7 +80,7 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
             active && game.pendingDraw>0 -> "جریمه رو بکش یا کارت بذار"
             else -> ""
         },
-        top=DeskCard(game.topCard),color=game.currentColor,direction=game.direction,
+        top=DeskCard(game.topCard),color=game.currentColor,direction=game.direction,handAnim=state.handAnim,
         draw=if(active && drawn==null) DeskAction("draw",if(game.pendingDraw>0) "جریمه بکش" else "کارت بکش") else null,
         actions=when {
             active && drawn!=null -> listOf(DeskAction("keep","نگه دار"))
@@ -107,7 +102,6 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
                 }
             }
         }
-        state.handAnim?.let { anim -> HandFlyOverlay(anim.id, anim.moves, game.players, me) }
         if(startColor||pendingWild!=null) ColorPickerDialog(
             title="رنگ بعدی رو انتخاب کن",
             onPick={ color ->
@@ -186,41 +180,6 @@ internal fun ColorPickerDialog(title:String,onPick:(UnoColor)->Unit,onDismiss:()
                 }
             }
             if(cancelable) DeskButton("انصراف",Modifier.fillMaxWidth(),onTap=onDismiss)
-        }
-    }
-}
-
-@Composable
-private fun HandFlyOverlay(animId: Int, moves: List<Pair<Int, Int>>, players: Int, me: Int) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val w = maxWidth
-        val h = maxHeight
-        fun anchor(seat: Int): Pair<Float, Float> =
-            if (seat == me) {
-                0.5f to 0.86f
-            } else {
-                val k = players - 1
-                val slot = (seat - me + players) % players
-                (slot.toFloat() / (k + 1)) to 0.10f
-            }
-
-        val progress = remember(animId) { Animatable(0f) }
-        LaunchedEffect(animId) { progress.animateTo(1f, tween(durationMillis = 850)) }
-        val t = progress.value
-
-        moves.forEach { (from, to) ->
-            val (fx, fy) = anchor(from)
-            val (tx, ty) = anchor(to)
-            val x = w * (fx + (tx - fx) * t) - 22.dp
-            // کمی قوس تا پرواز طبیعی به نظر برسد
-            val arc = -0.08f * (1f - (2f * t - 1f) * (2f * t - 1f))
-            val y = h * (fy + (ty - fy) * t + arc)
-            UnoCardBack(
-                width = 44.dp,
-                modifier = Modifier
-                    .offset(x = x, y = y)
-                    .graphicsLayer { rotationZ = 360f * t * if (from % 2 == 0) 1f else -1f },
-            )
         }
     }
 }

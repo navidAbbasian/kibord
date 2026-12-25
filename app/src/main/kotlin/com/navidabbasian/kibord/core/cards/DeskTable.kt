@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.navidabbasian.kibord.core.ui.theme.*
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -112,7 +114,13 @@ private fun UnoPiles(d:DeskState,m:DeskMotion,w:Dp,action:(String)->Unit) {
     LaunchedEffect(d.top) { if(last!=d.top){ previous=last;last=d.top } }
     val draw=d.draw
     Column(horizontalAlignment=Alignment.CenterHorizontally) {
-        DeskText(if(d.direction==1) "↻" else "↺",if(w<43.dp) 15 else 21,FeltMuted)
+        Icon(
+            imageVector = Icons.Default.Replay,
+            contentDescription = if (d.clockwise) "گردش ساعت‌گرد" else "گردش پادساعت‌گرد",
+            tint = FeltGold,
+            modifier = Modifier.size(if (w<43.dp) 23.dp else 30.dp)
+                .graphicsLayer { scaleX = if (d.clockwise) -1f else 1f }
+        )
         Row(horizontalArrangement=Arrangement.spacedBy(w*.44f),verticalAlignment=Alignment.CenterVertically) {
             Column(horizontalAlignment=Alignment.CenterHorizontally,
                 modifier=Modifier.clickable(enabled=d.enabled&&draw!=null) { draw?.let { action(it.key) } }) {

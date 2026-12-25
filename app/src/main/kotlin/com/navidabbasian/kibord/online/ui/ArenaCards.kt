@@ -15,7 +15,9 @@ import androidx.compose.ui.Modifier
 import com.navidabbasian.kibord.core.cards.*
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import com.navidabbasian.kibord.games.shelem.engine.ShelemRules
+import com.navidabbasian.kibord.games.uno.UnoHandAnim
 import com.navidabbasian.kibord.games.uno.engine.UnoColor
+import com.navidabbasian.kibord.games.uno.engine.UnoKind
 import com.navidabbasian.kibord.games.uno.ui.ColorPickerDialog
 import com.navidabbasian.kibord.protocol.*
 
@@ -114,11 +116,16 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
         val startColor=UnoColor.entries.any { it.name in keys }
         val color=UnoColor.entries.find { scene.text.contains("رنگ "+it.faName) }?:scene.top?.color
         val cards=scene.colors.mapIndexed { i,c->DeskCard(c,scene.hand.getOrNull(i)?.toPersianDigits()) }
+        // The server's legacy glyph encodes the seat step, not the physical direction on screen.
+        val direction=if(scene.text.contains("↺")) -1 else 1
+        val zero=scene.top?.takeIf { g.variant==GameVariant.SEVEN_ZERO && it.kind==UnoKind.NUMBER &&
+            it.number==0 && g.breakMillis==0 }
         val desk=DeskState(
             game=CardGame.UNO,me=g.seat,turn=g.turn,names=names,
             counts=names.indices.map { i->scene.table.getOrNull(i)?.substringAfter("·")?.trim()?.substringBefore(" ")?.toIntOrNull() },
             hand=cards,top=scene.top?.let { DeskCard(it) },color=color,
-            direction=if(scene.text.contains("↺")) -1 else 1,legal=legal,enabled=mayPlay && wild==null,
+            direction=direction,legal=legal,enabled=mayPlay && wild==null,
+            handAnim=zero?.let { card -> UnoHandAnim(card.id,names.indices.map { it to (it+direction).mod(names.size) }) },
             draw=draw?.let { DeskAction(it,if(it=="draw") "کارت بکش" else if (scene.pendingDraw>0) "جریمه · "+scene.pendingDraw.toPersianDigits() else "جریمه بکش") },
             actions=scene.moves.filter { it.key=="keep" }.map { DeskAction(it.key,it.label) },
             status=when {

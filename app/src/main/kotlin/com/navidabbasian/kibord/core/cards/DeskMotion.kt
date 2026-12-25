@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
+import com.navidabbasian.kibord.games.uno.UnoHandAnim
 import com.navidabbasian.kibord.games.uno.engine.UnoColor
 import com.navidabbasian.kibord.games.khaj.KhajView
 import kotlinx.coroutines.delay
@@ -47,6 +48,7 @@ internal data class DeskState(
     val top:DeskCard?=null,
     val color:UnoColor?=null,
     val direction:Int=1,
+    val handAnim:UnoHandAnim?=null,
     val draw:DeskAction?=null,
     val actions:List<DeskAction> = emptyList(),
     val bids:List<Int> = emptyList(),
@@ -61,6 +63,9 @@ internal data class DeskState(
     val uno get() = game==CardGame.UNO
     val isBlue get() = game==CardGame.SHELEM
     val team get() = !uno && names.size==4
+    // Seat order is bottom → right → top → left. The table always uses physical LTR coordinates.
+    val clockwise get() = direction < 0
+
     fun side(seat:Int):Int {
         val n=names.size.coerceAtLeast(1)
         val delta=(seat-me).mod(n)
@@ -144,6 +149,15 @@ internal class DeskMotion {
             if(d.top!=null && d.top!=old.top && old.top!=null) {
                 val seat=if (old.hand.any { it.key==d.top.key }) d.me else old.turn
                 arrive(Played(seat,d.top),d)
+            }
+            val transfer = d.handAnim
+            if (transfer != null && transfer.id != old.handAnim?.id) {
+                // A passing hand comes from another chair, never from the draw pile.
+                for ((from,to) in transfer.moves) {
+                    flights += Flight(null,anchor(from),anchor(to),36.dp,36.dp,
+                        wait=if (old.top!=d.top) 230 else 0,duration=570)
+                }
+                return
             }
             d.counts.forEachIndexed { seat,count ->
                 if(seat!=d.me && count!=null) repeat((count-(old.counts.getOrNull(seat)?:count)).coerceIn(0,4)) {

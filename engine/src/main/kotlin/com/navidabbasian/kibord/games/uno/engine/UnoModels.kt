@@ -90,7 +90,7 @@ data class UnoState(
     /** رنگ فعال (بعد از وایلد، رنگ انتخابی)؛ فقط در CHOOSE_COLOR تهی است */
     val currentColor: UnoColor?,
     val turn: Int,
-    /** ‎+۱ ساعتگرد، ‎−۱ پادساعتگرد */
+    /** گام شمارهٔ صندلی‌هاست. جهت روی صفحه به چیدمان میز بستگی دارد. */
     val direction: Int = 1,
     val phase: UnoPhase = UnoPhase.PLAYING,
     /** جریمه‌ی انباشته‌ی ‎+۲/+۴ که نوبتی باید بکشد (در بی‌رحم قابل پاس‌کاری) */

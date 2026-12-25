@@ -143,6 +143,25 @@ class ArenaContentTest {
         rule.runOnIdle { assertEquals(Command(Op.HOST, GameKind.LUDO, 3, variant=GameVariant.SAFE_UNLIMITED),sent.single()) }
     }
 
+    @Test fun onlineUnoArrowMatchesTheNextChairBeforeAndAfterReverse() {
+        val people=players+Person("reza","رضا")
+        val cards=List(5) { UnoCard(it,UnoKind.NUMBER,UnoColor.entries[it%4],it+1) }
+        fun snapshot(reverse:Boolean) {
+            val top=if (reverse) UnoCard(21,UnoKind.REVERSE,UnoColor.RED) else UnoCard(20,UnoKind.NUMBER,UnoColor.RED,6)
+            val scene=Scene(if (reverse) "رنگ قرمز ↺" else "رنگ قرمز ↻",
+                table=people.indices.map { "${it+1} · 5 برگ" },colors=cards,top=top)
+            show(GameView("m",GameKind.UNO,false,people,3,if (reverse) 2 else 0,if(reverse) 2 else 1,30,scene))
+        }
+        snapshot(false)
+        start()
+        val center=rule.onNodeWithTag("card-table-center").fetchSemanticsNode().boundsInRoot.center.x
+        rule.onNodeWithContentDescription("گردش پادساعت‌گرد").assertIsDisplayed()
+        assertTrue(rule.onNodeWithText("سارا").fetchSemanticsNode().boundsInRoot.center.x > center)
+        rule.runOnIdle { snapshot(true) }
+        rule.onNodeWithContentDescription("گردش ساعت‌گرد").assertIsDisplayed()
+        assertTrue(rule.onNodeWithText("نیما").fetchSemanticsNode().boundsInRoot.center.x < center)
+    }
+
     @Test fun unoDeclarationRequiresNoTapEvenWithAnOlderServer() {
         table(GameKind.UNO,Scene("اونو",moves=listOf(Choice("call","اونو!"),Choice("penalty","جریمهٔ دو برگ")),
             table=listOf("1 · 1 برگ","2 · 2 برگ")))

@@ -149,7 +149,7 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                     m.deal(d)
                 }
             }
-            LaunchedEffect(d.hand,d.top,d.counts,d.trick,d.lastTrick,d.phase,d.khaj) {
+            LaunchedEffect(d.hand,d.top,d.counts,d.trick,d.lastTrick,d.phase,d.khaj,d.handAnim?.id) {
                 val lastState=old
                 if (d.uno && added.isNotEmpty()) {
                     filter=-1

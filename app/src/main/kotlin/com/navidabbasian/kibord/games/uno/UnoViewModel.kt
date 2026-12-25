@@ -566,8 +566,7 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
         val g = gameOrNull() ?: return
         if (g.phase != UnoPhase.CHOOSE_SWAP || g.swapSeat != seat) return
         val next = runCatching { UnoEngine.chooseSwap(g, target) }.getOrNull() ?: return
-        playHandAnim(listOf(seat to target, target to seat))
-        updateGame(next)
+        playHandAnim(next, listOf(seat to target, target to seat))
         val ui = _uiState.value
         showToast(
             if (seat == ui.mySeat && !ui.netMode) "دستت با ${ui.seatName(target)} عوض شد! 🔄"
@@ -588,19 +587,10 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
     // ------------------------------------------------------------------
 
     private fun afterPlay(before: UnoState, next: UnoState, seat: Int, card: UnoCard) {
-        // انیمیشن چرخش دست‌ها برای صفرِ هفت-صفر
-        if (before.settings.mode == UnoMode.SEVEN_ZERO &&
-            card.kind == UnoKind.NUMBER && card.number == 0 &&
-            next.phase == UnoPhase.PLAYING
-        ) {
-            val n = before.players
-            playHandAnim(List(n) { i -> i to before.nextSeat(i) })
-            showToast("همه‌ی دست‌ها چرخید! 🔄")
-        }
         if (_uiState.value.netMode && card.isWild && next.currentColor != null) {
             showToast("${_uiState.value.seatName(seat)} رنگ رو ${unoColorNameFa(next.currentColor!!)} کرد")
         }
-        updateGame(next)
+        applyPlayedCard(before, next, card)
         emit(UnoSoundEvent.PLAY)
         when (next.phase) {
             UnoPhase.ROUND_OVER, UnoPhase.MATCH_OVER -> emit(UnoSoundEvent.ROUND_END)
@@ -615,10 +605,19 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
         mutate { it.copy(game = next) }
     }
 
-    private fun playHandAnim(moves: List<Pair<Int, Int>>) {
+    private fun applyPlayedCard(before: UnoState, next: UnoState, card: UnoCard) {
+        if (before.settings.mode == UnoMode.SEVEN_ZERO && card.kind == UnoKind.NUMBER &&
+            card.number == 0 && next.phase == UnoPhase.PLAYING
+        ) {
+            playHandAnim(next, List(before.players) { i -> i to before.nextSeat(i) })
+            showToast("همه‌ی دست‌ها چرخید!")
+        } else updateGame(next)
+    }
+
+    private fun playHandAnim(next: UnoState, moves: List<Pair<Int, Int>>) {
         animJob?.cancel()
         val anim = UnoHandAnim(id = ++animId, moves = moves)
-        mutate { it.copy(handAnim = anim) }
+        mutate { it.copy(game = next, handAnim = anim) }
         animJob = viewModelScope.launch {
             delay(950)
             mutate { if (it.handAnim?.id == anim.id) it.copy(handAnim = null) else it }
@@ -655,8 +654,7 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
                             if (ui.isHuman(seat)) return@launch
                             think(seat)
                             val target = UnoBot.chooseSwapTarget(g, seat)
-                            playHandAnim(listOf(seat to target, target to seat))
-                            updateGame(UnoEngine.chooseSwap(g, target))
+                            playHandAnim(UnoEngine.chooseSwap(g, target), listOf(seat to target, target to seat))
                             showToast("${ui.seatName(seat)} دستش رو با ${ui.seatName(target)} عوض کرد! 🔄")
                         }
 
@@ -722,17 +720,10 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
     /** اثرهای جانبی بازی ربات: صدا، انیمیشن صفر، اعلام رنگ وایلد */
     private fun afterBotPlay(before: UnoState, next: UnoState, seat: Int, card: UnoCard) {
         val ui = _uiState.value
-        if (before.settings.mode == UnoMode.SEVEN_ZERO &&
-            card.kind == UnoKind.NUMBER && card.number == 0 &&
-            next.phase == UnoPhase.PLAYING
-        ) {
-            playHandAnim(List(before.players) { i -> i to before.nextSeat(i) })
-            showToast("همه‌ی دست‌ها چرخید! 🔄")
-        }
         if (card.isWild && next.currentColor != null) {
             showToast("${ui.seatName(seat)} رنگ رو ${unoColorNameFa(next.currentColor!!)} کرد")
         }
-        updateGame(next)
+        applyPlayedCard(before, next, card)
         emit(UnoSoundEvent.PLAY)
         if (next.phase == UnoPhase.ROUND_OVER || next.phase == UnoPhase.MATCH_OVER) {
             emit(UnoSoundEvent.ROUND_END)

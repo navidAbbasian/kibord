@@ -56,7 +56,7 @@ class GandeGooViewModel(application: Application) : AndroidViewModel(application
         repository.load()
         // اگر نشستی از اجرای پیش از مرگ پروسه مانده، بازی از همان‌جا ادامه می‌یابد
         if (!restoreSession()) {
-            _uiState.update { it.copy(availableCategories = repository.allCategories) }
+            _uiState.update { it.copy(availableCategories = repository.allCategories.map { it.copy(questions = emptyList()) }.shuffled()) }
         }
     }
 
@@ -97,7 +97,7 @@ class GandeGooViewModel(application: Application) : AndroidViewModel(application
             return false
         }
         // فهرست دسته‌های بانک گذرا است و از مخزن تازه می‌آید؛ ردگیری تعویض هم بازسازی می‌شود
-        val restored = saved.copy(availableCategories = repository.allCategories)
+        val restored = saved.copy(availableCategories = repository.allCategories.map { it.copy(questions = emptyList()) }.shuffled())
         lastSwapCell = restored.selectedCell
         shownThisCell.clear()
         restored.selectedQuestion?.text?.let(shownThisCell::add)

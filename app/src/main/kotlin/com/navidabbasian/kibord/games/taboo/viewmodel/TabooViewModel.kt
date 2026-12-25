@@ -25,7 +25,7 @@ import kotlinx.serialization.json.Json
 
 /**
  * موتور تابو: کلمه را بگو بدون پنج کلمه‌ی ممنوعه.
- * درست ۱+، تخلف ۱−، رد بدون امتیاز (کارت ته دسته می‌رود).
+ * درست ۱+، تخلف ۱−، رد بدون امتیاز.
  */
 class TabooViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -95,7 +95,7 @@ class TabooViewModel(application: Application) : AndroidViewModel(application) {
             return false
         }
         // دسته‌ی کارت‌ها گذرا است؛ کارتِ جاری در وضعیت هست و بقیه از بانک تازه می‌آیند
-        deck = ArrayDeque(repository.prepareDeck())
+        deck = ArrayDeque(repository.prepareDeck().filterNot { it.word == saved.currentCard?.word })
         _uiState.value = saved
         if (saved.phase == TabooPhase.Turn) startTicker()
         return true
@@ -172,7 +172,7 @@ class TabooViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun drawCard(): TabooCard? {
         if (deck.isEmpty()) deck = ArrayDeque(repository.prepareDeck())
-        return deck.removeFirstOrNull()
+        return deck.removeFirstOrNull()?.also(repository::markPlayed)
     }
 
     fun setPaused(paused: Boolean) {
@@ -208,7 +208,6 @@ class TabooViewModel(application: Application) : AndroidViewModel(application) {
         val s = _uiState.value
         if (s.paused || s.phase != TabooPhase.Turn) return
         emit(TabooSoundEvent.CORRECT)
-        s.currentCard?.let(repository::markPlayed)
         _uiState.update {
             it.copy(
                 scores = it.scores.mapIndexed { i, v -> if (i == it.currentTeam) v + 1 else v },
@@ -223,7 +222,6 @@ class TabooViewModel(application: Application) : AndroidViewModel(application) {
         val s = _uiState.value
         if (s.paused || s.phase != TabooPhase.Turn) return
         emit(TabooSoundEvent.FOUL)
-        s.currentCard?.let(repository::markPlayed)
         _uiState.update {
             it.copy(
                 scores = it.scores.mapIndexed { i, v -> if (i == it.currentTeam) v - 1 else v },
@@ -233,12 +231,11 @@ class TabooViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** رد: بدون امتیاز، کارت ته دسته برمی‌گردد */
+    /** رد: بدون امتیاز */
     fun skipCard() {
         val s = _uiState.value
         if (s.paused || s.phase != TabooPhase.Turn) return
         emit(TabooSoundEvent.SKIP)
-        s.currentCard?.let(deck::addLast)
         _uiState.update { it.copy(currentCard = drawCard()) }
     }
 

@@ -55,6 +55,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.audio.MusicTrack
 import com.navidabbasian.kibord.core.content.ContentBank
+import com.navidabbasian.kibord.core.content.dealWords
+import com.navidabbasian.kibord.core.content.wordIdentity
 import com.navidabbasian.kibord.core.session.SessionStore
 import com.navidabbasian.kibord.core.settings.GamePrefs
 import com.navidabbasian.kibord.core.content.PlayedContentStore
@@ -157,7 +159,7 @@ class EsmRamzViewModel(application: Application) : AndroidViewModel(application)
     init {
         // بارگذاری یک‌باره‌ی بانک کلمه‌ها — چه ادامه‌ی نشست، چه شروع نو
         allWords = decodeWords(ContentBank.open(application, "esmramz.json"))
-        if (allWords.isEmpty()) {
+        if (allWords.size < BOARD_SIZE) {
             allWords = decodeWords(
                 try {
                     application.assets.open("esmramz.json").bufferedReader().use { it.readText() }
@@ -222,7 +224,7 @@ class EsmRamzViewModel(application: Application) : AndroidViewModel(application)
         json.decodeFromString<List<ErWord>>(text)
     } catch (_: Exception) {
         emptyList()
-    }.map { it.word }.filter { it.isNotBlank() }
+    }.map { it.word }.filter { it.isNotBlank() }.distinctBy(::wordIdentity)
 
     private fun emit(e: ErSoundEvent) = _soundEvents.tryEmit(e)
 
@@ -243,13 +245,10 @@ class EsmRamzViewModel(application: Application) : AndroidViewModel(application)
     /** تخته‌ی تازه: ۲۵ کلمه‌ی بازی‌نشده + نقشه‌ی تصادفی نقش‌ها */
     private fun dealBoard() {
         val played = playedStore.played(PLAYED_KEY)
-        var fresh = allWords.filter { it !in played }
-        if (fresh.size < BOARD_SIZE) {
-            playedStore.clear(PLAYED_KEY)
-            fresh = allWords
-        }
-        val words = fresh.shuffled().take(BOARD_SIZE)
-        words.forEach { playedStore.markPlayed(PLAYED_KEY, it) }
+        val batch = dealWords(allWords, played, BOARD_SIZE)
+        if (batch.newCycle) playedStore.clear(PLAYED_KEY)
+        playedStore.markPlayed(PLAYED_KEY, batch.remember)
+        val words = batch.cards
 
         val startingTeam = listOf(0, 1).random()
         val roles = buildList {

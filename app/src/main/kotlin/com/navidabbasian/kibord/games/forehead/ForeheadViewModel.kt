@@ -253,22 +253,22 @@ class ForeheadViewModel(application: Application) : AndroidViewModel(application
 
     // ---- نوبت ----
 
+    private fun drawWord(category: String, previous: String): String {
+        val cat = bank.firstOrNull { it.name == category } ?: return ""
+        val key = "$KEY:${cat.id}"
+        if (deck.isEmpty()) {
+            playedStore.clear(key)
+            deck = ArrayDeque(cat.words.map { it.text }.shuffled())
+            if (deck.size > 1 && deck.first() == previous) deck.addLast(deck.removeFirst())
+        }
+        return deck.removeFirst().also { playedStore.markPlayed(key, it) }
+    }
+
     fun startTurn() {
         val cat = bank.firstOrNull { it.name == _uiState.value.selectedCategory } ?: return
-        // کلمات بازی‌نشده؛ بعد از دور کامل، سابقه‌ی همان دسته ریست می‌شود
-        val key = "$KEY:${cat.id}"
-        val played = playedStore.played(key)
-        var fresh = cat.words.map { it.text }.filter { it !in played }
-        if (fresh.size < 5) {
-            playedStore.clear(key)
-            fresh = cat.words.map { it.text }
-        }
+        val played = playedStore.played("$KEY:${cat.id}")
+        val fresh = cat.words.map { it.text }.filterNot { it in played }
         GamePrefs.setInt(getApplication(), "forehead_seconds", _uiState.value.turnSeconds)
-        _uiState.value.let { s ->
-            // فقط اولین نوبتِ بازی = لحظه‌ی شروع واقعی با تنظیمات نهایی
-            if (s.roundIndex == 1 && s.currentTeam == 0) {
-            }
-        }
         deck = ArrayDeque(fresh.shuffled())
         neutral = true
         _uiState.update {
@@ -278,7 +278,7 @@ class ForeheadViewModel(application: Application) : AndroidViewModel(application
                 correctWords = emptyList(),
                 passedWords = emptyList(),
                 turnBonus = 0,
-                currentWord = deck.removeFirstOrNull() ?: "",
+                currentWord = drawWord(it.selectedCategory, it.currentWord),
             )
         }
         startTicker()
@@ -320,13 +320,10 @@ class ForeheadViewModel(application: Application) : AndroidViewModel(application
         val s = _uiState.value
         if (s.paused || s.phase != FhPhase.Play || s.currentWord.isBlank()) return
         emit(FhSoundEvent.CORRECT)
-        bank.firstOrNull { it.name == s.selectedCategory }?.let { cat ->
-            playedStore.markPlayed("$KEY:${cat.id}", s.currentWord)
-        }
         _uiState.update {
             it.copy(
                 correctWords = it.correctWords + it.currentWord,
-                currentWord = deck.removeFirstOrNull() ?: "",
+                currentWord = drawWord(it.selectedCategory, it.currentWord),
             )
         }
         if (_uiState.value.currentWord.isBlank()) endTurn()
@@ -339,7 +336,7 @@ class ForeheadViewModel(application: Application) : AndroidViewModel(application
         _uiState.update {
             it.copy(
                 passedWords = it.passedWords + it.currentWord,
-                currentWord = deck.removeFirstOrNull() ?: "",
+                currentWord = drawWord(it.selectedCategory, it.currentWord),
             )
         }
         if (_uiState.value.currentWord.isBlank()) endTurn()

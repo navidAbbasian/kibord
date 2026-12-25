@@ -20,7 +20,7 @@ class EfsTopicRepository(private val context: Context) {
         if (topics.isNotEmpty()) return
         topics = try {
             json.decodeFromString<List<EfsTopic>>(ContentBank.open(context, "esmfamilsorati.json"))
-                .ifEmpty { fallback }
+                .ifEmpty { fallback }.shuffled()
         } catch (_: Exception) {
             fallback
         }

@@ -174,7 +174,7 @@ class ProverbViewModel(application: Application) : AndroidViewModel(application)
             return false
         }
         // دسته‌ی کارت‌ها گذرا است؛ کارتِ جاری در وضعیت هست و بقیه از بانک تازه می‌آیند
-        deck = ArrayDeque(prepareDeck())
+        deck = ArrayDeque(prepareDeck().filterNot { it.text == saved.currentCard?.full })
         _uiState.value = saved
         if (saved.phase == PvPhase.Turn) startTicker()
         return true
@@ -256,7 +256,7 @@ class ProverbViewModel(application: Application) : AndroidViewModel(application)
 
     private fun drawCard(): PvShown? {
         if (deck.isEmpty()) deck = ArrayDeque(prepareDeck())
-        return deck.removeFirstOrNull()?.let(::splitCard)
+        return deck.removeFirstOrNull()?.also { playedStore.markPlayed(PLAYED_KEY, it.text) }?.let(::splitCard)
     }
 
     fun setPaused(paused: Boolean) {
@@ -292,7 +292,6 @@ class ProverbViewModel(application: Application) : AndroidViewModel(application)
         val s = _uiState.value
         if (s.paused || s.phase != PvPhase.Turn) return
         emit(PvSoundEvent.CORRECT)
-        s.currentCard?.let { playedStore.markPlayed(PLAYED_KEY, it.full) }
         _uiState.update {
             it.copy(
                 scores = it.scores.mapIndexed { i, v -> if (i == it.currentTeam) v + 1 else v },
@@ -307,7 +306,6 @@ class ProverbViewModel(application: Application) : AndroidViewModel(application)
         val s = _uiState.value
         if (s.paused || s.phase != PvPhase.Turn) return
         emit(PvSoundEvent.MISS)
-        s.currentCard?.let { playedStore.markPlayed(PLAYED_KEY, it.full) }
         _uiState.update {
             it.copy(turnMissed = it.turnMissed + 1, currentCard = drawCard())
         }

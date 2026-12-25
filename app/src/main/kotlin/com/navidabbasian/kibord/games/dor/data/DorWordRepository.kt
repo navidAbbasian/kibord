@@ -1,6 +1,7 @@
 package com.navidabbasian.kibord.games.dor.data
 
 import android.content.Context
+import com.navidabbasian.kibord.core.content.wordIdentity
 import com.navidabbasian.kibord.core.content.ContentBank
 import com.navidabbasian.kibord.core.content.CustomContentStore
 import com.navidabbasian.kibord.core.content.PlayedContentStore
@@ -70,8 +71,15 @@ class DorWordRepository(private val context: Context) {
         poolWords = categories
             .filter { it.id in selectedCategoryIds }
             .flatMap { it.words }
+            .distinctBy { wordKey(it) }
 
-        val played = playedStore.played(PlayedContentStore.GAME_DOR)
+        val store = PlayedContentStore.GAME_DOR
+        val previous = playedStore.played(store)
+        val played = previous.mapTo(mutableSetOf()) { wordIdentity(it.substringAfter(':')) }
+        if (played != previous) {
+            playedStore.forget(store, previous)
+            playedStore.markPlayed(store, played)
+        }
         var unplayed = poolWords.filter { wordKey(it) !in played }
         if (unplayed.isEmpty()) {
             // همه‌ی کلمات این دسته‌ها یک دور کامل آمده‌اند — سابقه‌شان پاک می‌شود
@@ -87,7 +95,11 @@ class DorWordRepository(private val context: Context) {
         if (currentWordIndex >= availableWords.size) {
             // وسط بازی کلمات تازه تمام شد: دور جدید از کل بانک انتخابی
             playedStore.forget(PlayedContentStore.GAME_DOR, poolWords.map(::wordKey))
+            val previous = availableWords.lastOrNull()
             availableWords = poolWords.shuffled().toMutableList()
+            if (availableWords.size > 1 && availableWords.first() == previous) {
+                availableWords.add(availableWords.removeAt(0))
+            }
             currentWordIndex = 0
         }
         val word = availableWords[currentWordIndex++]
@@ -101,7 +113,7 @@ class DorWordRepository(private val context: Context) {
         currentWordIndex = 0
     }
 
-    private fun wordKey(word: DorWord): String = "${word.category}:${word.text}"
+    private fun wordKey(word: DorWord): String = wordIdentity(word.text)
 
     private val fallbackCategories = listOf(
         DorCategory(

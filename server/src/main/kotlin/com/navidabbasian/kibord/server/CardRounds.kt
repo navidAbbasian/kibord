@@ -179,15 +179,19 @@ internal class KhajRound(private val count: Int = 2) : Round() {
     override val breakMillis get() = when {
         game.winner != null -> KhajRules.LAST_PLAY_MILLIS
         game.points.isNotEmpty() -> KhajRules.LAST_PLAY_MILLIS + KhajRules.SCORE_MILLIS
-        game.last != null && game.hands.all { it.size == 4 } -> KhajRules.DEAL_MILLIS
+        game.last != null && game.hands.all { it.size == 4 } -> KhajRules.dealMillis(game.stock.size)
         else -> 0
     }
     override val turn get() = game.turn
     override val winners get() = game.winner?.let { if (count == 4) team(it) else listOf(it) }
     override fun view(seat: Int): Scene {
         val hand = game.hands[seat]
-        return Scene("۷ خاج · " + game.scores.joinToString(" و "), options(seat) { hand.map(Card::choice) },
-            hand.map(Card::label), cards = hand, khaj = game.view(), collected = game.capturedHands())
+        val result = game.winner != null
+        val visible = if (result || game.points.isEmpty()) game.view()
+            else game.copy(points=emptyList(),summary=emptyList()).view()
+        return Scene("۷ خاج (۴ برگ) · " + game.scores.joinToString(" و "), options(seat) { hand.map(Card::choice) },
+            hand.map(Card::label), cards = hand, khaj = visible,
+            collected = if (result) game.capturedHands() else emptyList())
     }
     override fun apply(key: String, input: String) {
         val selected = if (input.isEmpty()) emptyList() else input.split(',').map { requireNotNull(Card.parse(it)) }
@@ -195,8 +199,10 @@ internal class KhajRound(private val count: Int = 2) : Round() {
     }
     override fun pausedScene(seat: Int, remaining: Int): Scene {
         val last = game.lastPlay
-        return if (last == null || game.winner == null && remaining <= KhajRules.SCORE_MILLIS) view(seat)
-        else Scene("۷ خاج",khaj=last,collected=game.capturedHands(),transition="آخرین برگ")
+        if (last == null) return view(seat)
+        if (game.winner != null || remaining > KhajRules.SCORE_MILLIS)
+            return Scene("۷ خاج (۴ برگ)",khaj=last,transition="آخرین برگ")
+        return view(seat).copy(moves=emptyList(),khaj=game.view(),collected=game.capturedHands())
     }
     override fun bot() = KhajRules.bot(game).let { (card,take) -> card.id to take.joinToString(",") { it.id } }
 }

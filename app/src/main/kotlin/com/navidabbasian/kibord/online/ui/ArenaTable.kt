@@ -139,7 +139,7 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                             scene.khaj?.let { hand ->
                                 val team = g.seat % 2
                                 val four = g.players.size == 4
-                                if (hand.points.size==2 && hand.counts.all { it==0 }) ScoreRows(hand,team,if(four) "حریف" else g.players[1-team].name)
+                                if (hand.points.size==2 && hand.counts.all { it==0 }) ScoreRows(hand,team,if(four) "حریف" else g.players[1-team].name,history=scene.collected)
                                 else Caption(((if (four) "ما " else "تو ")+hand.scores[team]+" · حریف "+hand.scores[1-team]).toPersianDigits())
                             }
                             if(g.goal>0 && g.game==GameKind.UNO)
@@ -175,9 +175,6 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                 Text(g.chat.lastOrNull() ?: "یه چیزی بگو…",
                     Modifier.weight(1f).clickable { menu=true }.padding(12.dp),
                     maxLines=1,overflow=TextOverflow.Ellipsis,color=scheme.onSurfaceVariant,fontSize=14.sp)
-                if (scene.collected.isNotEmpty()) key(g.id,playing) {
-                    CollectedHands(scene.collected,g.players.map { it.name },g.game==GameKind.KHAJ)
-                }
                 if (playing) TextButton(onClick=back,enabled=ready) { Text("تسلیم",color=scheme.error) }
             }
         }

@@ -21,7 +21,7 @@ import com.navidabbasian.kibord.games.khaj.KhajView
 import kotlinx.coroutines.delay
 import kotlin.math.*
 
-internal enum class CardGame(val title:String) { UNO("اونو"), HOKM("حکم"), SHELEM("شلم"), KHAJ("۷ خاج") }
+internal enum class CardGame(val title:String) { UNO("اونو"), HOKM("حکم"), SHELEM("شلم"), KHAJ("۷ خاج (۴ برگ)") }
 internal enum class DeskPhase { PLAY, TRUMP, BID, BURY, WAIT }
 internal data class Played(val seat:Int, val card:DeskCard)
 internal data class DeskAction(val key:String, val title:String)
@@ -102,6 +102,9 @@ internal class DeskMotion {
     var release:Pair<String,Offset>?=null
     val floor = mutableMapOf<String,Offset>()
     val flights=mutableStateListOf<Flight>()
+    private val hiddenKeys by derivedStateOf { flights.mapNotNullTo(hashSetOf()) { it.hideKey } }
+    fun covered(key: String) = drag?.key == key || key in hiddenKeys
+    fun inFlight(key: String) = key in hiddenKeys
     val drop get()=middle.inflate(middle.width*.1f).contains(pointer)
     fun anchor(seat:Int)=chairs[seat]?:middle.center
     fun deal(d:DeskState,delayMs:Int=0) {
@@ -203,7 +206,10 @@ internal class DeskMotion {
             }
             d.trick.filterNot { it in old.trick }.forEach { arrive(it,d,if(complete.isNotEmpty()) 400 else 0) }
         }
-        val added=d.hand.filterNot { c->old.hand.any { it.key==c.key } }
+        val added=if (old.hand == d.hand) emptyList() else {
+            val previous=old.hand.mapTo(hashSetOf()) { it.key }
+            d.hand.filterNot { it.key in previous }
+        }
         if (old.draft != null && old.draft.picked == null && d.counts != old.counts) {
             val picker = old.turn
             val mine = picker == d.me
@@ -237,12 +243,12 @@ internal fun DeskFlights(m:DeskMotion,handWidth:Dp) {
                 t.animateTo(1f,tween(f.duration,easing=FastOutSlowInEasing))
                 m.flights.remove(f)
             }
-            if (t.value>0f || f.wait==0 || (f.hideKey==null && f.card!=null && m.flights.none { it.hideKey==f.card.key })) {
+            if (t.value>0f || f.wait==0 || (f.hideKey==null && f.card!=null && !m.inFlight(f.card.key))) {
                 val v=t.value
                 val wave=sin(v*PI.toFloat())
                 val pos=f.from+(f.to-f.from)*v-Offset(0f,with(density){ 22.dp.toPx() }*wave)
                 val w=f.startWidth+(f.endWidth-f.startWidth)*v
-                val mod=Modifier.flyAt(pos,m.origin,w).graphicsLayer {
+                val mod=Modifier.flyAt(m,w) { pos }.graphicsLayer {
                     rotationZ=f.startAngle+(f.endAngle-f.startAngle)*v+8f*wave
                     scaleX=(1+.09f*wave)*if(f.flip) abs(1-2*v) else 1f
                     scaleY=1+.09f*wave
@@ -252,11 +258,14 @@ internal fun DeskFlights(m:DeskMotion,handWidth:Dp) {
             }
         }
         m.drag?.let {
-            DeskFace(it,handWidth,Modifier.flyAt(m.finger,m.origin,handWidth).rotate(5f).scale(1.09f),true)
+            DeskFace(it,handWidth,Modifier.flyAt(m,handWidth) { m.finger }.rotate(5f).scale(1.09f),true)
         }
     }
 }
 
-private fun Modifier.flyAt(point:Offset,origin:Offset,w:Dp)=offset {
+// Read finger motion during placement, without rebuilding the card on each pointer event.
+private fun Modifier.flyAt(m:DeskMotion,w:Dp,position:()->Offset)=offset {
+    val point=position()
+    val origin=m.origin
     IntOffset((point.x-origin.x-w.toPx()/2f).roundToInt(),(point.y-origin.y-w.toPx()*.71f).roundToInt())
 }.clearAndSetSemantics {}

@@ -31,6 +31,25 @@ class KhajTest {
         assertFalse(KhajRules.play(state.copy(stock=emptyList()),card("CA"),cards("H10")).sur)
     }
 
+    @Test fun dealsKeepSursVisibleAndClubsHiddenUntilScoring() {
+        for (size in listOf(2,4)) {
+            val rng = Random(size)
+            var game = KhajRules.start(rng,size).copy(surs=listOf(1,2))
+            repeat(48) { move ->
+                val view = game.view()
+                assertEquals(1 + move / (4 * size),view.dealNumber)
+                assertEquals(12 / size,view.totalDeals)
+                assertEquals(game.surs,view.surs)
+                assertEquals(listOf(0,0),view.clubs)
+                val (card,take) = KhajRules.bot(game)
+                game = KhajRules.play(game,card,take,rng)
+                if (view.dealNumber == view.totalDeals) assertFalse(game.sur)
+            }
+            assertEquals(13,game.view().clubs.sum())
+            assertEquals(game.lastPlay!!.surs,game.view().summary.map { it.surs / 5 })
+        }
+    }
+
     @Test fun pointsAndLastTaker() {
         assertEquals(20,KhajRules.score(Deck.full(),0))
         assertEquals(17,KhajRules.score(cards("C2 D10 CA SJ"),2))

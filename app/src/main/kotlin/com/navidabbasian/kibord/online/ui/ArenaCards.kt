@@ -83,7 +83,7 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
     val names=g.players.map { it.name }
     scene.khaj?.let { view ->
         if (g.breakMillis>0 && view.points.size==2 && scene.transition.isEmpty()) {
-            KhajScore(view,g.seat%2,if(names.size==4) "حریف" else names[1-g.seat],modifier,g.breakMillis)
+            KhajScore(view,g.seat%2,if(names.size==4) "حریف" else names[1-g.seat],modifier,g.breakMillis,history=scene.collected)
             return
         }
         KhajDesk(view, scene.cards, g.seat, g.turn, names, mayPlay, modifier, dealing=g.breakMillis>0 && scene.transition.isEmpty()) { card, take ->
@@ -118,7 +118,9 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
         val swaps=scene.moves.filter { it.key.startsWith("swap/") }
         val startColor=UnoColor.entries.any { it.name in keys }
         val color=UnoColor.entries.find { scene.text.contains("رنگ "+it.faName) }?:scene.top?.color
-        val cards=scene.colors.mapIndexed { i,c->DeskCard(c,scene.hand.getOrNull(i)?.toPersianDigits()) }
+        val cards=remember(scene.colors,scene.hand) {
+            scene.colors.mapIndexed { i,c->DeskCard(c,scene.hand.getOrNull(i)?.toPersianDigits()) }
+        }
         // The server's legacy glyph encodes the seat step, not the physical direction on screen.
         val direction=if(scene.text.contains("↺")) -1 else 1
         val zero=scene.top?.takeIf { g.variant==GameVariant.SEVEN_ZERO && it.kind==UnoKind.NUMBER &&
@@ -231,8 +233,9 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
     }
     val desk=DeskState(
         game=if(p.shelem) CardGame.SHELEM else CardGame.HOKM,
+        collected=scene.collected,
         names=names,me=g.seat,counts=names.indices.map(p::count),turn=g.turn,
-        hand=scene.cards.sortedForHand(p.trump).map(::DeskCard),
+        hand=remember(scene.cards,p.trump) { scene.cards.sortedForHand(p.trump).map(::DeskCard) },
         legal=if(sending) emptySet() else ids.intersect(keys.toSet()),enabled=mayPlay,phase=stage,
         trump=p.trump,caption=caption,
         rightScore="ما "+(scores.getOrNull(side)?.toPersianDigits()?:"–"),
@@ -289,7 +292,12 @@ private fun OnlineHokmDesk(g: GameView, h: HokmView, mayPlay: Boolean, modifier:
     val desk = DeskState(
         draft=h.draft,actions=if (me >= 0) draftActions(h.draft) else emptyList(),
         game=CardGame.HOKM, me=seat, names=names, counts=h.counts, turn=turn,
-        hand=g.scene.cards.sortedForHand(h.trump).map(::DeskCard),
+        collected=remember(g.scene.collected,h.seats) {
+            g.scene.collected.filter { it.winner in h.seats && it.cards.all { play -> play.seat in h.seats } }
+                .map { hand -> hand.copy(winner=h.seats.indexOf(hand.winner),
+                    cards=hand.cards.map { it.copy(seat=h.seats.indexOf(it.seat)) }) }
+        },
+        hand=remember(g.scene.cards,h.trump) { g.scene.cards.sortedForHand(h.trump).map(::DeskCard) },
         legal=g.scene.moves.mapTo(mutableSetOf()) { it.key }, enabled=mayPlay && me>=0, phase=phase,
         leftScore=if(triple) "" else "اونا "+h.tricks[1-seat%2].toPersianDigits(),
         rightScore=if(triple) "" else "ما "+h.tricks[seat%2].toPersianDigits(),

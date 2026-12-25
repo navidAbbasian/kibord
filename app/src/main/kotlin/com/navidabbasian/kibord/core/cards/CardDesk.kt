@@ -54,7 +54,6 @@ internal fun LocalDesk(d:DeskState,action:(String)->Unit) {
                 Spacer(Modifier.size(48.dp))
                 DeskText(d.game.title,20,modifier=Modifier.padding(horizontal=7.dp))
                 DeskText(d.subtitle,12,FeltMuted,Modifier.weight(1f),lines=2)
-                if (d.collected.isNotEmpty()) CollectedHands(d.collected,d.names,d.khaj!=null,local=true)
                 IconButton(onClick={ back?.onBackPressedDispatcher?.onBackPressed() }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack,"بازگشت",tint=FeltCream)
                 }
@@ -89,7 +88,6 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
     var page by remember(d.me,d.game) { mutableIntStateOf(0) }
     var filter by remember(d.me,d.game) { mutableIntStateOf(-1) }
     var old by remember(d.game,d.me) { mutableStateOf(d) }
-    val added=d.hand.filterNot { c->old.hand.any { it.key==c.key } }
     val active=d.hand.find { it.key==selected }
     val normal=when {
         d.status.isNotBlank() -> d.status
@@ -151,7 +149,10 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
             val spec=grid.copy(width=minOf(grid.width,heightLimit))
             val last=(list.lastIndex.coerceAtLeast(0))/spec.pageSize
             val current=page.coerceIn(0,last)
-            val chunk=list.drop(current*spec.pageSize).take(spec.pageSize)
+            val rows=remember(list,current,spec.pageSize,spec.columns) {
+                val start=current*spec.pageSize
+                list.subList(start,minOf(start+spec.pageSize,list.size)).chunked(spec.columns)
+            }
             val height=spec.width*1.42f*spec.rows+rowGap*spec.rows+10.dp
             val free=maxHeight-height-control-hud-footer-labelHeight
             val showHint=free>=stage+38.dp && d.phase==DeskPhase.PLAY && d.hand.isNotEmpty()
@@ -169,9 +170,13 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
             }
             LaunchedEffect(d.hand,d.top,d.counts,d.trick,d.lastTrick,d.phase,d.khaj,d.handAnim?.id,d.penalty) {
                 val lastState=old
-                if (d.uno && added.isNotEmpty()) {
+                val lastAdded = if (d.uno && d.hand != lastState.hand) {
+                    val previous = lastState.hand.mapTo(hashSetOf()) { it.key }
+                    d.hand.indexOfLast { it.key !in previous }
+                } else -1
+                if (lastAdded >= 0) {
                     filter=-1
-                    page=d.hand.indexOf(added.last()).coerceAtLeast(0)/base.pageSize
+                    page=lastAdded/base.pageSize
                     withFrameNanos { }
                 } else if(!large) { page=0;filter=-1 }
                 else page=current
@@ -210,7 +215,7 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                             } else {
                                 val note=when {
                                     d.uno -> d.caption
-                                    d.khaj != null -> "خاج "+d.khaj.clubs[d.me%2].toPersianDigits()+" · سور "+d.khaj.surs[d.me%2].toPersianDigits()
+                                    d.khaj != null ->  "سور "+d.khaj.surs[d.me%2].toPersianDigits()
                                     d.phase==DeskPhase.BURY && d.fresh.isNotEmpty() -> "نقطهٔ طلایی · کارت تازه"
                                     d.phase==DeskPhase.TRUMP && d.turn==d.me -> "حاکم تویی"
                                     d.trick.isNotEmpty() -> "خال زمین  "+d.trick.first().card.suit?.let { it.symbol+" "+it.persian }.orEmpty()
@@ -222,7 +227,7 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                         if(hasPanel) DeskControls(d,action)
                     }
                     Column(Modifier.width(usable).padding(bottom=10.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                        chunk.chunked(spec.columns).forEach { row ->
+                        rows.forEach { row ->
                             Row(Modifier.padding(top=rowGap),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                                 row.forEachIndexed { index,c ->
                                     key(c.key) {
@@ -310,7 +315,7 @@ private fun TouchCard(c:DeskCard,d:DeskState,m:DeskMotion,w:Dp,offset:Float,chos
     val interactive=d.enabled&&allowed
     val dragEnabled=interactive&&d.phase==DeskPhase.PLAY
     val drop by rememberUpdatedState(onDrop)
-    val covered=m.drag?.key==c.key || m.flights.any { it.hideKey==c.key }
+    val covered by remember(m,c.key) { derivedStateOf { m.covered(c.key) } }
     val gesture=if(!dragEnabled) Modifier else Modifier.pointerInput(c.key,d.turn,w) {
         try {
             detectDragGestures(
@@ -336,7 +341,7 @@ private fun TouchCard(c:DeskCard,d:DeskState,m:DeskMotion,w:Dp,offset:Float,chos
     Box(Modifier.width(w).height(w*1.42f).onGloballyPositioned { m.locations[c.key]=it.centerOnScreen() }
         .semantics(mergeDescendants=true) { contentDescription=c.label;selected=lifted }
         .then(gesture).then(if(interactive) Modifier.clickable { onTap(c.key) } else Modifier)) {
-        Box(Modifier.offset { IntOffset(0,lift.roundToPx()) }.rotate(tilt).alpha(when {
+        Box(Modifier.offset { IntOffset(0,lift.roundToPx()) }.graphicsLayer { rotationZ=tilt }.alpha(when {
             covered -> 0f
             !allowed && d.enabled && d.phase==DeskPhase.PLAY -> .76f
             else -> 1f

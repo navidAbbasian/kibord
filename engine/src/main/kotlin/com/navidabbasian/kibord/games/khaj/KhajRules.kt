@@ -11,7 +11,10 @@ data class KhajView(
     val clubs: List<Int>, val surs: List<Int>, val round: Int, val last: Card?,
     val taken: List<Card>, val sur: Boolean, val points: List<Int>,
     val summary: List<KhajTally> = emptyList(),
-)
+) {
+    val totalDeals get() = if (counts.size == 4) 3 else 6
+    val dealNumber get() = (totalDeals - stock / (if (counts.size == 4) 16 else 8)).coerceIn(1,totalDeals)
+}
 
 @Serializable
 data class KhajTally(val cards: Int, val clubs: Int, val surs: Int) {
@@ -32,14 +35,21 @@ data class KhajState(
     val lastPlay: KhajView? = null,
 ) {
     fun view() = KhajView(table, hands.map { it.size }, stock.size, scores,
-        piles.map { cards -> cards.count { it.suit == Suit.CLUBS } }, surs, round, last, taken, sur, points, summary)
+        // Never expose running club totals. After a redeal the live piles are already empty.
+        if (points.isEmpty()) listOf(0,0) else List(2) { side ->
+            captures.filter { it.seat % 2 == side }.sumOf { capture ->
+                capture.cards.count { it.suit == Suit.CLUBS }
+            }
+        }, surs, round, last, taken, sur, points, summary)
 }
 
 object KhajRules {
     const val TARGET = 62
     const val LAST_PLAY_MILLIS = 2300
-    const val SCORE_MILLIS = 7000
+    const val SCORE_MILLIS = 20_000
     const val DEAL_MILLIS = 1500
+    const val FINAL_DEAL_MILLIS = 3400
+    fun dealMillis(stock: Int) = if (stock == 0) FINAL_DEAL_MILLIS else DEAL_MILLIS
 
     private fun deal(deck: List<Card>, players: Int) = List(players) { deck.subList(4*it,4*it+4) }
 

@@ -420,19 +420,19 @@ class PostgresIntegrationTest {
             val take=com.navidabbasian.kibord.games.khaj.KhajRules.choices(card,view.scene.khaj!!.table).first()
             arena.command(current,Command(Op.PLAY,id=view.id,seq=view.seq+1,value=card.id,
                 target=take.joinToString(","){ c->c.id }))
-            if(it<47) { t+=2000; arena.tick() }
+            if(it<47) { t+=4000; arena.tick() }
         }
         val a=clients.first()
         val b=clients.last()
         val last=a.snapshot().match!!
-        assertEquals(9300,last.breakMillis)
+        assertEquals(22300,last.breakMillis)
         assertEquals("آخرین برگ",last.scene.transition)
         assertTrue(last.scene.cards.isEmpty())
         assertEquals(last.scene,b.snapshot().match!!.scene)
         t+=2300
         arena.tick()
         val score=a.snapshot().match!!
-        assertEquals(7000,score.breakMillis)
+        assertEquals(20000,score.breakMillis)
         assertEquals(30,score.seconds)
         assertEquals(score.scene.khaj,b.snapshot().match!!.scene.khaj)
         val next=clients.first { it.snapshot().match!!.run { turn==seat } }
@@ -447,8 +447,8 @@ class PostgresIntegrationTest {
         arena.close(b)
         t+=10_000
         arena.open(ArenaService.Client(b.user))
-        assertEquals(5000,a.snapshot().match!!.breakMillis)
-        t+=5000
+        assertEquals(18000,a.snapshot().match!!.breakMillis)
+        t+=18000
         arena.tick()
         assertEquals(0,a.snapshot().match!!.breakMillis)
         assertEquals(30,a.snapshot().match!!.seconds)

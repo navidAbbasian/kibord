@@ -3,6 +3,7 @@ package com.navidabbasian.kibord.games.hokm
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +37,8 @@ internal fun HokmPlayScreen(state:HokmUiState,viewModel:HokmViewModel) {
     val team=game.teamOf(seat)
     val other=if(team==0) 1 else 0
     val debt=state.debtorPick?.debtor==me
-    val myHand=game.hands.getOrNull(me).orEmpty().sortedForHand(game.trump)
+    val rawHand=game.hands.getOrNull(me).orEmpty()
+    val myHand=remember(rawHand,game.trump) { rawHand.sortedForHand(game.trump) }
     val phase=when(game.phase) {
         HokmPhase.CHOOSE_TRUMP -> DeskPhase.TRUMP
         HokmPhase.PLAYING -> DeskPhase.PLAY
@@ -65,7 +67,7 @@ internal fun HokmPlayScreen(state:HokmUiState,viewModel:HokmViewModel) {
         draft=draft,actions=if(me<0) emptyList() else draftActions(draft),
         collected=publicTricks(game.played,game.playerCount,game.hakem,game.trump),
         game=CardGame.HOKM,me=seat,names=names,counts=game.hands.map { it.size },
-        turn=turn,hand=myHand.map(::DeskCard),legal=legal.mapTo(mutableSetOf()) { it.id },enabled=enabled,phase=phase,
+        turn=turn,hand=remember(myHand) { myHand.map(::DeskCard) },legal=legal.mapTo(mutableSetOf()) { it.id },enabled=enabled,phase=phase,
         leftScore=if(game.isMordabadi) "" else "اونا "+tricks[other].toPersianDigits(),
         rightScore=if(game.isMordabadi) "" else "ما "+tricks[team].toPersianDigits(),
         subtitle=if(game.isMordabadi) "مردابادی · "+sideInfo[seat].orEmpty()

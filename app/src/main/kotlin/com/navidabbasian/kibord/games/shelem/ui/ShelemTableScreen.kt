@@ -2,6 +2,7 @@ package com.navidabbasian.kibord.games.shelem.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.navidabbasian.kibord.core.cards.*
@@ -29,7 +30,8 @@ fun ShelemTableScreen(state:ShelemUiState,game:ShelemState,viewModel:ShelemViewM
         else -> game.turn
     }
     val mine=turn==me && !state.dealing && game.trickWinner==null
-    val hand=game.hands[me].sortedForHand(game.trump)
+    val rawHand=game.hands[me]
+    val hand=remember(rawHand,game.trump) { rawHand.sortedForHand(game.trump) }
     val ids=when(phase) {
         DeskPhase.BURY -> hand
         DeskPhase.PLAY -> ShelemEngine.legalPlaysFor(game,me)
@@ -40,7 +42,7 @@ fun ShelemTableScreen(state:ShelemUiState,game:ShelemState,viewModel:ShelemViewM
     val desk=DeskState(
         collected=publicTricks(game.playedCards,4,game.declarer?:0,game.trump),
         game=CardGame.SHELEM,me=me,names=game.hands.indices.map(state::seatName),counts=game.hands.map { it.size },
-        turn=turn,hand=hand.map(::DeskCard),legal=ids,enabled=mine,phase=phase,
+        turn=turn,hand=remember(hand) { hand.map(::DeskCard) },legal=ids,enabled=mine,phase=phase,
         leftScore="اونا "+points(1-team),rightScore="ما "+points(team),
         caption=when(phase) {
             DeskPhase.BID -> "مزایده"

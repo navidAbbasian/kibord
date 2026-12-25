@@ -67,7 +67,7 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
     val desk=DeskState(
         game=CardGame.UNO,me=me,names=game.hands.indices.map(state::seatName),penalty=game.penalty,
         counts=game.hands.map { it.size },turn=game.turn,
-        hand=hand.map { DeskCard(it) },legal=UnoEngine.legalPlays(game,me).mapTo(mutableSetOf()) { it.id.toString() },
+        hand=remember(hand) { hand.map { DeskCard(it) } },legal=UnoEngine.legalPlays(game,me).mapTo(mutableSetOf()) { it.id.toString() },
         enabled=active&&pendingWild==null,
         subtitle=mode+" · "+game.totals[me].toPersianDigits()+" امتیاز",
         caption=when {

@@ -289,7 +289,7 @@ val moreGamesCatalog = listOf(
     ),
     GameInfo(
         id = "khaj",
-        title = "۷ خاج",
+        title = "۷ خاج (۴ برگ)",
         tagline = "چهاربرگ بازی کن، سور بزن و هفت خاج جمع کن",
         banner = R.drawable.banner_khaj,
         accent = Color(0xFF1E967C),

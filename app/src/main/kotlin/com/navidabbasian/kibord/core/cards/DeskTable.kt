@@ -4,6 +4,9 @@ import com.navidabbasian.kibord.online.ui.LocalSeatAvatars
 import com.navidabbasian.kibord.online.ui.PlayerAvatar
 
 import androidx.compose.animation.core.*
+import com.navidabbasian.kibord.games.khaj.KhajView
+import com.navidabbasian.kibord.games.khaj.KhajRules
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -138,7 +141,7 @@ private fun UnoPiles(d:DeskState,m:DeskMotion,w:Dp,action:(String)->Unit) {
                     d.top?.let { c ->
                         DeskFace(previous?:c,w,Modifier.rotate(-12f).offset(x=(-2).dp,y=1.dp))
                         DeskFace(previous?:c,w,Modifier.rotate(10f))
-                        if(m.flights.none { it.hideKey==c.key }) DeskFace(c,w,Modifier.rotate(-4f))
+                        if(!m.inFlight(c.key)) DeskFace(c,w,Modifier.rotate(-4f))
                     }
                 }
                 Row(Modifier.padding(top=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -233,7 +236,7 @@ private fun CenterPlay(d:DeskState,m:DeskMotion,w:Dp,action:(String)->Unit) {
                                 pathEffect=PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(),3.dp.toPx())))
                             drawRoundRect(if(active) FeltGold else FeltCream.copy(.36f),cornerRadius=CornerRadius(7.dp.toPx()),style=dash)
                         }
-                    } else if(m.flights.none { it.hideKey==c.key }) DeskFace(c,w)
+                    } else if(!m.inFlight(c.key)) DeskFace(c,w)
                 }
             }
         }
@@ -259,6 +262,7 @@ internal fun DeskStage(d:DeskState,m:DeskMotion,caption:String,modifier:Modifier
             }
             Seat(d,seat,m,compact,Modifier.align(alignment).padding(top=6.dp,start=3.dp,end=3.dp))
         }
+        val overTarget by remember(m) { derivedStateOf { m.drop } }
         val active=m.drag?.let { it.key in d.legal }==true
         val shade=androidx.compose.ui.graphics.lerp(if(d.isBlue) FeltBlue else FeltInk, FeltCream, .08f)
         val center = if (d.khaj!=null) Modifier.fillMaxWidth(if (d.team) .55f else .85f).height((maxHeight-if (d.team) 163.dp else 124.dp).coerceAtLeast(82.dp))
@@ -267,9 +271,15 @@ internal fun DeskStage(d:DeskState,m:DeskMotion,caption:String,modifier:Modifier
             .testTag("card-table-center")
             .onGloballyPositioned { m.middle=Rect(it.positionInRoot(),Size(it.size.width.toFloat(),it.size.height.toFloat())) }
             .then(if(active) Modifier.background(FeltGold.copy(.12f),RoundedCornerShape(20.dp))
-                .border(2.dp,if(m.drop) FeltGold else FeltCream.copy(.56f),RoundedCornerShape(20.dp)) else Modifier),
+                .border(2.dp,if(overTarget) FeltGold else FeltCream.copy(.56f),RoundedCornerShape(20.dp)) else Modifier),
             contentAlignment=Alignment.Center) {
             if (d.khaj!=null) KhajFloor(d.khaj,m) else CenterPlay(d,m,w,action)
+        }
+        TrickPiles(d, maxWidth)
+        d.khaj?.let { view ->
+            if (view.counts.all { it == 4 }) {
+                KhajDealNotice(view,Modifier.align(Alignment.Center))
+            }
         }
         val hit = d.penalty
         // The moving cards pass behind the notice so it stays legible throughout the deal.
@@ -279,7 +289,9 @@ internal fun DeskStage(d:DeskState,m:DeskMotion,caption:String,modifier:Modifier
             }
         }
         val myTurn=(hit?.seat ?: d.turn)==d.me
-        Row(Modifier.align(Alignment.BottomCenter).padding(horizontal=10.dp,vertical=2.dp)
+        val pileSpace = if (d.collected.isNotEmpty()) maxWidth*.30f else 0.dp
+        Row(Modifier.align(Alignment.BottomCenter).padding(start=pileSpace)
+            .padding(horizontal=10.dp,vertical=2.dp)
             .onGloballyPositioned { m.chairs[d.me]=it.centerOnScreen() }
             .background(shade,CircleShape).border(1.4.dp,if(myTurn) FeltGold else FeltMuted.copy(.28f),CircleShape)
             .padding(horizontal=7.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -325,11 +337,46 @@ private fun KhajFloor(view: com.navidabbasian.kibord.games.khaj.KhajView, m: Des
                             DeskFace(DeskCard(card),width,Modifier
                                 .onGloballyPositioned { m.floor[card.id]=it.centerOnScreen() }
                                 .semantics { contentDescription=card.persianName }
-                                .alpha(if(m.flights.any { it.hideKey==card.id }) 0f else 1f))
+                                .alpha(if(m.inFlight(card.id)) 0f else 1f))
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun KhajDealNotice(view: KhajView, modifier: Modifier) {
+    val last = view.stock == 0
+    val phase = remember(view.round,view.stock) { Animatable(0f) }
+    var finished by remember(view.round,view.stock) { mutableStateOf(false) }
+    LaunchedEffect(phase) {
+        val enter = if (last) 480 else 210
+        phase.animateTo(1f,tween(enter,easing=FastOutSlowInEasing))
+        if (last) {
+            phase.animateTo(1.09f,tween(220))
+            phase.animateTo(1f,tween(220))
+        }
+        delay((KhajRules.dealMillis(view.stock)-enter-240-(if(last) 440 else 0)).toLong())
+        phase.animateTo(0f,tween(240))
+        finished=true
+    }
+    if (finished) return
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        val shape=RoundedCornerShape(18.dp)
+        Column(modifier.graphicsLayer {
+            val t=phase.value
+            alpha=t.coerceIn(0f,1f)
+            translationY=(1-t)*(-size.height*.8f)
+            scaleX=.8f+.2f*t
+            scaleY=scaleX
+        }.background(FeltInk.copy(alpha=.96f),shape)
+            .border(if(last) 2.dp else 1.dp,FeltGold,shape).padding(horizontal=22.dp,vertical=10.dp),
+            horizontalAlignment=Alignment.CenterHorizontally) {
+            DeskText("دست "+view.dealNumber.toPersianDigits()+" از "+view.totalDeals.toPersianDigits(),17,FeltGold)
+            if(last) DeskText("دست آخره، سور نداره",19,FeltCream)
         }
     }
 }

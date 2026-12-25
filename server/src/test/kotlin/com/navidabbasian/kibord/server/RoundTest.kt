@@ -182,15 +182,21 @@ class RoundTest {
             when {
                 n==47 -> {
                     assertEquals(2,v.round)
-                    assertEquals(v.scores, v.points)
-                    assertEquals(v.points, v.summary.map { it.total })
-                    assertEquals(9300,game.breakMillis)
-                    val last = game.pausedScene(0,9300)
-                    assertEquals(52,last.collected.sumOf { it.cards.size })
+                    assertTrue(game.view(0).collected.isEmpty())
+                    assertEquals(listOf(0,0),v.clubs)
+                    assertEquals(22300,game.breakMillis)
+                    val last = game.pausedScene(0,game.breakMillis)
+                    assertTrue(last.collected.isEmpty())
                     assertTrue(last.cards.isEmpty())
-                    assertEquals(last,game.pausedScene(1,7001))
-                    assertEquals(v,game.pausedScene(0,7000).khaj)
+                    assertEquals(last,game.pausedScene(1,20001))
+                    val score=game.pausedScene(0,20000)
+                    val tally=checkNotNull(score.khaj)
+                    assertEquals(52,score.collected.sumOf { it.cards.size })
+                    assertEquals(13,tally.clubs.sum())
+                    assertEquals(tally.scores,tally.points)
+                    assertEquals(tally.points,tally.summary.map { it.total })
                 }
+                n==39 -> assertEquals(3400,game.breakMillis)
                 n%8==7 -> assertEquals(1500,game.breakMillis)
                 else -> assertEquals(0,game.breakMillis)
             }

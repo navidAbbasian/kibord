@@ -127,7 +127,8 @@ internal fun FeltBoard(blue:Boolean,modifier:Modifier) {
         val rng = Random(31)
         List(1700) { Offset(rng.nextFloat(),rng.nextFloat()) }
     }
-    Canvas(modifier) {
+    // Keep the static rail and felt in their own display list while the cards move.
+    Canvas(modifier.graphicsLayer { }) {
         val d = minOf(size.width/320f,size.height/270f)
         fun oval(inset:Float,tone:Brush,shift:Float=0f) {
             val p=inset*d

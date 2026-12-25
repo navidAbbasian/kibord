@@ -65,7 +65,7 @@ fun KhajGame(onExit: () -> Unit, model: KhajModel = viewModel()) {
     var dealing by remember(game) { mutableStateOf(refill) }
     LaunchedEffect(game) {
         if (refill) {
-            delay(KhajRules.DEAL_MILLIS.toLong())
+            delay(KhajRules.dealMillis(game.stock.size).toLong())
             dealing=false
         }
     }
@@ -78,16 +78,17 @@ fun KhajGame(onExit: () -> Unit, model: KhajModel = viewModel()) {
     }
     val finalPlay = last
     if (model.reviewing && finalPlay==null) {
-        KhajScore(game.view(),0,if(four) "حریف" else "ربات",Modifier.fillMaxSize().background(FeltInk).systemBarsPadding(),next=model::continuePlay)
+        KhajScore(game.view(),0,if(four) "حریف" else "ربات",Modifier.fillMaxSize().background(FeltInk).systemBarsPadding(),next=model::continuePlay,history=game.capturedHands())
     } else KhajDesk(finalPlay ?: game.view(), if (finalPlay!=null) emptyList() else game.hands[0], 0, game.turn, names,
         finalPlay==null && game.turn==0 && game.winner==null && !exit && !dealing, local=true, dealing=dealing,
-        history=if (game.points.isEmpty() || finalPlay!=null || game.winner!=null) game.capturedHands() else emptyList(),
         play=model::play)
     if (exit || game.winner!=null && last==null) {
         AlertDialog(onDismissRequest={if(exit) exit=false else onExit()},
             title={Text(when(game.winner) { 0 -> if(four) "تیم شما برد!" else "بردی!"; 1 -> if(four) "تیم حریف برد" else "ربات برد"; else -> "از بازی خارج می‌شی؟" })},
             text={
-                if(game.winner!=null) ScoreRows(game.view(),0,if (four) "حریف" else "ربات")
+                if(game.winner!=null) Column(Modifier.verticalScroll(rememberScrollState())) {
+                    ScoreRows(game.view(),0,if (four) "حریف" else "ربات",history=game.capturedHands())
+                }
                 else Text((if (four) "ما " else "تو ")+game.scores[0].toPersianDigits()+" · حریف "+game.scores[1].toPersianDigits())
             },
             confirmButton={ TextButton(onClick={ if(exit) exit=false else model.restart() }) {
@@ -101,24 +102,26 @@ fun KhajGame(onExit: () -> Unit, model: KhajModel = viewModel()) {
 @Composable
 internal fun KhajDesk(view: KhajView, hand: List<Card>, me: Int, turn: Int, names: List<String>,
                       enabled: Boolean, modifier: Modifier = Modifier, local: Boolean = false, dealing: Boolean = false,
-                      history: List<WonHand> = emptyList(), play: (Card,List<Card>) -> Unit) {
+                      play: (Card,List<Card>) -> Unit) {
     var choosing by remember(view.table,hand,turn,enabled) { mutableStateOf<Card?>(null) }
     val side = me%2
     val other = 1-side
     val four = names.size==4
+    val number=view.dealNumber.toPersianDigits()
+    val dealLabel=if(view.stock==0) "دست آخر · $number از $number · بدون سور"
+        else "دست $number از "+view.totalDeals.toPersianDigits()
     val desk = DeskState(
-        game=CardGame.KHAJ,collected=history,me=me,names=names,counts=view.counts,turn=turn,
-        hand=hand.sortedForHand().map(::DeskCard),legal=hand.mapTo(mutableSetOf()) { it.id },
+        game=CardGame.KHAJ,me=me,names=names,counts=view.counts,turn=turn,
+        hand=remember(hand) { hand.sortedForHand().map(::DeskCard) },legal=hand.mapTo(mutableSetOf()) { it.id },
         enabled=enabled && choosing==null, khaj=view,
         leftScore="حریف "+view.scores[other].toPersianDigits(),
         rightScore=(if(four) "ما " else "تو ")+view.scores[side].toPersianDigits(),
         subtitle="دور "+view.round.toPersianDigits()+" · تا ۶۲ امتیاز",
-        caption=if (four) "یار تو "+names[(me+2)%4]+" · "+view.stock.toPersianDigits()+" برگ" else if(view.stock==0) "پخش آخر" else "باقی‌مانده "+view.stock.toPersianDigits(),
-        bubbles=mapOf((if(four) (me+1)%4 else other) to ("خاج "+view.clubs[other].toPersianDigits()+"\nسور "+view.surs[other].toPersianDigits())),
+        caption=if (four) "یار تو "+names[(me+2)%4]+" · "+dealLabel else dealLabel,
+        bubbles=mapOf((if(four) (me+1)%4 else other) to ("سور "+view.surs[other].toPersianDigits())),
         status=when {
             view.counts.all { it==0 } -> "آخرین برگ"
-            dealing -> if (view.stock==0) "پخش آخر · چهار کارت تازه" else "پخش چهار کارت تازه"
-            view.points.isNotEmpty() -> "دست "+view.round.toPersianDigits()+" · "+if(turn==me) "شروع با توئه" else "شروع با "+names[turn]
+            dealing -> dealLabel
             view.sur -> if((turn+names.size-1)%2 == side) "سور برای ما! ۵ امتیاز" else "حریف سور زد"
             turn==me -> "نوبت توئه · جمع ۱۱ یا کارت هم‌تصویر"
             else -> "نوبت "+names[turn]

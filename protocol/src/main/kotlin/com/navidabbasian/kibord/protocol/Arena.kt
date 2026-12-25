@@ -24,7 +24,7 @@ enum class GameKind(val title: String, val seats: IntRange, private val teams: B
     HOKM("حکم", 2..4, true), SHELEM("شلم", 4..4, true),
     NAMES("اسم‌فامیل", 2..8, party = true), MAFIA("مافیا", 5..10, party = true),
     SPY("جاسوس", 3..10, party = true), INFILTRATOR("نفوذی", 3..10, party = true),
-    KHAJ("۷ خاج", 2..4, true);
+    KHAJ("۷ خاج (۴ برگ)", 2..4, true);
 
     val variants get() = GameVariant.entries.filter { it == GameVariant.DEFAULT || it.game == this }
 

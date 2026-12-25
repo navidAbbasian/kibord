@@ -111,8 +111,8 @@ class ArenaContentTest {
             collected=listOf(WonHand(0,cards)),transition="جمع کردن دست"))
         show(view)
         start()
-        rule.onNodeWithText("دست‌ها · ",substring=true).performClick()
-        rule.onNodeWithText("دست‌های جمع‌شده").assertExists()
+        rule.onNodeWithContentDescription("دست ۱ · تو").performClick()
+        rule.onNodeWithText("دست ۱ · برنده سارا").assertExists()
         rule.onNodeWithText("برگشت به میز").performClick()
         for (seat in players.indices) {
             rule.runOnIdle { show(view.copy(seat=seat,breakMillis=0,result=Finish(listOf(0),"پایان بازی",null,0,emptyList(),true))) }

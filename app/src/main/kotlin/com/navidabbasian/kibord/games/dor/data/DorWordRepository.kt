@@ -3,7 +3,6 @@ package com.navidabbasian.kibord.games.dor.data
 import android.content.Context
 import com.navidabbasian.kibord.core.content.wordIdentity
 import com.navidabbasian.kibord.core.content.ContentBank
-import com.navidabbasian.kibord.core.content.CustomContentStore
 import com.navidabbasian.kibord.core.content.PlayedContentStore
 import com.navidabbasian.kibord.games.dor.model.DorCategory
 import com.navidabbasian.kibord.games.dor.model.DorWord
@@ -36,20 +35,7 @@ class DorWordRepository(private val context: Context) {
         } catch (_: Exception) {
             fallbackCategories
         }
-        mergeCustomCategories()
         mergeCustomWords(customWordsJson)
-    }
-
-    /** کتگوری‌های سفارشیِ ساخته‌شده در تنظیمات را به بانک اضافه می‌کند */
-    private fun mergeCustomCategories() {
-        val text = CustomContentStore(context).getJson(CustomContentStore.DOR)
-        if (text.isBlank()) return
-        val custom = try {
-            json.decodeFromString<List<DorCategory>>(text)
-        } catch (_: Exception) {
-            return
-        }
-        categories = categories + custom.filter { c -> categories.none { it.id == c.id } }
     }
 
     /** کلمات سفارشی ذخیره‌شده در DataStore را به دسته‌های مربوط اضافه می‌کند */

@@ -34,7 +34,7 @@ import com.navidabbasian.kibord.online.*
 private enum class Page(val title:String) {
     MAIN(""), PRIVATE("میز خصوصی"), MATCH("حریف‌یابی"), ROOM("ورود با کد"), ACTIVE("میز من"),
     RANK("رتبه‌بندی"), SHOP("فروشگاه"), PROFILE("کارنامه"), ACCOUNT("حساب من"),
-    SETTINGS("تنظیمات"), GUIDE("راهنما")
+    BANK("بانک محتوا"), SETTINGS("تنظیمات"), GUIDE("راهنما")
 }
 private enum class Sheet { MENU, JOIN, NEARBY, GROUP, GAME, RULES, TOGETHER }
 private const val RECENT="recent_games"
@@ -112,10 +112,14 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
     LaunchedEffect(page,ui.connected) {
         if(page==Page.RANK && ui.ready && ranking==null) send(Command(Op.RANK,overall=true))
     }
-    if(page==Page.SETTINGS || page==Page.GUIDE) {
+    if(page==Page.SETTINGS || page==Page.GUIDE || page==Page.BANK) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             BackHeader(page.title,::back)
-            if(page==Page.SETTINGS) SettingsScreen(onOpenRoute=onOpenGame) else HowToPlayScreen()
+            when (page) {
+                Page.SETTINGS -> SettingsScreen(onOpenRoute=onOpenGame)
+                Page.BANK -> ContentStudioSection(account,user!=null)
+                else -> HowToPlayScreen()
+            }
         }
         return
     }
@@ -287,6 +291,7 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
                         GameModeRow("رتبه‌بندی","برترین بازیکن‌ها و دوستان",Icons.Default.EmojiEvents,true) { show(Page.RANK) }
                         if(user?.isGuest==false) GameModeRow("فروشگاه","جایزهٔ روزانه، مأموریت‌ها و نشان‌ها",Icons.Default.Storefront,true) { show(Page.SHOP) }
                         GameModeRow("تیم‌کشی","تقسیم بازیکن‌ها به تیم‌ها",Icons.Default.Shuffle,true) { dismiss();onOpenGame(Routes.TEAM_PICKER) }
+                        GameModeRow("بانک محتوا","کلمه‌ها، سؤال‌ها و دسته‌های من",Icons.Default.LibraryBooks,true) { show(Page.BANK) }
                         GameModeRow("راهنمای بازی‌ها","قوانین و نکته‌ها",Icons.AutoMirrored.Filled.MenuBook,true) { show(Page.GUIDE) }
                         GameModeRow("تنظیمات","ظاهر، صدا و تنظیمات بازی",Icons.Default.Settings,true) { show(Page.SETTINGS) }
                     }

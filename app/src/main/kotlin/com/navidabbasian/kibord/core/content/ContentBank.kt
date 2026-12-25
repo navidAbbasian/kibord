@@ -6,27 +6,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import com.navidabbasian.kibord.online.Endpoints
+import com.navidabbasian.kibord.protocol.Bank
+import com.navidabbasian.kibord.protocol.merge
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-/**
- * بانک محتوای بازی‌ها: بارگذاری فایل‌های JSON از کش محلی (filesDir/content)
- * و در نبودش از assets؛ به‌علاوه به‌روزرسانی دوره‌ای از مخزن گیت‌هاب.
- *
- * منبع به‌روزرسانی همان مخزن اپ است: با هر push روی شاخه‌ی main،
- * نسخه‌های نصب‌شده حداکثر ظرف یک روز بانک تازه را می‌گیرند.
- */
 object ContentBank {
-
     private const val TAG = "ContentBank"
-    private const val BASE_URL =
-        "https://raw.githubusercontent.com/navidAbbasian/kibord/main/app/src/main/assets/"
-    private val FILES = listOf(
-        "words.json", "pantomime.json", "gandegoo.json",
-        "taboo.json", "forehead.json", "spy.json", "proverbs.json", "nofoozi.json", "esmramz.json",
-        "sedasazi.json", "esmfamilsorati.json",
-    )
+    private val refreshLock = Mutex()
+    private val FILES = Bank.entries.map { it.file } + "pantomime.json"
 
     private const val PREFS = "kibord_content_bank"
     private const val KEY_LAST_CHECK = "last_check_millis"
@@ -38,7 +32,7 @@ object ContentBank {
      * اگر نسخه‌ی اپ عوض شده، کش دانلودی پاک می‌شود تا بانک‌های تازه‌ی
      * داخل اپ زیر کشِ کهنه پنهان نمانند؛ اولین چک بعدی دوباره دانلود می‌کند.
      */
-    private fun dropStaleCacheOnAppUpdate(context: Context) {
+    @Synchronized private fun dropStaleCacheOnAppUpdate(context: Context) {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val current = try {
             @Suppress("DEPRECATION")
@@ -54,6 +48,12 @@ object ContentBank {
 
     /** متن یک فایل بانک: اول کش دانلودشده، بعد نسخه‌ی داخل اپ */
     fun open(context: Context, name: String): String {
+        val raw = official(context,name)
+        val bank = Bank.entries.find { it.file == name } ?: return raw
+        return runCatching { bank.merge(raw,CustomContentStore(context).items(bank)) }.getOrDefault(raw)
+    }
+
+    internal fun official(context: Context, name: String): String {
         dropStaleCacheOnAppUpdate(context)
         val cached = cacheFile(context, name)
         if (cached.exists()) {
@@ -68,7 +68,7 @@ object ContentBank {
     }
 
     /**
-     * اگر از آخرین بررسی بیش از یک روز گذشته، بانک‌ها را از گیت‌هاب تازه می‌کند.
+     * اگر از آخرین بررسی بیش از یک روز گذشته، بانک‌ها را از سرور بازی تازه می‌کند.
      * خطای شبکه بی‌صدا نادیده گرفته می‌شود؛ بازی همیشه با بانک موجود بالا می‌آید.
      */
     suspend fun refreshIfStale(context: Context) {
@@ -78,8 +78,12 @@ object ContentBank {
         refreshNow(context)
     }
 
-    /** به‌روزرسانی فوری همه‌ی بانک‌ها (دکمه‌ی تنظیمات) — true یعنی همه با موفقیت بررسی شدند */
+    /** به‌روزرسانی فوری همه‌ی بانک‌ها (بانک محتوا) — true یعنی همه با موفقیت بررسی شدند */
     suspend fun refreshNow(context: Context): Boolean = withContext(Dispatchers.IO) {
+        refreshLock.withLock { refresh(context) }
+    }
+
+    private fun refresh(context: Context): Boolean {
         dropStaleCacheOnAppUpdate(context)
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         var anyFailure = false
@@ -95,12 +99,13 @@ object ContentBank {
         if (!anyFailure) {
             prefs.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
         }
-        !anyFailure
+        return !anyFailure
     }
 
     private fun downloadIfChanged(context: Context, name: String) {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val connection = URL(BASE_URL + name).openConnection() as HttpURLConnection
+        val connection = URL("${Endpoints.api}/api/v1/content/$name").openConnection() as HttpURLConnection
+        connection.instanceFollowRedirects = false
         connection.connectTimeout = 10_000
         connection.readTimeout = 15_000
         // فقط وقتی کشِ سالم داریم ۳۰۴ معنا دارد؛ وگرنه دانلود کامل لازم است
@@ -113,7 +118,17 @@ object ContentBank {
             when (connection.responseCode) {
                 HttpURLConnection.HTTP_NOT_MODIFIED -> return
                 HttpURLConnection.HTTP_OK -> {
-                    val payload = connection.inputStream.use { it.readBytes() }
+                    val payload = connection.inputStream.use { input ->
+                        val out = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(16384)
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            require(out.size()+n <= 12*1024*1024)
+                            out.write(buffer,0,n)
+                        }
+                        out.toByteArray()
+                    }
                     // Do not let an older remote bank replace the expanded bundled version.
                     val bundledBytes = context.assets.open(name).use { it.available() }
                     require(payload.size >= bundledBytes / 2) { "بانک $name از نسخهٔ داخلی خیلی کوچک‌تر است" }
@@ -122,10 +137,7 @@ object ContentBank {
                     val target = cacheFile(context, name)
                     val temp = File(target.parentFile, "$name.tmp")
                     temp.writeText(text)
-                    if (!temp.renameTo(target)) {
-                        target.writeText(text)
-                        temp.delete()
-                    }
+                    check(temp.renameTo(target))
                     connection.getHeaderField("ETag")?.let {
                         prefs.edit().putString(KEY_ETAG_PREFIX + name, it).apply()
                     }
@@ -149,5 +161,15 @@ object ContentBank {
         val dir = File(context.filesDir, "content")
         if (!dir.exists()) dir.mkdirs()
         return File(dir, name)
+    }
+}
+
+@androidx.compose.runtime.Composable
+internal fun simpleBankWords(bank: Bank): List<String> {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return androidx.compose.runtime.remember(bank) {
+        val stock = Json.parseToJsonElement(ContentBank.official(context,bank.file)).jsonArray
+            .map { it.jsonObject.getValue("word").jsonPrimitive.content }
+        (CustomContentStore(context).items(bank).map { it.text } + stock).distinct()
     }
 }

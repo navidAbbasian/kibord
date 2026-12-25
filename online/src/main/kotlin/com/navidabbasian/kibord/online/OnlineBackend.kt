@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.online
 
+import com.navidabbasian.kibord.protocol.BankProposal
+import com.navidabbasian.kibord.protocol.BankReceipt
 import com.navidabbasian.kibord.protocol.AuthResponse
 import com.navidabbasian.kibord.protocol.Avatar
 import com.navidabbasian.kibord.protocol.AvailabilityResponse
@@ -25,6 +27,7 @@ internal interface OnlineBackend {
     suspend fun guest(): AuthResponse
     suspend fun me(token: String): UserDto
     suspend fun changeAvatar(token: String, key: String, jpeg: ByteArray?): UserDto = throw ApiFailure(404,null)
+    suspend fun propose(token: String, data: BankProposal): BankReceipt = throw ApiFailure(404,null)
     suspend fun avatarPhoto(token: String, key: String): ByteArray = throw ApiFailure(404,null)
 }
 
@@ -57,6 +60,9 @@ internal class AccountApi(
         }
         return request("me/avatar/$choice", body=if (jpeg==null) "{}" else null, token=token, jpeg=jpeg)
     }
+
+    override suspend fun propose(token: String, data: BankProposal): BankReceipt =
+        request("content/suggestions",body=json.encodeToString(data),token=token)
 
     override suspend fun avatarPhoto(token: String, key: String): ByteArray {
         require(Avatar.isPhoto(key))

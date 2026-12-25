@@ -238,7 +238,8 @@ fun EfLobbyScreen(
 
             // ---- موضوعات ----
             SettingLabel("🗂 موضوعات این بازی (${snapshot.settings.topics.size.toPersianDigits()} تا)")
-            val allTopics = (DEFAULT_TOPICS + snapshot.settings.topics).distinct()
+            val fromBank = com.navidabbasian.kibord.core.content.simpleBankWords(com.navidabbasian.kibord.protocol.Bank.FAMILY)
+            val allTopics = (DEFAULT_TOPICS + fromBank + snapshot.settings.topics).distinct()
             allTopics.chunked(3).forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),

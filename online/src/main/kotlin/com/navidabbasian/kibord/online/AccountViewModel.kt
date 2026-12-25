@@ -122,6 +122,9 @@ class AccountViewModel internal constructor(
         }
     }
 
+    suspend fun proposeContent(data: com.navidabbasian.kibord.protocol.BankProposal) =
+        backend.propose(requireNotNull(token),data)
+
     suspend fun avatarPhoto(key: String): ByteArray =
         backend.avatarPhoto(requireNotNull(token), key)
 

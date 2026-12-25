@@ -2,7 +2,6 @@ package com.navidabbasian.kibord.games.gandegoo.data
 
 import android.content.Context
 import com.navidabbasian.kibord.core.content.ContentBank
-import com.navidabbasian.kibord.core.content.CustomContentStore
 import com.navidabbasian.kibord.core.content.PlayedContentStore
 import com.navidabbasian.kibord.games.gandegoo.model.GgCategory
 import com.navidabbasian.kibord.games.gandegoo.model.GgQuestion
@@ -22,7 +21,6 @@ class GandeGooRepository(private val context: Context) {
 
     private val json = Json { ignoreUnknownKeys = true }
     private val playedStore = PlayedContentStore(context)
-    private val customStore = CustomContentStore(context)
 
     var allCategories: List<GgCategory> = emptyList()
         private set
@@ -34,19 +32,7 @@ class GandeGooRepository(private val context: Context) {
         } catch (_: Exception) {
             fallback
         }
-        val custom = try {
-            val text = customStore.getJson(CustomContentStore.GANDEGOO)
-            if (text.isBlank()) emptyList()
-            else json.decodeFromString<List<GgCategory>>(text)
-        } catch (_: Exception) {
-            emptyList()
-        }
-        // سوال‌های سفارشیِ هم‌شناسه با دسته‌های بانک، داخل همان دسته ادغام می‌شوند
-        val merged = base.map { b ->
-            val extra = custom.firstOrNull { it.id == b.id } ?: return@map b
-            b.copy(questions = (b.questions + extra.questions).distinct())
-        }
-        allCategories = (merged + custom.filter { c -> base.none { it.id == c.id } })
+        allCategories = base
             .filter { cat -> TIERS.all { tier -> cat.questions.any { it.points == tier } } }
     }
 

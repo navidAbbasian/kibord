@@ -120,6 +120,10 @@ internal fun WaWriteScreen(
                     badge = "🏷️",
                     tilt = -1f,
                 )
+                val suggestions = com.navidabbasian.kibord.core.content.simpleBankWords(com.navidabbasian.kibord.protocol.Bank.WHO)
+                androidx.compose.material3.TextButton(onClick={
+                    suggestions.filterNot { it==state.myDraft }.randomOrNull()?.let(onDraftChanged)
+                }) { Text("پیشنهاد از بانک محتوا") }
                 Spacer(modifier = Modifier.height(16.dp))
                 KButton(
                     text = "فرستادم 🤐",

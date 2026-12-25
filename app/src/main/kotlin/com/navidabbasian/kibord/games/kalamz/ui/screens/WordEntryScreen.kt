@@ -165,6 +165,15 @@ fun WordEntryScreen(
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
+            item {
+                val options = com.navidabbasian.kibord.core.content.simpleBankWords(com.navidabbasian.kibord.protocol.Bank.KALAMZ)
+                androidx.compose.material3.TextButton(onClick={
+                    val pool = (options - words.toSet()).shuffled().iterator()
+                    words = words.map { if (it.isBlank() && pool.hasNext()) pool.next() else it }
+                },enabled=!allWordsFilled && options.any { it !in words }) {
+                    Text("پر کردن جای خالی از بانک محتوا")
+                }
+            }
             itemsIndexed(words) { index, word ->
                 // BringIntoViewRequester → وقتی فیلد فوکوس می‌گیره خودش رو از زیر کیبورد می‌کشه بیرون
                 val bringIntoViewRequester = remember { BringIntoViewRequester() }

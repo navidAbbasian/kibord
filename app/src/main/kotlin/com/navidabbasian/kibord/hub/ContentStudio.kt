@@ -1,699 +1,271 @@
 package com.navidabbasian.kibord.hub
 
-import com.navidabbasian.kibord.core.ui.theme.bestContent
-import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
-import com.navidabbasian.kibord.core.ui.components.KiPill
-import com.navidabbasian.kibord.core.ui.components.kiPanel
-import com.navidabbasian.kibord.core.ui.theme.brandAccent
-import com.navidabbasian.kibord.core.ui.theme.kiShape
-import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.content.ContentBank
 import com.navidabbasian.kibord.core.content.CustomContentStore
-import com.navidabbasian.kibord.core.ui.components.BlobTextField
-import com.navidabbasian.kibord.core.ui.components.KButton
-import com.navidabbasian.kibord.core.ui.components.KButtonStyle
-import com.navidabbasian.kibord.core.ui.components.StickerTitle
-import com.navidabbasian.kibord.core.ui.theme.VioletPrimary
-import com.navidabbasian.kibord.core.ui.theme.kiExtras
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.core.util.toPersianDigits
-import com.navidabbasian.kibord.games.dor.model.DorCategory
-import com.navidabbasian.kibord.games.dor.model.DorWord
-import com.navidabbasian.kibord.games.gandegoo.data.GandeGooRepository
-import com.navidabbasian.kibord.games.gandegoo.model.GgCategory
-import com.navidabbasian.kibord.games.gandegoo.model.GgQuestion
-import com.navidabbasian.kibord.games.pantomime.model.PCategory
-import kotlinx.coroutines.launch
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import kotlin.math.abs
+import com.navidabbasian.kibord.online.AccountViewModel
+import com.navidabbasian.kibord.protocol.*
+import kotlinx.coroutines.*
 
-/**
- * استودیوی محتوا در تنظیمات: به‌روزرسانی دستی بانک از گیت‌هاب،
- * ساخت کتگوری سفارشی برای دور/گنده‌گو/پانتومیم و ارسال پیشنهاد به مخزن.
- */
-
-private enum class ContentDialog { DOR, GANDEGOO, PANTOMIME, MY_CONTENT }
-
-private val json = Json { ignoreUnknownKeys = true }
+internal val Bank.info get() = playCatalog.first { it.id==game }
+private val Bank.tiers get() = when(this) {
+    Bank.GANDEGOO -> listOf(20,40,60)
+    Bank.SEDA -> listOf(2,4,6)
+    Bank.DOR -> listOf(1,2,3)
+    else -> emptyList()
+}
 
 @Composable
-fun ContentStudioSection() {
+internal fun ContentStudioSection(account: AccountViewModel, connected: Boolean) {
     val context = LocalContext.current
+    val store = remember { CustomContentStore(context) }
+    var selected by rememberSaveable { mutableStateOf<Bank?>(null) }
+    var all by remember { mutableStateOf<Map<Bank,List<BankItem>>>(emptyMap()) }
+    var status by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val sound = LocalSoundManager.current
-    var updating by remember { mutableStateOf(false) }
-    var dialog by remember { mutableStateOf<ContentDialog?>(null) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        KButton(
-            text = if (updating) "⏳ در حال به‌روزرسانی…" else "🔄 به‌روزرسانی بانک کلمات و سوالات",
-            enabled = !updating,
-            accent = brandAccent,
-            onClick = {
-                sound?.playButtonClick()
-                updating = true
-                scope.launch {
-                    val ok = ContentBank.refreshNow(context)
-                    updating = false
-                    Toast.makeText(
-                        context,
-                        if (ok) "بانک محتوا تازه شد ✅ از بازی بعدی فعال است"
-                        else "به‌روزرسانی نشد — اینترنت را بررسی کنید",
-                        Toast.LENGTH_LONG,
-                    ).show()
+    LaunchedEffect(Unit) {
+        all = withContext(Dispatchers.IO) {
+            store.importDorWords()
+            Bank.entries.associateWith(store::items)
+        }
+    }
+    val bank = selected
+    BackHandler(bank!=null) { selected=null; status="" }
+    if (bank == null) {
+        LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),
+            verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            item {
+                Text("بانک بازی‌ها",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+                Text("بازی رو انتخاب کن و محتوای خودت رو بساز. بدون اینترنت هم می‌تونی بازی کنی.",
+                    style=MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick={
+                    busy=true
+                    scope.launch {
+                        try {
+                            status=if(ContentBank.refreshNow(context)) "بانک بازی‌ها به‌روزه."
+                                else "به‌روزرسانی کامل نشد. محتوای قبلی در دسترسه."
+                        } finally { busy=false }
+                    }
+                },enabled=!busy) {
+                    Icon(Icons.Default.Refresh,null)
+                    Text(if(busy) " در حال بررسی…" else " به‌روزرسانی بانک عمومی")
                 }
-            },
-        )
-        KButton(
-            text = "💣 محتوای جدید برای دُور",
-            style = KButtonStyle.Glass,
-            accent = brandAccent,
-            onClick = { sound?.playButtonClick(); dialog = ContentDialog.DOR },
-        )
-        KButton(
-            text = "😏 محتوای جدید برای گنده‌گو",
-            style = KButtonStyle.Glass,
-            accent = brandAccent,
-            onClick = { sound?.playButtonClick(); dialog = ContentDialog.GANDEGOO },
-        )
-//         KButton(
-//             text = "🎭 محتوای جدید برای پانتومیم",
-//             style = KButtonStyle.Glass,
-//             accent = brandAccent,
-//             onClick = { sound?.playButtonClick(); dialog = ContentDialog.PANTOMIME },
-//         )
-        KButton(
-            text = "📚 محتوای من — دیدنِ افزوده‌های محلی",
-            style = KButtonStyle.Glass,
-            accent = brandAccent,
-            onClick = { sound?.playButtonClick(); dialog = ContentDialog.MY_CONTENT },
-        )
-        KButton(
-            text = "📤 ارسال محتوای من به گیت‌هاب",
-            style = KButtonStyle.Glass,
-            accent = brandAccent,
-            onClick = { sound?.playButtonClick(); sendCustomContentToGitHub(context) },
-        )
-    }
-
-    when (dialog) {
-        ContentDialog.DOR -> DorCategoryDialog(onDismiss = { dialog = null })
-        ContentDialog.GANDEGOO -> GgCategoryDialog(onDismiss = { dialog = null })
-        ContentDialog.PANTOMIME -> PantoCategoryDialog(onDismiss = { dialog = null })
-        ContentDialog.MY_CONTENT -> MyContentDialog(onDismiss = { dialog = null })
-        null -> Unit
-    }
-}
-
-// ---- دیالوگ‌های ساخت کتگوری ----
-
-@Composable
-private fun DorCategoryDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    var name by remember { mutableStateOf("") }
-    var emoji by remember { mutableStateOf("") }
-    var wordsText by remember { mutableStateOf("") }
-    val words = parseItems(wordsText)
-    val valid = name.isNotBlank() && words.size >= 30
-
-    ContentDialogFrame(title = "کتگوری دُور", onDismiss = onDismiss) {
-        BlobTextField(value = name, onValueChange = { name = it }, placeholder = "نام کتگوری", color = brandAccent, badge = "🏷️")
-        Spacer(modifier = Modifier.height(8.dp))
-        BlobTextField(value = emoji, onValueChange = { emoji = it }, placeholder = "ایموجی (اختیاری)", color = brandAccent, badge = "😀")
-        Spacer(modifier = Modifier.height(8.dp))
-        GlassTextArea(
-            value = wordsText,
-            onValueChange = { wordsText = it },
-            placeholder = "کلمه‌ها — هر کدام در یک خط یا با ویرگول جدا (حداقل ۳۰ تا)",
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "تعداد کلمات: ${words.size} از حداقل ۳۰",
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (valid) MaterialTheme.colorScheme.onSurfaceVariant else kiExtras.danger,
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        DialogButtons(saveEnabled = valid, onDismiss = onDismiss) {
-            val id = customId(name)
-            appendCustomCategory(context, CustomContentStore.DOR,
-                DorCategory(id = id, name = name.trim(), emoji = emoji.trim().ifBlank { "✨" },
-                    words = words.map { DorWord(it, id) })
-            ) { list -> json.encodeToString(list) }
-            onDismiss()
-        }
-    }
-}
-
-@Composable
-private fun GgCategoryDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    var addToExisting by remember { mutableStateOf(false) }
-
-    ContentDialogFrame(title = "محتوای گنده‌گو", onDismiss = onDismiss) {
-        // ---- سوییچ: دسته‌ی جدید یا افزودن به دسته‌ی موجود ----
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(false to "دسته‌ی جدید", true to "سوال برای دسته‌ی موجود").forEach { (mode, label) ->
-                val selected = addToExisting == mode
-                if (isSkinnedStyle) {
-                    KiPill(text = label, selected = selected, onClick = { addToExisting = mode }, accent = brandAccent, fontSize = 13.sp)
-                } else Text(
-                    text = label,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (selected) androidx.compose.ui.graphics.Color.White
-                    else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .background(
-                            if (selected) brandAccent else kiExtras.glass,
-                            kiShapePercent(50)
-                        )
-                        .border(
-                            1.dp,
-                            if (selected) brandAccent else kiExtras.glassBorder,
-                            kiShapePercent(50)
-                        )
-                        .clickable { addToExisting = mode }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                )
+                if (status.isNotEmpty()) Text(status)
+            }
+            items(Bank.entries.chunked(2)) { pair ->
+                Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    for (game in pair) Box(Modifier.weight(1f).height(112.dp).clip(kiShape(17.dp))
+                        .clickable(enabled=all.isNotEmpty()) { status=""; selected=game }) {
+                        Image(painterResource(game.info.banner),null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+                        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(.93f))))
+                            .padding(10.dp),verticalArrangement=Arrangement.Bottom) {
+                            Text(game.info.title,color=Color.White,fontWeight=FontWeight.Bold)
+                            val count=all[game].orEmpty().size
+                            Text(if(count>0) count.toPersianDigits()+" مورد شخصی" else "+ افزودن "+game.prompt,
+                                color=Color.White,style=MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    if(pair.size==1) Spacer(Modifier.weight(1f))
+                }
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (addToExisting) GgAddToExistingContent(onDismiss = onDismiss)
-        else GgNewCategoryContent(onDismiss = onDismiss)
+        return
     }
-}
 
-/** ساخت دسته‌ی کاملاً جدید با یک سوال در هر سطح */
-@Composable
-private fun GgNewCategoryContent(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    var name by remember { mutableStateOf("") }
-    var emoji by remember { mutableStateOf("") }
-    var q20 by remember { mutableStateOf("") }
-    var q40 by remember { mutableStateOf("") }
-    var q60 by remember { mutableStateOf("") }
-    val valid = name.isNotBlank() && q20.isNotBlank() && q40.isNotBlank() && q60.isNotBlank()
-
-    BlobTextField(value = name, onValueChange = { name = it }, placeholder = "نام کتگوری", color = brandAccent, badge = "🏷️")
-    Spacer(modifier = Modifier.height(8.dp))
-    BlobTextField(value = emoji, onValueChange = { emoji = it }, placeholder = "ایموجی (اختیاری)", color = brandAccent, badge = "😀")
-    Spacer(modifier = Modifier.height(8.dp))
-    GlassTextArea(value = q20, onValueChange = { q20 = it }, placeholder = "سوال ساده (۲۰ امتیازی) — مثلاً: میوه‌ها نام ببرید", minHeight = 64.dp)
-    Spacer(modifier = Modifier.height(8.dp))
-    GlassTextArea(value = q40, onValueChange = { q40 = it }, placeholder = "سوال متوسط (۴۰ امتیازی)", minHeight = 64.dp)
-    Spacer(modifier = Modifier.height(8.dp))
-    GlassTextArea(value = q60, onValueChange = { q60 = it }, placeholder = "سوال سخت (۶۰ امتیازی)", minHeight = 64.dp)
-    Spacer(modifier = Modifier.height(12.dp))
-    DialogButtons(saveEnabled = valid, onDismiss = onDismiss) {
-        val id = customId(name)
-        appendGgQuestions(
-            context,
-            GgCategory(id = id, name = name.trim(), emoji = emoji.trim().ifBlank { "✨" }),
-            listOf(
-                GgQuestion(20, q20.trim()),
-                GgQuestion(40, q40.trim()),
-                GgQuestion(60, q60.trim()),
-            ),
-        )
-        onDismiss()
-    }
-}
-
-/** افزودن سوال‌های تازه به یکی از دسته‌های موجود بانک */
-@Composable
-private fun GgAddToExistingContent(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val bankCategories = remember {
-        try {
-            GandeGooRepository(context).apply { load() }.allCategories
-        } catch (_: Exception) {
-            emptyList()
+    val mine=all[bank].orEmpty()
+    val stock by produceState<Map<String,String>?>(null,bank) {
+        value=withContext(Dispatchers.IO) {
+            if(bank.grouped) bank.categories(ContentBank.official(context,bank.file)) else emptyMap()
         }
     }
-    var query by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf<GgCategory?>(null) }
-    var tier by remember { mutableIntStateOf(20) }
-    var questionsText by remember { mutableStateOf("") }
-    // سوال ممکن است ویرگول داشته باشد؛ فقط خط جدید جداکننده است
-    val questions = questionsText.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-    val filtered = remember(query, bankCategories) {
-        val q = query.trim()
-        if (q.isEmpty()) bankCategories else bankCategories.filter { q in it.name }
+    val groups=remember(stock,mine) { mine.filter { it.title.isNotBlank() }.associate { it.group to it.title } + stock.orEmpty() }
+    var editing by remember { mutableStateOf<Int?>(null) }
+    var deleting by remember { mutableStateOf<List<BankItem>>(emptyList()) }
+    var sending by remember { mutableStateOf<List<BankItem>>(emptyList()) }
+    fun save(items: List<BankItem>) {
+        store.save(bank,items)
+        all=all+(bank to items)
     }
-    val valid = selected != null && questions.isNotEmpty()
-
-    BlobTextField(value = query, onValueChange = { query = it }, placeholder = "جستجوی دسته…", color = brandAccent, badge = "🔍")
-    Spacer(modifier = Modifier.height(8.dp))
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(180.dp)
-            .kiPanel(kiShape(18.dp), strong = false, borderWidth = 1.dp),
-    ) {
-        LazyColumn(modifier = Modifier.fillMaxWidth().padding(6.dp)) {
-            items(count = filtered.size, key = { filtered[it].id }) { i ->
-                val cat = filtered[i]
-                val isSel = selected?.id == cat.id
-                Text(
-                    text = "${cat.emoji} ${cat.name}",
-                    fontSize = 14.sp,
-                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
-                    color = if (isSel) bestContent(brandAccent)
-                    else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp)
-                        .background(
-                            if (isSel) brandAccent else androidx.compose.ui.graphics.Color.Transparent,
-                            kiShape(12.dp)
-                        )
-                        .clickable { selected = cat }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                )
-            }
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal=16.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Text(bank.info.title,Modifier.weight(1f),style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+            TextButton(onClick={ selected=null; status="" }) { Text("همهٔ بازی‌ها") }
         }
-    }
-    Spacer(modifier = Modifier.height(10.dp))
-
-    // ---- سطح امتیازی سوال‌های جدید ----
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(20, 40, 60).forEach { t ->
-            val isSel = tier == t
-            if (isSkinnedStyle) KiPill(text = "${t.toPersianDigits()} امتیازی", selected = isSel, onClick = { tier = t }, accent = brandAccent, fontSize = 13.sp)
-            else Text(
-                text = "${t.toPersianDigits()} امتیازی",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isSel) androidx.compose.ui.graphics.Color.White
-                else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .background(
-                        if (isSel) brandAccent else kiExtras.glass,
-                        kiShapePercent(50)
-                    )
-                    .clickable { tier = t }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-            )
+        Text("محتوای من · "+mine.size.toPersianDigits(),fontWeight=FontWeight.Bold)
+        Text("ذخیره روی همین گوشی برای بازی‌های بعدی. فقط مواردی که خودت پیشنهاد بدی برای بررسی فرستاده می‌شن.",
+            style=MaterialTheme.typography.bodySmall)
+        Button(onClick={ editing=-1 },enabled=stock!=null,modifier=Modifier.fillMaxWidth()) {
+            Text("افزودن "+bank.prompt)
         }
-    }
-    Spacer(modifier = Modifier.height(10.dp))
-    GlassTextArea(
-        value = questionsText,
-        onValueChange = { questionsText = it },
-        placeholder = "سوال‌های جدید — هر سوال در یک خط",
-        minHeight = 96.dp,
-    )
-    Spacer(modifier = Modifier.height(6.dp))
-    Text(
-        text = if (selected == null) "یک دسته انتخاب کن"
-        else "افزودن ${questions.size.toPersianDigits()} سوال ${tier.toPersianDigits()} امتیازی به «${selected?.name}»",
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Bold,
-        color = if (valid) MaterialTheme.colorScheme.onSurfaceVariant else kiExtras.danger,
-    )
-    Spacer(modifier = Modifier.height(12.dp))
-    DialogButtons(saveEnabled = valid, onDismiss = onDismiss) {
-        selected?.let { cat ->
-            appendGgQuestions(context, cat, questions.map { GgQuestion(tier, it) })
-        }
-        onDismiss()
-    }
-}
-
-@Composable
-private fun PantoCategoryDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    var name by remember { mutableStateOf("") }
-    var emoji by remember { mutableStateOf("") }
-    var w2 by remember { mutableStateOf("") }
-    var w4 by remember { mutableStateOf("") }
-    var w6 by remember { mutableStateOf("") }
-    var golden by remember { mutableStateOf("") }
-    val words2 = parseItems(w2)
-    val words4 = parseItems(w4)
-    val words6 = parseItems(w6)
-    val valid = name.isNotBlank() && words2.size >= 3 && words4.size >= 3 && words6.size >= 3
-
-    ContentDialogFrame(title = "کتگوری پانتومیم", onDismiss = onDismiss) {
-        BlobTextField(value = name, onValueChange = { name = it }, placeholder = "نام کتگوری", color = brandAccent, badge = "🏷️")
-        Spacer(modifier = Modifier.height(8.dp))
-        BlobTextField(value = emoji, onValueChange = { emoji = it }, placeholder = "ایموجی (اختیاری)", color = brandAccent, badge = "😀")
-        Spacer(modifier = Modifier.height(8.dp))
-        GlassTextArea(value = w2, onValueChange = { w2 = it }, placeholder = "کلمات ساده (۲ امتیازی) — حداقل ۳ تا، با ویرگول یا خط جدید", minHeight = 72.dp)
-        Spacer(modifier = Modifier.height(8.dp))
-        GlassTextArea(value = w4, onValueChange = { w4 = it }, placeholder = "کلمات متوسط (۴ امتیازی) — حداقل ۳ تا", minHeight = 72.dp)
-        Spacer(modifier = Modifier.height(8.dp))
-        GlassTextArea(value = w6, onValueChange = { w6 = it }, placeholder = "کلمات سخت (۶ امتیازی) — حداقل ۳ تا", minHeight = 72.dp)
-        Spacer(modifier = Modifier.height(8.dp))
-        BlobTextField(value = golden, onValueChange = { golden = it }, placeholder = "موضوع طلایی (اختیاری)", color = brandAccent, badge = "⭐")
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "شمارش: ساده ${words2.size} — متوسط ${words4.size} — سخت ${words6.size} (هر کدام حداقل ۳)",
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (valid) MaterialTheme.colorScheme.onSurfaceVariant else kiExtras.danger,
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        DialogButtons(saveEnabled = valid, onDismiss = onDismiss) {
-            appendCustomCategory(context, CustomContentStore.PANTOMIME,
-                PCategory(id = customId(name), name = name.trim(), emoji = emoji.trim().ifBlank { "✨" },
-                    words2 = words2, words4 = words4, words6 = words6, golden = golden.trim())
-            ) { list -> json.encodeToString(list) }
-            onDismiss()
-        }
-    }
-}
-
-// ---- اجزای مشترک دیالوگ ----
-
-@Composable
-private fun ContentDialogFrame(
-    title: String,
-    onDismiss: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    val extras = kiExtras
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 620.dp)
-                .kiPanel(kiShape(28.dp))
-                .padding(18.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                StickerTitle(text = title, accent = brandAccent, rotation = -1.5f)
-            }
-            Spacer(modifier = Modifier.height(14.dp))
-            content()
-        }
-    }
-}
-
-@Composable
-private fun DialogButtons(saveEnabled: Boolean, onDismiss: () -> Unit, onSave: () -> Unit) {
-    val context = LocalContext.current
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        KButton(
-            text = "ذخیره",
-            enabled = saveEnabled,
-            accent = brandAccent,
-            modifier = Modifier.weight(1f),
-            onClick = {
-                onSave()
-                Toast.makeText(context, "ذخیره شد ✅ از بازی بعدی در دسترس است", Toast.LENGTH_LONG).show()
-            },
-        )
-        KButton(
-            text = "انصراف",
-            style = KButtonStyle.Glass,
-            accent = brandAccent,
-            modifier = Modifier.weight(1f),
-            onClick = onDismiss,
-        )
-    }
-}
-
-/** فیلد متنی چندخطی شیشه‌ای برای ورود فهرست کلمات/سوال */
-@Composable
-private fun GlassTextArea(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    minHeight: androidx.compose.ui.unit.Dp = 130.dp,
-) {
-    val extras = kiExtras
-    val shape = kiShape(20.dp)
-    val style = MaterialTheme.typography.bodyLarge.copy(
-        color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 15.sp,
-        lineHeight = 24.sp,
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = minHeight)
-            .kiPanel(shape, highlight = brandAccent.copy(alpha = 0.45f))
-            .padding(12.dp),
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            textStyle = style,
-            cursorBrush = SolidColor(brandAccent),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (value.isEmpty()) {
-            Text(
-                text = placeholder,
-                style = style.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)),
-            )
-        }
-    }
-}
-
-// ---- منطق ذخیره و ارسال ----
-
-/** جداکردن آیتم‌ها با خط جدید، ویرگول فارسی/لاتین یا نقطه‌ویرگول */
-private fun parseItems(text: String): List<String> =
-    text.split('\n', '،', ',', '؛').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-
-private fun customId(name: String): String = "custom-${abs(name.trim().hashCode())}"
-
-/** افزودن/جایگزینی کتگوری سفارشی در JSON ذخیره‌شده‌ی همان بازی */
-private inline fun <reified T> appendCustomCategory(
-    context: Context,
-    storeKey: String,
-    item: T,
-    encode: (List<T>) -> String,
-) {
-    val store = CustomContentStore(context)
-    val existing = try {
-        val text = store.getJson(storeKey)
-        if (text.isBlank()) emptyList()
-        else json.decodeFromString<List<T>>(text)
-    } catch (_: Exception) {
-        emptyList()
-    }
-    // کتگوری هم‌نام قبلی جایگزین می‌شود تا تکراری جمع نشود
-    val itemJson = json.encodeToString(item)
-    val updated = existing.filter { json.encodeToString(it) != itemJson } + item
-    store.setJson(storeKey, encode(updated))
-}
-
-/**
- * افزودن سوال به مدخل سفارشی گنده‌گو بر پایه‌ی شناسه‌ی دسته:
- * اگر مدخلی با همان شناسه باشد سوال‌ها ادغام می‌شوند — این‌طوری هم دسته‌ی
- * جدید ساخته می‌شود و هم به دسته‌های بانک سوال اضافه می‌شود (مخزن هنگام
- * بارگذاری، مدخل هم‌شناسه را داخل دسته‌ی بانک ادغام می‌کند).
- */
-private fun appendGgQuestions(context: Context, category: GgCategory, newQuestions: List<GgQuestion>) {
-    val store = CustomContentStore(context)
-    val existing: List<GgCategory> = try {
-        val text = store.getJson(CustomContentStore.GANDEGOO)
-        if (text.isBlank()) emptyList() else json.decodeFromString(text)
-    } catch (_: Exception) {
-        emptyList()
-    }
-    val prev = existing.firstOrNull { it.id == category.id }
-    val entry = GgCategory(
-        id = category.id,
-        name = category.name,
-        emoji = category.emoji,
-        questions = (prev?.questions.orEmpty() + newQuestions).distinct(),
-    )
-    store.setJson(
-        CustomContentStore.GANDEGOO,
-        json.encodeToString(existing.filter { it.id != category.id } + entry),
-    )
-}
-
-// ---- نمای محتوای محلی ----
-
-private data class LocalCat(val title: String, val items: List<String>)
-
-/** خواندن همه‌ی محتوای سفارشیِ ذخیره‌شده روی دستگاه، گروه‌بندی‌شده بر اساس بازی */
-private fun loadLocalContent(context: Context): List<Pair<String, List<LocalCat>>> {
-    val store = CustomContentStore(context)
-
-    fun read(key: String, map: (String) -> List<LocalCat>): List<LocalCat> = try {
-        val text = store.getJson(key)
-        if (text.isBlank()) emptyList() else map(text)
-    } catch (_: Exception) {
-        emptyList()
-    }
-
-    val dor = read(CustomContentStore.DOR) { text ->
-        json.decodeFromString<List<DorCategory>>(text).map { c ->
-            LocalCat("${c.emoji} ${c.name}", c.words.map { it.text })
-        }
-    }
-    val gandegoo = read(CustomContentStore.GANDEGOO) { text ->
-        json.decodeFromString<List<GgCategory>>(text).map { c ->
-            LocalCat("${c.emoji} ${c.name}", c.questions.map { q -> "${q.points.toPersianDigits()} امتیازی — ${q.text}" })
-        }
-    }
-    val pantomime = read(CustomContentStore.PANTOMIME) { text ->
-        json.decodeFromString<List<PCategory>>(text).map { c ->
-            LocalCat(
-                "${c.emoji} ${c.name}",
-                buildList {
-                    c.words2.forEach { add("۲ — $it") }
-                    c.words4.forEach { add("۴ — $it") }
-                    c.words6.forEach { add("۶ — $it") }
-                    if (c.golden.isNotBlank()) add("⭐ طلایی — ${c.golden}")
-                },
-            )
-        }
-    }
-    return listOf("💣 دُور" to dor, "😏 گنده‌گو" to gandegoo, "🎭 پانتومیم" to pantomime)
-}
-
-/** نمایش کتگوری‌ها و آیتم‌های افزوده‌شده به‌صورت محلی — فقط خواندنی */
-@Composable
-private fun MyContentDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val sections = remember { loadLocalContent(context) }
-    val isEmpty = sections.all { it.second.isEmpty() }
-    var expanded by remember { mutableStateOf<String?>(null) }
-
-    ContentDialogFrame(title = "محتوای من", onDismiss = onDismiss) {
-        if (isEmpty) {
-            Text(
-                text = "هنوز محتوایی نساخته‌اید — از دکمه‌های «محتوای جدید» شروع کنید.",
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            sections.forEach { (gameTitle, cats) ->
-                if (cats.isNotEmpty()) {
-                    Text(
-                        text = gameTitle,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = brandAccent,
-                        modifier = Modifier.padding(vertical = 6.dp),
-                    )
-                    cats.forEach { cat ->
-                        val key = "$gameTitle/${cat.title}"
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 3.dp)
-                                .kiPanel(kiShape(16.dp), strong = false, borderWidth = 1.dp)
-                                .clickable { expanded = if (expanded == key) null else key }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(
-                                    text = cat.title,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = "${cat.items.size.toPersianDigits()} مورد ${if (expanded == key) "▲" else "▼"}",
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            if (expanded == key) {
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = cat.items.joinToString("\n"),
-                                    fontSize = 13.sp,
-                                    lineHeight = 22.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+        if(status.isNotBlank()) Text(status,modifier=Modifier.padding(vertical=6.dp))
+        if(mine.isEmpty()) Text("هنوز چیزی برای این بازی نساختی.",Modifier.padding(vertical=18.dp))
+        LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(bottom=20.dp)) {
+            items(mine.size) { i ->
+                val item=mine[i]
+                Card(Modifier.fillMaxWidth(),shape=kiShape(16.dp)) {
+                    Column(Modifier.padding(12.dp)) {
+                        if(bank.grouped) Text(listOfNotNull(groups[item.group],item.level.takeIf { it>0 }?.toPersianDigits())
+                            .joinToString(" · "),style=MaterialTheme.typography.labelMedium)
+                        Text(item.text,fontWeight=FontWeight.Bold)
+                        if(item.extra.isNotEmpty()) Text(item.extra.joinToString("، "))
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            TextButton(enabled=!busy,onClick={
+                                if (!connected) status="برای ارسال پیشنهاد اول وارد حساب یا حالت مهمان شو."
+                                else sending=if(item.title.isNotEmpty()) mine.filter { it.group==item.group } else listOf(item)
+                            }) { Text(if(item.title.isNotEmpty()) "پیشنهاد دسته" else "پیشنهاد به بانک") }
+                            Spacer(Modifier.weight(1f))
+                            IconButton(onClick={ editing=i }) { Icon(Icons.Default.Edit,"ویرایش") }
+                            IconButton(onClick={
+                                val group=mine.filter { it.group==item.group }
+                                deleting=if(bank==Bank.GANDEGOO && item.title.isNotBlank() && group.count { it.level==item.level }==1)
+                                    group else listOf(item)
+                            }) { Icon(Icons.Default.Delete,"حذف") }
                         }
                     }
                 }
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
-        KButton(text = "بستن", style = KButtonStyle.Glass, accent = brandAccent, onClick = onDismiss)
     }
+    editing?.let { index ->
+        BankEditor(bank,groups,mine,index,{ editing=null }) { entries ->
+            save(if(index<0) entries+mine else mine.toMutableList().apply { set(index,entries.single()) })
+            status=entries.size.toPersianDigits()+" مورد ذخیره شد."
+            editing=null
+        }
+    }
+    if(deleting.isNotEmpty()) AlertDialog(onDismissRequest={deleting=emptyList()},
+        title={Text(if(deleting.size==1) "این مورد حذف بشه؟" else "کل دسته حذف بشه؟")},
+        text={Text(if(deleting.size==1) deleting.first().text else "این دسته به هر سه سطح نیاز داره. با حذف این سؤال، همهٔ "+deleting.size.toPersianDigits()+" سؤال دسته حذف می‌شن.")},
+        confirmButton={TextButton(onClick={save(mine-deleting.toSet());deleting=emptyList();status=""}) { Text("حذف") }},
+        dismissButton={TextButton(onClick={deleting=emptyList()}) { Text("لغو") }})
+    if(sending.isNotEmpty()) AlertDialog(onDismissRequest={sending=emptyList()},
+        title={Text("پیشنهاد برای بانک عمومی")},
+        text={Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text("این موارد بعد از تأیید برای همه قابل استفاده می‌شن. اطلاعات خصوصی نفرست.")
+            sending.forEach { Text("• "+(listOf(it.text)+it.extra).joinToString("، ")) }
+        }},
+        confirmButton={TextButton(enabled=sending.size<=100,onClick={
+            val proposal=BankProposal(bank.game,sending)
+            sending=emptyList()
+            busy=true
+            status="در حال ارسال…"
+            scope.launch {
+                try {
+                    status=if(account.proposeContent(proposal).status=="duplicate") "قبلاً فرستادی." else "برای بررسی ثبت شد."
+                } catch(e: CancellationException) { throw e }
+                  catch(_: Exception) { status="ارسال نشد. مورد روی گوشی ذخیره است؛ دوباره امتحان کن." }
+                finally { busy=false }
+            }
+        }) { Text(if (sending.size>100) "حداکثر ۱۰۰ مورد" else "ارسال برای بررسی") }},
+        dismissButton={TextButton(onClick={sending=emptyList()}) { Text("لغو") }})
 }
 
-/** باز کردن صفحه‌ی ثبت issue گیت‌هاب با محتوای سفارشی کاربر؛ اگر طولانی بود، اشتراک‌گذاری متنی */
-private fun sendCustomContentToGitHub(context: Context) {
-    val store = CustomContentStore(context)
-    val sections = buildString {
-        listOf(
-            Triple("دُور", CustomContentStore.DOR, "words.json"),
-            Triple("گنده‌گو", CustomContentStore.GANDEGOO, "gandegoo.json"),
-            Triple("پانتومیم", CustomContentStore.PANTOMIME, "pantomime.json"),
-        ).forEach { (label, key, file) ->
-            val text = store.getJson(key)
-            if (text.isNotBlank() && text != "[]") {
-                append("### $label — $file\n\n```json\n$text\n```\n\n")
+@Composable
+private fun BankEditor(bank: Bank, groups: Map<String,String>, existing: List<BankItem>, index: Int,
+                       close: () -> Unit, save: (List<BankItem>) -> Unit) {
+    val old = existing.getOrNull(index)
+    var text by rememberSaveable { mutableStateOf(old?.text.orEmpty()) }
+    var extra by rememberSaveable { mutableStateOf(old?.extra?.joinToString("، ").orEmpty()) }
+    var group by rememberSaveable { mutableStateOf(old?.group ?: groups.keys.firstOrNull().orEmpty()) }
+    var newGroup by rememberSaveable { mutableStateOf(false) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var icon by rememberSaveable { mutableStateOf("") }
+    var q40 by rememberSaveable { mutableStateOf("") }
+    var q60 by rememberSaveable { mutableStateOf("") }
+    var level by rememberSaveable { mutableIntStateOf(old?.level ?: bank.tiers.firstOrNull() ?: 0) }
+    var choosing by remember { mutableStateOf(false) }
+    var search by remember { mutableStateOf("") }
+    val newId = rememberSaveable { "custom-"+java.util.UUID.randomUUID() }
+    val personal=existing.firstOrNull { it.group==group }
+    val questions=newGroup && bank==Bank.GANDEGOO
+    val batch=old==null && !questions && bank!=Bank.TABOO && bank!=Bank.PAIR
+    val extraWords=extra.split('،',',','\n').map { it.trim() }.filter { it.isNotEmpty() }
+    fun entry(value:String,points:Int) = BankItem(value.trim(),extraWords,points,
+        if(newGroup) newId else group, if(newGroup) title.trim() else personal?.title.orEmpty(),
+        if(newGroup) icon.trim() else personal?.icon.orEmpty())
+    val entries=when {
+        questions -> listOf(entry(text,20),entry(q40,40),entry(q60,60))
+        batch -> text.lines().flatMap { if(bank==Bank.PROVERB || bank==Bank.GANDEGOO) listOf(it) else it.split('،',',') }
+            .filter { it.isNotBlank() }.map { entry(it,level) }
+        else -> listOf(entry(text,level))
+    }
+    val keys=remember(existing,index) { existing.filterIndexed { i,_ -> i!=index }.mapTo(hashSetOf()) { it.key() } }
+    val error=when {
+        newGroup && title.isBlank() -> "اسم دسته رو بنویس."
+        newGroup && groups.values.any { bankKey(it)==bankKey(title) } -> "این دسته رو از فهرست انتخاب کن."
+        entries.isEmpty() -> "حداقل یک مورد بنویس."
+        entries.size>100 -> "هر بار تا ۱۰۰ مورد اضافه کن."
+        entries.any { it.key() in keys } || entries.distinctBy { it.key() }.size!=entries.size -> "مورد تکراری توی فهرست شخصی هست."
+        else -> entries.firstNotNullOfOrNull(bank::error)
+    }
+    AlertDialog(onDismissRequest=close,title={Text(if(old==null) "افزودن "+bank.prompt else "ویرایش")},
+        text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            @Composable fun field(label:String,value:String,lines:Int=1,change:(String)->Unit) =
+                OutlinedTextField(value,change,Modifier.fillMaxWidth(),label={Text(label)},singleLine=lines==1,minLines=lines,maxLines=if(lines==1) 1 else 6)
+            if(bank.grouped) {
+                if(!newGroup) OutlinedButton(onClick={choosing=true},enabled=old==null,modifier=Modifier.fillMaxWidth()) {
+                    Text("دسته · "+groups[group].orEmpty())
+                }
+                if(old==null && bank!=Bank.SEDA) TextButton(onClick={newGroup=!newGroup}) {
+                    Text(if(newGroup) "انتخاب دستهٔ موجود" else "+ ساخت دستهٔ تازه")
+                }
+                if(newGroup) {
+                    field("نام دسته",title) {title=it}
+                    field("نماد اختیاری",icon) {icon=it}
+                }
             }
-        }
-    }
-    if (sections.isBlank()) {
-        Toast.makeText(context, "هنوز محتوایی نساخته‌اید — اول یک کتگوری اضافه کنید", Toast.LENGTH_LONG).show()
-        return
-    }
-    val body = "محتوای پیشنهادی از داخل اپ «کی برد؟» — لطفاً پس از بازبینی به assets اضافه شود.\n\n$sections"
-    val url = "https://github.com/navidAbbasian/kibord/issues/new" +
-        "?title=" + Uri.encode("پیشنهاد محتوا از اپ") +
-        "&body=" + Uri.encode(body)
-    try {
-        if (url.length <= 7500) {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } else {
-            val share = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, body)
+            if(bank.tiers.isNotEmpty() && !questions && old==null) {
+                Segments(if(bank==Bank.DOR) listOf("آسان","متوسط","سخت")
+                    else bank.tiers.map { it.toPersianDigits()+" امتیاز" },bank.tiers.indexOf(level)) { level=bank.tiers[it] }
             }
-            context.startActivity(Intent.createChooser(share, "ارسال محتوا"))
-        }
-    } catch (_: Exception) {
-        Toast.makeText(context, "مرورگری برای باز کردن گیت‌هاب پیدا نشد", Toast.LENGTH_LONG).show()
-    }
+            if(questions) {
+                field("سؤال ۲۰ امتیازی",text) {text=it}
+                field("سؤال ۴۰ امتیازی",q40) {q40=it}
+                field("سؤال ۶۰ امتیازی",q60) {q60=it}
+            } else {
+                field(bank.prompt,text,if(batch) 3 else 1) {text=it}
+                if(batch) Text("هر مورد در یک خط · "+entries.size.toPersianDigits()+" مورد")
+            }
+            if(bank==Bank.PAIR) field("کلمهٔ شبیه برای نفوذی",extra) {extra=it}
+            if(bank==Bank.TABOO) field("۵ کلمهٔ ممنوعه با ویرگول",extra,2) {extra=it}
+            if(text.isNotBlank() && error!=null) Text(error,color=MaterialTheme.colorScheme.error)
+        }},
+        confirmButton={Button(enabled=error==null,onClick={save(entries)}) {Text("ذخیره روی گوشی")}},
+        dismissButton={TextButton(onClick=close) { Text("لغو") }})
+    if(choosing) AlertDialog(onDismissRequest={choosing=false},title={Text("انتخاب دسته")},
+        text={Column {
+            OutlinedTextField(search,{search=it},label={Text("جست‌وجو")},singleLine=true)
+            LazyColumn(Modifier.heightIn(max=300.dp)) {
+                items(groups.filterValues { bankKey(it).contains(bankKey(search)) }.keys.toList()) { id ->
+                    Text(groups.getValue(id),Modifier.fillMaxWidth().clickable { group=id;choosing=false;search="" }.padding(14.dp))
+                }
+            }
+        }},confirmButton={TextButton(onClick={choosing=false}) {Text("برگشت")}})
 }

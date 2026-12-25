@@ -5,7 +5,9 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.navidabbasian.kibord.core.session.SessionStore
-import com.navidabbasian.kibord.core.settings.SettingsRepository
+import com.navidabbasian.kibord.core.content.CustomContentStore
+import com.navidabbasian.kibord.protocol.Bank
+import com.navidabbasian.kibord.protocol.BankItem
 import com.navidabbasian.kibord.games.dor.data.DorWordRepository
 import com.navidabbasian.kibord.games.dor.model.DorGameEvent
 import com.navidabbasian.kibord.games.dor.model.DorGameMode
@@ -50,7 +52,7 @@ class DorViewModel(application: Application) : AndroidViewModel(application) {
     val soundEvents: SharedFlow<DorSoundEvent> = _soundEvents.asSharedFlow()
 
     private val repository = DorWordRepository(application)
-    private val settings = SettingsRepository(application)
+    private val contentStore = CustomContentStore(application)
 
     private var tickerJob: Job? = null
     private var wordStartElapsed = 0L
@@ -61,8 +63,8 @@ class DorViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             // بارگذاری دسته‌ها پیش‌نیازِ هم شروع تازه و هم بازیابی نشست است
-            val customJson = settings.dorCustomWordsJson.first()
-            repository.loadCategories(customJson)
+            contentStore.importDorWords()
+            repository.loadCategories()
             _uiState.update { it.copy(categories = repository.categories) }
             // اگر نشستی از پیش از مرگ پروسه مانده، بازی از همان‌جا ادامه می‌یابد
             restoreSession()
@@ -201,21 +203,17 @@ class DorViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** افزودن کلمه‌ی سفارشی — هم به بازی فعلی و هم به DataStore برای دفعات بعد */
+    /** افزودن کلمه‌ی سفارشی — هم به بازی فعلی و هم به بانک محتوا برای دفعات بعد */
     fun addCustomWord(text: String, categoryId: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
-            val current = settings.dorCustomWordsJson.first()
-            val json = Json { ignoreUnknownKeys = true }
-            val list = try {
-                if (current.isBlank()) emptyList()
-                else json.decodeFromString<List<DorWord>>(current)
-            } catch (_: Exception) {
-                emptyList()
-            }
-            val newWord = DorWord(trimmed, categoryId)
-            settings.setDorCustomWordsJson(json.encodeToString(list + newWord))
+            val existing = contentStore.items(Bank.DOR)
+            val cat = existing.find { it.group==categoryId }
+            val item = BankItem(trimmed,level=1,group=categoryId,title=cat?.title.orEmpty(),icon=cat?.icon.orEmpty())
+            contentStore.save(Bank.DOR,(existing + item).distinctBy { it.key() })
+            val json = Json
+            val newWord = DorWord(trimmed,categoryId)
             repository.mergeCustomWords(json.encodeToString(listOf(newWord)))
             _uiState.update { it.copy(categories = repository.categories) }
         }

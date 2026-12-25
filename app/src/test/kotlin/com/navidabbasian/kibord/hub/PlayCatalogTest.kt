@@ -7,6 +7,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlayCatalogTest {
+    @Test fun everyContentBankHasAPlayableGame() {
+        com.navidabbasian.kibord.protocol.Bank.entries.forEach { assertEquals(it.game,it.info.id) }
+    }
     private fun game(id:String)=playCatalog.single { it.id==id }
 
     @Test fun allGamesHaveALaunchAndOneGuide() {

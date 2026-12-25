@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         soundManager = SoundManager(this)
         settingsRepository = SettingsRepository(this)
 
-        // به‌روزرسانی دوره‌ای بانک کلمات و سوالات از مخزن گیت‌هاب (حداکثر روزی یک بار)
+        // به‌روزرسانی دوره‌ای بانک کلمات و سوالات از سرور بازی (حداکثر روزی یک بار)
         lifecycleScope.launch {
             ContentBank.refreshIfStale(applicationContext)
         }

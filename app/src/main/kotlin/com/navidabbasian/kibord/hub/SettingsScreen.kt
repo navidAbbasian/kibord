@@ -209,20 +209,6 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
             StatsSection()
         }
 
-        // ---- بانک محتوا: به‌روزرسانی و افزودن کتگوری ----
-        item {
-            Text(
-                text = "بانک محتوا",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp, top = 8.dp)
-            )
-        }
-        item {
-            ContentStudioSection()
-        }
-
         // ---- صدای شما: گزارش خطا و پیشنهاد ----
         item {
             Text(

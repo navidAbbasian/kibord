@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.hub
 
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.navidabbasian.kibord.core.cards.*
 import com.navidabbasian.kibord.protocol.GameKind
@@ -7,6 +8,43 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlayCatalogTest {
+    @Test fun penaltySeatNumbersFollowClockwiseTurnsFromEveryChair() {
+        for(n in 2..10) for(me in 0 until n) {
+            val chairs=clockwiseFineSeats(n,me)
+            val bottom=chairs.single { it.alignment==Alignment.BottomCenter }
+            assertEquals(me,bottom.seat)
+            val order=listOf(bottom)+
+                chairs.filter { it.alignment==Alignment.CenterStart }.sortedByDescending { it.row }+
+                chairs.filter { it.alignment==Alignment.TopCenter }+
+                chairs.filter { it.alignment==Alignment.CenterEnd }.sortedBy { it.row }
+            assertEquals(n,chairs.map { it.alignment to it.row }.distinct().size)
+            assertEquals(List(n) { (me+it)%n },order.map { it.seat })
+            val table=PenaltyTable(n)
+            repeat(n) {
+                val current=order.indexOfFirst { it.seat==table.turn }
+                table.draw()
+                table.place(table.turn)
+                table.finishTurn()
+                assertEquals(order[(current+1)%n].seat,table.turn)
+            }
+        }
+    }
+
+    @Test fun playerPilesAndGridStayClearOfTheRail() {
+        for(width in listOf(320f,360f,412f,540f)) for(height in listOf(320f,440f,650f,780f))
+            for(n in 2..10) for(scale in listOf(1f,1.3f)) {
+                val l=fineLayout(width,height,n,scale)
+                assertTrue(l.width+2*l.sideWidth+19f<=width)
+                assertTrue(l.height+2*(l.endCard*1.42f+17f*scale+23f)<=height)
+                for(rows in 1..4) {
+                    val w=fineSlotWidth(l.width,l.width,l.height,rows,l.height)
+                    val x=(4*w+12)/l.width
+                    val y=(rows*w*1.42f+4*(rows-1))/l.height
+                    assertTrue(x*x+y*y<=.821f*.821f)
+                }
+            }
+    }
+
     @Test fun multiplePacksStayInsideTheOval() {
         for(board in listOf(180f,240f,288f,320f,400f,480f)) {
             for(rows in 2..4) {

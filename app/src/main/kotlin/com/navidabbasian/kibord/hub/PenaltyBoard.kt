@@ -24,8 +24,25 @@ import kotlin.math.*
 private const val STOCK=100
 private const val REVEAL=200
 
+internal data class FineLayout(val width:Float,val height:Float,val endCard:Float,
+    val sideCard:Float,val sideWidth:Float,val vertical:Boolean)
+
+internal fun fineLayout(width:Float,height:Float,seats:Int,fontScale:Float):FineLayout {
+    val sides=(seats-1)/2
+    val space=height/maxOf(3,sides)
+    val label=ceil(17f*fontScale)+10f
+    val endCard=minOf(44f,width*.11f,((height*.24f-label)/1.42f).coerceAtLeast(14f))
+    val vertical=space>=label+93f
+    val sideCard=if(vertical) minOf(41f,width*.115f,(space-label-10f)/2.84f)
+        else minOf(34f,width*.09f,((space-label-6f)/1.42f).coerceAtLeast(12f))
+    val sideWidth=if(sides==0) 0f else if(vertical) sideCard+14f else 2*sideCard+12f
+    val w=(width-2*sideWidth-20f).coerceAtLeast(1f)
+    val h=(height-2*(endCard*1.42f+label+14f)).coerceAtLeast(1f)
+    return FineLayout(w,minOf(h,w*1.78f),endCard,sideCard,sideWidth,vertical)
+}
+
 // Test the outer corner of the entire grid against the inner felt ellipse.
-internal fun fineSlotWidth(board:Float,availableWidth:Float,availableHeight:Float,rows:Int):Float {
+internal fun fineSlotWidth(board:Float,availableWidth:Float,availableHeight:Float,rows:Int,boardHeight:Float=board/.86f):Float {
     val limit=minOf((availableWidth-12f)/4, (availableHeight-4f*(rows-1))/(1.42f*rows),
         if(rows==1) 57f else 46f).coerceAtLeast(1f)
     var low=0f
@@ -33,10 +50,27 @@ internal fun fineSlotWidth(board:Float,availableWidth:Float,availableHeight:Floa
     repeat(14) {
         val w=(low+high)/2
         val x=4*w+12
-        val y=(rows*w*1.42f+4*(rows-1))*.86f
+        val y=(rows*w*1.42f+4*(rows-1))*board/boardHeight
         if(x*x+y*y <= board*board*.82f*.82f) low=w else high=w
     }
     return low.coerceAtLeast(1f)
+}
+
+internal data class FineSeat(val seat:Int,val alignment:Alignment,val row:Float=0f)
+
+// Physical LTR coordinates. From six o'clock, advance up the left edge and down the right.
+internal fun clockwiseFineSeats(count:Int,me:Int):List<FineSeat> {
+    val sides=(count-1)/2
+    val middle=(sides-1)/2f
+    return List(count) { offset ->
+        val seat=(me+offset)%count
+        when {
+            offset==0 -> FineSeat(seat,Alignment.BottomCenter)
+            offset<=sides -> FineSeat(seat,Alignment.CenterStart,middle-(offset-1))
+            offset<count-sides -> FineSeat(seat,Alignment.TopCenter)
+            else -> FineSeat(seat,Alignment.CenterEnd,offset-(count-sides)-middle)
+        }
+    }
 }
 
 @Composable
@@ -45,7 +79,7 @@ internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:
     val slots=remember(game.center.size) { penaltySlots(game.center.size) }
     val seats=game.shown.size
     val sides=(seats-1)/2
-    val top=seats%2==0
+    val chairs=remember(seats,me) { clockwiseFineSeats(seats,me) }
     val areas=remember { mutableMapOf<Int,Rect>() }
     val motion=game.motion
     val latest by rememberUpdatedState(play)
@@ -60,7 +94,12 @@ internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:
     LaunchedEffect(motion?.id) {
         if(motion!=null) {
             withFrameNanos { }
-            progress.animateTo(1f,tween(if(motion.payers.isNotEmpty()) 1850 else 850))
+            val duration=when {
+                motion.card!=null -> 750
+                motion.payers.isNotEmpty() -> 1850
+                else -> 850
+            }
+            progress.animateTo(1f,tween(duration))
         }
     }
     val flying=motion?.card!=null && progress.value<1f
@@ -72,14 +111,13 @@ internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:
         Box(Modifier.fillMaxSize().background(FeltInk).onGloballyPositioned { origin=it.positionInRoot() }) {
             Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
                 BoxWithConstraints(Modifier.weight(1f).widthIn(max=540.dp).fillMaxWidth(),contentAlignment=Alignment.Center) {
-                    val board=minOf(maxWidth*.90f,maxHeight*.84f)
-                    FeltBoard(false,Modifier.size(board,board/.86f))
-                    val edge=minOf(98.dp,maxWidth*.235f)
-                    val space=(maxHeight-8.dp)/maxOf(3,sides)
-                    val small=minOf((edge-10.dp)/2,((space-28.dp)/1.42f).coerceAtLeast(14.dp))
-                    val w=remember(board,maxWidth,maxHeight,slots.size,small) {
-                        fineSlotWidth(board.value,(maxWidth-edge*2-8.dp).value,
-                            (maxHeight-(small*1.42f+32.dp)*2).value,slots.size).dp
+                    val scale=androidx.compose.ui.platform.LocalDensity.current.fontScale
+                    val layout=remember(maxWidth,maxHeight,seats,scale) {
+                        fineLayout(maxWidth.value,maxHeight.value,seats,scale)
+                    }
+                    FeltBoard(false,Modifier.size(layout.width.dp,layout.height.dp))
+                    val w=remember(layout,slots.size) {
+                        fineSlotWidth(layout.width,layout.width,layout.height,slots.size,layout.height).dp
                     }
                     Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
                         slots.forEachIndexed { deck,row ->
@@ -105,28 +143,23 @@ internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:
                             }
                         }
                     }
-                    for(offset in 0 until seats) {
-                        val seat=(me+offset)%seats
+                    for((seat,align,row) in chairs) {
                         val current=seat==game.turn
-                        val right=offset<=sides
-                        val pos=if(right) offset-1 else seats-1-offset
-                        val align=when {
-                            offset==0 -> Alignment.BottomCenter
-                            top && offset==sides+1 -> Alignment.TopCenter
-                            right -> Alignment.CenterEnd
-                            else -> Alignment.CenterStart
-                        }
-                        val dy=if(offset==0 || top && offset==sides+1) 0.dp
-                            else (maxHeight/maxOf(sides,3))*(pos-(sides-1)/2f)
+                        val end=align==Alignment.BottomCenter || align==Alignment.TopCenter
+                        val small=if(end) layout.endCard.dp else layout.sideCard.dp
+                        val edge=if(end) small*2+12.dp else layout.sideWidth.dp
+                        val dy=(maxHeight/maxOf(sides,3))*row
                         val shape=RoundedCornerShape(12.dp)
                         val highlight=hovering==seat || motion?.to==seat && !flying
-                        Column(Modifier.align(align).offset(y=dy).width(edge)
+                        Column(Modifier.align(align).offset(y=dy)
+                            .padding(if(end) PaddingValues(vertical=4.dp) else PaddingValues(horizontal=4.dp))
+                            .width(edge)
                             .background(if(current) FeltGold else FeltInk.copy(.91f),shape)
                             .border(if(highlight) 3.dp else 1.dp,if(highlight) Color.Cyan else if(current) FeltCream else FeltMuted.copy(.46f),shape)
                             .padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                             DeskText(names[seat],11,if(current) FeltInk else FeltCream)
                             val face=if(flying && motion?.to==seat) before.shown[seat] else game.shown[seat]
-                            Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                            val piles:@Composable ()->Unit={
                                 val stock=STOCK+seat
                                 val reveal=REVEAL+seat
                                 Box(Modifier.size(small,small*1.42f).zone(stock),contentAlignment=Alignment.Center) {
@@ -166,6 +199,9 @@ internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:
                                     else DeskText("＋",16,FeltMuted)
                                 }
                             }
+                            if(!end && layout.vertical) {
+                                Column(verticalArrangement=Arrangement.spacedBy(5.dp)) { piles() }
+                            } else Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) { piles() }
                         }
                     }
                 }

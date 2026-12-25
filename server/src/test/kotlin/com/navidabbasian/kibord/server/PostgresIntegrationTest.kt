@@ -110,7 +110,7 @@ class PostgresIntegrationTest {
         val live=listOf(host,back,group[2])
         repeat(3) {
             val actor=live.single { it.snapshot().match!!.let { m -> m.seat==m.turn } }
-            repeat(3) {
+            repeat(2) {
                 t+=3500
                 arena.tick()
                 val m=actor.snapshot().match!!
@@ -119,7 +119,7 @@ class PostgresIntegrationTest {
                 assertEquals(m.seq+1,actor.snapshot().match!!.seq)
             }
         }
-        assertEquals(9,back.snapshot().match!!.seq)
+        assertEquals(6,back.snapshot().match!!.seq)
     }
 
     @Test fun fineTableWaitsForHumansAndCountsVotesBySocketSeat() {
@@ -144,12 +144,11 @@ class PostgresIntegrationTest {
         send(0,"1")
         assertEquals(1,state().seq)
         waitFor(1600)
-        send(0,"1")
-        send(0,"done")
+        send(0,"0")
         assertEquals(0,state().turn)
         waitFor(3100)
-        send(0,"done")
-        waitFor(1000)
+        assertEquals(1,state().turn)
+        assertEquals(listOf("draw"),state().scene.moves.map { it.key })
         send(2,"fine:0")
         send(1,"yes:0")
         send(1,"yes:0")
@@ -166,7 +165,9 @@ class PostgresIntegrationTest {
         waitFor(26_000)
         assertNull(state().scene.fineTable!!.ballot)
         assertEquals(1,state().scene.fineTable!!.penalties.sum())
+        waitFor(1500)
         assertEquals(1,state().turn)
+        assertEquals(listOf("draw"),state().scene.moves.map { it.key })
     }
 
     @Test fun newTablesAcceptFullRoomsAndProtectLegacyClients() {

@@ -39,6 +39,7 @@ class RoundTest {
                 for (i in 0 until seats) if (!session.competing(i)) assertTrue(session.view(i).cards.isEmpty())
             }
             session.stepBot()
+            if(session is PenaltyRound && session.pendingPlacement) session.settle()
             if (game == GameKind.SHELEM && session.breakMillis > 0) {
                 val table = session.pausedScene(seat,session.breakMillis)
                 assertEquals(4,table.played.size)
@@ -130,16 +131,20 @@ class RoundTest {
         assertTrue(table.view(0).fineTable==table.view(9).fineTable)
         assertTrue(runCatching { table.act(0,"-17") }.isFailure)
         assertEquals(16,table.view(0).fineTable!!.center.size)
-        table.stepBot()
+        table.act(0,"0")
         assertTrue(table.view(0).fineTable!!.placed)
-        table.stepBot()
+        assertTrue(table.view(0).moves.isEmpty())
+        table.settle()
         assertEquals(1,table.turn)
     }
 
     @Test fun allOnlineGamesHaveValidTimeoutMoves() {
         for (kind in GameKind.entries) {
             val session = round(kind, List(kind.seats.first) { "p$it" })
-            repeat(60) { if (session.winners == null) session.stepBot() }
+            repeat(60) {
+                if(session.winners==null) session.stepBot()
+                if(session is PenaltyRound && session.pendingPlacement) session.settle()
+            }
         }
     }
 

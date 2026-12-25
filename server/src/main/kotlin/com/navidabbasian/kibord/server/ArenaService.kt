@@ -551,6 +551,11 @@ class ArenaService internal constructor(
                 table.next(t,seat,"vote")
                 publish(table,t)
             }
+            table.round is PenaltyRound && table.round.pendingPlacement -> {
+                table.round.settle()
+                table.botAt=t+800
+                completedTurn(table,t)
+            }
             seat in table.bots || table.auto == seat -> if (t>=table.botAt) {
                 val key = table.round.stepBot()
                 table.next(t,seat,key,automatic = table.auto == seat)

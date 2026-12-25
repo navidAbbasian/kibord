@@ -31,7 +31,7 @@ class TraditionalTest {
         val g=PenaltyTable(4,rng=Random(81))
         g.draw()
         val card=g.drawn!!
-        val wrong=(0..3).first { it !in g.destinations() }
+        val wrong=0
         g.place(wrong)
         assertEquals(card,g.shown[wrong].last())
         assertEquals(0,g.penalties.sum())
@@ -60,6 +60,41 @@ class TraditionalTest {
         g.place(1)
         g.finishTurn()
         assertTrue(runCatching { g.requestFine(2,0) }.isFailure)
+    }
+
+    @Test fun unlimitedBonusKeepsDrawManualAndRemembersActualSeats() {
+        val g=PenaltyTable(3)
+        repeat(12) { i ->
+            g.draw()
+            g.place(if(i%2==0) -1 else 2)
+            assertTrue(g.face().keys().isEmpty())
+            g.finishTurn()
+            assertEquals(0,g.turn)
+            assertEquals(0,g.face().actor(i))
+            assertNull(g.drawn)
+            assertEquals(listOf("draw"),g.face().keys())
+        }
+        g.draw()
+        g.place(0)
+        g.finishTurn()
+        assertEquals(1,g.turn)
+        g.requestFine(2,12)
+        assertEquals(0,g.ballot!!.target)
+    }
+
+    @Test fun sevenGiftIsRedactedAtSource() {
+        val g=WickedSeven(4,Random(9))
+        val two=Card(g.suit,Rank.TWO)
+        val gift=Card(g.suit,Rank.ACE)
+        g.hands.forEach { it.removeAll(listOf(two,gift)) }
+        g.hands[0].addAll(listOf(two,gift))
+        g.play(two,target=2,gift=gift)
+        for(i in 0..3) {
+            val move=g.face(i).gift!!
+            assertEquals(0,move.from)
+            assertEquals(2,move.to)
+            assertEquals(if(i==0 || i==2) gift else null,move.card)
+        }
     }
 
     @Test fun penaltyConservesEveryPackAndEnforcesPriority() {

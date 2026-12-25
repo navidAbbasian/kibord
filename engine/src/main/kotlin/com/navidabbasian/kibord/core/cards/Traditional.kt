@@ -23,6 +23,9 @@ class WickedSeven(val seats:Int, private val rng:Random=Random.Default) {
     var winner:Int?=null
         private set
     private var stalled=0
+    var transfer:SevenGift?=null
+        private set
+    private var giftId=0
     var event="هم‌خال، هم‌عدد یا سرباز بنداز"
         private set
 
@@ -35,9 +38,11 @@ class WickedSeven(val seats:Int, private val rng:Random=Random.Default) {
         val special=c.rank.order
         if(special==2 && hand.size>1) {
             require(target in hands.indices && target!=turn && gift!=null && gift!=c && gift in hand)
+            transfer=SevenGift(++giftId,turn,target,gift)
             hand.remove(gift)
             hands[target].add(gift)
         }
+        else transfer=null
         hand.remove(c)
         pile.add(c)
         suit=if(special==11) color else c.suit
@@ -50,7 +55,7 @@ class WickedSeven(val seats:Int, private val rng:Random=Random.Default) {
             10 -> "جهت بازی عوض شد"
             11 -> "خال جدید • "+suit.persian
             14 -> "نوبت نفر بعد سوخت"
-            2 -> "یک کارت هدیه به نفر ${target+1}"
+            2 -> if(transfer==null) c.persianName else "یک کارت هدیه به نفر ${target+1}"
             else -> c.persianName
         }
         if(hand.isEmpty()) winner=turn
@@ -59,6 +64,7 @@ class WickedSeven(val seats:Int, private val rng:Random=Random.Default) {
 
     fun draw() {
         require(winner==null && hands[turn].none(::legal))
+        transfer=null
         var taken=0
         repeat(debt.coerceAtLeast(1)) {
             if(stock.isEmpty() && pile.size>1) {
@@ -128,6 +134,9 @@ class PenaltyTable(val seats:Int, val decks:Int=(seats+3)/4, val fine:Int=1,
     // Each turn remains challengeable until the following player finishes.
     var number=0
         private set
+    var previous=-1
+        private set
+    private var bonus=false
     var placed=false
         private set
     var ballot:FineBallot?=null
@@ -155,23 +164,25 @@ class PenaltyTable(val seats:Int, val decks:Int=(seats+3)/4, val fine:Int=1,
         } else shown[destination].add(c)
         drawn=null
         placed=true
+        bonus=destination!=turn
         event=c.persianName+if(destination<0) " روی زمین" else " روی دستهٔ نفر ${destination+1}"
         animate(c,destination,3000)
     }
     fun finishTurn() {
         check(placed && ballot==null && winner==null)
         recycle(turn)
+        placed=false
+        pauseMs=0
         if(size(turn)==0) winner=turn else {
+            previous=turn
             number++
             challenged=challenged.filter { it>=number-1 }
-            turn=(turn+1)%seats
-            placed=false
-            event="نوبت نفر ${turn+1}"
-            animate(null,null,900)
+            if(!bonus) turn=(turn+1)%seats
+            event=if(bonus) "جایزه • نفر ${turn+1} دوباره کارت بکش" else "نوبت نفر ${turn+1}"
         }
     }
     fun requestFine(by:Int,id:Int,bots:Set<Int> = emptySet()) {
-        val target=id.mod(seats)
+        val target=if(id==number) turn else previous
         require(winner==null && ballot==null && id>=0 && id in number-1..number && id !in challenged)
         val voters=stock.indices.filter { it!=target && it !in bots }
         require(by in voters)

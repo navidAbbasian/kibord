@@ -235,7 +235,7 @@ progress::-moz-progress-bar{background:#ffda8b}
 .place.next:empty{border-color:#ffda8b}
 .pos0,.pos2{left:35%}.pos0{bottom:0}.pos2{top:0}
 .pos1,.pos3{top:26%}.pos1{right:0;transform:rotate(9deg)}.pos3{left:0;transform:rotate(-10deg)}
-.place b,.bonus{position:absolute;background:#042225;border-radius:12px;bottom:-9px;left:25%;padding:0 4px;line-height:1.4}
+.place>b,.bonus{position:absolute;background:#042225;border-radius:12px;bottom:-9px;left:25%;padding:0 4px;line-height:1.4}
 .bonus{background:#ffda8b;color:#0b292a;bottom:44%;left:44%}
 .won{display:flex;align-items:center;position:absolute;--w:21px;direction:ltr}
 .won .paper+.paper{margin-left:-13px}
@@ -251,3 +251,25 @@ progress::-moz-progress-bar{background:#ffda8b}
 .desk .pot .chips .deck{padding:0}
 .desk .bar:has(+.turnline) b{font-size:14px}
 @media(max-width:350px){.bar{gap:2px}.bar small{font-size:10px}.bar button{padding:3px}.desk .bar b{max-width:39%}.chair b{font-size:11px}.middle>div:not(.pot){max-width:19%}.trick{--w:35px}}
+
+.boardSeats,.boardFooter{display:flex;align-items:center;justify-content:center;gap:6px}
+.boardSeats>div{flex:1;min-width:0;display:grid;justify-items:center;border:2px solid transparent;border-radius:16px;padding:3px;font-size:13px}
+.boardSeats .current{border-color:#f6cb74;background:#e8bc5c22}
+.boardSeats img{width:36px;height:36px;border-radius:50%}
+.boardSeats b{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.boardSeats i{display:inline-block;width:11px;height:11px;border:1px solid #a68a62;border-radius:50%;margin-left:5px}
+.boardCanvas{position:relative;width:min(100%,54svh,510px);aspect-ratio:.847;align-self:center;margin-block:auto}
+.boardCanvas canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.boardFooter{min-height:84px}
+.boardButtons{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px}
+.boardButtons small{width:100%}
+.boardButtons button{width:auto;min-height:36px;padding:6px 12px;font-size:14px}
+.boardButtons b{font-size:13px}
+body:has(.LUDO){background:#fff9ef}
+.LUDO .boardCanvas{aspect-ratio:1;width:min(100%,58svh,510px)}
+.LUDO,.LUDO .bar b,.LUDO small,.LUDO .turnline,.LUDO .turnline time,.LUDO button.plain{color:#193d40}
+.LUDO button.plain{background:#1835350d}
+.dieButton{width:80px;height:80px;flex-shrink:0;cursor:pointer}
+@media(max-height:700px){.boardSeats img{width:26px;height:26px}.boardFooter{min-height:66px}.boardSeats>div{padding:1px}}
+
+.boardSeats .red{background:#e8505b}.boardSeats .green{background:#3fb37a}.boardSeats .yellow{background:#f4b53a}.boardSeats .blue{background:#4c8df5}.boardSeats .white{background:#fff1c8}.boardSeats .black{background:#332119}

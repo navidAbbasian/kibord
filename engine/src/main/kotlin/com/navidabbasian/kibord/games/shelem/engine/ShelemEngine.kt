@@ -134,16 +134,11 @@ object ShelemEngine {
         require(cards.all { it in state.hands[declarer] }) { "این کارت‌ها در دست حاکم نیستند" }
         val hands = state.hands.toMutableList()
         hands[declarer] = hands[declarer].filterNot { it in cards }
-        return state.copy(phase = ShelemPhase.TRUMP, hands = hands, discarded = cards.toList())
-    }
-
-    fun chooseTrump(state: ShelemState, suit: Suit): ShelemState {
-        require(state.phase == ShelemPhase.TRUMP) { "نوبت انتخاب حکم نیست" }
-        val declarer = state.declarer!!
         return state.copy(
             phase = ShelemPhase.PLAYING,
-            trump = suit,
-            hands = state.hands.map { it.sortedForHand(suit) },
+            trump = null,
+            hands = hands,
+            discarded = cards.toList(),
             leader = declarer,
             turn = declarer,
             trick = emptyList(),
@@ -167,6 +162,17 @@ object ShelemEngine {
         require(card in legalPlaysFor(state, seat)) { "این کارت مجاز نیست" }
         val hands = state.hands.toMutableList()
         hands[seat] = hands[seat].filterNot { it == card }
+        // The declarer's opening lead fixes trump for the entire hand.
+        if (state.trump == null) {
+            require(seat == state.declarer && state.tricksPlayed == 0 && state.trick.isEmpty())
+            return state.copy(
+                trump = card.suit,
+                hands = hands.map { it.sortedForHand(card.suit) },
+                trick = listOf(card),
+                playedCards = state.playedCards + card,
+                turn = ShelemRules.nextSeat(seat),
+            )
+        }
         val trick = state.trick + card
         val played = state.playedCards + card
         if (trick.size < ShelemRules.PLAYERS) {

@@ -69,7 +69,7 @@ internal class HokmRound(private val count: Int, goal: Int) : TrickRound(count) 
 
     override fun view(seat: Int): Scene {
         val hand = game.hands.getOrNull(seats.indexOf(seat)).orEmpty()
-        val title = if (game.phase == HokmPhase.CHOOSE_TRUMP) "انتخاب حکم" else "حکم ${game.trump?.persian.orEmpty()}"
+        val title = if (game.phase == HokmPhase.CHOOSE_TRUMP) "انتخاب حکم" else "${game.trump?.let { "حکم " + it.persian } ?: "خال اولین کارت حاکم، حکم می‌شه"}"
         val standing = when {
             count == 4 -> scores(seat, game.scores)
             game.isMordabadi -> "مردابادی · بدهی " + game.totalDebts.joinToString(" و ")
@@ -221,8 +221,7 @@ internal class ShelemRound(goal: Int, bonus: Boolean) : TrickRound(4) {
         val stage = when (game.phase) {
             ShelemPhase.BIDDING -> "خواندن  ·  بیشترین پیشنهاد ${game.highBid ?: 0}"
             ShelemPhase.DISCARDING -> "خواباندن ۴ برگ" + if (turn == seat) " · ${discards.size} انتخاب شده" else ""
-            ShelemPhase.TRUMP -> "انتخاب حکم"
-            else -> "تعهد ${game.contract}  ·  حکم ${game.trump?.persian.orEmpty()}  ·  دست ${game.tricksPlayed}"
+            else -> "تعهد ${game.contract}  ·  ${game.trump?.let { "حکم " + it.persian } ?: "خال اولین کارت حاکم، حکم می‌شه"}  ·  دست ${game.tricksPlayed}"
         }
         val table = if (game.phase == ShelemPhase.BIDDING) game.bids.mapIndexed { i,b ->
             "${i + 1} · " + if (i in game.passed) "پاس" else b?.toString().orEmpty()
@@ -235,7 +234,6 @@ internal class ShelemRound(goal: Int, bonus: Boolean) : TrickRound(4) {
                 }
                 ShelemPhase.DISCARDING -> (game.hands[seat] - discards.toSet()).map(Card::choice) +
                     if (discards.isEmpty()) emptyList() else listOf(Choice("undo", "برگشت"))
-                ShelemPhase.TRUMP -> trumps()
                 else -> ShelemEngine.legalPlaysFor(game, seat).map(Card::choice)
             }
         }, (game.hands[seat] - discards.toSet()).map(Card::label), table,
@@ -261,7 +259,6 @@ internal class ShelemRound(goal: Int, bonus: Boolean) : TrickRound(4) {
                     discards.clear()
                 }
             }
-            ShelemPhase.TRUMP -> game = ShelemEngine.chooseTrump(game, Suit.valueOf(key))
             ShelemPhase.PLAYING -> {
                 game = ShelemEngine.play(game, turn, requireNotNull(Card.parse(key)))
                 if (game.trickWinner != null) {
@@ -287,7 +284,6 @@ internal class ShelemRound(goal: Int, bonus: Boolean) : TrickRound(4) {
             ShelemPhase.BIDDING -> ShelemBot.decideBid(game, turn, shuffle)?.toString() ?: "pass"
             ShelemPhase.DISCARDING -> ShelemBot.chooseDiscards(hand, ShelemBot.chooseTrump(hand))
                 .first { it !in discards }.id
-            ShelemPhase.TRUMP -> ShelemBot.chooseTrump(hand).name
             else -> ShelemBot.choosePlay(game, turn, shuffle).id
         }
         return key to ""

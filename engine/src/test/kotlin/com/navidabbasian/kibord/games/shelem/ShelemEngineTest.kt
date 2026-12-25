@@ -43,7 +43,6 @@ class ShelemEngineTest {
         val declarer = s.declarer!!
         val trump = ShelemBot.chooseTrump(s.hands[declarer])
         s = ShelemEngine.discard(s, ShelemBot.chooseDiscards(s.hands[declarer], trump))
-        s = ShelemEngine.chooseTrump(s, trump)
         var guard = 0
         while (s.phase == ShelemPhase.PLAYING && guard++ < 200) {
             if (s.trickWinner != null) {
@@ -213,13 +212,19 @@ class ShelemEngineTest {
         val toDiscard = ShelemBot.chooseDiscards(s.hands[0], Suit.HEARTS)
         assertEquals(4, toDiscard.size)
         s = ShelemEngine.discard(s, toDiscard)
-        assertEquals(ShelemPhase.TRUMP, s.phase)
+        assertEquals(ShelemPhase.PLAYING, s.phase)
         assertEquals(12, s.hands[0].size)
         assertEquals(toDiscard.toSet(), s.discarded.toSet())
-        s = ShelemEngine.chooseTrump(s, Suit.HEARTS)
-        assertEquals(ShelemPhase.PLAYING, s.phase)
-        assertEquals(Suit.HEARTS, s.trump)
+        assertNull(s.trump)
         assertEquals(0, s.turn)
+        for (lead in s.hands[0]) {
+            val opened = ShelemEngine.play(s, 0, lead)
+            assertEquals(lead.suit, opened.trump)
+            assertEquals(listOf(lead), opened.trick)
+            assertEquals(11, opened.hands[0].size)
+            val reply = ShelemEngine.legalPlaysFor(opened, opened.turn).first()
+            assertEquals(lead.suit, ShelemEngine.play(opened, opened.turn, reply).trump)
+        }
         assertEquals(0, s.leader)
     }
 

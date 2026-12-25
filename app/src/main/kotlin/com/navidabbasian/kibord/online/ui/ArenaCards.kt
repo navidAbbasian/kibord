@@ -244,6 +244,7 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
             bury -> "۴ کارت رو انتخاب کن"
             stage==DeskPhase.TRUMP -> "حکم رو انتخاب کن"
             stage==DeskPhase.BID -> "چند می‌بندی؟"
+            p.shelem && stage==DeskPhase.PLAY && p.trump==null -> "خال اولین کارتت حکم می‌شه"
             else -> ""
         }
     )

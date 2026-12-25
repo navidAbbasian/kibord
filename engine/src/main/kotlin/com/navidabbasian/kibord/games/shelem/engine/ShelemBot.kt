@@ -136,7 +136,10 @@ object ShelemBot {
         val legal = ShelemEngine.legalPlaysFor(state, seat)
         require(legal.isNotEmpty()) { "ربات کارتی برای بازی ندارد" }
         if (legal.size == 1) return legal.first()
-        val trump = state.trump ?: return legal.first()
+        val trump = state.trump ?: run {
+            val suit = chooseTrump(legal)
+            return legal.filter { it.suit == suit }.maxBy { it.rank.order }
+        }
         val hand = state.hands[seat]
         val declarer = state.declarer ?: seat
         val myTeam = ShelemRules.teamOf(seat)

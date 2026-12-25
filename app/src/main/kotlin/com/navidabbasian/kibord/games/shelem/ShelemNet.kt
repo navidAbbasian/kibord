@@ -59,10 +59,6 @@ sealed class ShelemMessage {
     data class Discard(val cards: List<Card>) : ShelemMessage()
 
     @Serializable
-    @SerialName("trump")
-    data class ChooseTrump(val suit: Suit) : ShelemMessage()
-
-    @Serializable
     @SerialName("play")
     data class Play(val card: Card) : ShelemMessage()
 

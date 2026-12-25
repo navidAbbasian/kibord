@@ -51,8 +51,6 @@ enum class ShelemPhase {
     BIDDING,
     /** حاکم ویدو را برداشته و باید ۴ کارت بخواباند */
     DISCARDING,
-    /** حاکم حکم را اعلام می‌کند */
-    TRUMP,
     /** ۱۲ دستِ بازی */
     PLAYING,
     /** دست تمام شد؛ نتیجه روی میز است */
@@ -157,7 +155,7 @@ data class ShelemState(
      * ویدو را فقط وقتی نشان بده که بیننده خودش حاکم است؛ وگرنه اطلاعات لو می‌رود.
      */
     fun livePoints(team: Int, includeKitty: Boolean = true): Int {
-        val kitty = if (declarerTeam == team && phase >= ShelemPhase.TRUMP)
+        val kitty = if (declarerTeam == team && phase >= ShelemPhase.PLAYING)
             ShelemRules.STACK_POINTS + (if (includeKitty) ShelemRules.points(discarded) else 0)
         else 0
         return trickPoints[team] + kitty

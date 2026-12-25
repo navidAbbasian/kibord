@@ -20,13 +20,12 @@ fun ShelemTableScreen(state:ShelemUiState,game:ShelemState,viewModel:ShelemViewM
     val phase=when(game.phase) {
         ShelemPhase.BIDDING -> DeskPhase.BID
         ShelemPhase.DISCARDING -> DeskPhase.BURY
-        ShelemPhase.TRUMP -> DeskPhase.TRUMP
         ShelemPhase.PLAYING -> DeskPhase.PLAY
         else -> DeskPhase.WAIT
     }
     val turn=when(phase) {
         DeskPhase.BID -> game.bidTurn
-        DeskPhase.BURY,DeskPhase.TRUMP -> game.declarer?:game.turn
+        DeskPhase.BURY -> game.declarer?:game.turn
         else -> game.turn
     }
     val mine=turn==me && !state.dealing && game.trickWinner==null
@@ -47,7 +46,6 @@ fun ShelemTableScreen(state:ShelemUiState,game:ShelemState,viewModel:ShelemViewM
         caption=when(phase) {
             DeskPhase.BID -> "مزایده"
             DeskPhase.BURY -> "ویدو · تعهد "+game.contract.toPersianDigits()
-            DeskPhase.TRUMP -> "انتخاب حکم"
             else -> "تعهد "+(if(game.declarerTeam==team) "ما " else "اونا ")+game.contract.toPersianDigits()
         },
         status=when {
@@ -56,7 +54,7 @@ fun ShelemTableScreen(state:ShelemUiState,game:ShelemState,viewModel:ShelemViewM
             !mine -> ""
             phase==DeskPhase.BID -> "چند می‌بندی؟"
             phase==DeskPhase.BURY -> "۴ کارت رو انتخاب کن"
-            phase==DeskPhase.TRUMP -> "حکم رو تعیین کن"
+            phase==DeskPhase.PLAY && game.trump==null -> "خال اولین کارتت حکم می‌شه"
             else -> ""
         },
         subtitle="ما "+game.scores[team].toPersianDigits()+" · اونا "+game.scores[1-team].toPersianDigits()+" · تا "+game.settings.targetScore.toPersianDigits(),
@@ -75,7 +73,6 @@ fun ShelemTableScreen(state:ShelemUiState,game:ShelemState,viewModel:ShelemViewM
         LocalDesk(desk) { key ->
             when(phase) {
                 DeskPhase.BID -> if(key=="pass") viewModel.humanPass() else key.toIntOrNull()?.let(viewModel::humanBid)
-                DeskPhase.TRUMP -> viewModel.humanChooseTrump(Suit.valueOf(key))
                 DeskPhase.BURY -> when(key) {
                     "clear" -> state.selectedDiscards.forEach(viewModel::toggleDiscard)
                     "bury" -> viewModel.confirmDiscard()

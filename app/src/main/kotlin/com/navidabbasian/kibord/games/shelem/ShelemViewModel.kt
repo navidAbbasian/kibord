@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.navidabbasian.kibord.core.cards.Card
-import com.navidabbasian.kibord.core.cards.Suit
 import com.navidabbasian.kibord.core.net.NetSession
 import com.navidabbasian.kibord.core.net.NetUiState
 import com.navidabbasian.kibord.core.settings.GamePrefs
@@ -329,8 +328,8 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
         val newBubbles = room.bidBubbles.filterKeys { it !in before.bidBubbles }
         if (newBubbles.isNotEmpty()) emit(if (newBubbles.values.any { it == "پاس" }) ShelemSoundEvent.PASS else ShelemSoundEvent.BID)
         if (g.trick.size > b.trick.size) emit(ShelemSoundEvent.CARD)
-        if (b.phase == ShelemPhase.DISCARDING && g.phase == ShelemPhase.TRUMP) emit(ShelemSoundEvent.CARD)
-        if (b.phase == ShelemPhase.TRUMP && g.phase == ShelemPhase.PLAYING) emit(ShelemSoundEvent.BID)
+        if (b.phase == ShelemPhase.DISCARDING && g.phase == ShelemPhase.PLAYING) emit(ShelemSoundEvent.CARD)
+        if (b.trump == null && g.trump != null) emit(ShelemSoundEvent.BID)
         if (g.tricksTaken != b.tricksTaken) {
             val myTeam = ShelemRules.teamOf(mySeat)
             emit(if (g.tricksTaken[myTeam] > b.tricksTaken[myTeam]) ShelemSoundEvent.TRICK_WON else ShelemSoundEvent.TRICK_LOST)
@@ -369,7 +368,6 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
                 is ShelemMessage.Bid -> doBid(seat, msg.amount)
                 ShelemMessage.Pass -> doPass(seat)
                 is ShelemMessage.Discard -> doDiscard(seat, msg.cards)
-                is ShelemMessage.ChooseTrump -> doChooseTrump(seat, msg.suit)
                 is ShelemMessage.Play -> doPlay(seat, msg.card)
                 ShelemMessage.NextHand -> nextHand()
                 ShelemMessage.PlayAgain -> if (g.phase == ShelemPhase.MATCH_OVER) playAgain()
@@ -459,14 +457,6 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
         doDiscard(mySeat, cards)
     }
 
-    fun humanChooseTrump(suit: Suit) {
-        if (isClient) {
-            session.send(ShelemMessage.ChooseTrump(suit))
-            return
-        }
-        doChooseTrump(mySeat, suit)
-    }
-
     fun humanPlay(card: Card) {
         if (isClient) {
             session.send(ShelemMessage.Play(card))
@@ -522,17 +512,8 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
         if (g.phase != ShelemPhase.DISCARDING || g.declarer != seat) return
         if (cards.size != ShelemRules.KITTY_SIZE || cards.any { it !in g.hands[seat] }) return
         val next = runCatching { ShelemEngine.discard(g, cards) }.getOrNull() ?: return
-        mutate { it.copy(game = next, selectedDiscards = emptySet()) }
+        mutate { it.copy(game = next, selectedDiscards = emptySet(), bidBubbles = emptyMap()) }
         emit(ShelemSoundEvent.CARD)
-    }
-
-    private fun doChooseTrump(seat: Int, suit: Suit) {
-        val g = _uiState.value.game ?: return
-        if (g.phase != ShelemPhase.TRUMP || g.declarer != seat) return
-        val next = runCatching { ShelemEngine.chooseTrump(g, suit) }.getOrNull() ?: return
-        mutate { it.copy(game = next) }
-        emit(ShelemSoundEvent.BID)
-        runBots()
     }
 
     private fun doPlay(seat: Int, card: Card) {
@@ -592,17 +573,8 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
                             val trump = ShelemBot.chooseTrump(g.hands[d])
                             val discards = ShelemBot.chooseDiscards(g.hands[d], trump)
                             val next = runCatching { ShelemEngine.discard(g, discards) }.getOrNull() ?: return@launch
-                            mutate { it.copy(game = next) }
-                            emit(ShelemSoundEvent.CARD)
-                        }
-
-                        g.phase == ShelemPhase.TRUMP && !ui.isHuman(g.declarer!!) -> {
-                            val d = g.declarer!!
-                            think(d, 700)
-                            val trump = ShelemBot.chooseTrump(g.hands[d])
-                            val next = runCatching { ShelemEngine.chooseTrump(g, trump) }.getOrNull() ?: return@launch
                             mutate { it.copy(game = next, bidBubbles = emptyMap()) }
-                            emit(ShelemSoundEvent.BID)
+                            emit(ShelemSoundEvent.CARD)
                         }
 
                         g.phase == ShelemPhase.PLAYING && g.trickWinner != null -> {

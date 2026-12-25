@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      - '*'
+      - '**'
 
 permissions:
   contents: write
@@ -11,6 +11,17 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: kibord_test
+          POSTGRES_PASSWORD: local-ci-${{ github.run_id }}
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kibord_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,57 +36,48 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Unit tests
+        env:
+          TEST_DB_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports[5432] }}/kibord_test
+          TEST_DB_USER: postgres
+          TEST_DB_PASSWORD: local-ci-${{ github.run_id }}
         run: |
           chmod +x gradlew
           ./gradlew :engine:test :protocol:test :server:test testDebugUnitTest --no-daemon
 
-      - name: Prepare signing keystore
+      - name: Sign release APK and Android App Bundle
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KIBORD_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KIBORD_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KIBORD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "Using keystore from repository secrets"
-            echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
-            {
-              echo "KIBORD_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
-              echo "KIBORD_KEY_ALIAS=$KEY_ALIAS"
-              echo "KIBORD_KEY_PASSWORD=$KEY_PASSWORD"
-            } >> "$GITHUB_ENV"
-            echo "KIBORD_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
-          elif [[ "$GITHUB_REF_NAME" == *-beta* || "$GITHUB_REF_NAME" == *-alpha* || "$GITHUB_REF_NAME" == *-rc* ]]; then
-            # فقط پیش‌انتشارها: بیلد آزمایشی با کلید موقتِ دیباگ. این APK با نسخه‌های امضاشده‌ی
-            # قبلی هم‌امضا نیست (باید اول نسخه‌ی قبلی پاک شود) و برای کاربران نهایی نیست.
-            echo "::warning::KEYSTORE_BASE64 missing - building a pre-release signed with the debug key (test install only)"
-            echo "UNSIGNED_TEST_BUILD=true" >> "$GITHUB_ENV"
-          else
-            echo "::error::KEYSTORE_BASE64 secret is missing - refusing to ship a stable release signed with a throwaway key"
-            exit 1
-          fi
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?Missing signing keystore}" "${KIBORD_KEYSTORE_PASSWORD:?}" "${KIBORD_KEY_ALIAS:?}" "${KIBORD_KEY_PASSWORD:?}"
+          export KIBORD_KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$KIBORD_KEYSTORE_PATH"' EXIT
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KIBORD_KEYSTORE_PATH"
+          unset KEYSTORE_BASE64
+          ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
 
-      - name: Build release APK
+      - name: Verify and stage both packages
         run: |
-          chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
-
-      - name: Build release AAB (Play Store)
-        run: ./gradlew bundleRelease --no-daemon
-
-      - name: Rename APK with tag
-        run: |
-          cp app/build/outputs/apk/release/app-release.apk "kibord-${{ github.ref_name }}.apk"
-          cp app/build/outputs/bundle/release/app-release.aab "kibord-${{ github.ref_name }}.aab"
+          set -euo pipefail
+          mkdir -p dist
+          tag="${GITHUB_REF_NAME//\//-}"
+          cp app/build/outputs/apk/release/app-release.apk "dist/kibord-$tag.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "dist/kibord-$tag.aab"
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$tools/apksigner" verify "dist/kibord-$tag.apk"
+          keytool -printcert -jarfile "dist/kibord-$tag.aab" > /dev/null
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: "کی برد؟ ${{ github.ref_name }}${{ env.UNSIGNED_TEST_BUILD == 'true' && ' (آزمایشی)' || '' }}"
-          body: ${{ env.UNSIGNED_TEST_BUILD == 'true' && 'نسخه‌ی آزمایشی با کلید موقت؛ فقط برای تست. قبل از نصب نسخه‌ی قبلی «کی برد؟» را پاک کنید.' || '' }}
+          name: "کی برد؟ ${{ github.ref_name }}"
+          fail_on_unmatched_files: true
           files: |
-            kibord-${{ github.ref_name }}.apk
-            kibord-${{ github.ref_name }}.aab
+            dist/*.apk
+            dist/*.aab
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'alpha') || contains(github.ref_name, 'rc') }}

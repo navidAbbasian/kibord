@@ -8,6 +8,10 @@ app/**
 !app/src/main/res/drawable-nodpi/banner_dooz.webp
 !app/src/main/res/drawable-nodpi/banner_backgammon.webp
 !app/src/main/res/drawable-nodpi/banner_ludo.webp
+!app/src/main/res/drawable-nodpi/banner_esm_famil.webp
+!app/src/main/res/drawable-nodpi/banner_mafia.webp
+!app/src/main/res/drawable-nodpi/banner_spy.webp
+!app/src/main/res/drawable-nodpi/banner_nofoozi.webp
 !app/src/main/res/drawable-nodpi/banner_uno.webp
 !app/src/main/res/drawable-nodpi/banner_hokm.webp
 !app/src/main/res/drawable-nodpi/banner_shelem.webp

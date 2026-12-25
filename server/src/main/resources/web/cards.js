@@ -1,3 +1,4 @@
+import {partyDesk} from './party.js'
 import {boardDesk} from './boards.js'
 const ranks='ACE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN JACK QUEEN KING'.split(' ')
 const labels='A 2 3 4 5 6 7 8 9 10 J Q K'.split(' ')
@@ -34,6 +35,7 @@ export function captures(c,table){
 }
 
 export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
+  const party=partyDesk({avatar,btn,esc,fa,move,notify})
   const boards=boardDesk({btn,esc,fa,avatar,modal,move})
   const cleanMotion=()=>document.querySelectorAll('.flying').forEach(el=>el.remove())
   let root,m,s,hand,selected,signature,lastTurn,enabled,connected,options=[],lastMotion,drag,bid=0,filter="",page=0
@@ -378,6 +380,12 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   function render(el,match,title,ready,busy){
     const old=m?.id===match.id?m:null
     root=el;m=match;s=m.scene;connected=ready
+    if(['NAMES','MAFIA','SPY','INFILTRATOR'].includes(m.game)){
+      enabled=false
+      signature=null
+      return party.render(el,m,ready,busy,banner(title),caption(),title)
+    }
+    party.reset()
     const f=s.fineTable, turn=m.id+'-'+m.seq
     if(turn!==lastTurn){selected=null;bid=0;lastTurn=turn;options=[]}
     const key=JSON.stringify([turn,m.turn,s,m.chat,m.result,m.paused,ready,busy,!!m.breakMillis,m.breakMillis>2000&&!!f])
@@ -458,5 +466,5 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   }
   document.addEventListener('pointerup',end)
   document.addEventListener('pointercancel',end)
-  return {render,action,reset(){boards.reset();if(m){cleanMotion();drag=null;hand=null;s=null;options=[]}m=null;enabled=false;signature=lastMotion=null}}
+  return {render,action,reset(){party.reset();boards.reset();if(m){cleanMotion();drag=null;hand=null;s=null;options=[]}m=null;enabled=false;signature=lastMotion=null}}
 }

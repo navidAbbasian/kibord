@@ -17,13 +17,13 @@ const base='http://127.0.0.1:18462/play/'
  await p.goto(base)
  await p.locator('.tile').first().waitFor()
  await shot('hub')
- assert.equal(await p.locator('.tile').count(),9)
+ assert.equal(await p.locator('.tile').count(),13)
  await tap('account');await tap('guest');await wait(()=>state)
  const modes=await (await p.request.get(base+'../api/v1/web/modes')).json()
  const tested=new Set()
  for(const x of modes){
    const {game,variant,size}=x
-   if(['DOOZ','BACKGAMMON','LUDO'].includes(game))continue
+   if(x.party||['DOOZ','BACKGAMMON','LUDO'].includes(game))continue
    const key=game+(game==='HOKM'||game==='KHAJ'?size:variant)
    if(tested.has(key)||process.env.ONLY&&!process.env.ONLY.includes(game))continue
    tested.add(key)

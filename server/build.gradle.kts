@@ -40,7 +40,7 @@ dependencies {
 
 tasks.processResources {
     from(rootProject.file("app/src/main/res")) {
-        include("drawable-nodpi/banner_dooz.webp", "drawable-nodpi/banner_backgammon.webp", "drawable-nodpi/banner_ludo.webp", "drawable-nodpi/banner_uno.webp", "drawable-nodpi/banner_hokm.webp", "drawable-nodpi/banner_shelem.webp", "drawable-nodpi/banner_khaj.webp", "drawable-nodpi/banner_haft.webp", "drawable-nodpi/banner_jarime.webp", "drawable-nodpi/avatar_*.webp", "font/vazirmatn_regular.ttf", "font/vazirmatn_extrabold.ttf")
+        include("drawable-nodpi/banner_dooz.webp", "drawable-nodpi/banner_backgammon.webp", "drawable-nodpi/banner_ludo.webp", "drawable-nodpi/banner_esm_famil.webp", "drawable-nodpi/banner_mafia.webp", "drawable-nodpi/banner_spy.webp", "drawable-nodpi/banner_nofoozi.webp", "drawable-nodpi/banner_uno.webp", "drawable-nodpi/banner_hokm.webp", "drawable-nodpi/banner_shelem.webp", "drawable-nodpi/banner_khaj.webp", "drawable-nodpi/banner_haft.webp", "drawable-nodpi/banner_jarime.webp", "drawable-nodpi/avatar_*.webp", "font/vazirmatn_regular.ttf", "font/vazirmatn_extrabold.ttf")
         eachFile { path = "web/$name" }
     }
     from(rootProject.file("app/src/main/assets")) {

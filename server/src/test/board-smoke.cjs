@@ -17,7 +17,7 @@ const base='http://127.0.0.1:18462/play/'
  await p.goto(base)
  await p.locator('.tile').first().waitFor()
  await shot('hub')
- assert.equal(await p.locator('.tile').count(),9)
+ assert.equal(await p.locator('.tile').count(),13)
  const modes=await (await p.request.get(base+'../api/v1/web/modes')).json()
  const boards=modes.filter(x=>['LUDO','BACKGAMMON'].includes(x.game))
  assert.equal(boards.length,16)

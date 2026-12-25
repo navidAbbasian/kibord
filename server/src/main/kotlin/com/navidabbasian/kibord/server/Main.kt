@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory
 fun productionDeps(config: ServerConfig, ds: javax.sql.DataSource): Deps {
     Db.migrate(ds)
     val users = PgUserRepository(ds)
-    return Deps(config, users, dooz = DoozService(PgDoozStore(ds)), arena = ArenaService(ArenaStore(ds),users))
+    return Deps(config, users, library = ContentLibrary(ds), dooz = DoozService(PgDoozStore(ds)), arena = ArenaService(ArenaStore(ds),users))
 }
 
 fun main() {

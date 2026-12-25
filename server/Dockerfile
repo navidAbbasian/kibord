@@ -14,6 +14,7 @@ COPY settings.gradle.kts build.gradle.kts ./
 COPY engine ./engine
 COPY protocol ./protocol
 COPY server ./server
+COPY app/src/main/assets/*.json ./app/src/main/assets/
 RUN sed -i '/include(":app")/d; /include(":online")/d' settings.gradle.kts \
  && printf 'plugins {\n    alias(libs.plugins.kotlin.jvm) apply false\n    alias(libs.plugins.kotlin.serialization) apply false\n}\n' > build.gradle.kts \
  && chmod +x gradlew \

@@ -42,6 +42,21 @@ class PostgresIntegrationTest {
         return PgUserRepository(ds)
     }
 
+    @Test fun approvalControlsPublication() {
+        val user=repo().create("author","آزمایش","hash",false)!!
+        val library=ContentLibrary(ds)
+        val text="آزمایشگاه نمونه ۵۵۷"
+        fun current()=library.file("spy.json")!!
+        val initial=current()
+        assertEquals("pending",library.submit(user.id,Bank.SPY,listOf(BankItem(text)))?.status)
+        assertEquals(initial.first,current().first)
+        ds.tx { write("update bank_proposals set status='approved' where author=?",user.id) }
+        assertFalse(initial.first==current().first)
+        assertFalse(text !in current().second.decodeToString())
+        ds.tx { write("update bank_proposals set status='rejected' where author=?",user.id) }
+        assertEquals(initial.first,current().first)
+    }
+
     @Test fun privateTeamsWaitForHostAndKeepPartnersOpposite() {
         val users = repo()
         val accounts = List(4) { users.create("team$it","بازیکن $it","hash",false)!! }

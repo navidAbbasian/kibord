@@ -3,7 +3,8 @@
 **/.kotlin
 .git
 .idea
-app
+app/**
+!app/src/main/assets/*.json
 online
 local.properties
 keystore.properties

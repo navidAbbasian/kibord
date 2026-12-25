@@ -60,6 +60,8 @@ class Deps(
     val dooz: DoozService = DoozService(MemoryDoozStore()),
     val arena: ArenaService? = null,
     val deleteLimiter: RateLimiter = RateLimiter(4, 60_000),
+    val library: ContentLibrary = ContentLibrary(),
+    val contentLimiter: RateLimiter = RateLimiter(12,60_000),
     val avatarLimiter: RateLimiter = RateLimiter(12, 60_000),
     val moves: RateLimiter = RateLimiter(40, 5_000),
     val connections: ConnectionRegistry = ConnectionRegistry(),
@@ -138,6 +140,7 @@ fun Application.module(deps: Deps) {
         }
 
         route("/api/v1") {
+            bankDownloads(deps)
             route("/auth") {
                 get("/username-available") {
                     val u = Validation.normalizeUsername(call.request.queryParameters["u"].orEmpty())
@@ -188,6 +191,7 @@ fun Application.module(deps: Deps) {
 
             authenticate("auth") {
                 avatarRoutes(deps)
+                bankSuggestions(deps)
                 get("/me") {
                     val id = UUID.fromString(call.principal<JWTPrincipal>()!!.subject)
                     val user = withContext(Dispatchers.IO) { deps.users.findById(id) }

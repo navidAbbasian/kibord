@@ -37,3 +37,10 @@ dependencies {
     testImplementation(libs.ktor.client.content.negotiation)
     testImplementation(libs.ktor.client.websockets)
 }
+
+tasks.processResources {
+    from(rootProject.file("app/src/main/assets")) {
+        include("*.json")
+        into("banks")
+    }
+}

@@ -1,6 +1,6 @@
 package com.navidabbasian.kibord.server
 
-import com.navidabbasian.kibord.protocol.AuthResponse
+import com.navidabbasian.kibord.protocol.*
 import com.navidabbasian.kibord.protocol.AvailabilityResponse
 import com.navidabbasian.kibord.protocol.LoginRequest
 import com.navidabbasian.kibord.protocol.RegisterRequest
@@ -31,6 +31,37 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ApiTest {
+    @Test fun contentBanksValidateAndCache() = run { c ->
+        for (bank in Bank.entries) {
+            val url="/api/v1/content/"+bank.file
+            val response=c.get(url)
+            assertEquals(200,response.status.value)
+            val raw=response.bodyAsText()
+            val test=BankItem("نمونه تازه برای آزمون",when(bank) {
+                Bank.PAIR -> listOf("مشابه")
+                Bank.TABOO -> List(5) { "واژه$it" }
+                else -> emptyList()
+            },when(bank) { Bank.DOR -> 1; Bank.GANDEGOO -> 20; Bank.SEDA -> 2; else -> 0 },
+                bank.categories(raw).keys.firstOrNull().orEmpty())
+            assertEquals(null,bank.error(test))
+            val merged=bank.merge(raw,listOf(test))
+            assertTrue(test.text in merged)
+            assertEquals(merged,bank.merge(merged,listOf(test)))
+            assertEquals(304,c.get(url){ header("If-None-Match",response.headers["ETag"]!!) }.status.value)
+        }
+        val url="/api/v1/content/suggestions"
+        assertEquals(401,c.post(url).status.value)
+        val token=register(c).body<AuthResponse>().token
+        suspend fun send(word:String)=c.post(url){
+            header("Authorization","Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody(BankProposal("spy",listOf(BankItem(word))))
+        }
+        assertEquals(400,send("").status.value)
+        assertEquals("pending",send("فضاپیمای آزمایش").body<BankReceipt>().status)
+        assertEquals("duplicate",send("فضاپیمای آزمایش").body<BankReceipt>().status)
+    }
+
     private val config = ServerConfig(port = 0, dbUrl = "", dbUser = "", dbPassword = "", jwtSecret = "x".repeat(40))
 
     private fun fresh(limit: Int = 100) = Deps(

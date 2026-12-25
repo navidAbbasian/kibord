@@ -22,7 +22,7 @@ object Db {
     )
 
     /** فایل‌های مهاجرت به ترتیب و فقط یک بار اجرا می‌شوند؛ قفل مشورتی از اجرای هم‌زمان دو نمونه جلوگیری می‌کند. */
-    private val MIGRATIONS = listOf("V1__users.sql", "V2__dooz.sql", "V3__arena.sql", "V4__profile_avatars.sql")
+    private val MIGRATIONS = listOf("V1__users.sql", "V2__dooz.sql", "V3__arena.sql", "V4__profile_avatars.sql", "V5__bank_proposals.sql")
 
     fun migrate(ds: DataSource) {
         ds.connection.use { c ->

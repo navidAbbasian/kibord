@@ -91,6 +91,9 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                 val label=when {
                     notice!=null -> notice
                     g.paused!=null -> "فرصت برگشت ${g.paused}"
+                    g.breakMillis>0 && scene.seven?.gift!=null -> scene.seven!!.gift!!.let {
+                        g.players[it.from].name+" به "+g.players[it.to].name+" هدیه داد"
+                    }
                     manual && (g.breakMillis>0 || fine?.ballot!=null) -> scene.text.toPersianDigits()
                     g.breakMillis>0 && scene.hokm?.exchange!=null -> "وصول طلب"
                     g.breakMillis>0 && scene.transition.isNotBlank() -> {
@@ -104,6 +107,7 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                     g.breakMillis>0 -> "پخش کارت‌های تازه"
                     g.missed == 2 -> (if (mine) "آخرین فرصت تو" else "آخرین فرصت "+g.players[g.turn].name)+" · غیبت بعدی یعنی پایان بازی"
                     g.missed == 1 -> (if (mine) "نوبت توئه" else "نوبت "+g.players[g.turn].name)+" · یک غیبت"
+                    manual && fine?.previous==g.turn && fine.drawn==null -> "جایزه • "+g.players[g.turn].name+" دوباره کارت بکش"
                     mine -> "نوبت توئه"
                     else -> "نوبت ${g.players[g.turn].name}"
                 }

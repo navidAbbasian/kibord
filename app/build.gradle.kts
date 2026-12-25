@@ -26,8 +26,8 @@ android {
         applicationId = "com.navidabbasian.kibord"
         minSdk = 21
         targetSdk = 36
-        versionCode = 38
-        versionName = "1.6.10"
+        versionCode = 40
+        versionName = "1.6.12"
 
         vectorDrawables {
             useSupportLibrary = true

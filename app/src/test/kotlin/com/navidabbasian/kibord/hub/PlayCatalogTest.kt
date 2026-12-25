@@ -7,6 +7,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlayCatalogTest {
+    @Test fun multiplePacksStayInsideTheOval() {
+        for(board in listOf(180f,240f,288f,320f,400f,480f)) {
+            for(rows in 2..4) {
+                val w=fineSlotWidth(board,board,board,rows)
+                val x=4*w+12
+                val y=(rows*1.42f*w+4*(rows-1))*.86f
+                assertTrue(x*x+y*y<=board*board*.821f*.821f)
+                assertTrue(w<=46f)
+            }
+        }
+    }
+
     @Test fun penaltyHasOneIndependentDestinationPerSuitPerPack() {
         for (packs in 1..4) {
             val table=PenaltyTable(10,packs)

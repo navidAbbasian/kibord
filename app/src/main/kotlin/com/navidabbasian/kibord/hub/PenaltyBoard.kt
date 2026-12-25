@@ -21,7 +21,23 @@ import com.navidabbasian.kibord.core.cards.*
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import kotlin.math.*
 
-private const val DRAW_ZONE=100
+private const val STOCK=100
+private const val REVEAL=200
+
+// Test the outer corner of the entire grid against the inner felt ellipse.
+internal fun fineSlotWidth(board:Float,availableWidth:Float,availableHeight:Float,rows:Int):Float {
+    val limit=minOf((availableWidth-12f)/4, (availableHeight-4f*(rows-1))/(1.42f*rows),
+        if(rows==1) 57f else 46f).coerceAtLeast(1f)
+    var low=0f
+    var high=limit
+    repeat(14) {
+        val w=(low+high)/2
+        val x=4*w+12
+        val y=(rows*w*1.42f+4*(rows-1))*.86f
+        if(x*x+y*y <= board*board*.82f*.82f) low=w else high=w
+    }
+    return low.coerceAtLeast(1f)
+}
 
 @Composable
 internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:Int,
@@ -35,7 +51,8 @@ internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:
     val latest by rememberUpdatedState(play)
     val progress=remember(motion?.id) { Animatable(if(motion==null) 1f else 0f) }
     var drag by remember(game.number,game.drawn,active) { mutableStateOf<Offset?>(null) }
-    val hovering by remember(game.number,game.drawn,active) { derivedStateOf { drag?.let { point -> areas.entries.firstOrNull { it.key!=DRAW_ZONE && point in it.value }?.key } } }
+    val hovering by remember(game.number,game.drawn,active) { derivedStateOf { drag?.let { point -> areas.entries.firstOrNull { it.key<STOCK && point in it.value }?.key } } }
+    var release by remember(game.number) { mutableStateOf<Offset?>(null) }
     var origin by remember { mutableStateOf(Offset.Zero) }
     var previous by remember { mutableStateOf(game) }
     val before=remember(motion?.id) { previous }
@@ -57,11 +74,13 @@ internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:
                 BoxWithConstraints(Modifier.weight(1f).widthIn(max=540.dp).fillMaxWidth(),contentAlignment=Alignment.Center) {
                     val board=minOf(maxWidth*.90f,maxHeight*.84f)
                     FeltBoard(false,Modifier.size(board,board/.86f))
-                    val edge=minOf(68.dp,maxWidth*.19f)
+                    val edge=minOf(98.dp,maxWidth*.235f)
                     val space=(maxHeight-8.dp)/maxOf(3,sides)
-                    val small=minOf(43.dp,((space-25.dp)/1.42f).coerceAtLeast(18.dp))
-                    val w=minOf((maxWidth-edge*2-12.dp)/4,
-                        ((maxHeight-(small*1.42f+28.dp)*2)/slots.size-4.dp)/1.42f,57.dp).coerceAtLeast(16.dp)
+                    val small=minOf((edge-10.dp)/2,((space-28.dp)/1.42f).coerceAtLeast(14.dp))
+                    val w=remember(board,maxWidth,maxHeight,slots.size,small) {
+                        fineSlotWidth(board.value,(maxWidth-edge*2-8.dp).value,
+                            (maxHeight-(small*1.42f+32.dp)*2).value,slots.size).dp
+                    }
                     Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
                         slots.forEachIndexed { deck,row ->
                             Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -104,37 +123,59 @@ internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:
                         Column(Modifier.align(align).offset(y=dy).width(edge)
                             .background(if(current) FeltGold else FeltInk.copy(.91f),shape)
                             .border(if(highlight) 3.dp else 1.dp,if(highlight) Color.Cyan else if(current) FeltCream else FeltMuted.copy(.46f),shape)
-                            .place(seat).padding(vertical=2.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                            .padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                             DeskText(names[seat],11,if(current) FeltInk else FeltCream)
                             val face=if(flying && motion?.to==seat) before.shown[seat] else game.shown[seat]
-                            if(face==null) DeskBack(small) else DeskFace(DeskCard(face),small)
+                            Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                                val stock=STOCK+seat
+                                val reveal=REVEAL+seat
+                                Box(Modifier.size(small,small*1.42f).zone(stock),contentAlignment=Alignment.Center) {
+                                    DeskBack(small,Modifier.offset(y=2.dp))
+                                    DeskBack(small,Modifier.clickable(enabled=current && active && card==null && !game.placed) {
+                                        latest("draw")
+                                    })
+                                    val lift=when(align) {
+                                        Alignment.BottomCenter -> Modifier.offset(y=(-6).dp)
+                                        Alignment.TopCenter -> Modifier.offset(y=6.dp)
+                                        Alignment.CenterStart -> Modifier.offset(x=4.dp)
+                                        else -> Modifier.offset(x=(-4).dp)
+                                    }
+                                    Box(lift.size(small,small*1.42f).zone(reveal)) {
+                                        if(current && card!=null && !flying) {
+                                            DeskFace(DeskCard(card),small,Modifier.alpha(if(drag!=null) 0f else 1f)
+                                                .pointerInput(selecting,card) {
+                                                    if(selecting) detectDragGestures(
+                                                        onDragStart={ drag=areas[reveal]?.topLeft?.plus(it) },
+                                                        onDragEnd={
+                                                            val target=hovering
+                                                            if(target!=null) {
+                                                                release=drag
+                                                                latest(target.toString())
+                                                            }
+                                                            drag=null
+                                                        },
+                                                        onDragCancel={drag=null}
+                                                    ) { change,delta -> change.consume(); drag=drag?.plus(delta) }
+                                                },raised=true)
+                                        }
+                                    }
+                                }
+                                Box(Modifier.size(small,small*1.42f).place(seat)
+                                    .border(1.dp,FeltCream.copy(.65f),RoundedCornerShape(5.dp)),contentAlignment=Alignment.Center) {
+                                    if(face!=null) DeskFace(DeskCard(face),small)
+                                    else DeskText("＋",16,FeltMuted)
+                                }
+                            }
                         }
                     }
                 }
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Row(Modifier.fillMaxWidth().height(86.dp).padding(horizontal=10.dp),
+                    Row(Modifier.fillMaxWidth().height(62.dp).padding(horizontal=10.dp),
                         horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically) {
-                        Box(Modifier.size(54.dp,77.dp).zone(DRAW_ZONE),contentAlignment=Alignment.Center) {
-                            if(card!=null) {
-                                DeskFace(DeskCard(card),54.dp,Modifier.alpha(if(flying || drag!=null) 0f else 1f)
-                                    .pointerInput(selecting,card) {
-                                        if(selecting) detectDragGestures(
-                                            onDragStart={ drag=areas[DRAW_ZONE]?.topLeft?.plus(it) },
-                                            onDragEnd={
-                                                val target=hovering
-                                                drag=null
-                                                if(target!=null) latest(target.toString())
-                                            },
-                                            onDragCancel={drag=null}
-                                        ) { change,delta -> change.consume(); drag=drag?.plus(delta) }
-                                    })
-                            } else if(!game.placed) DeskBack(54.dp,Modifier.clickable(enabled=active) { latest("draw") })
-                            else DeskText("ثبت شد",12,FeltMuted)
-                        }
                         Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
                             when {
                                 !active -> DeskText(names[game.turn],13,FeltGold)
-                                game.placed -> DeskButton("پایان نوبت",primary=true) { latest("done") }
+                                game.placed -> DeskText("در حال نمایش حرکت",13,FeltMuted)
                                 selecting -> DeskText("کارت رو بکش یا مقصد رو لمس کن",13,FeltGold,lines=2)
                                 card==null -> DeskButton("کارت بکش",primary=true) { latest("draw") }
                             }
@@ -147,13 +188,16 @@ internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:
                 val p=progress.value
                 val move=motion.card
                 if(move!=null) {
-                    val from=if(motion.to==null) motion.actor else DRAW_ZONE
-                    val to=motion.to?:DRAW_ZONE
-                    FlyingFineCard(move,areas[from]?.center,areas[to]?.center,origin,p,motion.to==null)
+                    val draw=motion.to==null
+                    val from=areas[(if(draw) STOCK else REVEAL)+motion.actor]
+                    val to=areas[motion.to ?: (REVEAL+motion.actor)]
+                    val drop=if(draw) null else release
+                    FlyingFineCard(move,drop ?: from?.center,to?.center,origin,p,draw,
+                        if(drop==null) from?.width else null,to?.width,drop!=null)
                 }
                 motion.payers.forEachIndexed { i,payer ->
                     val q=(p*1.8f-.8f*i/motion.payers.size).coerceIn(0f,1f)
-                    if(q>0f && q<1f) FlyingFineCard(null,areas[payer]?.center,areas[motion.actor]?.center,origin,q,false)
+                    if(q>0f && q<1f) FlyingFineCard(null,areas[STOCK+payer]?.center,areas[STOCK+motion.actor]?.center,origin,q,false)
                 }
             }
             drag?.let { point -> FlyingFineCard(card,point,point,origin,1f,false) }
@@ -162,13 +206,16 @@ internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:
 }
 
 @Composable
-private fun FlyingFineCard(card:Card?,from:Offset?,to:Offset?,origin:Offset,p:Float,flip:Boolean) {
+private fun FlyingFineCard(card:Card?,from:Offset?,to:Offset?,origin:Offset,p:Float,flip:Boolean,
+                           start:Float?=null,end:Float?=null,dropped:Boolean=false) {
     if(from==null || to==null) return
     val pos=from+(to-from)*p-origin
-    val width=if(card==null) 30.dp else 60.dp
     val arc=sin(p*PI).toFloat()
+    val width=with(androidx.compose.ui.platform.LocalDensity.current) {
+        if(card==null) 30.dp else ((start?.toDp() ?: 60.dp)*(1-p)+(end?.toDp() ?: 60.dp)*p+arc.dp*12)
+    }
     Box(Modifier.offset { IntOffset((pos.x-width.toPx()/2).roundToInt(),
-        (pos.y-width.toPx()*.71f-38.dp.toPx()*arc).roundToInt()) }
+        (pos.y-width.toPx()*.71f-(if(dropped) 0.dp else if(flip) 14.dp else 32.dp).toPx()*arc).roundToInt()) }
         .graphicsLayer {
             rotationZ=arc*9f
             scaleX=if(flip) abs(1-2*p) else 1f
@@ -195,12 +242,12 @@ private fun FineControls(game:PenaltyFace,names:List<String>,me:Int,shared:Boole
                     val id=target
                     if(id==null) targets.forEach { n ->
                         val label=if(n==game.number) "نوبت فعلی" else "نوبت قبل"
-                        DeskButton(label+" · "+names[n%names.size],Modifier.fillMaxWidth()) {
+                        DeskButton(label+" · "+names[game.actor(n)],Modifier.fillMaxWidth()) {
                             if(shared) target=n else send(me,"fine:$n")
                         }
                     } else {
                         DeskText("چه کسی درخواست می‌ده؟",15)
-                        names.indices.filter { it!=id%names.size }.forEach { i ->
+                        names.indices.filter { it!=game.actor(id) }.forEach { i ->
                             DeskButton(names[i],Modifier.fillMaxWidth()) { send(i,"fine:$id") }
                         }
                     }

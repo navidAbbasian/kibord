@@ -168,7 +168,7 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                     m.deal(d)
                 }
             }
-            LaunchedEffect(d.hand,d.top,d.counts,d.trick,d.lastTrick,d.phase,d.khaj,d.handAnim?.id,d.penalty) {
+            LaunchedEffect(d.hand,d.top,d.counts,d.trick,d.lastTrick,d.phase,d.khaj,d.handAnim?.id,d.penalty,d.gift?.id) {
                 val lastState=old
                 val lastAdded = if (d.uno && d.hand != lastState.hand) {
                     val previous = lastState.hand.mapTo(hashSetOf()) { it.key }

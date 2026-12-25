@@ -64,6 +64,7 @@ internal data class DeskState(
     val pairedUno:Boolean=false,
     val twoSided:Boolean=false,
     val sevenSuit:Suit?=null,
+    val gift:SevenGift?=null,
 ) {
     val uno get() = game==CardGame.UNO
     val isBlue get() = game==CardGame.SHELEM
@@ -174,6 +175,15 @@ internal class DeskMotion {
             }
             if (d.penalty != null) {
                 if (old.penalty != d.penalty || d.top != old.top) dealPenalty(d,d.penalty)
+                return
+            }
+            val gift=d.gift
+            if(gift!=null && gift.id!=old.gift?.id) {
+                val face=gift.card?.takeIf { d.me==gift.from || d.me==gift.to }?.let { DeskCard(it) }
+                val destination=if(d.me==gift.to) locations[face?.key] ?: anchor(gift.to) else anchor(gift.to)
+                flights+=Flight(face,anchor(gift.from),destination,46.dp,
+                    if(d.me==gift.to) handWidth else 46.dp,wait=360,duration=990,
+                    hideKey=face?.key)
                 return
             }
             val transfer = d.handAnim

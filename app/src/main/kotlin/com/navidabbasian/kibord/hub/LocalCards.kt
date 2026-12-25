@@ -70,6 +70,7 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
             val a=remember { if(seven) WickedSeven(count) else null }
             val b=remember { if(!seven) PenaltyTable(count,if(decks==0) (count+3)/4 else decks,fine) else null }
             var tick by remember { mutableIntStateOf(0) }
+            val received=remember { List(count) { mutableSetOf<String>() } }
             var covered by remember { mutableStateOf(!bots && seven) }
             val turn=a?.turn ?: b!!.turn
             val winner=a?.winner ?: b?.winner
@@ -78,13 +79,21 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
             var locked by remember { mutableStateOf(false) }
             fun update() {
                 review=false
-                locked=(b?.pauseMs ?: 0)>0
-                covered=!bots && seven && turn!=a?.turn
+                locked=(b?.pauseMs ?: 0)>0 || a?.transfer!=null
+                if(a!=null) {
+                    received[turn].clear()
+                    a.transfer?.let { gift -> gift.card?.let { received[gift.to].add(it.id) } }
+                }
+                covered=!bots && seven && !locked && turn!=a?.turn
                 tick++
             }
             val revision=tick
             LaunchedEffect(revision) {
-                if(locked) {
+                if(locked && a!=null) {
+                    delay(1750)
+                    locked=false
+                    covered=!bots && winner==null
+                } else if(locked) {
                     val duration=b!!.pauseMs.toLong()
                     if(b.placed && b.motion?.to!=null && duration>=3000) {
                         delay(1000)
@@ -92,6 +101,11 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
                         delay(duration-1000)
                     } else delay(duration)
                     locked=false
+                    if(b.placed && b.ballot==null) {
+                        b.finishTurn()
+                        update()
+                        return@LaunchedEffect
+                    }
                 }
                 if(bot && winner==null && b?.ballot==null) {
                     delay(if(b==null) 850L else 1800L)
@@ -100,7 +114,7 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
                 }
             }
             CompositionLocalProvider(LocalContentColor provides FeltCream) {
-                if(winner!=null) {
+                if(winner!=null && !locked) {
                     Column(Modifier.verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally) {
                         Text(if(winner<0) "مساوی" else "برنده • نفر ${winner+1}".toPersianDigits(),
                             style=MaterialTheme.typography.headlineMedium)
@@ -118,10 +132,12 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
                     Button(onClick={covered=false}) { Text("نمایش دستم") }
                 } else {
                     val names=List(count) { "نفر ${it+1}".toPersianDigits() }
-                    val me=if(bots || b!=null) 0 else turn
+                    val me=if(bots || b!=null) 0 else if(locked) a?.transfer?.from ?: turn else turn
                     DeskText((a?.event ?: b!!.event).toPersianDigits(),13,FeltMuted,Modifier.padding(horizontal=10.dp),lines=2)
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        if(a!=null) SevenHand(a.face(me),!bot,names,me) { a.perform(it); update() }
+                        if(a!=null) SevenHand(a.face(me),!bot && !locked,names,me,received[me].toSet()) {
+                            if(!locked && revision==tick) { a.perform(it); update() }
+                        }
                         else {
                             val table=checkNotNull(b)
                             PenaltyBoard(table.face(),!bot && !locked && table.ballot==null,names,me,
@@ -146,7 +162,7 @@ internal fun OnlineTraditional(g:GameView,active:Boolean,modifier:Modifier,socia
     val names=g.players.map { it.name }
     key(g.id) {
         Box(modifier.fillMaxWidth()) {
-            g.scene.seven?.let { SevenHand(it,active,names,g.seat,play) }
+            g.scene.seven?.let { SevenHand(it,active,names,g.seat,play=play) }
             g.scene.fineTable?.let { PenaltyBoard(it,active,names,g.seat,
                 socialEnabled=socialEnabled,social={ _,key -> play(key) },play=play) }
         }
@@ -154,15 +170,21 @@ internal fun OnlineTraditional(g:GameView,active:Boolean,modifier:Modifier,socia
 }
 
 @Composable
-private fun SevenHand(game:SevenFace, active:Boolean, names:List<String>, me:Int, play:(String)->Unit) {
+private fun SevenHand(game:SevenFace, active:Boolean, names:List<String>, me:Int, received:Set<String> = emptySet(), play:(String)->Unit) {
     var pending by remember(game,active) { mutableStateOf<Card?>(null) }
     val draw=active && game.legal.isEmpty()
     val state=DeskState(
         game=CardGame.UNO, me=me, names=names, counts=List(names.size){null}, turn=game.turn,
         hand=game.hand.sorted().map { DeskCard(it) }, legal=game.legal.map { it.id }.toSet(),
+        gift=game.gift, fresh=received+listOfNotNull(game.gift?.takeIf { it.to==me }?.card?.id),
         enabled=active, top=DeskCard(game.top), sevenSuit=game.suit, direction=game.step,
         draw=if(draw) DeskAction("draw","بکش ×${game.debt.coerceAtLeast(1)}".toPersianDigits()) else null,
-        caption=if(game.debt>0) "جریمه ${game.debt}".toPersianDigits() else ""
+        caption=when {
+            game.debt>0 -> "جریمه ${game.debt}".toPersianDigits()
+            game.gift!=null -> game.gift!!.let { names[it.from]+" به "+names[it.to]+" هدیه داد" }
+            received.isNotEmpty() -> "نقطهٔ طلایی · کارت هدیه"
+            else -> ""
+        }
     )
     CardDesk(state,Modifier.fillMaxSize()) { key ->
         val card=game.legal.find { it.id==key }

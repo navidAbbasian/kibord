@@ -73,15 +73,15 @@ class ShelemEngineTest {
     }
 
     @Test
-    fun `points - full deck is 160 card points, hand total 165 with last trick`() {
-        assertEquals(160, ShelemRules.points(Deck.full()))
+    fun `points - full deck is 100 card points plus thirteen stacks`() {
+        assertEquals(100, ShelemRules.points(Deck.full()))
         assertEquals(165, ShelemRules.HAND_TOTAL)
         assertEquals(10, ShelemRules.cardPoints(c("SA")))
         assertEquals(10, ShelemRules.cardPoints(c("H10")))
         assertEquals(5, ShelemRules.cardPoints(c("D5")))
-        assertEquals(5, ShelemRules.cardPoints(c("CK")))
-        assertEquals(5, ShelemRules.cardPoints(c("CQ")))
-        assertEquals(5, ShelemRules.cardPoints(c("CJ")))
+        assertEquals(0, ShelemRules.cardPoints(c("CK")))
+        assertEquals(0, ShelemRules.cardPoints(c("CQ")))
+        assertEquals(0, ShelemRules.cardPoints(c("CJ")))
         assertEquals(0, ShelemRules.cardPoints(c("C9")))
         assertEquals(0, ShelemRules.cardPoints(c("C2")))
     }
@@ -93,7 +93,13 @@ class ShelemEngineTest {
             val s = playFullHand(ShelemEngine.newMatch(random = rnd), rnd)
             val r = s.handResult!!
             assertEquals("seed $seed", 165, r.declarerPoints + r.opponentPoints)
-            assertEquals(160, r.trickPoints.sum() + r.kittyPoints)
+            assertEquals(165, r.trickPoints.sum() + r.kittyPoints)
+            assertEquals(13, r.breakdown.sumOf { it.stacks })
+            assertEquals(4, r.breakdown.sumOf { it.aces })
+            assertEquals(4, r.breakdown.sumOf { it.tens })
+            assertEquals(4, r.breakdown.sumOf { it.fives })
+            assertEquals(r.declarerPoints, r.breakdown[r.declarerTeam].total)
+            assertEquals(r.opponentPoints, r.breakdown[1-r.declarerTeam].total)
             assertEquals(12, s.tricksTaken.sum())
             s.hands.forEach { assertTrue(it.isEmpty()) }
         }
@@ -225,13 +231,13 @@ class ShelemEngineTest {
             declarer = 1,
             bid = 100,
             trump = Suit.SPADES,
-            trickPoints = listOf(70, 70),
+            trickPoints = listOf(75, 70),
             kittyPoints = 20,
             lastTrickTeam = 0,
         )
         assertEquals(1, r.declarerTeam)
         assertEquals(90, r.declarerPoints)      // ۷۰ + ۲۰ ویدو
-        assertEquals(75, r.opponentPoints)      // ۷۰ + ۵ دست آخر
+        assertEquals(75, r.opponentPoints)      // ۷۵
         assertFalse(r.made)
         assertEquals(listOf(75, -100), r.teamGain)
     }
@@ -319,8 +325,8 @@ class ShelemEngineTest {
 
     @Test
     fun `score - made bid scores actual points, not just the bid`() {
-        val r = ShelemEngine.scoreHand(ShelemSettings(), 1, 0, 110, Suit.SPADES, listOf(100, 45), 15, 0)
-        assertEquals(120, r.declarerPoints) // ۱۰۰ + ۱۵ ویدو + ۵ دست آخر
+        val r = ShelemEngine.scoreHand(ShelemSettings(), 1, 0, 110, Suit.SPADES, listOf(105, 45), 15, 0)
+        assertEquals(120, r.declarerPoints) // ۱۰۵ + ۱۵ ویدو
         assertEquals(45, r.opponentPoints)
         assertTrue(r.made)
         assertFalse(r.doubled)
@@ -329,30 +335,30 @@ class ShelemEngineTest {
 
     @Test
     fun `score - failed bid is minus the bid, opponents keep what they took`() {
-        val r = ShelemEngine.scoreHand(ShelemSettings(), 1, 2, 130, Suit.HEARTS, listOf(60, 90), 10, 1)
+        val r = ShelemEngine.scoreHand(ShelemSettings(), 1, 2, 130, Suit.HEARTS, listOf(60, 95), 10, 1)
         assertEquals(70, r.declarerPoints)  // ۶۰ + ۱۰ ویدو
-        assertEquals(95, r.opponentPoints)  // ۹۰ + ۵ دست آخر
+        assertEquals(95, r.opponentPoints)  // ۹۵
         assertFalse(r.made)
         assertEquals(listOf(-130, 95), r.teamGain)
     }
 
     @Test
-    fun `score - last trick bonus of 5 goes to the team that took the last trick`() {
-        val a = ShelemEngine.scoreHand(ShelemSettings(), 1, 0, 100, Suit.SPADES, listOf(80, 70), 10, 0)
+    fun `score - last trick is not awarded twice`() {
+        val a = ShelemEngine.scoreHand(ShelemSettings(), 1, 0, 100, Suit.SPADES, listOf(85, 70), 10, 0)
         assertEquals(95, a.declarerPoints)
         assertEquals(70, a.opponentPoints)
-        val b = ShelemEngine.scoreHand(ShelemSettings(), 1, 0, 100, Suit.SPADES, listOf(80, 70), 10, 1)
-        assertEquals(90, b.declarerPoints)
-        assertEquals(75, b.opponentPoints)
+        val b = ShelemEngine.scoreHand(ShelemSettings(), 1, 0, 100, Suit.SPADES, listOf(85, 70), 10, 1)
+        assertEquals(95, b.declarerPoints)
+        assertEquals(70, b.opponentPoints)
     }
 
     @Test
     fun `score - shelem doubles when toggle on, not when off`() {
-        val on = ShelemEngine.scoreHand(ShelemSettings(shelemBonus = true), 1, 1, 120, Suit.DIAMONDS, listOf(0, 150), 10, 1)
+        val on = ShelemEngine.scoreHand(ShelemSettings(shelemBonus = true), 1, 1, 120, Suit.DIAMONDS, listOf(0, 155), 10, 1)
         assertTrue(on.shelem)
         assertTrue(on.doubled)
         assertEquals(listOf(0, 330), on.teamGain)
-        val off = ShelemEngine.scoreHand(ShelemSettings(shelemBonus = false), 1, 1, 120, Suit.DIAMONDS, listOf(0, 150), 10, 1)
+        val off = ShelemEngine.scoreHand(ShelemSettings(shelemBonus = false), 1, 1, 120, Suit.DIAMONDS, listOf(0, 155), 10, 1)
         assertTrue(off.shelem)
         assertFalse(off.doubled)
         assertEquals(listOf(0, 165), off.teamGain)
@@ -360,11 +366,11 @@ class ShelemEngineTest {
 
     @Test
     fun `score - bidding 165 and making it doubles even with toggle off`() {
-        val r = ShelemEngine.scoreHand(ShelemSettings(shelemBonus = false), 1, 0, 165, Suit.CLUBS, listOf(150, 0), 10, 0)
+        val r = ShelemEngine.scoreHand(ShelemSettings(shelemBonus = false), 1, 0, 165, Suit.CLUBS, listOf(155, 0), 10, 0)
         assertTrue(r.made)
         assertTrue(r.doubled)
         assertEquals(listOf(330, 0), r.teamGain)
-        val failed = ShelemEngine.scoreHand(ShelemSettings(), 1, 0, 165, Suit.CLUBS, listOf(140, 10), 10, 0)
+        val failed = ShelemEngine.scoreHand(ShelemSettings(), 1, 0, 165, Suit.CLUBS, listOf(145, 10), 10, 0)
         assertFalse(failed.made)
         assertEquals(listOf(-165, 10), failed.teamGain)
     }

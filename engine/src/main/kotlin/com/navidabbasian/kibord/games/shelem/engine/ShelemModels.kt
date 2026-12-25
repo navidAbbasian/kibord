@@ -14,16 +14,15 @@ object ShelemRules {
     const val MIN_BID = 100
     const val MAX_BID = 165
     const val BID_STEP = 5
-    const val LAST_TRICK_BONUS = 5
-    const val CARD_POINTS_TOTAL = 160
-    const val HAND_TOTAL = CARD_POINTS_TOTAL + LAST_TRICK_BONUS
+    const val STACK_POINTS = 5
+    const val CARD_POINTS_TOTAL = 100
+    const val HAND_TOTAL = CARD_POINTS_TOTAL + (HAND_SIZE + 1) * STACK_POINTS
     const val DEFAULT_TARGET = 1165
     val TARGETS = listOf(500, 1000, 1165)
 
-    /** امتیاز هر کارت: آس ۱۰، ده ۱۰، شاه/بی‌بی/سرباز ۵، پنج ۵ — جمعاً ۱۶۰ */
     fun cardPoints(card: Card): Int = when (card.rank) {
         Rank.ACE, Rank.TEN -> 10
-        Rank.KING, Rank.QUEEN, Rank.JACK, Rank.FIVE -> 5
+        Rank.FIVE -> 5
         else -> 0
     }
 
@@ -62,6 +61,19 @@ enum class ShelemPhase {
     MATCH_OVER,
 }
 
+@Serializable
+data class ShelemTally(val stacks: Int = 0, val aces: Int = 0, val tens: Int = 0, val fives: Int = 0) {
+    fun take(cards: List<Card>) = ShelemTally(stacks + 1,
+        aces + cards.count { it.rank == Rank.ACE },
+        tens + cards.count { it.rank == Rank.TEN },
+        fives + cards.count { it.rank == Rank.FIVE })
+    val stackPoints get() = stacks * ShelemRules.STACK_POINTS
+    val acePoints get() = aces * 10
+    val tenPoints get() = tens * 10
+    val fivePoints get() = fives * 5
+    val total get() = stackPoints + acePoints + tenPoints + fivePoints
+}
+
 /** نتیجه‌ی یک دستِ کامل — برای کارنامه و صفحه‌ی پایان دست */
 @Serializable
 data class HandResult(
@@ -70,9 +82,9 @@ data class HandResult(
     val declarerTeam: Int,
     val bid: Int,
     val trump: Suit,
-    /** امتیاز کارت‌هایی که هر تیم در دست‌ها برده (بدون ویدو و بدون دست آخر) */
+    /** امتیاز کارت‌هایی که هر تیم در دست‌ها برده (با امتیاز دسته‌ها، بدون ویدو) */
     val trickPoints: List<Int>,
-    /** امتیاز کارت‌های خوابانده‌شده — مال تیم حاکم */
+    /** امتیاز ویدو با کارت‌های خوابانده‌شده — مال تیم حاکم */
     val kittyPoints: Int,
     val lastTrickTeam: Int,
     val declarerPoints: Int,
@@ -84,6 +96,7 @@ data class HandResult(
     val doubled: Boolean,
     /** تغییر امتیاز هر تیم در این دست */
     val teamGain: List<Int>,
+    val breakdown: List<ShelemTally> = emptyList(),
 )
 
 /** وضعیت کامل یک مسابقه‌ی شلم — داده‌ی خالص و تغییرناپذیر */
@@ -118,6 +131,7 @@ data class ShelemState(
     val trickWinner: Int? = null,
     val tricksPlayed: Int = 0,
     val trickPoints: List<Int> = listOf(0, 0),
+    val tallies: List<ShelemTally> = List(2) { ShelemTally() },
     val tricksTaken: List<Int> = listOf(0, 0),
     val lastTrickWinner: Int? = null,
     val playedCards: List<Card> = emptyList(),
@@ -143,7 +157,9 @@ data class ShelemState(
      * ویدو را فقط وقتی نشان بده که بیننده خودش حاکم است؛ وگرنه اطلاعات لو می‌رود.
      */
     fun livePoints(team: Int, includeKitty: Boolean = true): Int {
-        val kitty = if (includeKitty && declarerTeam == team && phase >= ShelemPhase.TRUMP) ShelemRules.points(discarded) else 0
+        val kitty = if (declarerTeam == team && phase >= ShelemPhase.TRUMP)
+            ShelemRules.STACK_POINTS + (if (includeKitty) ShelemRules.points(discarded) else 0)
+        else 0
         return trickPoints[team] + kitty
     }
 

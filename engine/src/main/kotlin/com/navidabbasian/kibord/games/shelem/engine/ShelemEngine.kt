@@ -182,13 +182,15 @@ object ShelemEngine {
         require(state.phase == ShelemPhase.PLAYING && state.trickWinner != null) { "دستی برای جمع کردن نیست" }
         val winner = state.trickWinner
         val team = ShelemRules.teamOf(winner)
-        val pts = state.trickPoints.toMutableList().also { it[team] += ShelemRules.points(state.trick) }
+        val tallies = state.tallies.toMutableList()
+        tallies[team] = tallies[team].take(state.trick)
         val taken = state.tricksTaken.toMutableList().also { it[team] += 1 }
         val tricksPlayed = state.tricksPlayed + 1
         val next = state.copy(
             trick = emptyList(),
             trickWinner = null,
-            trickPoints = pts,
+            tallies = tallies,
+            trickPoints = tallies.map { it.total },
             tricksTaken = taken,
             tricksPlayed = tricksPlayed,
             lastTrickWinner = winner,
@@ -215,10 +217,8 @@ object ShelemEngine {
     ): HandResult {
         val declTeam = ShelemRules.teamOf(declarer)
         val oppTeam = 1 - declTeam
-        val declarerPoints = trickPoints[declTeam] + kittyPoints +
-            (if (lastTrickTeam == declTeam) ShelemRules.LAST_TRICK_BONUS else 0)
-        val opponentPoints = trickPoints[oppTeam] +
-            (if (lastTrickTeam == oppTeam) ShelemRules.LAST_TRICK_BONUS else 0)
+        val declarerPoints = trickPoints[declTeam] + kittyPoints
+        val opponentPoints = trickPoints[oppTeam]
         val made = declarerPoints >= bid
         val shelem = declarerPoints == ShelemRules.HAND_TOTAL
         val doubled = made && (bid == ShelemRules.MAX_BID || (shelem && settings.shelemBonus))
@@ -271,9 +271,11 @@ object ShelemEngine {
             bid = state.contract,
             trump = state.trump!!,
             trickPoints = state.trickPoints,
-            kittyPoints = ShelemRules.points(state.discarded),
+            kittyPoints = ShelemTally().take(state.discarded).total,
             lastTrickTeam = ShelemRules.teamOf(state.lastTrickWinner!!),
-        )
+        ).copy(breakdown = state.tallies.mapIndexed { team, tally ->
+            if (team == state.declarerTeam) tally.take(state.discarded) else tally
+        })
         val scores = listOf(state.scores[0] + result.teamGain[0], state.scores[1] + result.teamGain[1])
         val winner = matchWinner(scores, state.settings.targetScore, result.declarerTeam)
         return state.copy(

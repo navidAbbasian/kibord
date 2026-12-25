@@ -31,7 +31,7 @@ object ContentBank {
     private const val PREFS = "kibord_content_bank"
     private const val KEY_LAST_CHECK = "last_check_millis"
     private const val KEY_ETAG_PREFIX = "etag_"
-    private const val KEY_APP_VERSION = "app_version_code"
+    private const val KEY_APP_VERSION = "app_version_code_expanded_1"
     private const val CHECK_INTERVAL_MILLIS = 24L * 60 * 60 * 1000
 
     /**
@@ -113,7 +113,11 @@ object ContentBank {
             when (connection.responseCode) {
                 HttpURLConnection.HTTP_NOT_MODIFIED -> return
                 HttpURLConnection.HTTP_OK -> {
-                    val text = connection.inputStream.bufferedReader().use { it.readText() }
+                    val payload = connection.inputStream.use { it.readBytes() }
+                    // Do not let an older remote bank replace the expanded bundled version.
+                    val bundledBytes = context.assets.open(name).use { it.available() }
+                    require(payload.size >= bundledBytes / 2) { "بانک $name از نسخهٔ داخلی خیلی کوچک‌تر است" }
+                    val text = payload.decodeToString()
                     require(isValidBank(text)) { "پاسخ $name یک آرایه‌ی JSON معتبر نیست" }
                     val target = cacheFile(context, name)
                     val temp = File(target.parentFile, "$name.tmp")

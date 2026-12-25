@@ -80,7 +80,7 @@ fun GameKind.tableTitle(variant: GameVariant, size: Int) =
 
 @Serializable enum class Op {
     OPEN, QUEUE, HOST, JOIN, CANCEL, FILL, PLAY, RESIGN, LEAVE, AGAIN, RANK, FRIEND, ACCEPT, REMOVE, BLOCK,
-    UNBLOCK, INVITE, DECLINE, QUICK, REPORT, DAILY, BUY, WEAR, SEARCH, DELETE
+    UNBLOCK, INVITE, DECLINE, QUICK, REPORT, DAILY, BUY, WEAR, SEARCH, DELETE, PARTNER
 }
 
 @Serializable data class Command(
@@ -155,6 +155,8 @@ fun com.navidabbasian.kibord.games.khaj.KhajState.capturedHands() = captures.map
     val room: String = "", val host: Boolean = false, val fill: Boolean = false, val players: List<String> = emptyList(),
     val variant: GameVariant = GameVariant.DEFAULT, val goal: Int = game.defaultGoal(size),
     val avatars: List<String> = emptyList(),
+    val teamToken: String = "",
+    val partner: Int = -1, // Index in players, or -1 for a bot.
 )
 @Serializable data class Finish(
     val winners: List<Int>, val reason: String, val delta: Int?, val coins: Int, val requested: List<Int>,
@@ -192,6 +194,7 @@ fun com.navidabbasian.kibord.games.khaj.KhajState.capturedHands() = captures.map
     val extendedCards: Boolean = false,
     val variantsEnabled: Boolean = false,
     val teamKhaj: Boolean = false,
+    val manualTeams: Boolean = false,
 )
 
 object ArenaWire {

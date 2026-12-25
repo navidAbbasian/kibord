@@ -36,7 +36,8 @@ class ArenaService internal constructor(
 
     private data class Ticket(val game: GameKind,val size: Int,val ranked: Boolean,val since: Long,
                               val room: String = "", val host: Boolean = false, val variant: GameVariant = GameVariant.DEFAULT,
-                              val goal: Int = game.defaultGoal(size)) {
+                              val goal: Int = game.defaultGoal(size),
+                              val teamToken: String = "", val partner: UUID? = null) {
         fun sameQueue(other: Ticket) = game == other.game && size == other.size && ranked == other.ranked && variant == other.variant && goal == other.goal
         fun seconds(t: Long) = ((t - since) / 1000).toInt()
         fun window(t: Long) = minOf(400, 100 + seconds(t) / 5 * 50)
@@ -44,7 +45,8 @@ class ArenaService internal constructor(
     }
 
     private class Table(val game: GameKind, val members: List<User?>, var players: List<Person>,
-                        val ranked: Boolean, t: Long, val variant: GameVariant, val goal: Int) {
+                        val ranked: Boolean, t: Long, val variant: GameVariant, val goal: Int,
+                        val fixedTeams: Boolean) {
         val id = UUID.randomUUID()
         val period = season()
         val round = round(game, players.map { it.name }, variant, goal)
@@ -194,6 +196,20 @@ class ArenaService internal constructor(
                 table != null -> play(c,table,cmd,t)
                 cmd.op == Op.CANCEL -> { cancel(c.id,t); emit(c,t); notifyFriends(c,t) }
                 cmd.op == Op.INVITE && ticket?.host == true -> invite(c,ticket,cmd,t)
+                ticket?.host == true && ticket.teamToken.isNotEmpty() && cmd.op in listOf(Op.PARTNER, Op.FILL) -> {
+                    if (cmd.id != ticket.teamToken) return emit(c,t,"ترکیب میز تغییر کرد. دوباره بررسی کن.")
+                    val people = room(ticket.room)
+                    if (cmd.op == Op.PARTNER) {
+                        require(cmd.seq in 1 until people.size || (cmd.seq == -1 && people.size < 4))
+                        pending[c.id] = ticket.copy(partner=people.getOrNull(cmd.seq)?.id,teamToken=UUID.randomUUID().toString())
+                        people.forEach { emit(it,t) }
+                    } else {
+                        val partner = people.firstOrNull { it.id == ticket.partner }
+                        val opponents = people.filter { it != c && it != partner }
+                        require(opponents.size <= 2)
+                        start(people,ticket,t,listOf(c,opponents.getOrNull(0),partner,opponents.getOrNull(1)))
+                    }
+                }
                 cmd.op == Op.FILL && ticket != null && ticket.canFill(t) -> {
                     val people = if (ticket.host) room(ticket.room) else listOf(c)
                     start(people,ticket.copy(ranked=false),t)
@@ -207,7 +223,8 @@ class ArenaService internal constructor(
                     val host = cmd.op == Op.HOST
                     require(!cmd.ranked || (!c.user.isGuest && !cmd.game.party && !host))
                     if (!starts.allow(c.id.toString())) return emit(c,t,"کمی بعد بازی تازه بساز.")
-                    val ticketNew = Ticket(cmd.game,cmd.size,cmd.ranked,t,if (host) code() else "",host,cmd.variant,cmd.goal)
+                    val ticketNew = Ticket(cmd.game,cmd.size,cmd.ranked,t,if (host) code() else "",host,cmd.variant,cmd.goal,
+                        teamToken=if (host && cmd.game.hasTeams(cmd.size) && cmd.value=="teams") UUID.randomUUID().toString() else "")
                     c.board = null
                     pending[c.id] = ticketNew
                     notifyFriends(c,t)
@@ -223,9 +240,13 @@ class ArenaService internal constructor(
                     require(players.none { blocked(c,it) } && players.size < host.size)
                     c.board = null
                     c.invitations = c.invitations.filterNot { it.code == code }
-                    pending[c.id] = host.copy(host=false,since=t)
+                    pending[c.id] = host.copy(host=false,since=t,teamToken="",partner=null)
+                    if (host.teamToken.isNotEmpty()) {
+                        val partner = host.partner ?: c.id.takeIf { players.size == 1 || players.size == 3 }
+                        pending[players.first().id] = host.copy(partner=partner,teamToken=UUID.randomUUID().toString())
+                    }
                     notifyFriends(c,t)
-                    if (players.size+1 == host.size) start(players+c,host,t)
+                    if (players.size+1 == host.size && host.teamToken.isEmpty()) start(players+c,host,t)
                     else (players+c).forEach { emit(it,t) }
                 }
                 cmd.op == Op.RANK -> { c.board = store.ranking(c.user,cmd); emit(c,t) }
@@ -320,7 +341,14 @@ class ArenaService internal constructor(
         if (ticket.host) {
             rest.forEach { pending.remove(it.id); emit(it,t,"میزبان اتاق رو بست."); notifyFriends(it,t) }
             clearInvites(ticket.room,t)
-        } else rest.forEach { emit(it,t) }
+        } else {
+            val owner = rest.firstOrNull()?.id
+            val host = owner?.let { pending[it] }
+            if (owner != null && host != null && host.teamToken.isNotEmpty()) {
+                pending[owner] = host.copy(partner=host.partner?.takeUnless { it==id },teamToken=UUID.randomUUID().toString())
+            }
+            rest.forEach { emit(it,t) }
+        }
     }
 
     private fun pair(t: Long) {
@@ -344,13 +372,12 @@ class ArenaService internal constructor(
         }
     }
 
-    private fun start(people: List<Client>,ticket: Ticket,t: Long) {
-        val humans = people.shuffled(shuffle)
-        val peopleAt = List(ticket.size) { humans.getOrNull(it) }
+    private fun start(people: List<Client>,ticket: Ticket,t: Long, seats: List<Client?>? = null) {
+        val peopleAt = seats ?: people.shuffled(shuffle).let { humans -> List(ticket.size) { humans.getOrNull(it) } }
         val waited = people.mapNotNull { pending[it.id]?.seconds(t) }.maxOrNull() ?: 0
         log.info("Arena start game={} wait_s={} seats={} robots={}",ticket.game,waited,ticket.size,ticket.size-people.size)
         val players = peopleAt.mapIndexed { i,c -> c?.person() ?: Person("","ربات ${i+1}","ربات") }
-        val table = Table(ticket.game,peopleAt.map { it?.user },players,ticket.ranked && ticket.size==humans.size,t,ticket.variant,ticket.goal)
+        val table = Table(ticket.game,peopleAt.map { it?.user },players,ticket.ranked && ticket.size==people.size,t,ticket.variant,ticket.goal,seats!=null)
         people.forEach {
             pending.remove(it.id)
             active[it.id] = table
@@ -386,7 +413,8 @@ class ArenaService internal constructor(
                     require(canReplay(table))
                     table.again.add(seat)
                     if (table.again.size == table.humans.size)
-                        start(table.humans.map { online.getValue(it) },Ticket(table.game,table.players.size,false,t,variant=table.variant,goal=table.goal),t)
+                        start(table.humans.map { online.getValue(it) },Ticket(table.game,table.players.size,false,t,variant=table.variant,goal=table.goal),t,
+                            if (table.fixedTeams) table.ids.map { id -> id?.let { online.getValue(it) } } else null)
                     else publish(table,t)
                 }
                 else -> emit(c,t)
@@ -500,9 +528,11 @@ class ArenaService internal constructor(
             val participants = if (q.room.isNotEmpty()) room(q.room) else pending.filterValues {
                 it.room.isEmpty() && it.sameQueue(q)
             }.keys.mapNotNull { online[it] }
+            val host = if (q.room.isNotEmpty()) participants.firstOrNull()?.let { pending[it.id] } else null
             QueueView(q.game,q.size,q.ranked,q.seconds(t),participants.size,q.window(t),q.room,q.host,
                 q.canFill(t),if (q.room.isNotEmpty()) participants.map { it.user.displayName } else emptyList(), q.variant, q.goal,
-                if(q.room.isNotEmpty()) participants.map { it.user.avatar } else emptyList())
+                if(q.room.isNotEmpty()) participants.map { it.user.avatar } else emptyList(),
+                teamToken=host?.teamToken.orEmpty(),partner=participants.indexOfFirst { it.id == host?.partner })
         }
         val contacts = c.contacts.copy(friends=c.contacts.friends.map { person ->
             val peer = online.values.find { it.user.username==person.username }
@@ -517,7 +547,7 @@ class ArenaService internal constructor(
         val supported = table == null || c.supports(table.game,table.players.size,table.variant,table.goal)
         val state = ArenaState(c.wallet,ratings,wait,table?.takeIf { supported }?.let { view(c,it,t) },
             c.board,contacts,c.invitations,c.found,if (supported) note else "برای برگشت به میز بازی رو به‌روز کن.",
-            extendedCards = c.extendedCards, variantsEnabled = c.variantsEnabled,teamKhaj = c.draftEnabled)
+            extendedCards = c.extendedCards, variantsEnabled = c.variantsEnabled,teamKhaj = c.draftEnabled, manualTeams = true)
         if (!changedOnly || state!=c.previous) c.out.trySend(state)
         c.previous=state
     }

@@ -41,6 +41,38 @@ class PostgresIntegrationTest {
         return PgUserRepository(ds)
     }
 
+    @Test fun privateTeamsWaitForHostAndKeepPartnersOpposite() {
+        val users = repo()
+        val accounts = List(4) { users.create("team$it","بازیکن $it","hash",false)!! }
+        for (game in listOf(GameKind.HOKM,GameKind.SHELEM,GameKind.KHAJ)) {
+            val arena = ArenaService(ArenaStore(ds),users)
+            val group = accounts.map { ArenaService.Client(it).also(arena::open) }
+            val host = group.first()
+            fun queue() = host.snapshot().queue!!
+            arena.command(host,Command(Op.HOST,game,4,value="teams"))
+            val join = Command(Op.JOIN,value=queue().room)
+            group.drop(1).forEach { arena.command(it,join) }
+            assertEquals(4,queue().ready)
+            val token = queue().teamToken
+            assertTrue(token.isNotBlank())
+            arena.command(group[1],Command(Op.PARTNER,id=token,seq=3))
+            assertEquals(1,queue().partner)
+            arena.command(host,Command(Op.PARTNER,id=token,seq=3))
+            assertTrue(group.all { it.snapshot().queue!!.partner==3 })
+            arena.command(host,Command(Op.FILL,id=token))
+            assertNull(host.snapshot().match)
+            arena.command(group[3],Command(Op.CANCEL))
+            assertEquals(-1,queue().partner)
+            if (game!=GameKind.SHELEM) arena.command(group[3],join)
+            arena.command(host,Command(Op.FILL,id=queue().teamToken))
+            val match=host.snapshot().match!!
+            assertEquals(0,match.seat)
+            assertEquals(if (game==GameKind.SHELEM) "" else "team3",match.players[2].username)
+            assertEquals(1,group[1].snapshot().match!!.seat)
+            assertEquals(3,group[2].snapshot().match!!.seat)
+        }
+    }
+
     @Test fun avatarFollowsAccountAcrossContactsInviteRoomAndMatch() {
         val users = repo()
         val arena = ArenaService(ArenaStore(ds),users)

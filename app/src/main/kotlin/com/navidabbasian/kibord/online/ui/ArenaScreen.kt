@@ -303,13 +303,49 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
     if(privateOnly!=true) GameModeRow("حریف تصادفی · دوستانه","بدون تغییر رتبه",Icons.Default.Public,ready) {
         send(Command(Op.QUEUE,game,size,variant=variant,goal=goal))
     }
-    if(privateOnly!=false) GameModeRow("ساخت اتاق و دعوت","ورود با کد یا دعوت مستقیم",Icons.Default.GroupAdd,ready) {
-        send(Command(Op.HOST,game,size,variant=variant,goal=goal))
+    val teams = game.hasTeams(size) && data.manualTeams
+    if(privateOnly!=false) GameModeRow("ساخت اتاق و دعوت",
+        if (teams) "دعوت دوستان و انتخاب هم‌تیمی قبل از شروع" else "ورود با کد یا دعوت مستقیم",
+        Icons.Default.GroupAdd,ready) {
+        send(Command(Op.HOST,game,size,variant=variant,goal=goal,value=if (teams) "teams" else ""))
     }
     if (!game.party) Small("جدول رتبه‌بندی",ready) { send(Command(Op.RANK,game)) }
-    if (game.hasTeams(size)) Caption("بعد از یک دقیقه، اگر دو نفر حاضر باشن بقیهٔ صندلی‌ها با ربات پر می‌شن و بازی بی‌رتبه می‌شه.")
+    if (privateOnly!=true && game.hasTeams(size)) Caption("در حریف‌یابی بعد از یک دقیقه، اگر دو نفر حاضر باشن بقیهٔ صندلی‌ها با ربات پر می‌شن و بازی بی‌رتبه می‌شه.")
 
     if(privateOnly!=false) RoomCode(ready,send)
+}
+
+@Composable
+private fun PrivateTeams(q: QueueView, ready: Boolean, send: (Command)->Unit) {
+    val others = q.players.indices.filter { it != 0 && it != q.partner }
+    val teams = listOf(listOf(0,q.partner),List(2) { others.getOrNull(it) ?: -1 })
+    Caption(if (q.host) "تیم‌کشی · یارت رو انتخاب کن" else "تیم‌کشی با میزبان · منتظر شروع بازی",true)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        teams.forEachIndexed { index, members ->
+            val colors = MaterialTheme.colorScheme
+            val bg = if (index==0) colors.primaryContainer else colors.tertiaryContainer
+            Surface(Modifier.weight(1f),shape=kiShape(16.dp),color=bg) {
+                Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text(if (index==0) "تیم میزبان" else "تیم دوم",fontWeight=FontWeight.Bold)
+                    members.forEach { seat ->
+                        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                            if (seat>=0) PlayerAvatar(q.avatars.getOrNull(seat).orEmpty(),Modifier.size(26.dp))
+                            Text(q.players.getOrNull(seat) ?: "جای خالی · ربات",fontSize=13.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (q.host && q.players.size>1) Wrap {
+        val choices = q.players.indices.drop(1) + if (q.ready<4) listOf(-1) else emptyList()
+        choices.forEach { seat ->
+            FilterChip(selected=q.partner==seat,enabled=ready,
+                onClick={ send(Command(Op.PARTNER,id=q.teamToken,seq=seat)) },
+                leadingIcon=if (seat<0) null else ({ PlayerAvatar(q.avatars.getOrNull(seat).orEmpty(),Modifier.size(22.dp)) }),
+                label={ Text(q.players.getOrNull(seat) ?: "ربات") })
+        }
+    }
 }
 
 @Composable
@@ -321,7 +357,8 @@ private fun ArenaWaiting(q: QueueView,contacts: Contacts,ready: Boolean,send: (C
         if (q.room.isNotEmpty()) {
             SelectionContainer { Text(q.room,style=MaterialTheme.typography.headlineLarge,letterSpacing=5.sp,
                 color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Black) }
-            if (q.avatars.any { it.isNotBlank() }) {
+            if (q.teamToken.isNotEmpty()) PrivateTeams(q,ready,send)
+            else if (q.avatars.any { it.isNotBlank() }) {
                 Wrap {
                     q.players.forEachIndexed { index,name ->
                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -337,10 +374,14 @@ private fun ArenaWaiting(q: QueueView,contacts: Contacts,ready: Boolean,send: (C
         }
         Caption("${q.ready.toPersianDigits()} نفر حاضر · ظرفیت ${q.size.toPersianDigits()} نفر")
         Caption(formatMillisAsClock(q.elapsed*1000L),true)
-        if (q.fill) Action("تکمیل با ربات · بدون رتبه",ready,true) { send(Command(Op.FILL)) }
+        if (q.fill) Action(when {
+            q.teamToken.isEmpty() -> "تکمیل با ربات · بدون رتبه"
+            q.ready==4 -> "شروع بازی با همین تیم‌ها"
+            else -> "شروع با " + (4-q.ready).toPersianDigits() + " ربات"
+        },ready,true) { send(Command(Op.FILL,id=q.teamToken)) }
         Action(if (q.host) "بستن اتاق" else "لغو انتظار",ready) { send(Command(Op.CANCEL)) }
     }
-    if (q.host && contacts.friends.isNotEmpty()) ArenaPanel {
+    if (q.host && q.ready < q.size && contacts.friends.isNotEmpty()) ArenaPanel {
         Caption("دعوت دوست",true)
         contacts.friends.forEach { person ->
             Small("${person.name} · ${person.status}",ready && person.status=="آنلاین") {

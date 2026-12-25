@@ -35,13 +35,11 @@ fun UnoMatchOptions(
 ) {
     Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
         DeskOption("چند نفره؟",listOf("۲ نفر","۳ نفر","۴ نفر"),state.players-2) { onPlayers(it+2) }
-        val modes=listOf(UnoMode.CLASSIC,UnoMode.SEVEN_ZERO,UnoMode.MERCILESS)
-        DeskOption("مدل بازی",listOf("کلاسیک","هفت‌صفر","بی‌رحم"),modes.indexOf(state.mode)) { onMode(modes[it]) }
-        Caption(when(state.mode) {
-            UnoMode.CLASSIC -> "هم‌رنگ یا هم‌شماره بازی کن و دستت رو خالی کن."
-            UnoMode.SEVEN_ZERO -> "با ۷ دستت رو عوض کن. با ۰ همه دست‌ها می‌چرخن."
-            UnoMode.MERCILESS -> "روی کارت جریمه، جریمهٔ دیگه بذار تا جمع بشن."
-        })
+        Caption("مدل بازی")
+        UnoMode.entries.chunked(3).forEach { group ->
+            com.navidabbasian.kibord.hub.Segments(group.map { it.title },group.indexOf(state.mode)) { onMode(group[it]) }
+        }
+        Caption(state.mode.hint)
         DeskTarget(UnoRules.TARGETS,state.target,onTarget)
     }
 }

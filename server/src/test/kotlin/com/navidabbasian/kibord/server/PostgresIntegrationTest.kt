@@ -5,6 +5,7 @@ import com.zaxxer.hikari.HikariDataSource
 import org.junit.After
 import java.util.UUID
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -392,6 +393,9 @@ class PostgresIntegrationTest {
         val b = ArenaService.Client(users.create("bob","ب","hash",false)!!)
         val old = ArenaService.Client(users.create("old","قدیمی","hash",false)!!,variantsEnabled=false)
         listOf(a,b,old).forEach(arena::open)
+        val earlier=ArenaService.Client(users.create("prev","قبلی","hash",false)!!,extraUno=false)
+        assertFalse(earlier.supports(GameKind.UNO,2,GameVariant.DRAW_UNTIL,200))
+        assertTrue(earlier.supports(GameKind.UNO,2,GameVariant.MERCILESS,200))
         val queue = Command(Op.QUEUE, GameKind.UNO, variant=GameVariant.MERCILESS, goal=200)
         arena.command(old,queue)
         assertNull(old.snapshot().queue)

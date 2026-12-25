@@ -159,11 +159,7 @@ fun UnoGame(
                         isHost = net.isHost,
                         canStart = state.netCanStart,
                         onStart = viewModel::startNetGame,
-                        summary = "${state.players.toPersianDigits()} نفره · " + when (state.mode) {
-                            UnoMode.CLASSIC -> "کلاسیک"
-                            UnoMode.SEVEN_ZERO -> "هفت-صفر"
-                            UnoMode.MERCILESS -> "بی‌رحم"
-                        } + " · " + if (state.target == 0) "تک‌دست" else "تا ${state.target.toPersianDigits()} امتیاز",
+                        summary = "${state.players.toPersianDigits()} نفره · " + state.mode.title + " · " + if (state.target == 0) "تک‌دست" else "تا ${state.target.toPersianDigits()} امتیاز",
                     )
                 }
 

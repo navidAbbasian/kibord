@@ -384,12 +384,65 @@ class UnoEngineTest {
                 drawPile = listOf(card(UnoKind.WILD_DRAW_FOUR)) + freshPile(4)
             )
             val next = UnoEngine.playDrawn(UnoEngine.drawCard(s, 0), UnoColor.GREEN)
+            if (mode == UnoMode.MIXED_STACK) {
+                assertEquals(2,next.turn)
+                assertEquals(4,next.pendingDraw)
+                assertEquals(UnoKind.WILD_DRAW_FOUR,UnoEngine.legalPlays(next,2).single().kind)
+                continue
+            }
             assertEquals(UnoPenalty(2,4), next.penalty)
             assertEquals(6, next.hands[2].size)
             assertEquals(1, next.turn)
             assertEquals(0, next.pendingDraw)
             assertEquals(s.cardCount, next.cardCount)
         }
+    }
+
+    @Test
+    fun `forced play forbids drawing with a match and keeping a drawn match`() {
+        val top = num(UnoColor.RED,1)
+        val match = num(UnoColor.RED,4)
+        val miss = num(UnoColor.BLUE,2)
+        val s = state(listOf(listOf(miss),freshPile(2)),top,UnoMode.FORCED_PLAY,drawPile=listOf(miss.copy(id=900),match))
+        assertEquals(1,UnoEngine.drawCard(s,0).turn)
+        val hit=UnoEngine.drawCard(s.copy(drawPile=listOf(match)),0)
+        assertFalse(UnoEngine.canDraw(hit,0))
+        assertTrue(runCatching { UnoEngine.keepDrawn(hit) }.isFailure)
+        assertEquals(match,UnoEngine.playDrawn(hit).topCard)
+        assertTrue(runCatching { UnoEngine.drawCard(hit.copy(drawnCard=null),0) }.isFailure)
+    }
+
+    @Test
+    fun `draw until finds a match through reshuffle or passes on exhaustion`() {
+        val top=num(UnoColor.RED,1)
+        val match=num(UnoColor.YELLOW,1)
+        val s=state(listOf(listOf(num(UnoColor.BLUE,2)),freshPile(2)),top,UnoMode.DRAW_UNTIL,
+            drawPile=listOf(num(UnoColor.BLUE,4),num(UnoColor.GREEN,8)))
+        assertEquals(1,UnoEngine.drawCard(s,0).turn)
+        val recycled=s.copy(discard=listOf(match,top))
+        val hit=UnoEngine.drawCard(recycled,0)
+        assertEquals(match,hit.drawnCard)
+        assertEquals(4,hit.hands[0].size)
+        assertEquals(recycled.cardCount,hit.cardCount)
+        assertFalse(UnoEngine.canDraw(hit,0))
+        assertTrue(runCatching { UnoEngine.keepDrawn(hit) }.isFailure)
+    }
+
+    @Test
+    fun `mixed penalties stack in both directions and automatically settle`() {
+        val two=card(UnoKind.DRAW_TWO,UnoColor.RED)
+        val four=card(UnoKind.WILD_DRAW_FOUR)
+        val blue=card(UnoKind.DRAW_TWO,UnoColor.BLUE)
+        val s=state(listOf(listOf(two,num(UnoColor.BLUE,8)),listOf(four,num(UnoColor.RED,4)),
+            listOf(blue,num(UnoColor.GREEN,1))),num(UnoColor.RED,2),UnoMode.MIXED_STACK)
+        val hit=UnoEngine.playCard(s,0,two)
+        assertEquals(listOf(four),UnoEngine.legalPlays(hit,1))
+        val stack=UnoEngine.playCard(hit,1,four,UnoColor.GREEN)
+        assertEquals(6,stack.pendingDraw)
+        val end=UnoEngine.playCard(stack,2,blue)
+        assertEquals(UnoPenalty(0,8),end.penalty)
+        assertEquals(1,end.turn)
+        assertEquals(s.cardCount,end.cardCount)
     }
 
     @Test

@@ -59,11 +59,7 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
     val drawn=game.drawnCard
     var pendingWild by remember(game.turn,hand,game.phase) { mutableStateOf<UnoCard?>(null) }
     val startColor=game.phase==UnoPhase.CHOOSE_COLOR && game.turn==me && !state.dealing
-    val mode=when(game.settings.mode) {
-        UnoMode.CLASSIC -> "کلاسیک"
-        UnoMode.SEVEN_ZERO -> "هفت ـ صفر"
-        UnoMode.MERCILESS -> "بی‌رحم"
-    }
+    val mode=game.settings.mode.title
     val desk=DeskState(
         game=CardGame.UNO,me=me,names=game.hands.indices.map(state::seatName),penalty=game.penalty,
         counts=game.hands.map { it.size },turn=game.turn,
@@ -76,14 +72,20 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
         },
         status=when {
             state.dealing -> "پخش کارت‌ها"
+            active && drawn!=null && game.settings.mode.mustPlay -> "کارت تازه رو بازی کن"
+            active && game.pendingDraw>0 && game.settings.mode==UnoMode.MIXED_STACK -> "مثبت دو یا چهار بنداز یا جریمه رو بگیر"
             active && drawn!=null -> "کارت تازه رو بازی کن یا نگه دار"
             active && game.pendingDraw>0 -> "هم‌نوع بنداز یا جریمه رو قبول کن"
             else -> ""
         },
         top=DeskCard(game.topCard),color=game.currentColor,direction=game.direction,handAnim=state.handAnim,
-        draw=if(active && drawn==null) DeskAction("draw",if(game.pendingDraw>0) "قبول جریمه" else "کارت بکش") else null,
+        draw=if(active && (game.pendingDraw>0 || UnoEngine.canDraw(game,me))) DeskAction("draw",when {
+            game.pendingDraw>0 -> "قبول جریمه"
+            game.settings.mode==UnoMode.DRAW_UNTIL -> "تا جور بشه"
+            else -> "کارت بکش"
+        }) else null,
         actions=when {
-            active && drawn!=null -> listOf(DeskAction("keep","نگه دار"))
+            active && drawn!=null && !game.settings.mode.mustPlay -> listOf(DeskAction("keep","نگه دار"))
             else -> emptyList()
         },
         note=state.toast.takeIf { game.penalty==null }

@@ -308,6 +308,9 @@ internal class ColorRound(private val count: Int, variant: GameVariant, goal: In
     private val mode = when (variant) {
         GameVariant.SEVEN_ZERO -> UnoMode.SEVEN_ZERO
         GameVariant.MERCILESS -> UnoMode.MERCILESS
+        GameVariant.DRAW_UNTIL -> UnoMode.DRAW_UNTIL
+        GameVariant.FORCED_PLAY -> UnoMode.FORCED_PLAY
+        GameVariant.MIXED_STACK -> UnoMode.MIXED_STACK
         else -> UnoMode.CLASSIC
     }
     private var game = UnoEngine.newMatch(UnoSettings(mode, players = count, target = goal), shuffle)
@@ -338,7 +341,8 @@ internal class ColorRound(private val count: Int, variant: GameVariant, goal: In
                 } else add(Choice(card.id.toString(), card.label()))
             }
             if (game.pendingDraw > 0) add(Choice("penaltyDraw", "کشیدن ${game.pendingDraw} کارت جریمه"))
-            else if (game.drawnCard == null) add(Choice("draw", "یک برگ بکش")) else add(Choice("keep", "نگه دار"))
+            else if (UnoEngine.canDraw(game,turn)) add(Choice("draw", if (mode == UnoMode.DRAW_UNTIL) "تا جور بشه" else "یک برگ بکش"))
+            else if (game.drawnCard != null && !mode.mustPlay) add(Choice("keep", "نگه دار"))
         }
     }
 

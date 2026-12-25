@@ -134,11 +134,12 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
             hand=cards,top=scene.top?.let { DeskCard(it) },color=color,
             direction=direction,legal=legal,enabled=mayPlay && wild==null,penalty=scene.unoPenalty,
             handAnim=zero?.let { card -> UnoHandAnim(card.id,names.indices.map { it to (it+direction).mod(names.size) }) },
-            draw=draw?.let { DeskAction(it,if(it=="draw") "کارت بکش" else "قبول جریمه") },
+            draw=draw?.let { DeskAction(it,if(it!="draw") "قبول جریمه" else if(g.variant==GameVariant.DRAW_UNTIL) "تا جور بشه" else "کارت بکش") },
             actions=scene.moves.filter { it.key=="keep" }.map { DeskAction(it.key,it.label) },
             status=when {
                 swaps.isNotEmpty() -> "دستت رو با یکی عوض کن"
                 forcedPenalty -> "در حال پخش جریمه"
+                scene.pendingDraw>0 && g.variant==GameVariant.MIXED_STACK -> scene.pendingDraw.toPersianDigits()+" جریمه · مثبت دو یا چهار بنداز یا قبول کن"
                 scene.pendingDraw>0 && legal.isNotEmpty() -> scene.pendingDraw.toPersianDigits()+" جریمه · هم‌نوع بنداز یا قبول کن"
                 "keep" in keys -> "کارت تازه رو بازی کن یا نگه دار"
                 else -> ""

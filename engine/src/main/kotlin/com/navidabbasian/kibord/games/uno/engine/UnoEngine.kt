@@ -105,8 +105,10 @@ object UnoEngine {
     /** آیا این برگ الان برای این صندلی قابل بازی است؟ */
     fun isLegal(state: UnoState, seat: Int, card: UnoCard): Boolean {
         val hand = state.hands[seat]
-        // انباشت جریمه: فقط در بی‌رحم و فقط با برگ هم‌نوع زنجیره
+        // In mixed stacks either penalty may counter the other, regardless of color.
         if (state.pendingDraw > 0) {
+            if (state.settings.mode == UnoMode.MIXED_STACK)
+                return card.kind == UnoKind.DRAW_TWO || card.kind == UnoKind.WILD_DRAW_FOUR
             if (state.settings.mode != UnoMode.MERCILESS) return false
             if (card.kind != state.chainKind) return false
             if (card.kind == UnoKind.WILD_DRAW_FOUR && !noCurrentColorInHand(state, hand)) return false
@@ -152,29 +154,21 @@ object UnoEngine {
         return applyPlay(state, seat, card, chosenColor)
     }
 
-    /** یک برگ بکش؛ اگر قابل بازی بود منتظر تصمیم می‌ماند وگرنه نوبت می‌گذرد */
+    fun canDraw(state: UnoState, seat: Int): Boolean =
+        state.phase == UnoPhase.PLAYING && state.turn == seat && state.pendingDraw == 0 &&
+            state.drawnCard == null && (!state.settings.mode.mustPlay || legalPlays(state, seat).isEmpty())
+
     fun drawCard(state: UnoState, seat: Int): UnoState {
-        require(state.phase == UnoPhase.PLAYING) { "الان وقت کشیدن نیست" }
-        require(state.turn == seat) { "نوبت این صندلی نیست" }
-        require(state.pendingDraw == 0) { "اول جریمه‌ی انباشته را بکش" }
-        require(state.drawnCard == null) { "همین الان یک برگ کشیده‌ای" }
-        val (drawn, pile, disc) = draw(state.drawPile, state.discard, 1)
-        if (drawn.isEmpty()) {
-            // برگی نمانده؛ نوبت می‌گذرد
-            return state.copy(turn = state.nextSeat(seat), penalty = null)
-        }
-        val card = drawn.first()
-        val next = state.copy(
-            hands = state.hands.replace(seat, state.hands[seat] + card),
-            penalty = null,
-            drawPile = pile,
-            discard = disc,
-        )
-        return if (isLegal(next, seat, card)) {
-            next.copy(drawnCard = card)
-        } else {
-            next.copy(turn = next.nextSeat(seat))
-        }
+        require(canDraw(state, seat)) { "الان نمی‌تونی کارت بکشی" }
+        var next = state.copy(penalty = null)
+        do {
+            val (drawn, pile, disc) = draw(next.drawPile, next.discard, 1)
+            val card = drawn.firstOrNull() ?: break
+            next = next.copy(hands = next.hands.replace(seat, next.hands[seat] + card),
+                drawPile = pile, discard = disc)
+            if (isLegal(next, seat, card)) return next.copy(drawnCard = card)
+        } while (state.settings.mode == UnoMode.DRAW_UNTIL)
+        return next.copy(turn = next.nextSeat(seat))
     }
 
     /** برگ تازه‌کشیده را همین حالا بازی کن */
@@ -188,6 +182,7 @@ object UnoEngine {
 
     /** برگ تازه‌کشیده را نگه دار؛ نوبت می‌گذرد */
     fun keepDrawn(state: UnoState): UnoState {
+        require(!state.settings.mode.mustPlay) { "کارت تازه رو بازی کن" }
         requireNotNull(state.drawnCard) { "برگ کشیده‌ای در کار نیست" }
         return state.copy(drawnCard = null, turn = state.nextSeat(state.turn))
     }
@@ -273,7 +268,7 @@ object UnoEngine {
             return finishRound(next, seat)
         }
 
-        // Only a legal counter in Merciless needs a decision. A forced draw
+        // Only a legal counter needs a decision. A forced draw
         // settles in the same move, so the victim never receives an AFK timer.
         if (pending > 0) {
             val hit = next.copy(turn = next.nextSeat(seat))

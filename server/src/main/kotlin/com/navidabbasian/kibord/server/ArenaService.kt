@@ -13,11 +13,12 @@ class ArenaService internal constructor(
     private val users: UserRepository,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
-    class Client(user: User, val extendedCards: Boolean = true, val variantsEnabled: Boolean = true, val draftEnabled: Boolean = true) {
+    class Client(user: User, val extendedCards: Boolean = true, val variantsEnabled: Boolean = true, val draftEnabled: Boolean = true, val extraUno: Boolean = true) {
         var user = user
             internal set
         fun supports(game: GameKind, size: Int, variant: GameVariant, goal: Int) =
             (draftEnabled || (game != GameKind.HOKM || size == 4) && (game != GameKind.KHAJ || size == 2)) &&
+                (extraUno || !variant.needsNewUnoRules) &&
                 (extendedCards || !game.requiresExtendedCards(size)) &&
                 (variantsEnabled || (variant == GameVariant.DEFAULT && goal == game.defaultGoal(size)))
         val id get() = user.id
@@ -547,7 +548,7 @@ class ArenaService internal constructor(
         val supported = table == null || c.supports(table.game,table.players.size,table.variant,table.goal)
         val state = ArenaState(c.wallet,ratings,wait,table?.takeIf { supported }?.let { view(c,it,t) },
             c.board,contacts,c.invitations,c.found,if (supported) note else "برای برگشت به میز بازی رو به‌روز کن.",
-            extendedCards = c.extendedCards, variantsEnabled = c.variantsEnabled,teamKhaj = c.draftEnabled, manualTeams = true)
+            extendedCards = c.extendedCards, variantsEnabled = c.variantsEnabled,teamKhaj = c.draftEnabled, manualTeams = true, extraUno = c.extraUno)
         if (!changedOnly || state!=c.previous) c.out.trySend(state)
         c.previous=state
     }

@@ -271,7 +271,7 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
         Caption("این سرور هنوز ۷ خاج تیمی رو پشتیبانی نمی‌کنه.",true)
         return
     }
-    if (!data.variantsEnabled && variant!=GameVariant.DEFAULT) {
+    if ((!data.variantsEnabled && variant!=GameVariant.DEFAULT) || (variant.needsNewUnoRules && !data.extraUno)) {
         Caption("این مدل هنوز روی سرور فعال نیست. "+game.variantTitle(GameVariant.DEFAULT,size)+" رو انتخاب کن.",true)
         return
     }

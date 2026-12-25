@@ -6,6 +6,7 @@ import com.navidabbasian.kibord.games.hokm.engine.HokmPhase
 import com.navidabbasian.kibord.games.hokm.engine.MordabadiRules
 import com.navidabbasian.kibord.games.shelem.engine.ShelemRules
 import com.navidabbasian.kibord.games.uno.engine.UnoRules
+import com.navidabbasian.kibord.games.uno.engine.UnoMode
 import com.navidabbasian.kibord.games.hokm.engine.TrickCard
 import com.navidabbasian.kibord.games.khaj.KhajView
 import com.navidabbasian.kibord.games.uno.engine.UnoCard
@@ -62,8 +63,14 @@ enum class GameVariant(val game: GameKind?, val title: String, val hint: String)
     IRANI(GameKind.BACKGAMMON, "ایرانی", "دست به مهره، بدون کوبه و با قانون زدن در خانه."),
     SEVEN_ZERO(GameKind.UNO, "هفت‌صفر", "با ۷ دستت رو عوض کن. با ۰ دست‌ها یک نفر می‌چرخن."),
     NO_BONUS(GameKind.SHELEM, "بدون پاداش", "گرفتن همهٔ برگ‌ها به‌تنهایی امتیاز رو دو برابر نمی‌کنه."),
-    MERCILESS(GameKind.UNO, "بی‌رحم", "با کارت جریمهٔ هم‌نوع، جریمه رو به نفر بعدی منتقل کن.")
+    MERCILESS(GameKind.UNO, "بی‌رحم", "با کارت جریمهٔ هم‌نوع، جریمه رو به نفر بعدی منتقل کن."),
+    DRAW_UNTIL(GameKind.UNO, UnoMode.DRAW_UNTIL.title, UnoMode.DRAW_UNTIL.hint),
+    FORCED_PLAY(GameKind.UNO, UnoMode.FORCED_PLAY.title, UnoMode.FORCED_PLAY.hint),
+    MIXED_STACK(GameKind.UNO, UnoMode.MIXED_STACK.title, UnoMode.MIXED_STACK.hint)
 }
+
+val GameVariant.needsNewUnoRules: Boolean
+    get() = this == GameVariant.DRAW_UNTIL || this == GameVariant.FORCED_PLAY || this == GameVariant.MIXED_STACK
 
 fun GameKind.variantTitle(variant: GameVariant, size: Int): String = when {
     variant != GameVariant.DEFAULT -> variant.title
@@ -200,6 +207,7 @@ object FairRoll {
     val variantsEnabled: Boolean = false,
     val teamKhaj: Boolean = false,
     val manualTeams: Boolean = false,
+    val extraUno: Boolean = false,
 )
 
 object ArenaWire {

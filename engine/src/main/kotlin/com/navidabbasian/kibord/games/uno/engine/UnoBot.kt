@@ -38,7 +38,7 @@ object UnoBot {
 
     /** در بی‌رحم: برگی برای سوار کردن روی جریمه، یا تهی یعنی «کل جریمه را بکش» */
     fun chooseStack(state: UnoState, seat: Int, random: Random): UnoCard? {
-        if (state.pendingDraw == 0 || state.settings.mode != UnoMode.MERCILESS) return null
+        if (state.pendingDraw == 0) return null
         val legal = UnoEngine.legalPlays(state, seat)
         return if (legal.isEmpty()) null else legal[random.nextInt(legal.size)]
     }

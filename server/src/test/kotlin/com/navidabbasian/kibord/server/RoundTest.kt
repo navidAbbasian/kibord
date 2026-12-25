@@ -18,7 +18,7 @@ class RoundTest {
             if (game == GameKind.UNO) {
                 assertFalse(scene.moves.any { it.key=="call" || it.key=="penalty" })
                 if (scene.pendingDraw > 0) {
-                    assertEquals(GameVariant.MERCILESS, variant)
+                    assertTrue(variant == GameVariant.MERCILESS || variant == GameVariant.MIXED_STACK)
                     assertTrue(scene.moves.any { it.key != "penaltyDraw" })
                 }
             }
@@ -197,6 +197,9 @@ class RoundTest {
         for (v in GameKind.UNO.variants) for (n in 2..4) repeat(4) { simulate(GameKind.UNO,n,v) }
         simulate(GameKind.UNO,3,GameVariant.SEVEN_ZERO,200)
         simulate(GameKind.UNO,4,GameVariant.MERCILESS,500)
+        for (variant in listOf(GameVariant.DRAW_UNTIL,GameVariant.FORCED_PLAY,GameVariant.MIXED_STACK)) {
+            for (size in 2..4) simulate(GameKind.UNO,size,variant,200)
+        }
         simulate(GameKind.SHELEM,4,GameVariant.NO_BONUS,1165)
         simulate(GameKind.HOKM,3,goal=11)
         assertTrue(runCatching { round(GameKind.UNO,listOf("a","b"),GameVariant.DUTCH) }.isFailure)

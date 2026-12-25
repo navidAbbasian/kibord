@@ -10,9 +10,17 @@ enum class UnoColor { RED, YELLOW, GREEN, BLUE }
 @Serializable
 enum class UnoKind { NUMBER, SKIP, REVERSE, DRAW_TWO, WILD, WILD_DRAW_FOUR }
 
-/** سه مدل محبوب بازی */
 @Serializable
-enum class UnoMode { CLASSIC, SEVEN_ZERO, MERCILESS }
+enum class UnoMode(val title: String, val hint: String) {
+    CLASSIC("کلاسیک","هم‌رنگ یا هم‌شماره بازی کن و دستت رو خالی کن."),
+    SEVEN_ZERO("هفت‌صفر","با ۷ دستت رو عوض کن. با ۰ همه دست‌ها می‌چرخن."),
+    MERCILESS("بی‌رحم","با کارت جریمهٔ هم‌نوع جواب بده تا جریمه‌ها جمع بشن."),
+    DRAW_UNTIL("تا جور بشه","اگه حرکت نداری، با یک لمس تا اولین کارت قابل بازی می‌کشی و باید بازی‌اش کنی."),
+    FORCED_PLAY("بازی اجباری","اگه کارت مناسب داری باید بازی کنی. وگرنه یکی بکش؛ اگه جور شد باید همونو بندازی."),
+    MIXED_STACK("جریمهٔ ترکیبی","روی مثبت دو یا چهار، هر کدوم رو داری بنداز. جریمه‌ها جمع می‌شن و به نفر بعد می‌رسن.");
+
+    val mustPlay get() = this == DRAW_UNTIL || this == FORCED_PLAY
+}
 
 /** فاز جاری دست */
 @Serializable

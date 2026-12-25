@@ -163,7 +163,7 @@ private fun SevenHand(game:SevenFace, active:Boolean, names:List<String> = empty
                 val enabled=active && (if(giving) card!=selected else card in game.legal)
                 val offset by androidx.compose.animation.core.animateDpAsState(
                     if(card==selected || card==gift) (-8).dp else 0.dp,label="selection")
-                DeskFace(DeskCard(card),50.dp,Modifier.offset(y=offset).clickable(enabled=enabled) {
+                DeskFace(DeskCard(card),50.dp,Modifier.offset { androidx.compose.ui.unit.IntOffset(0,offset.roundToPx()) }.clickable(enabled=enabled) {
                     when {
                         giving -> gift=card
                         selected!=card -> selected=card

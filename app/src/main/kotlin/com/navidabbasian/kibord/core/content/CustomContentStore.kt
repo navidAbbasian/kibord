@@ -1,6 +1,7 @@
 package com.navidabbasian.kibord.core.content
 
 import android.content.Context
+import androidx.core.content.edit
 import com.navidabbasian.kibord.core.settings.SettingsRepository
 import com.navidabbasian.kibord.games.dor.model.DorWord
 import kotlinx.coroutines.flow.first
@@ -50,12 +51,12 @@ class CustomContentStore(context: Context) {
                     title=cat?.title.orEmpty(),icon=cat?.icon.orEmpty())
             }
             if (converted.isNotEmpty()) save(Bank.DOR,(entries+converted).distinctBy { it.key() })
-            prefs.edit().putBoolean("imported_dor",true).apply()
+            prefs.edit { putBoolean("imported_dor",true) }
         }
     }
 
     fun save(bank: Bank, items: List<BankItem>) {
-        prefs.edit().putString("items_"+bank.game,json.encodeToString(items)).apply()
+        prefs.edit { putString("items_"+bank.game,json.encodeToString(items)) }
     }
 
     companion object { const val PANTOMIME = "pantomime_categories" }

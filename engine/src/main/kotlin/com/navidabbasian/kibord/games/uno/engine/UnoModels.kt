@@ -8,7 +8,7 @@ enum class UnoColor { RED, YELLOW, GREEN, BLUE }
 
 /** نوع کارت */
 @Serializable
-enum class UnoKind { NUMBER, SKIP, REVERSE, DRAW_TWO, WILD, WILD_DRAW_FOUR }
+enum class UnoKind { NUMBER, SKIP, REVERSE, DRAW_TWO, WILD, WILD_DRAW_FOUR, SHIFT, BATTERY, ASSIST }
 
 @Serializable
 enum class UnoMode(val title: String, val hint: String) {
@@ -17,7 +17,10 @@ enum class UnoMode(val title: String, val hint: String) {
     MERCILESS("بی‌رحم","با کارت جریمهٔ هم‌نوع جواب بده تا جریمه‌ها جمع بشن."),
     DRAW_UNTIL("تا جور بشه","اگه حرکت نداری، با یک لمس تا اولین کارت قابل بازی می‌کشی و باید بازی‌اش کنی."),
     FORCED_PLAY("بازی اجباری","اگه کارت مناسب داری باید بازی کنی. وگرنه یکی بکش؛ اگه جور شد باید همونو بندازی."),
-    MIXED_STACK("جریمهٔ ترکیبی","روی مثبت دو یا چهار، هر کدوم رو داری بنداز. جریمه‌ها جمع می‌شن و به نفر بعد می‌رسن.");
+    MIXED_STACK("جریمهٔ ترکیبی","روی مثبت دو یا چهار، هر کدوم رو داری بنداز. جریمه‌ها جمع می‌شن و به نفر بعد می‌رسن."),
+    ECLIPSE("دو رو","کارت ماه همهٔ کارت‌ها رو برمی‌گردونه. عددها مکمل ۹ می‌شن، رنگ‌ها جفتی عوض می‌شن و شب مثبت دو، سه کارت جریمه داره."),
+    SPARK("جرقه","با هر عدد یک شارژ بگیر. با دو شارژ، صاعقه روی هر رنگی بازی می‌شه و نفر بعد سه کارت می‌کشه. بدون شارژ کامل فقط یک کارت."),
+    RELAY("هم‌یار","دو به دو با یار روبه‌رو. کارت پل نوبت رو مستقیم به یارت می‌ده. خالی شدن دست یکی از شما کافیه. امتیاز تیم از کارت‌های حریفه.");
 
     val mustPlay get() = this == DRAW_UNTIL || this == FORCED_PLAY
 }
@@ -58,7 +61,7 @@ data class UnoCard(
     val points: Int
         get() = when (kind) {
             UnoKind.NUMBER -> number
-            UnoKind.SKIP, UnoKind.REVERSE, UnoKind.DRAW_TWO -> 20
+            UnoKind.SHIFT, UnoKind.BATTERY, UnoKind.ASSIST, UnoKind.SKIP, UnoKind.REVERSE, UnoKind.DRAW_TWO -> 20
             UnoKind.WILD, UnoKind.WILD_DRAW_FOUR -> 50
         }
 }
@@ -124,8 +127,18 @@ data class UnoState(
     val matchWinner: Int? = null,
     val roundNumber: Int = 1,
     val penalty: UnoPenalty? = null,
+    val night:Boolean=false,
+    val energy:List<Int> = List(settings.players){0},
 ) {
     val players: Int get() = settings.players
+    val paired get() = settings.mode==UnoMode.RELAY && players==4
+    fun allies(a:Int,b:Int)=a==b || (paired && a%2==b%2)
+    fun status(seat:Int) = when(settings.mode) {
+        UnoMode.ECLIPSE -> if(night) "شب • جریمهٔ رنگی +۳" else "روز • ماه میز رو برمی‌گردونه"
+        UnoMode.SPARK -> "شارژ "+listOf("۰","۱","۲")[energy[seat]]+" از ۲ • "+if(energy[seat]==2) "صاعقه آزاد +۳" else "صاعقه +۱"
+        UnoMode.RELAY -> "هم‌یار • پل نوبت رو به یارت می‌ده"
+        else -> ""
+    }
     val topCard: UnoCard get() = discard.last()
 
     /** صندلی بعدی در جهت جاری */

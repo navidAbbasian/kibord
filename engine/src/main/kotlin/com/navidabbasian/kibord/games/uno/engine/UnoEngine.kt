@@ -32,8 +32,10 @@ object UnoEngine {
     }
 
     /** مسابقه‌ی تازه از تنظیمات */
-    fun newMatch(settings: UnoSettings, random: Random): UnoState =
-        deal(settings, List(settings.players) { 0 }, roundNumber = 1, random = random)
+    fun newMatch(settings: UnoSettings, random: Random): UnoState {
+        require(settings.mode!=UnoMode.RELAY || settings.players==4)
+        return deal(settings, List(settings.players) { 0 }, roundNumber = 1, random = random)
+    }
 
     /** دست بعدی با حفظ جمع امتیازها */
     fun newRound(state: UnoState, random: Random): UnoState {
@@ -43,14 +45,23 @@ object UnoEngine {
 
     private fun deal(settings: UnoSettings, totals: List<Int>, roundNumber: Int, random: Random): UnoState {
         while (true) {
-            val deck = buildDeck().shuffled(random).toMutableList()
+            val special=when(settings.mode) {
+                UnoMode.ECLIPSE -> UnoKind.SHIFT
+                UnoMode.SPARK -> UnoKind.BATTERY
+                UnoMode.RELAY -> UnoKind.ASSIST
+                else -> null
+            }
+            val deck = buildDeck().map {
+                if(special!=null && it.kind==UnoKind.NUMBER && it.number==9)
+                    it.copy(kind=special,number=-1) else it
+            }.shuffled(random).toMutableList()
             val hands = List(settings.players) { seat ->
                 List(UnoRules.HAND_SIZE) { i -> deck[seat * UnoRules.HAND_SIZE + i] }
             }
             repeat(settings.players * UnoRules.HAND_SIZE) { deck.removeAt(0) }
             val start = deck.removeAt(0)
             // ‎+۴ نمی‌تواند برگ شروع باشد: کل دسته دوباره بر می‌خورد
-            if (start.kind == UnoKind.WILD_DRAW_FOUR) continue
+            if (start.kind == UnoKind.WILD_DRAW_FOUR || start.kind==special) continue
 
             // نفر اول: هر دست یک صندلی می‌چرخد
             val first = (roundNumber - 1).mod(settings.players)
@@ -114,6 +125,7 @@ object UnoEngine {
             if (card.kind == UnoKind.WILD_DRAW_FOUR && !noCurrentColorInHand(state, hand)) return false
             return true
         }
+        if(card.kind==UnoKind.BATTERY && state.energy[seat]==2) return true
         val top = state.topCard
         return when (card.kind) {
             UnoKind.WILD -> true
@@ -235,6 +247,8 @@ object UnoEngine {
         var steps = 1
 
         when (card.kind) {
+            UnoKind.ASSIST -> steps=2
+            UnoKind.BATTERY -> pending=if(state.energy[seat]==2) 3 else 1
             UnoKind.SKIP -> steps = 2
             UnoKind.REVERSE -> {
                 direction = -direction
@@ -242,7 +256,7 @@ object UnoEngine {
                 if (state.players == 2) steps = 2
             }
             UnoKind.DRAW_TWO -> {
-                pending += 2
+                pending += if(state.night) 3 else 2
                 chain = UnoKind.DRAW_TWO
             }
             UnoKind.WILD_DRAW_FOUR -> {
@@ -261,6 +275,25 @@ object UnoEngine {
             pendingDraw = pending,
             chainKind = chain,
         )
+
+        if(card.kind==UnoKind.SHIFT) {
+            fun flip(c:UnoCard):UnoCard {
+                val hue=c.color ?: return c
+                return c.copy(color=UnoColor.entries[(hue.ordinal+2)%4],
+                    number=if(c.kind==UnoKind.NUMBER) 9-c.number else c.number)
+            }
+            next=next.copy(night=!state.night,hands=hands.map { it.map(::flip) },
+                drawPile=next.drawPile.map(::flip),discard=discard.map(::flip),
+                currentColor=flip(card).color)
+        }
+        if(state.settings.mode==UnoMode.SPARK) {
+            val charge=when(card.kind) {
+                UnoKind.BATTERY -> 0
+                UnoKind.NUMBER -> minOf(2,state.energy[seat]+1)
+                else -> state.energy[seat]
+            }
+            next=next.copy(energy=state.energy.replace(seat,charge))
+        }
 
         // پایان دست: اگر برگ آخر جریمه‌دار بود، قربانی قبل از شمارش می‌کشد
         if (hands[seat].isEmpty()) {
@@ -302,8 +335,8 @@ object UnoEngine {
     fun handPoints(hand: List<UnoCard>): Int = hand.sumOf { it.points }
 
     private fun finishRound(state: UnoState, winner: Int): UnoState {
-        val collected = state.hands.withIndex().filter { it.index != winner }.sumOf { handPoints(it.value) }
-        val roundScores = List(state.players) { if (it == winner) collected else 0 }
+        val collected = state.hands.withIndex().filterNot { state.allies(it.index,winner) }.sumOf { handPoints(it.value) }
+        val roundScores = List(state.players) { if (state.allies(it,winner)) collected else 0 }
         val totals = state.totals.mapIndexed { i, t -> t + roundScores[i] }
         val matchWinner = when {
             state.settings.target == 0 -> winner

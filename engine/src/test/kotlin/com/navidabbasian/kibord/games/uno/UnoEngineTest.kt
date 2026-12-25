@@ -22,6 +22,30 @@ import kotlin.random.Random
 /** تست‌های موتور اونو: دسته، قانون‌سنجی، اثر برگ‌ها، هفت-صفر، انباشت، اونو و امتیازها */
 class UnoEngineTest {
 
+    @Test fun partnerScoresAndAbilities() {
+        val red=UnoColor.RED
+        val green=UnoColor.GREEN
+        val base=num(red,5)
+        val bridge=card(UnoKind.ASSIST,red)
+        val others=listOf(listOf(num(red,3)),listOf(num(red,9)),listOf(num(red,4)))
+        fun make(mode:UnoMode,hand:List<UnoCard>)=state(listOf(hand)+others,base,mode,target=0)
+        val win=UnoEngine.playCard(make(UnoMode.RELAY,listOf(bridge)),0,bridge)
+        assertEquals(listOf(7,0,7,0),win.totals)
+        assertEquals(2,UnoEngine.playCard(make(UnoMode.RELAY,listOf(bridge,base)),0,bridge).turn)
+        val moon=card(UnoKind.SHIFT,red)
+        val flipped=UnoEngine.playCard(make(UnoMode.ECLIPSE,listOf(moon,base)),0,moon)
+        assertTrue(flipped.night)
+        assertEquals(green,flipped.currentColor)
+        assertEquals(6,flipped.hands[1].first().number)
+        val bolt=card(UnoKind.BATTERY,green)
+        val empty=make(UnoMode.SPARK,listOf(bolt,base))
+        assertFalse(UnoEngine.isLegal(empty,0,bolt))
+        val full=empty.copy(energy=listOf(2,0,0,0))
+        val hit=UnoEngine.playCard(full,0,bolt)
+        assertEquals(3,hit.penalty!!.count)
+        assertEquals(0,hit.energy[0])
+    }
+
     private var nextId = 10_000
 
     private fun card(kind: UnoKind, color: UnoColor? = null, number: Int = -1): UnoCard =
@@ -616,7 +640,7 @@ class UnoEngineTest {
             while (turns < 500 && guard++ < 20_000) {
                 s = when (s.phase) {
                     UnoPhase.ROUND_OVER -> UnoEngine.newRound(s, random)
-                    UnoPhase.MATCH_OVER -> UnoEngine.newMatch(UnoSettings(mode = mode, players = 2 + turns % 3, target = 500), random)
+                    UnoPhase.MATCH_OVER -> UnoEngine.newMatch(UnoSettings(mode = mode, players = if(mode==UnoMode.RELAY) 4 else 2 + turns % 3, target = 500), random)
                     else -> {
                         turns++
                         botStep(s, random)

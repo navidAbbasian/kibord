@@ -28,7 +28,6 @@ fun ShareWinButton(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val sound = LocalSoundManager.current
 
     // شناسه‌ی یکتای این دستِ تمام‌شده: با چرخش صفحه و بازساخت اکتیویتی حفظ
     // می‌شود تا هر دست فقط یک بار در آمار ثبت شود
@@ -39,6 +38,20 @@ fun ShareWinButton(
 
     // بعد از اولین بازیِ تمام‌شده، درخواست امتیاز در مایکت
     RatePromptDialog()
+    ShareVictoryButton(gameTitle, gameEmoji, winnerText, scoreLines, modifier)
+}
+
+// Online results are already recorded by the server.
+@Composable
+internal fun ShareVictoryButton(
+    gameTitle: String,
+    gameEmoji: String,
+    winnerText: String,
+    scoreLines: List<Pair<String, String>>,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val sound = LocalSoundManager.current
 
     KButton(
         text = "پز بده! 📤",

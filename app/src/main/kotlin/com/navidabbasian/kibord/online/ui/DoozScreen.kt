@@ -295,7 +295,7 @@ private fun MatchPanel(user: UserDto, match: DoozMatch, ui: DoozUi, send: (DoozR
         KButton(if (ui.connected) "تسلیم" else "برگشت به حساب", back, style = KButtonStyle.Glass, accent = brandAccent)
     } else Panel {
         val won = result.winner == match.myMark
-        ResultBanner(listOf(com.navidabbasian.kibord.protocol.Person(user.username,user.displayName,avatar=user.avatar),
+        ResultBanner(com.navidabbasian.kibord.protocol.GameKind.DOOZ.title, listOf(com.navidabbasian.kibord.protocol.Person(user.username,user.displayName,avatar=user.avatar),
             com.navidabbasian.kibord.protocol.Person("",match.opponent)),0,
             if (result.winner==null || result.reason==DoozEnd.TIME) emptyList() else listOf(if (won) 0 else 1),
             if (result.reason==DoozEnd.TIME) (if (won) 1 else 0) else null)

@@ -16,8 +16,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.protocol.*
 
+internal fun victoryNames(players: List<Person>, me: Int, winners: List<Int>, inactive: Int?): List<String> {
+    if (inactive != null || me !in winners || winners.any { it !in players.indices }) return emptyList()
+    return winners.distinct().map { players[it].name }
+}
+
 @Composable
-internal fun ResultBanner(players: List<Person>, me: Int, winners: List<Int>, inactive: Int? = null) {
+internal fun ResultBanner(gameTitle: String, players: List<Person>, me: Int, winners: List<Int>, inactive: Int? = null) {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) { progress.animateTo(1f, tween(420)) }
     val title = when {
@@ -49,6 +54,16 @@ internal fun ResultBanner(players: List<Person>, me: Int, winners: List<Int>, in
                 Text(players[i].name + if (me == i) " (تو)" else "",Modifier.weight(1f),color=Color.White,fontWeight=FontWeight.Bold)
                 Text(role,color=ink,fontWeight=FontWeight.Black)
             }
+        }
+        val names = victoryNames(players, me, winners, inactive)
+        if (names.isNotEmpty()) {
+            com.navidabbasian.kibord.core.ui.components.ShareVictoryButton(
+                gameTitle = "$gameTitle آنلاین",
+                gameEmoji = "🏆",
+                winnerText = names.singleOrNull() ?: "تیم ما",
+                scoreLines = if (names.size == 1) emptyList() else names.map { it to "برنده" },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

@@ -135,7 +135,7 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                     horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
                     g.result?.let { r ->
                         ArenaPanel {
-                            ResultBanner(g.players,g.seat,r.winners,r.inactive)
+                            ResultBanner(g.game.tableTitle(g.variant,g.players.size),g.players,g.seat,r.winners,r.inactive)
                             scene.khaj?.let { hand ->
                                 val team = g.seat % 2
                                 val four = g.players.size == 4

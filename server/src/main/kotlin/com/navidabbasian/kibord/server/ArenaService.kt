@@ -59,9 +59,9 @@ class ArenaService internal constructor(
         val misses = IntArray(players.size)
         var auto: Int? = null
         var lastAuto: Int? = null
-        var deadline = t + 30_000L
-        var botAt = t + 800
-        var startsAt = t
+        var startsAt = t + round.breakMillis
+        var deadline = startsAt + 30_000L
+        var botAt = startsAt + 800
         var ending: Completed? = null
         var awards: Map<UUID,Award>? = null
         var ended = 0L

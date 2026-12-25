@@ -15,7 +15,13 @@ class RoundTest {
             val spectator = session.view((seat + 1) % seats)
             assertTrue(spectator.moves.isEmpty())
             if (game in listOf(GameKind.HOKM,GameKind.KHAJ,GameKind.SHELEM)) assertTrue(scene.hand.intersect(spectator.hand.toSet()).isEmpty())
-            if (game == GameKind.UNO) assertFalse(scene.moves.any { it.key=="call" || it.key=="penalty" })
+            if (game == GameKind.UNO) {
+                assertFalse(scene.moves.any { it.key=="call" || it.key=="penalty" })
+                if (scene.pendingDraw > 0) {
+                    assertEquals(GameVariant.MERCILESS, variant)
+                    assertTrue(scene.moves.any { it.key != "penaltyDraw" })
+                }
+            }
             if (game == GameKind.BACKGAMMON) {
                 assertEquals(scene.bg, spectator.bg)
                 assertEquals(scene.cube, spectator.cube)
@@ -27,11 +33,20 @@ class RoundTest {
                 for (i in 0 until seats) if (!session.competing(i)) assertTrue(session.view(i).cards.isEmpty())
             }
             session.stepBot()
-            if (game == GameKind.UNO && session.breakMillis==6300) {
-                val last=session.pausedScene(seat,6300)
-                assertEquals("آخرین برگ",last.transition)
-                assertEquals(last.top,session.pausedScene((seat+1)%seats,4001).top)
-                assertEquals(last.unoRound+1,session.pausedScene(seat,4000).unoRound)
+            if (game == GameKind.UNO && session.breakMillis > 0) {
+                val last = session.pausedScene(seat,session.breakMillis)
+                val other = session.pausedScene((seat+1)%seats,session.breakMillis)
+                assertEquals(last.top,other.top)
+                assertEquals(last.unoPenalty,other.unoPenalty)
+                assertTrue(last.moves.isEmpty() && other.moves.isEmpty())
+                last.unoPenalty?.let { penalty ->
+                    assertTrue(penalty.count > 0)
+                    assertTrue(session.breakMillis >= penalty.pauseMillis)
+                    assertTrue(session.pausedScene(penalty.seat,session.breakMillis).colors.size >= penalty.count)
+                }
+                if (session.breakMillis >= 6300) {
+                    assertEquals(last.unoRound+1,session.pausedScene(seat,4000).unoRound)
+                }
             }
             if (scene.moves.any { it.key == "roll" }) {
                 val proof = session.view(seat).proof!!

@@ -6,6 +6,7 @@ import com.navidabbasian.kibord.games.uno.engine.UnoColor
 import com.navidabbasian.kibord.games.uno.engine.UnoEngine
 import com.navidabbasian.kibord.games.uno.engine.UnoKind
 import com.navidabbasian.kibord.games.uno.engine.UnoMode
+import com.navidabbasian.kibord.games.uno.engine.UnoPenalty
 import com.navidabbasian.kibord.games.uno.engine.UnoPhase
 import com.navidabbasian.kibord.games.uno.engine.UnoRules
 import com.navidabbasian.kibord.games.uno.engine.UnoSettings
@@ -80,6 +81,7 @@ class UnoEngineTest {
     /** پخش تازه: ۷ برگ برای همه، مگر برگ شروع «+۲» باشد که نفر اول ۹تایی می‌شود */
     private fun assertFreshDeal(s: UnoState) {
         if (s.topCard.kind == UnoKind.DRAW_TWO) {
+            assertEquals(UnoPenalty((s.roundNumber - 1) % s.players, 2, opening = true), s.penalty)
             assertEquals(1, s.hands.count { it.size == UnoRules.HAND_SIZE + 2 })
             assertEquals(s.players - 1, s.hands.count { it.size == UnoRules.HAND_SIZE })
         } else {
@@ -202,7 +204,7 @@ class UnoEngineTest {
     }
 
     @Test
-    fun `draw two builds a pending penalty and resolving draws and skips`() {
+    fun `draw two deals immediately and skips the victim without a command`() {
         val plus2 = card(UnoKind.DRAW_TWO, UnoColor.RED)
         val s = state(
             hands = listOf(
@@ -212,10 +214,10 @@ class UnoEngineTest {
             ),
             top = num(UnoColor.RED, 5),
         )
-        val hit = UnoEngine.playCard(s, 0, plus2)
-        assertEquals(2, hit.pendingDraw)
-        assertEquals(1, hit.turn)
-        val resolved = UnoEngine.resolvePendingDraw(hit)
+        val resolved = UnoEngine.playCard(s, 0, plus2)
+        assertEquals(UnoPenalty(1,2), resolved.penalty)
+        assertEquals(s.cardCount, resolved.cardCount)
+        assertNull(UnoEngine.drawCard(resolved, 2).penalty)
         assertEquals(3, resolved.hands[1].size)
         assertEquals(0, resolved.pendingDraw)
         assertEquals(2, resolved.turn)
@@ -363,15 +365,31 @@ class UnoEngineTest {
         assertEquals(2, first.pendingDraw)
         // قربانی به‌جای کشیدن سوار می‌کند
         assertTrue(UnoEngine.isLegal(first, 1, b))
-        val second = UnoEngine.playCard(first, 1, b)
-        assertEquals(4, second.pendingDraw)
-        assertEquals(2, second.turn)
-        // نفر سوم چیزی ندارد: کل انباشته را می‌کشد و نوبتش می‌سوزد
-        assertTrue(UnoEngine.legalPlays(second, 2).isEmpty())
-        val resolved = UnoEngine.resolvePendingDraw(second)
+        assertNull(first.penalty)
+        assertEquals(UnoPenalty(1,2), UnoEngine.resolvePendingDraw(first).penalty)
+        val resolved = UnoEngine.playCard(first, 1, b)
+        assertEquals(UnoPenalty(2,4), resolved.penalty)
         assertEquals(5, resolved.hands[2].size)
         assertEquals(0, resolved.pendingDraw)
         assertEquals(0, resolved.turn)
+    }
+
+    @Test
+    fun `drawn wild four follows reverse direction even with an illegal counter`() {
+        for (mode in UnoMode.entries) {
+            val s = state(
+                hands = listOf(listOf(num(UnoColor.BLUE, 3)), listOf(num(UnoColor.RED, 4)),
+                    listOf(card(UnoKind.WILD_DRAW_FOUR), num(UnoColor.GREEN, 3))),
+                top = num(UnoColor.RED, 5), mode = mode, direction = -1,
+                drawPile = listOf(card(UnoKind.WILD_DRAW_FOUR)) + freshPile(4)
+            )
+            val next = UnoEngine.playDrawn(UnoEngine.drawCard(s, 0), UnoColor.GREEN)
+            assertEquals(UnoPenalty(2,4), next.penalty)
+            assertEquals(6, next.hands[2].size)
+            assertEquals(1, next.turn)
+            assertEquals(0, next.pendingDraw)
+            assertEquals(s.cardCount, next.cardCount)
+        }
     }
 
     @Test
@@ -384,7 +402,8 @@ class UnoEngineTest {
             mode = UnoMode.CLASSIC,
         )
         val hit = UnoEngine.playCard(s, 0, a)
-        assertFalse(UnoEngine.isLegal(hit, 1, b))
+        assertEquals(UnoPenalty(1,2), hit.penalty)
+        assertEquals(0, hit.turn)
         assertTrue(UnoEngine.legalPlays(hit, 1).isEmpty())
     }
 
@@ -409,9 +428,10 @@ class UnoEngineTest {
         // ‎+۴ سوار می‌شود چون از رنگ فعال (سبز) چیزی در دست نیست
         assertTrue(UnoEngine.isLegal(hit, 1, second4))
         val stacked = UnoEngine.playCard(hit, 1, second4, chosenColor = UnoColor.BLUE)
-        assertEquals(8, stacked.pendingDraw)
-        val resolved = UnoEngine.resolvePendingDraw(stacked)
-        assertEquals(9, resolved.hands[2].size)
+        assertEquals(0, stacked.pendingDraw)
+        assertEquals(UnoPenalty(2,8), stacked.penalty)
+        assertEquals(9, stacked.hands[2].size)
+        assertEquals(0, stacked.turn)
     }
 
     // ------------------------------------------------------------------
@@ -447,6 +467,7 @@ class UnoEngineTest {
         val over = UnoEngine.playCard(s, 0, last)
         assertEquals(UnoPhase.ROUND_OVER, over.phase)
         assertEquals(3, over.hands[1].size)
+        assertEquals(UnoPenalty(1,2), over.penalty)
         // ۴ + دو برگ ۵ قرمزِ کشیده‌شده از دسته‌ی تست
         assertEquals(listOf(14, 0), over.roundScores)
     }

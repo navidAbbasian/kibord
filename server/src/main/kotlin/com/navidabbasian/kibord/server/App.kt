@@ -125,7 +125,7 @@ fun Application.module(deps: Deps) {
                 if (db) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
                 mapOf(
                     "arena" to if (deps.arena == null) "0" else "2",
-                    "avatars" to "1", "turns" to "2", "collection" to "2",
+                    "avatars" to "1", "turns" to "2", "collection" to "2", "unoPenalty" to "1",
                     "variants" to if (deps.arena == null) "0" else "1",
                     "cards" to if (deps.arena == null) "0" else "2",
                     "dooz" to "1",

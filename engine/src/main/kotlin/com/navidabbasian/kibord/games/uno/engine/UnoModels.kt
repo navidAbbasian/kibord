@@ -77,6 +77,14 @@ object UnoRules {
     const val DEFAULT_TARGET = 200
 }
 
+/** Public information only. The dealt faces stay in the recipient's private hand. */
+@Serializable
+data class UnoPenalty(val seat: Int, val count: Int, val opening: Boolean = false) {
+    val firstCardDelay get() = if (opening) 870 else 390
+    val staggerMillis get() = minOf(235, 1550 / (count - 1).coerceAtLeast(1))
+    val pauseMillis get() = firstCardDelay + staggerMillis * (count - 1).coerceAtLeast(0) + 1030
+}
+
 /**
  * وضعیت کامل یک مسابقه‌ی اونو — تغییرناپذیر؛ هر حرکت نسخه‌ی تازه می‌سازد.
  * آخرین عضو `discard` روی دسته‌ی رد است.
@@ -107,6 +115,7 @@ data class UnoState(
     val roundWinner: Int? = null,
     val matchWinner: Int? = null,
     val roundNumber: Int = 1,
+    val penalty: UnoPenalty? = null,
 ) {
     val players: Int get() = settings.players
     val topCard: UnoCard get() = discard.last()

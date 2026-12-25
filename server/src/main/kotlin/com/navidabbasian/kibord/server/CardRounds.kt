@@ -297,7 +297,8 @@ internal class ColorRound(private val count: Int, variant: GameVariant, goal: In
         else -> UnoMode.CLASSIC
     }
     private var game = UnoEngine.newMatch(UnoSettings(mode, players = count, target = goal), shuffle)
-    override var breakMillis = 0
+    private val openingMillis get() = game.penalty?.takeIf { it.opening }?.pauseMillis ?: 0
+    override var breakMillis = openingMillis
         private set
     override val turn get() = game.turn
     override fun continuesTurn(key: String) = game.drawnCard != null ||
@@ -305,8 +306,12 @@ internal class ColorRound(private val count: Int, variant: GameVariant, goal: In
     override val winners get() = game.matchWinner?.let(::listOf)
 
     private var lastPlays = emptyList<Scene>()
-    override fun pausedScene(seat: Int, remaining: Int) =
-        if (remaining > 4000 && lastPlays.isNotEmpty()) lastPlays[seat] else breakView(seat)
+    override fun pausedScene(seat: Int, remaining: Int): Scene = when {
+        lastPlays.isEmpty() -> breakView(seat)
+        remaining > 4000 + openingMillis -> lastPlays[seat]
+        remaining > openingMillis -> view(seat).copy(moves = emptyList())
+        else -> breakView(seat)
+    }
 
     private fun choices(): List<Choice> = when {
         game.phase == UnoPhase.CHOOSE_COLOR -> UnoColor.entries.map { Choice(it.name, it.fa) }
@@ -347,14 +352,22 @@ internal class ColorRound(private val count: Int, variant: GameVariant, goal: In
             }
         }
         lastPlays = emptyList()
-        breakMillis = if (game.phase==UnoPhase.ROUND_OVER) {
-            lastPlays = List(count) { view(it).copy(transition="آخرین برگ",moves=emptyList()) }
-            game = UnoEngine.newRound(game,shuffle)
-            6300
-        } else if (game.matchWinner != null) 2300 else 0
+        val penaltyMs = game.penalty?.pauseMillis ?: 0
+        breakMillis = when {
+            game.phase == UnoPhase.ROUND_OVER -> {
+                lastPlays = List(count) { breakView(it) }
+                game = UnoEngine.newRound(game,shuffle)
+                maxOf(2300,penaltyMs) + 4000 + openingMillis
+            }
+            game.matchWinner != null -> maxOf(2300,penaltyMs)
+            else -> penaltyMs
+        }
     }
-    override fun breakView(seat: Int) = if (game.matchWinner == null) view(seat)
-        else view(seat).copy(transition = "آخرین برگ")
+
+    override fun breakView(seat: Int) = view(seat).copy(
+        moves = emptyList(), unoPenalty = game.penalty,
+        transition = if (game.penalty == null) "آخرین برگ" else "پخش کارت‌های جریمه",
+    )
     override fun bot(): Pair<String, String> {
         if (game.phase == UnoPhase.CHOOSE_SWAP) return "swap/${UnoBot.chooseSwapTarget(game,turn)}" to ""
         if (game.phase != UnoPhase.PLAYING) return super.bot()

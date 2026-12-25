@@ -80,6 +80,7 @@ object UnoEngine {
                     val (drawn, pile, disc) = draw(state.drawPile, state.discard, 2)
                     state.copy(
                         hands = state.hands.replace(first, state.hands[first] + drawn),
+                        penalty = UnoPenalty(first, drawn.size, opening = true),
                         drawPile = pile,
                         discard = disc,
                         turn = state.nextSeat(first),
@@ -160,11 +161,12 @@ object UnoEngine {
         val (drawn, pile, disc) = draw(state.drawPile, state.discard, 1)
         if (drawn.isEmpty()) {
             // برگی نمانده؛ نوبت می‌گذرد
-            return state.copy(turn = state.nextSeat(seat))
+            return state.copy(turn = state.nextSeat(seat), penalty = null)
         }
         val card = drawn.first()
         val next = state.copy(
             hands = state.hands.replace(seat, state.hands[seat] + card),
+            penalty = null,
             drawPile = pile,
             discard = disc,
         )
@@ -198,6 +200,7 @@ object UnoEngine {
         val (drawn, pile, disc) = draw(state.drawPile, state.discard, state.pendingDraw)
         return state.copy(
             hands = state.hands.replace(seat, state.hands[seat] + drawn),
+            penalty = UnoPenalty(seat, drawn.size),
             drawPile = pile,
             discard = disc,
             pendingDraw = 0,
@@ -259,24 +262,22 @@ object UnoEngine {
             discard = discard,
             currentColor = color,
             direction = direction,
+            penalty = null,
             pendingDraw = pending,
             chainKind = chain,
         )
 
         // پایان دست: اگر برگ آخر جریمه‌دار بود، قربانی قبل از شمارش می‌کشد
         if (hands[seat].isEmpty()) {
-            if (pending > 0) {
-                val victim = next.nextSeat(seat)
-                val (drawn, pile, disc) = draw(next.drawPile, next.discard, pending)
-                next = next.copy(
-                    hands = next.hands.replace(victim, next.hands[victim] + drawn),
-                    drawPile = pile,
-                    discard = disc,
-                    pendingDraw = 0,
-                    chainKind = null,
-                )
-            }
+            if (pending > 0) next = resolvePendingDraw(next.copy(turn = next.nextSeat(seat))).copy(turn = seat)
             return finishRound(next, seat)
+        }
+
+        // Only a legal counter in Merciless needs a decision. A forced draw
+        // settles in the same move, so the victim never receives an AFK timer.
+        if (pending > 0) {
+            val hit = next.copy(turn = next.nextSeat(seat))
+            return if (legalPlays(hit, hit.turn).isEmpty()) resolvePendingDraw(hit) else hit
         }
 
         // قوانین ویژه‌ی هفت-صفر

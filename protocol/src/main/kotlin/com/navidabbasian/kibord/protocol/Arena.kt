@@ -9,6 +9,7 @@ import com.navidabbasian.kibord.games.uno.engine.UnoRules
 import com.navidabbasian.kibord.games.hokm.engine.TrickCard
 import com.navidabbasian.kibord.games.khaj.KhajView
 import com.navidabbasian.kibord.games.uno.engine.UnoCard
+import com.navidabbasian.kibord.games.uno.engine.UnoPenalty
 import com.navidabbasian.kibord.games.backgammon.engine.BgMatch
 import com.navidabbasian.kibord.games.backgammon.engine.BgState
 import com.navidabbasian.kibord.games.ludo.engine.LudoState
@@ -146,6 +147,7 @@ fun com.navidabbasian.kibord.games.khaj.KhajState.capturedHands() = captures.map
     val hokm: HokmView? = null, val khaj: KhajView? = null,
     val pendingDraw: Int = 0, val unoScores: List<Int> = emptyList(), val unoRound: Int = 1,
     val collected: List<WonHand> = emptyList(), val transition: String = "",
+    val unoPenalty: UnoPenalty? = null,
 )
 @Serializable data class Person(val username: String, val name: String, val status: String = "", val frame: String = "", val avatar: String = "")
 @Serializable data class QueueView(

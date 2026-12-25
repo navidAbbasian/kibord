@@ -76,10 +76,13 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
             val winner=a?.winner ?: b?.winner
             val bot=bots && turn!=0
             var review by remember { mutableStateOf(false) }
+            var paying by remember { mutableStateOf<Int?>(null) }
+            val outstanding=a?.debt ?: 0
             var locked by remember { mutableStateOf(false) }
             fun update() {
                 review=false
-                locked=(b?.pauseMs ?: 0)>0 || a?.transfer!=null
+                paying=turn.takeIf { outstanding>0 && a?.debt==0 }
+                locked=(b?.pauseMs ?: 0)>0 || a?.transfer!=null || paying!=null
                 if(a!=null) {
                     received[turn].clear()
                     a.transfer?.let { gift -> gift.card?.let { received[gift.to].add(it.id) } }
@@ -132,7 +135,7 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
                     Button(onClick={covered=false}) { Text("نمایش دستم") }
                 } else {
                     val names=List(count) { "نفر ${it+1}".toPersianDigits() }
-                    val me=if(bots || b!=null) 0 else if(locked) a?.transfer?.from ?: turn else turn
+                    val me=if(bots || b!=null) 0 else if(locked) a?.transfer?.from ?: paying ?: turn else turn
                     DeskText((a?.event ?: b!!.event).toPersianDigits(),13,FeltMuted,Modifier.padding(horizontal=10.dp),lines=2)
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         if(a!=null) SevenHand(a.face(me),!bot && !locked,names,me,received[me].toSet()) {
@@ -173,12 +176,37 @@ internal fun OnlineTraditional(g:GameView,active:Boolean,modifier:Modifier,socia
 private fun SevenHand(game:SevenFace, active:Boolean, names:List<String>, me:Int, received:Set<String> = emptySet(), play:(String)->Unit) {
     var pending by remember(game,active) { mutableStateOf<Card?>(null) }
     val draw=active && game.legal.isEmpty()
+    val forced=draw && game.debt>0
+    val currentPlay by rememberUpdatedState(play)
+    LaunchedEffect(forced,game.top,game.turn,game.debt) {
+        if(forced) {
+            delay(950)
+            currentPlay("draw")
+        }
+    }
+    var previous by remember(me) { mutableStateOf(game) }
+    var payment by remember(me) { mutableStateOf("") }
+    LaunchedEffect(game.turn,game.top,game.debt) {
+        val old=previous
+        previous=game
+        payment=""
+        if(old.debt>0 && game.debt==0) {
+            payment=(names[old.turn]+" • ${old.debt} کارت جریمه و سوختن نوبت").toPersianDigits()
+            delay(1900)
+            payment=""
+        }
+    }
     val state=DeskState(
         game=CardGame.UNO, me=me, names=names, counts=List(names.size){null}, turn=game.turn,
         hand=game.hand.sorted().map { DeskCard(it) }, legal=game.legal.map { it.id }.toSet(),
         gift=game.gift, fresh=received+listOfNotNull(game.gift?.takeIf { it.to==me }?.card?.id),
-        enabled=active, top=DeskCard(game.top), sevenSuit=game.suit, direction=game.step,
-        draw=if(draw) DeskAction("draw","بکش ×${game.debt.coerceAtLeast(1)}".toPersianDigits()) else null,
+        enabled=active && !forced, sevenDebt=game.debt,
+        status=when {
+            forced -> "هفت نداری • ${game.debt} کارت جریمه".toPersianDigits()
+            active && game.debt>0 -> "فقط هفت • جریمهٔ بعدی ${game.debt+2} کارت".toPersianDigits()
+            else -> payment
+        }, top=DeskCard(game.top), sevenSuit=game.suit, direction=game.step,
+        draw=if(draw && !forced) DeskAction("draw","بکش ×${game.debt.coerceAtLeast(1)}".toPersianDigits()) else null,
         caption=when {
             game.debt>0 -> "جریمه ${game.debt}".toPersianDigits()
             game.gift!=null -> game.gift!!.let { names[it.from]+" به "+names[it.to]+" هدیه داد" }

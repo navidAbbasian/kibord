@@ -6,6 +6,31 @@ import org.junit.Test
 import kotlin.random.Random
 
 class TraditionalTest {
+    @Test fun sevensStackUntilFirstPlayerWithoutSevenDrawsAndLosesTurn() {
+        for(length in 1..4) {
+            val game=WickedSeven(5,Random(19))
+            val suits=listOf(game.suit)+Suit.entries.filter { it!=game.suit }
+            game.hands.forEach { hand -> hand.removeAll { it.rank==Rank.SEVEN } }
+            repeat(length) { i ->
+                val seven=Card(suits[i],Rank.SEVEN)
+                game.hands[i].add(seven)
+                if(i>0) {
+                    assertEquals(listOf(seven),game.face(i).legal)
+                    assertTrue(runCatching { game.perform("draw") }.isFailure)
+                }
+                game.perform(seven.id)
+                assertEquals(2*(i+1),game.debt)
+                assertEquals(i+1,game.turn)
+            }
+            val before=game.hands[length].size
+            assertEquals(listOf("draw"),game.face(length).keys())
+            game.perform("draw")
+            assertEquals(before+2*length,game.hands[length].size)
+            assertEquals(0,game.debt)
+            assertEquals((length+1)%5,game.turn)
+        }
+    }
+
     @Test fun sevenHandlesSpecialCardsAndEnds() {
         for(n in 2..6) repeat(20) { seed ->
             val g=WickedSeven(n,Random(seed))

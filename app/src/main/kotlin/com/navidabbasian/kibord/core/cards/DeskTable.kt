@@ -134,7 +134,7 @@ private fun UnoPiles(d:DeskState,m:DeskMotion,w:Dp,action:(String)->Unit) {
                     DeskBack(w,Modifier.offset(y=2.5.dp))
                     DeskBack(w)
                 }
-                DeskText(if (d.penalty!=null) "جریمه" else draw?.title?:"کارت بکش",11,if(draw!=null&&d.enabled || d.penalty!=null) FeltGold else FeltMuted,
+                DeskText(if (d.penalty!=null || d.sevenDebt>0) "جریمه" else draw?.title?:"کارت بکش",11,if(draw!=null&&d.enabled || d.penalty!=null) FeltGold else FeltMuted,
                     Modifier.widthIn(max=w+18.dp).padding(top=10.dp))
             }
             Column(horizontalAlignment=Alignment.CenterHorizontally) {

@@ -64,6 +64,7 @@ internal data class DeskState(
     val pairedUno:Boolean=false,
     val twoSided:Boolean=false,
     val sevenSuit:Suit?=null,
+    val sevenDebt:Int=0,
     val gift:SevenGift?=null,
 ) {
     val uno get() = game==CardGame.UNO
@@ -175,6 +176,13 @@ internal class DeskMotion {
             }
             if (d.penalty != null) {
                 if (old.penalty != d.penalty || d.top != old.top) dealPenalty(d,d.penalty)
+                return
+            }
+            if(old.sevenDebt>0 && d.sevenDebt==0 && old.turn!=d.me) {
+                repeat(old.sevenDebt) { index ->
+                    flights+=Flight(null,deck,anchor(old.turn),tableWidth,28.dp,
+                        wait=index*115,duration=510,endAngle=8f)
+                }
                 return
             }
             val gift=d.gift

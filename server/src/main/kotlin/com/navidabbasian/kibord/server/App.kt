@@ -9,7 +9,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.sql.SQLException
-import com.navidabbasian.kibord.protocol.AuthResponse
 import com.navidabbasian.kibord.protocol.AvailabilityResponse
 import com.navidabbasian.kibord.protocol.ErrorResponse
 import com.navidabbasian.kibord.protocol.LoginRequest
@@ -121,6 +120,7 @@ fun Application.module(deps: Deps) {
     monitor.subscribe(ApplicationStopping) { timer.cancel() }
 
     routing {
+        webApp(deps)
         get("/health") {
             val db = withContext(Dispatchers.IO) { deps.users.ping() }
             call.respond(
@@ -151,21 +151,25 @@ fun Application.module(deps: Deps) {
                 }
 
                 post("/register") {
+                    if (call.request.headers["X-KiBord-Web"]=="1" && !call.webOrigin()) return@post call.respond(HttpStatusCode.Forbidden)
                     if (!deps.authLimiter.allow("reg:" + call.clientIp())) return@post call.fail(HttpStatusCode.TooManyRequests, "rate_limited", "تلاش‌های زیاد؛ کمی بعد دوباره امتحان کن")
                     val req = call.receive<RegisterRequest>()
                     val username = Validation.normalizeUsername(req.username)
                     Validation.username(username)?.let { return@post call.fail(HttpStatusCode.BadRequest, "bad_username", it) }
                     Validation.password(req.password)?.let { return@post call.fail(HttpStatusCode.BadRequest, "bad_password", it) }
                     Validation.displayNameError(req.displayName)?.let { return@post call.fail(HttpStatusCode.BadRequest, "bad_display_name", it) }
-                    val guest = call.request.headers["Authorization"]?.removePrefix("Bearer ")?.trim()?.let(deps.jwt::userIdOf)
+                    val guestToken = if (call.request.headers["X-KiBord-Web"]=="1" && call.webOrigin())
+                        call.browserToken() else call.request.headers["Authorization"]?.removePrefix("Bearer ")?.trim()
+                    val guest = guestToken?.let(deps.jwt::userIdOf)
                     val hash = withContext(Dispatchers.Default) { PasswordHasher.hash(req.password) }
                     val user = withContext(Dispatchers.IO) {
                         deps.users.register(username, Validation.displayName(req.displayName, username), hash,guest)
                     } ?: return@post call.fail(HttpStatusCode.Conflict, "taken", "این یوزرنیم قبلاً گرفته شده")
-                    call.respond(HttpStatusCode.Created, AuthResponse(deps.jwt.issue(user), user.toDto()))
+                    call.signedIn(deps,user,HttpStatusCode.Created)
                 }
 
                 post("/login") {
+                    if (call.request.headers["X-KiBord-Web"]=="1" && !call.webOrigin()) return@post call.respond(HttpStatusCode.Forbidden)
                     if (!deps.authLimiter.allow("login:" + call.clientIp())) return@post call.fail(HttpStatusCode.TooManyRequests, "rate_limited", "تلاش‌های زیاد؛ کمی بعد دوباره امتحان کن")
                     val req = call.receive<LoginRequest>()
                     val found = withContext(Dispatchers.IO) { deps.users.findByUsername(Validation.normalizeUsername(req.username)) }
@@ -174,17 +178,18 @@ fun Application.module(deps: Deps) {
                         return@post call.fail(HttpStatusCode.Unauthorized, "invalid_credentials", "یوزرنیم یا رمز اشتباه است")
                     }
                     withContext(Dispatchers.IO) { deps.users.touch(found.user.id) }
-                    call.respond(AuthResponse(deps.jwt.issue(found.user), found.user.toDto()))
+                    call.signedIn(deps,found.user,HttpStatusCode.OK)
                 }
 
                 post("/guest") {
+                    if (call.request.headers["X-KiBord-Web"]=="1" && !call.webOrigin()) return@post call.respond(HttpStatusCode.Forbidden)
                     if (!deps.guestLimiter.allow("guest:" + call.clientIp())) return@post call.fail(HttpStatusCode.TooManyRequests, "rate_limited", "تلاش‌های زیاد؛ کمی بعد دوباره امتحان کن")
                     repeat(5) {
                         val tag = (1..8).map { "abcdefghijklmnopqrstuvwxyz0123456789"[guestRandom.nextInt(36)] }.joinToString("")
                         val user = withContext(Dispatchers.IO) {
                             deps.users.create("guest_$tag", "مهمان ${guestRandom.nextInt(9000) + 1000}", null, isGuest = true)
                         }
-                        if (user != null) return@post call.respond(HttpStatusCode.Created, AuthResponse(deps.jwt.issue(user), user.toDto()))
+                        if (user != null) return@post call.signedIn(deps,user,HttpStatusCode.Created)
                     }
                     call.fail(HttpStatusCode.InternalServerError, "internal", "ساخت حساب مهمان انجام نشد")
                 }
@@ -204,20 +209,25 @@ fun Application.module(deps: Deps) {
 
         deps.arena?.let { arena ->
             webSocket("/ws/v2") {
-                val id = call.request.headers["Authorization"]?.removePrefix("Bearer ")?.trim()?.let(deps.jwt::userIdOf)
+                val web = call.request.queryParameters["client"]=="web"
+                val token = if(web) {
+                    if(call.webOrigin()) call.browserToken() else null
+                } else call.request.headers["Authorization"]?.removePrefix("Bearer ")?.trim()
+                val id = token?.let(deps.jwt::userIdOf)
                 val user = id?.let { withContext(Dispatchers.IO) { deps.users.findById(it) } }
                 if (user == null) {
                     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized"))
                     return@webSocket
                 }
-                val processId=call.request.headers["X-KiBord-Process"]?.let {
+                val processId=(if(web) call.request.queryParameters["process"] else call.request.headers["X-KiBord-Process"])?.let {
                     runCatching { java.util.UUID.fromString(it) }.getOrNull()
                 }
                 val c = ArenaService.Client(user,processId=processId,
-                    generation=call.request.headers["X-KiBord-Generation"]?.toLongOrNull() ?: 0L,
+                    generation=(if(web) call.request.queryParameters["generation"] else call.request.headers["X-KiBord-Generation"])?.toLongOrNull() ?: 0L,
+                    web=web,
                     extendedCards = call.request.headers["X-KiBord-Cards"] == "2",
                     extraUno = call.request.headers["X-KiBord-Uno"] == "2",
-                    variantsEnabled = call.request.headers["X-KiBord-Variants"] == "1",
+                    variantsEnabled = web || call.request.headers["X-KiBord-Variants"] == "1",
                     fineVotes = call.request.headers["X-KiBord-Fine"] == "1",
                     modernCards = call.request.headers["X-KiBord-Modern"] == "1",
                     draftEnabled = call.request.headers["X-KiBord-Draft"] == "1")

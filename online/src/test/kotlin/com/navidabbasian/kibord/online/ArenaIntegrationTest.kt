@@ -17,6 +17,7 @@ import com.navidabbasian.kibord.server.Db
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+import okhttp3.RequestBody.Companion.toRequestBody
 
 /** Same Android transport and Ktor routes as production, against an isolated test schema. */
 class ArenaIntegrationTest {
@@ -55,6 +56,76 @@ class ArenaIntegrationTest {
                     assertTrue(lobby.modernCards)
                     assertTrue(lobby.extendedCards)
                     assertTrue(lobby.variantsEnabled)
+                }
+                // Android bearer transport and browser cookie transport must share the same arena.
+                run {
+                    val http = okhttp3.OkHttpClient()
+                    val origin = "https://play.filamid.ir"
+                    fun guest(site:String) = http.newCall(okhttp3.Request.Builder()
+                        .url("http://127.0.0.1:$port/api/v1/auth/guest")
+                        .header("X-KiBord-Web","1").header("Origin",site)
+                        .post("{}".toRequestBody()).build()).execute()
+                    guest("https://example.org").use { assertEquals(403,it.code) }
+                    val cookie = guest(origin).use {
+                        assertEquals(201,it.code)
+                        assertFalse(it.body!!.string().contains("\"token\""))
+                        val header = checkNotNull(it.header("Set-Cookie"))
+                        assertTrue(header.startsWith("__Host-kibord=") && header.contains("Secure") && header.contains("HttpOnly"))
+                        header.substringBefore(';')
+                    }
+                    val inbox = kotlinx.coroutines.channels.Channel<ArenaState>(64)
+                    val browser = http.newWebSocket(okhttp3.Request.Builder()
+                        .url("ws://127.0.0.1:$port/ws/v2?client=web&process=${UUID.randomUUID()}&generation=1")
+                        .header("Origin",origin).header("Cookie",cookie).build(),object:okhttp3.WebSocketListener(){
+                            override fun onMessage(webSocket:okhttp3.WebSocket,text:String) {
+                                inbox.trySend(ArenaWire.state(text))
+                            }
+                        })
+                    suspend fun web(test:(ArenaState)->Boolean) = withTimeout(8000) {
+                        var frame=inbox.receive()
+                        while(!test(frame)) frame=inbox.receive()
+                        frame
+                    }
+                    try {
+                        web { !it.terminal }
+                        val phone = sockets[3]
+                        for(op in listOf(Op.HOST,Op.JOIN,Op.QUEUE)) {
+                            if(op==Op.HOST) {
+                                browser.send(ArenaWire.encode(Command(Op.HOST,goal=3)))
+                                phone.send(Command(Op.JOIN,value=web { it.queue!=null }.queue!!.room))
+                            } else if(op==Op.JOIN) {
+                                phone.send(Command(Op.HOST))
+                                browser.send(ArenaWire.encode(Command(Op.JOIN,value=phone.until { it.queue!=null }.queue!!.room)))
+                            } else {
+                                phone.send(Command(Op.QUEUE))
+                                browser.send(ArenaWire.encode(Command(Op.QUEUE)))
+                            }
+                            var a=phone.until { it.match!=null }.match!!
+                            var b=web { it.match?.id==a.id }.match!!
+                            assertEquals(if(op==Op.HOST) 3 else 1,b.goal)
+                            assertNotEquals(a.seat,b.seat)
+                            if(op==Op.HOST) phone.send(Command(Op.RESIGN,id=a.id))
+                            else for(cell in listOf(0,3,1,4,2)) {
+                                val seq=a.seq+1
+                                val cmd=Command(Op.PLAY,id=a.id,seq=seq,value=cell.toString())
+                                if(a.seat==a.turn) phone.send(cmd) else browser.send(ArenaWire.encode(cmd))
+                                a=phone.until { it.match?.seq==seq }.match!!
+                                b=web { it.match?.seq==seq }.match!!
+                                assertEquals(a.scene.dooz,b.scene.dooz)
+                            }
+                            if(a.result==null) a=phone.until { it.match?.result!=null }.match!!
+                            if(b.result==null) b=web { it.match?.result!=null }.match!!
+                            assertEquals(a.result!!.winners,b.result!!.winners)
+                            phone.send(Command(Op.LEAVE,id=a.id))
+                            browser.send(ArenaWire.encode(Command(Op.LEAVE,id=b.id)))
+                            phone.until { it.match==null }
+                            web { it.match==null }
+                        }
+                    } finally {
+                        browser.close(1000,null)
+                        http.dispatcher.executorService.shutdown()
+                        http.connectionPool.evictAll()
+                    }
                 }
                 // An invited player reconnects using the account, without reusing the spent code.
                 run {

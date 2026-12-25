@@ -5,6 +5,9 @@
 .idea
 app/**
 !app/src/main/assets/*.json
+!app/src/main/res/drawable-nodpi/banner_dooz.webp
+!app/src/main/res/drawable-nodpi/avatar_*.webp
+!app/src/main/res/font/vazirmatn_*.ttf
 online
 local.properties
 keystore.properties

@@ -39,6 +39,10 @@ dependencies {
 }
 
 tasks.processResources {
+    from(rootProject.file("app/src/main/res")) {
+        include("drawable-nodpi/banner_dooz.webp", "drawable-nodpi/avatar_*.webp", "font/vazirmatn_regular.ttf", "font/vazirmatn_extrabold.ttf")
+        eachFile { path = "web/$name" }
+    }
     from(rootProject.file("app/src/main/assets")) {
         include("*.json")
         into("banks")

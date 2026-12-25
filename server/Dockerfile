@@ -15,6 +15,8 @@ COPY engine ./engine
 COPY protocol ./protocol
 COPY server ./server
 COPY app/src/main/assets/*.json ./app/src/main/assets/
+COPY app/src/main/res/drawable-nodpi/banner_dooz.webp app/src/main/res/drawable-nodpi/avatar_*.webp ./app/src/main/res/drawable-nodpi/
+COPY app/src/main/res/font/vazirmatn_*.ttf ./app/src/main/res/font/
 RUN sed -i '/include(":app")/d; /include(":online")/d' settings.gradle.kts \
  && printf 'plugins {\n    alias(libs.plugins.kotlin.jvm) apply false\n    alias(libs.plugins.kotlin.serialization) apply false\n}\n' > build.gradle.kts \
  && chmod +x gradlew \

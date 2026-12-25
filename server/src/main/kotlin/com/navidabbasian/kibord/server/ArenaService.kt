@@ -14,11 +14,11 @@ class ArenaService internal constructor(
     private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
     class Client(user: User, val extendedCards: Boolean = true, val variantsEnabled: Boolean = true, val draftEnabled: Boolean = true, val extraUno: Boolean = true,val modernCards:Boolean=true,
-                 val processId:UUID?=null, val generation:Long=0,val fineVotes:Boolean=true) {
+                 val processId:UUID?=null, val generation:Long=0,val fineVotes:Boolean=true,val web:Boolean=false) {
         var user = user
             internal set
         fun supports(game: GameKind, size: Int, variant: GameVariant, goal: Int) =
-            variant.fits(size) && (fineVotes || game!=GameKind.JARIME) && (modernCards || (!game.traditional && !variant.advanced)) &&
+            (!web || game==GameKind.DOOZ) && variant.fits(size) && (fineVotes || game!=GameKind.JARIME) && (modernCards || (!game.traditional && !variant.advanced)) &&
             (draftEnabled || (game != GameKind.HOKM || size == 4) && (game != GameKind.KHAJ || size == 2)) &&
                 (extraUno || !variant.needsNewUnoRules) &&
                 (extendedCards || !game.requiresExtendedCards(size)) &&

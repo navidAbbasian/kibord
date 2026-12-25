@@ -146,7 +146,7 @@ internal fun TrumpChoiceSheet(game: HokmState, cards: List<Card>, onChoose: (Sui
 
 // ---------------------------------------------------------------- وصول طلب (مردابادی)
 
-/** شیت وصول برای طلبکار انسانی: انتخاب بدهکار + خال (یا حکم‌خواهی با ۳ طلب) */
+/** شیت وصول برای طلبکار انسانی: انتخاب بدهکار + خال (یا حکم‌خواهی با حداقل ۳ طلب) */
 @Composable
 internal fun CollectionSheet(state: HokmUiState, game: HokmState, me: Int, onExchange: (Int, Suit) -> Unit) {
     val accent = LocalGameAccent.current
@@ -294,7 +294,12 @@ internal fun CollectionSheet(state: HokmUiState, game: HokmState, me: Int, onExc
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                     ) {
                         Text(
-                            text = "حکم ${trump.symbol} (۳ طلب)",
+                            text = when {
+                                game.balances[me] < 3 -> "حکم ${trump.symbol} · حداقل ۳ طلب لازم داری"
+                                !canTrump -> "حکم ${trump.symbol} · حکم توی دستت نیست"
+                                else -> "حکم ${trump.symbol} · ۱ طلب · تا " +
+                                    MordabadiRules.trumpDemandsLeft(game.balances[me]).toPersianDigits() + " بار"
+                            },
                             style = MaterialTheme.typography.titleSmall,
                             color = if (canTrump) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Black,

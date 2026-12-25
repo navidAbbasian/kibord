@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import com.navidabbasian.kibord.games.hokm.engine.HokmPhase
+import com.navidabbasian.kibord.games.hokm.engine.MordabadiRules
 import com.navidabbasian.kibord.games.khaj.KhajDesk
 import com.navidabbasian.kibord.games.khaj.KhajScore
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -325,11 +326,14 @@ private fun OnlineHokmDesk(g: GameView, h: HokmView, mayPlay: Boolean, modifier:
             title={ Text("وصول طلب · "+h.balances[me].toPersianDigits()) },
             text={
                 Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (g.scene.moves.any { it.key.endsWith("/"+h.trump?.name) }) {
+                        Text("تا "+MordabadiRules.trumpDemandsLeft(h.balances[me]).toPersianDigits()+" بار می‌تونی حکم بخوای.")
+                    }
                     g.scene.moves.groupBy { it.from }.forEach { (debtor,choices) ->
                         Text(names[checkNotNull(debtor)]+" · بدهی "+(-h.balances[debtor]).toPersianDigits())
                         Wrap {
                             choices.forEach { choice ->
-                                val cost = if(choice.key.endsWith("/"+h.trump?.name)) " · ۳ طلب" else ""
+                                val cost = if(choice.key.endsWith("/"+h.trump?.name)) " · ۱ طلب" else ""
                                 Small(choice.label+cost, true) { play(choice.key) }
                             }
                         }

@@ -699,7 +699,7 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---------- وصول طلب (مردابادی) ----------
 
-    /** طلبکار انسانی خال و بدهکار را انتخاب کرد؛ خالِ حکم یعنی حکم‌خواهی (۳ طلب) */
+    /** طلبکار انسانی خال و بدهکار را انتخاب کرد؛ خالِ حکم یعنی حکم‌خواهی با حداقل سه طلب */
     fun humanExchange(debtor: Int, suit: Suit) {
         if (isClient) {
             session.send(HokmMessage.Exchange(debtor, suit))
@@ -774,21 +774,21 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
         val msg = when {
             // بازی محلی، انسان طلبکار است: هر دو کارتِ خودش را می‌بیند
             private && iCollect && outcome.trumpDemand ->
-                "حکم خواستی — از $dName گرفتی: ${outcome.tookCard.persianName} (۳ طلب)"
+                "حکم خواستی — از $dName گرفتی: ${outcome.tookCard.persianName} (۱ طلب)"
             private && iCollect && outcome.debtorWasVoid ->
                 "$dName ${suit.persian} نداشت — بهت داد: ${outcome.tookCard.persianName}"
             private && iCollect ->
                 "${outcome.gaveCard.persianName} رو دادی و از $dName گرفتی: ${outcome.tookCard.persianName}"
             // بازی محلی، انسان بدهکار است: می‌بیند چه ازش رفت و چه بهش رسید
             private && iAmDebtor && outcome.trumpDemand ->
-                "$cName حکم طلب کرد! (۳ طلب) — ازت گرفت: ${outcome.tookCard.persianName} • بهت داد: ${outcome.gaveCard.persianName}"
+                "$cName حکم طلب کرد! (۱ طلب) — ازت گرفت: ${outcome.tookCard.persianName} • بهت داد: ${outcome.gaveCard.persianName}"
             private && iAmDebtor && outcome.debtorWasVoid ->
                 "دادی: ${outcome.tookCard.persianName} • بهت داد: ${outcome.gaveCard.persianName}"
             private && iAmDebtor ->
                 "$cName از تو بالاترین ${suit.persian}ت رو گرفت: ${outcome.tookCard.persianName} • بهت داد: ${outcome.gaveCard.persianName}"
             // همگانی: فقط خال اعلام می‌شود؛ رتبه‌ی کارت‌ها محرمانه می‌ماند
             outcome.trumpDemand ->
-                "$cName از $dName حکم طلب کرد! (۳ طلب)"
+                "$cName از $dName حکم طلب کرد! (۱ طلب)"
             outcome.debtorWasVoid ->
                 "$dName ${suit.persian} نداشت — یه کارت به $cName داد"
             else ->

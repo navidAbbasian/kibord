@@ -315,7 +315,7 @@ class MordabadiRulesTest {
     }
 
     @Test
-    fun `trump demand costs three credits and clears three debts`() {
+    fun `trump demand costs one credit and clears one debt`() {
         val s = mord(
             quotas = listOf(9, 5, 3),
             balances = listOf(4, -4, 0),
@@ -326,11 +326,36 @@ class MordabadiRulesTest {
         assertTrue(out.trumpDemand)
         assertEquals(c("S2"), out.gaveCard)
         assertEquals(c("SA"), out.tookCard)
-        assertEquals(listOf(1, -1, 0), out.state.balances)
+        assertEquals(listOf(3, -3, 0), out.state.balances)
     }
 
     @Test
-    fun `trump demand needs at least three credit and three debt`() {
+    fun `trump can be requested repeatedly until only two credits remain`() {
+        for (credit in 3..12) {
+            var game = mord(
+                quotas = listOf(9,5,3),
+                balances = listOf(credit,-credit,0),
+                totalDebts = listOf(0,credit,0),
+                hands = listOf(cards("S2","H2"),cards("SA","SK","H7"),cards("D4")),
+            )
+            repeat(credit - 2) { index ->
+                assertTrue(MordabadiRules.canDemandTrump(game,0,1))
+                game = MordabadiRules.exchange(game,1,Suit.SPADES).state
+                assertEquals(credit-index-1,game.balances[0])
+                assertEquals(0,game.balances.sum())
+                assertEquals(listOf(0,credit,0),game.totalDebts)
+            }
+            assertEquals(listOf(2,-2,0),game.balances)
+            assertFalse(MordabadiRules.canDemandTrump(game,0,1))
+            assertThrows(IllegalArgumentException::class.java) { MordabadiRules.exchange(game,1,Suit.SPADES) }
+            repeat(2) { game = MordabadiRules.exchange(game,1,Suit.HEARTS).state }
+            assertEquals(HokmPhase.PLAYING,game.phase)
+            assertEquals(listOf(0,0,0),game.balances)
+        }
+    }
+
+    @Test
+    fun `trump eligibility depends on the collector regardless of how debts are split`() {
         val lowCredit = mord(
             quotas = listOf(9, 5, 3),
             balances = listOf(2, -4, 2),
@@ -345,10 +370,12 @@ class MordabadiRulesTest {
             balances = listOf(3, -2, -1),
             hands = listOf(cards("S2", "H2"), cards("SA"), cards("D4")),
         )
-        assertFalse(MordabadiRules.canDemandTrump(lowDebt, 0, 1))
-        assertThrows(IllegalArgumentException::class.java) {
-            MordabadiRules.exchange(lowDebt, debtor = 1, suit = Suit.SPADES)
-        }
+        assertTrue(MordabadiRules.canDemandTrump(lowDebt, 0, 1))
+        assertTrue(MordabadiRules.canDemandTrump(lowDebt, 0, 2))
+        val out = MordabadiRules.exchange(lowDebt,2,Suit.SPADES,c("D4"))
+        assertTrue(out.debtorWasVoid)
+        assertEquals(listOf(2,-2,0),out.state.balances)
+        assertFalse(MordabadiRules.canDemandTrump(out.state, 0, 1))
     }
 
     @Test
@@ -500,22 +527,22 @@ class MordabadiRulesTest {
         val s = mord(
             quotas = listOf(3, 9, 5),
             balances = listOf(-1, 3, -2),
-            hands = listOf(cards("D9"), cards("H2", "C8", "S5"), cards("HA")),
+            hands = listOf(cards("D9"), cards("H2", "C8"), cards("HA")),
         )
         // طلبکار صندلی ۱ (حاکم) است
         assertEquals(1, MordabadiRules.collector(s))
         val pick = MordabadiRules.botCollect(s)!!
-        // بدهکار بزرگ‌تر: صندلی ۲؛ ولی طلب ۳ و بدهی ۲ است → حکم‌خواهی نمی‌شود
+        // ربات حکم ندارد و از صندلی ۲ خال عادی می‌خواهد.
         assertEquals(2, pick.debtor)
         // ضعیف‌ترین «پایین‌ترین کارت»: دو دل در برابر هشت گشنیز
         assertEquals(Suit.HEARTS, pick.suit)
     }
 
     @Test
-    fun `bot with big credit and big target debt demands trump`() {
+    fun `bot with three credits can request a trump from a debtor who owes only two`() {
         val s = mord(
             quotas = listOf(3, 9, 5),
-            balances = listOf(0, 3, -3),
+            balances = listOf(-1, 3, -2),
             hands = listOf(cards("D9"), cards("H2", "C8", "S5"), cards("HA", "SK", "SQ")),
         )
         val pick = MordabadiRules.botCollect(s)!!

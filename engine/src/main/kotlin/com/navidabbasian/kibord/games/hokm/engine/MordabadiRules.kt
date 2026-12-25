@@ -12,7 +12,7 @@ data class ExchangeOutcome(
     val collector: Int,
     val debtor: Int,
     val suit: Suit,
-    /** حکم‌خواهی بود؟ (۳ طلب خرج شد) */
+    /** حکم‌خواهی بود؟ */
     val trumpDemand: Boolean,
     /** کارتی که طلبکار داد (پایین‌ترینِ خالِ انتخابی‌اش) */
     val gaveCard: Card,
@@ -38,8 +38,8 @@ object MordabadiRules {
     /** سهمیه‌های سه صندلی — جمعشان ۱۷ است */
     val QUOTAS = listOf(3, 5, 9)
 
-    /** هزینه‌ی حکم‌خواهی: ۳ طلب خرج می‌شود و ۳ بدهی پاک می‌کند */
-    const val TRUMP_DEMAND_COST = 3
+    /** Each exchange uses one credit. Only balances above two allow asking for trump. */
+    fun trumpDemandsLeft(credit: Int): Int = (credit - 2).coerceAtLeast(0)
 
     /** سقف‌های بدهی که سازنده‌ی مسابقه انتخاب می‌کند */
     val DEBT_LIMITS = listOf(11, 17, 21)
@@ -82,11 +82,11 @@ object MordabadiRules {
     fun availableSuits(state: HokmState, seat: Int): List<Suit> =
         Suit.entries.filter { s -> s != state.trump && state.hands[seat].any { it.suit == s } }
 
-    /** آیا حکم‌خواهی از این بدهکار مجاز است؟ طلبِ ≥۳، بدهیِ ≥۳ و داشتن حداقل یک حکم */
+    /** The threshold applies to the collector even if the debt is split across two players. */
     fun canDemandTrump(state: HokmState, collectorSeat: Int, debtor: Int): Boolean {
         val trump = state.trump ?: return false
-        return state.balances.getOrElse(collectorSeat) { 0 } >= TRUMP_DEMAND_COST &&
-            -state.balances.getOrElse(debtor) { 0 } >= TRUMP_DEMAND_COST &&
+        return trumpDemandsLeft(state.balances.getOrElse(collectorSeat) { 0 }) > 0 &&
+            state.balances.getOrElse(debtor) { 0 } < 0 &&
             state.hands[collectorSeat].any { it.suit == trump }
     }
 
@@ -122,7 +122,7 @@ object MordabadiRules {
 
     /**
      * یک تبادل: طلبکارِ نوبت، خال و بدهکار را انتخاب کرده.
-     * خال حکم = حکم‌خواهی (۳ طلب)؛ وگرنه ۱ طلب.
+     * هر تبادل یک طلب مصرف می‌کند. حکم‌خواهی با حداقل سه طلب مجاز است.
      * طلبکار پایین‌ترینِ خال را می‌دهد و بالاترینِ همان خال را از بدهکار می‌گیرد؛
      * اگر بدهکار خال را ندارد، کارت دلخواه ([debtorGive]، یا بدترین کارتِ ربات) می‌دهد.
      */
@@ -132,10 +132,9 @@ object MordabadiRules {
         require(debtor != collectorSeat) { "طلبکار نمی‌تواند از خودش بگیرد" }
         require(state.balances[debtor] < 0) { "این بازیکن بدهکار نیست" }
         val trumpDemand = suit == state.trump
-        val cost = if (trumpDemand) TRUMP_DEMAND_COST else 1
-        require(state.balances[collectorSeat] >= cost) { "طلب کافی نیست" }
-        if (trumpDemand) {
-            require(-state.balances[debtor] >= TRUMP_DEMAND_COST) { "بدهیِ بدهکار برای حکم‌خواهی کافی نیست" }
+        require(state.balances[collectorSeat] > 0) { "طلب کافی نیست" }
+        if (trumpDemand) require(canDemandTrump(state, collectorSeat, debtor)) {
+            "برای حکم‌خواهی باید حداقل سه طلب و یک کارت حکم داشته باشی"
         }
         val ownSuit = state.hands[collectorSeat].filter { it.suit == suit }
         require(ownSuit.isNotEmpty()) { "طلبکار از این خال کارتی ندارد" }
@@ -155,8 +154,8 @@ object MordabadiRules {
         hands[collectorSeat] = (hands[collectorSeat] - give + take).sortedForHand(state.trump)
         hands[debtor] = (hands[debtor] - take + give).sortedForHand(state.trump)
         val balances = state.balances.toMutableList()
-        balances[collectorSeat] -= cost
-        balances[debtor] += cost
+        balances[collectorSeat]--
+        balances[debtor]++
 
         val next = advance(state.copy(hands = hands, balances = balances))
         return ExchangeOutcome(

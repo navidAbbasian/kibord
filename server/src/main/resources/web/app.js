@@ -1,3 +1,4 @@
+import {cardDesk} from './cards.js'
 const main=document.querySelector('main'), dialog=document.querySelector('dialog'), toast=document.querySelector('#toast')
 const paths={
   quick:'M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14M15 15l6 6M7 10h6m-3-3v6',
@@ -14,6 +15,13 @@ const btn=(key,text,cls='')=>'<button type="button" class="'+cls+'" data-action=
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const fa=v=>esc(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])
 const avatar=(id,fallback='fox')=>'<img alt="" src="/play/avatar_'+(/^(fox|cat|bear|frog|lion|owl|duck|husky|panda)$/.test(id)?id:fallback)+'.webp">'
+const cards=cardDesk({btn,esc,fa,avatar,modal,notify,draw,move:(value,target='')=>{
+  const m=state.match
+  if(!m || pending || !ready || m.paused || m.result)return
+  dialog.close()
+  pending=send('PLAY',{id:m.id,seq:m.seq+1,value,target})
+  draw()
+}})
 const valid=code=>/^[A-Z]{6}$/.test(code)
 let invite=(new URLSearchParams(location.search).get('room')||'').toUpperCase()
 if(!valid(invite)) invite=''
@@ -27,6 +35,7 @@ function notify(text){
 function modal(title,content){
   dialog.innerHTML='<h2>'+title+'</h2>'+content+'<small role="alert"></small>'+btn('close','بستن','plain')
   if(!dialog.open) dialog.showModal()
+  dialog.scrollTop=0
 }
 async function request(path,data){
   const res=await fetch('/api/v1/'+path,data?{method:'POST',headers:{'X-KiBord-Web':'1','Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'})
@@ -60,7 +69,7 @@ function disconnect(){
 function connect(){
   if(!user || stopped || local || socket || navigator.onLine===false)return
   clearTimeout(reconnect)
-  const ws=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/v2?client=web&process='+processId+'&generation='+(++generation))
+  const ws=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/v2?client=web&cards=1&process='+processId+'&generation='+(++generation))
   ws.onmessage=e=>{
     if(socket!==ws)return
     const next=JSON.parse(e.data)
@@ -75,8 +84,8 @@ function connect(){
     }
     attempt=0
     ready=true
-    if(next.note || next.match?.seq!==state.match?.seq || next.match?.id!==state.match?.id)pending=null
-    if(next.match && !state.match || next.queue && !state.queue || next.match?.result)dialog.close()
+    if(next.match?.scene.fineTable?.ballot || next.note || next.match?.seq!==state.match?.seq || next.match?.id!==state.match?.id)pending=null
+    if((next.match && next.match.seq!==state.match?.seq && dialog.querySelector('[data-action^="desk:"]')) || next.match && !state.match || next.queue && !state.queue || next.match?.result)dialog.close()
     state=next
     if(next.match && invite){invite='';history.replaceState(null,'','/play/')}
     draw()
@@ -98,19 +107,43 @@ function send(op,params={}){
   socket.send(JSON.stringify({op,game:'DOOZ',...params}))
   return true
 }
+let modes=[], picked, manual=false
+const findMode=q=>modes.find(x=>x.game===q.game && x.size===(q.size??q.players.length) && x.variant===q.variant)
+const title=q=>[findMode(q)?.title||q.game,findMode(q)?.label].filter(Boolean).map(esc).join(' · ')
+const goalLabel=(x,g)=>x.game==='JARIME'?(g?fa(g)+' دسته':'خودکار'):
+  !g?'تک‌دست':fa(g)+' '+(x.game==='DOOZ'||x.game==='HOKM'&&x.size!==3?'برد':x.game==='HOKM'?'بدهی':'امتیاز')
+function playerRange(game){
+  const n=modes.filter(x=>x.game===game).map(x=>x.size)
+  return fa(Math.min(...n))+(Math.max(...n)>Math.min(...n)?' تا '+fa(Math.max(...n)):'')+' نفر'
+}
 function lobby(){
-  const invitation=invite||state.invitations?.find(i=>i.game==='DOOZ')?.code
-  return '<div class="hero"><div><h1>دوز</h1><small>دو نفره · آنلاین و حضوری</small></div><b class="'+(ready?'live':'')+'">'+
-    (ready?'● آنلاین':user?(stopped?'نشست بسته شد':'در حال اتصال…'):'بدون ورود')+'</b></div><section>'+
+  const invitation=invite||state.invitations?.find(i=>modes.some(x=>x.game===i.game))?.code
+  const games=modes.filter(x=>x.preferred)
+  return '<section><div class="row">'+btn('join',icon('join')+'ورود با کد')+
+    '<span class="center live">'+(ready?'● آنلاین':user?(stopped?'نشست بسته شد':'اتصال…'):'مهمان')+'</span></div>'+
     (stopped?btn('retry','اتصال دوباره'):'')+
     (valid(invitation)?btn('invite'+invitation,'دعوت به میز '+invitation,'gold'):'')+
-    '<div class="grid">'+[['quick','حریف‌یابی'],['host','ساخت میز'],['join','ورود با کد'],['local','روی یک گوشی']].map(([key,title])=>btn(key,icon(key)+title)).join('')+'</div>'+
-    btn('rank',icon('rank')+'برترین‌های دوز')+'</section><footer>'+btn('help',icon('help')+'روش بازی')+btn('install',icon('install')+'نصب روی گوشی')+'</footer>'
+    '<div class="shelf">'+games.map(x=>btn('select-'+x.game,'<img alt="" src="/play/banner_'+x.game.toLowerCase()+'.webp"><b>'+esc(x.title)+'<small>'+playerRange(x.game)+'</small></b>','tile')).join('')+'</div>'+
+    (!games.length?btn('reload','تلاش دوباره برای دریافت بازی‌ها'):'')+
+    btn('local',icon('local')+'دوز روی یک گوشی')+'</section><footer>'+btn('help',icon('help')+'روش بازی')+btn('install',icon('install')+'نصب روی گوشی')+'</footer>'
+}
+function gameMenu(game){
+  picked=modes.find(x=>x.game===game && x.preferred)
+  manual=false
+  goal=picked.defaultGoal
+  modal(esc(picked.title),'<img class="cover" src="/play/banner_'+game.toLowerCase()+'.webp" alt="">'+
+    btn('host',icon('host')+'بازی با دوست‌ها')+btn('quick',icon('quick')+'حریف‌یابی آنلاین','gold')+
+    btn('join',icon('join')+'ورود با کد')+btn('rank',icon('rank')+'برترین‌ها'))
 }
 function waiting(q){
-  return '<article><h2>'+(q.room?'میز خصوصی':'در جست‌وجوی حریف…')+'</h2><p>تا '+fa(q.goal)+' برد · '+fa(q.elapsed)+' ثانیه</p>'+
-    (q.room?'<output>'+esc(q.room)+'</output><p>لینک یا کد رو برای دوستت بفرست</p>'+btn('share','فرستادن لینک','gold')+btn('copy','کپی لینک'):'')+
-    (q.fill?btn('fill','بازی با کامپیوتر'):'')+btn('cancel','انصراف','plain')+'</article>'
+  const teams=q.teamToken && q.host
+  return '<article><h2>'+title(q)+'</h2><p>'+goalLabel(q,q.goal)+' · '+fa(q.size)+' نفر · '+fa(q.elapsed)+' ثانیه</p>'+
+    (q.room?'<output>'+esc(q.room)+'</output><p>لینک یا کد رو برای دوستت بفرست</p>'+btn('share','فرستادن لینک','gold')+btn('copy','کپی لینک'):'<p>در جست‌وجوی حریف…</p>')+
+    (teams?'<p>هم‌تیمی خودت رو انتخاب کن</p>':'')+
+    '<div class="chips">'+q.players.map((n,i)=>teams&&i?btn('partner'+i,esc(n),q.partner===i?'chosen':''):'<b>'+esc(n)+'</b>').join('')+
+    (teams&&q.ready<4?btn('partner-1','کامپیوتر',q.partner<0?'chosen':''):'')+'</div>'+
+    (q.fill && (!teams||q.ready<4||q.partner>0)?btn('fill',q.ready===q.size?'شروع بازی':'شروع با کامپیوتر','gold'):'')+
+    btn('cancel','انصراف','plain')+'</article>'
 }
 const lines=['012','345','678','036','147','258','048','246']
 const winner=b=>lines.find(l=>b[l[0]]!=='.' && [...l].every(i=>b[i]===b[l[0]]))
@@ -129,8 +162,15 @@ function game(m){
 }
 function draw(){
   const m=local||state.match, table=state.standings?.table
+  document.body.classList.toggle('home',!m&&!state.queue&&!table)
   const header='<header><img src="/play/icon-180.png" alt=""><b>کی بُرد؟</b>'+
     (m||state.queue?'':btn('account',(user?avatar(user.avatar):icon('account'))+'<span class="name">'+esc(user?.displayName||'ورود و ثبت‌نام')+'</span>'))+'</header>'
+  if(m && !local && m.game!=='DOOZ'){
+    main.dataset.key=''
+    cards.render(main,m,title(m),ready,!!pending)
+    return
+  }
+  cards.reset()
   if(m && !m.result && !local && main.dataset.key===JSON.stringify([m.id,m.seq,m.turn,m.seat,m.scene,m.paused,!!m.breakMillis,ready,pending])){
     if(ready && !m.paused && !m.breakMillis)main.querySelector('.turn').textContent=(m.turn===m.seat?'نوبت تو':'نوبت حریف')+' · '+fa(m.seconds)+' ثانیه'
     return
@@ -139,7 +179,7 @@ function draw(){
   const old=main.querySelectorAll('.board i')
   const prev=[...old].map(el=>[el.parentElement.dataset.action,el])
   main.innerHTML=header+(m?game(m):state.queue?waiting(state.queue):table?
-    '<article><h2>برترین‌های دوز</h2><ol>'+table.rows.map(row=>'<li class="'+(row.self?'live':'')+'">'+fa(row.position)+' · '+esc(row.name)+'<b>'+fa(row.score.elo)+'</b></li>').join('')+'</ol>'+(!table.rows.length?'هنوز رتبه‌ای ثبت نشده':'')+btn('back','بازگشت')+'</article>':lobby())
+    '<article><h2>برترین‌های '+esc(picked?.title||'دوز')+'</h2><ol>'+table.rows.map(row=>'<li class="'+(row.self?'live':'')+'">'+fa(row.position)+' · '+esc(row.name)+'<b>'+fa(row.score.elo)+'</b></li>').join('')+'</ol>'+(!table.rows.length?'هنوز رتبه‌ای ثبت نشده':'')+btn('back','بازگشت')+'</article>':lobby())
   for(const [key,el] of prev){
     const piece=main.querySelector('[data-action="'+key+'"] i')
     if(piece?.className.split(' ')[0]===el.className.split(' ')[0])piece.classList.add('placed')
@@ -148,13 +188,24 @@ function draw(){
 
 function account(){
   modal(user?esc(user.displayName):'ورود به بازی',
-    (!user?btn('guest','ادامه به‌عنوان مهمان','gold'):'<p>'+fa(state.ratings?.DOOZ?.games??0)+' بازی · '+fa(state.wallet?.coins??0)+' سکه</p>')+
+    (!user?btn('guest','ادامه به‌عنوان مهمان','gold'):'<p>'+fa(Object.values(state.ratings??{}).reduce((sum,r)=>sum+r.games,0))+' بازی · '+fa(state.wallet?.coins??0)+' سکه</p>')+
     (!user||user.isGuest?btn('login','ورود با حساب قبلی')+btn('register','ساخت حساب'):'')+
     (user?btn('logout','خروج از حساب'):''))
 }
 function settings(){
-  modal(mode==='host'?'میز خصوصی':'حریف‌یابی','<p>چند برد برای قهرمانی؟</p><div class="row">'+
-    [1,3,5].map(n=>btn('goal'+n,fa(n),n===goal?'chosen':'')).join('')+'</div>'+
+  const choices=modes.filter(x=>x.game===picked.game)
+  const sizes=[...new Set(choices.map(x=>x.size))]
+  const variants=[...new Set(choices.map(x=>x.variant))]
+  const chips=values=>'<div class="chips">'+values.join('')+'</div>'
+  modal(esc(picked.title)+' · '+(mode==='host'?'میز خصوصی':'حریف‌یابی'),
+    (variants.length>1?chips(variants.map(v=>btn('variant-'+v,esc(choices.find(x=>x.variant===v).label),v===picked.variant?'chosen':''))):'')+
+    '<p>'+esc(picked.hint)+'</p>'+
+    chips(sizes.filter(n=>choices.some(x=>x.size===n&&x.variant===picked.variant)).map(n=>{
+      const label=variants.length===1?choices.find(x=>x.size===n).label:''
+      return btn('size-'+n,fa(n)+' نفر '+esc(label),n===picked.size?'chosen':'')
+    }))+
+    (picked.goals.length>1?chips(picked.goals.map(n=>btn('goal'+n,goalLabel(picked,n),n===goal?'chosen':''))):'')+
+    (mode==='host'&&picked.teams?chips([btn('teams','انتخاب هم‌تیمی',manual?'chosen':''),btn('random','تیمی تصادفی',!manual?'chosen':'')]):'')+
     (mode==='host'?btn('create','ساخت میز','gold'):btn('queue','بازی دوستانه','gold')+btn('ranked',user.isGuest?'ثبت‌نام برای بازی رتبه‌دار':'بازی رتبه‌دار')))
 }
 function startLocal(){
@@ -178,6 +229,19 @@ function play(i){
   draw()
 }
 async function action(key){
+  if(key==='reload')return boot()
+  if(key.startsWith('desk:'))return cards.action(key.slice(5))
+  if(key.startsWith('select-'))return gameMenu(key.slice(7))
+  if(key.startsWith('partner'))return send('PARTNER',{id:state.queue.teamToken,seq:Number(key.slice(7))})
+  if(key==='teams'||key==='random'){manual=key==='teams';return settings()}
+  if(key.startsWith('size-')||key.startsWith('variant-')){
+    const variant=key.startsWith('variant-')?key.slice(8):picked.variant
+    const size=key.startsWith('size-')?Number(key.slice(5)):picked.size
+    const options=modes.filter(x=>x.game===picked.game&&x.variant===variant)
+    picked=options.find(x=>x.size===size)||options[0]
+    if(!picked.goals.includes(goal))goal=picked.defaultGoal
+    return settings()
+  }
   if(key.startsWith('cell'))return play(key.slice(4))
   if(key.startsWith('invite')){invite=key.slice(6);key='join'}
   if(key==='join' && invite && !user){
@@ -191,11 +255,11 @@ async function action(key){
     connect()
     return notify('در حال اتصال…')
   }
-  if(key.startsWith('goal')){goal=Number(key.slice(-1));return settings()}
+  if(key.startsWith('goal')){goal=Number(key.slice(4));return settings()}
   switch(key){
     case 'close':afterLogin='';dialog.close();break
     case 'retry':stopped=false;connect();draw();break
-    case 'help':return modal('روش بازی','<p>هر نفر به نوبت یک خانهٔ خالی رو انتخاب می‌کنه. سه مهرهٔ هم‌شکل کنار هم در یک ردیف، ستون یا قطر برنده‌ست. برای بازی با دوستت میز بساز و لینک یا کدش رو بفرست.</p>')
+    case 'help':return modal('روش بازی','<p>بازی رو انتخاب کن و میز بساز یا وارد صف شو. برای بازی کردن کارت، یک بار انتخابش کن و دوباره لمسش کن یا به وسط میز بکش. در دوز هر نفر به نوبت یک خانهٔ خالی رو انتخاب می‌کنه. سه مهرهٔ هم‌شکل کنار هم در یک ردیف، ستون یا قطر برنده‌ست. برای بازی با دوستت میز بساز و لینک یا کدش رو بفرست.</p>')
     case 'install':return modal('نصب روی گوشی','<p>در سافاری آیفون روی اشتراک‌گذاری بزن. «افزودن به صفحهٔ اصلی» رو انتخاب کن و افزودن رو بزن.</p><p lang="en" dir="ltr">Share → Add to Home Screen → Add</p>')
     case 'account':afterLogin='';return account()
     case 'guest':case 'logout':return login(key)
@@ -208,9 +272,9 @@ async function action(key){
     }
     case 'host':case 'quick':dialog.close();mode=key;return settings()
     case 'ranked':if(user.isGuest){afterLogin='quick';return action('register')}
-    case 'queue':case 'create':dialog.close();return send(key==='create'?'HOST':'QUEUE',{goal,ranked:key==='ranked'})
+    case 'queue':case 'create':dialog.close();return send(key==='create'?'HOST':'QUEUE',{game:picked.game,variant:picked.variant,size:picked.size,goal,ranked:key==='ranked',value:key==='create'&&picked.teams&&manual?'teams':''})
     case 'join':return modal('ورود به میز','<form data-kind="join"><input id="code" name="code" aria-label="کد شش‌حرفی" autocomplete="off" placeholder="ABCDEF" required value="'+invite+'"><button class="gold">پیوستن</button></form>'+(invite?'<a href="kibord://join/'+invite+'">باز کردن در اپ اندروید</a>':''))
-    case 'rank':return send('RANK',{lifetime:true})
+    case 'rank':return (dialog.close(),send('RANK',{game:picked.game,lifetime:true}))
     case 'back':return send('OPEN')
     case 'local':return startLocal()
     case 'share':case 'copy':{
@@ -222,7 +286,7 @@ async function action(key){
       }catch(e){if(e.name!=='AbortError')modal('لینک میز','<input readonly dir="ltr" value="'+url+'">')}
       break
     }
-    case 'cancel':case 'fill':return send(key.toUpperCase())
+    case 'cancel':case 'fill':return send(key.toUpperCase(),{id:state.queue.teamToken})
     case 'resign':return modal('تسلیم می‌شی؟','<p>بازی با باخت تو تموم می‌شه.</p>'+btn('confirm','تسلیم می‌شم'))
     case 'confirm':dialog.close();return send('RESIGN',{id:state.match.id})
     case 'again':case 'leave':
@@ -250,7 +314,7 @@ window.addEventListener('online',()=>{if(!user&&!local)boot();else connect()})
 window.addEventListener('offline',()=>{disconnect();draw()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect()})
 async function boot(){
-  try{user=await request('web/session')}catch{notify('اتصال به سرور برقرار نشد')}
+  try{[user,modes]=await Promise.all([request('web/session'),request('web/modes')])}catch{notify('اتصال به سرور برقرار نشد')}
   draw()
   if(user){afterLogin=invite?'join':'';connect()}
   else if(invite)action('join')

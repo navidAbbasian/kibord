@@ -15,7 +15,7 @@ const base='http://127.0.0.1:18462/play/'
  return p}
  const a=await page(base)
 
- await a.tapKey('host');await a.tapKey('guest');await a.tapKey('create')
+ await a.tapKey('select-DOOZ');await a.tapKey('host');await a.tapKey('guest');await a.tapKey('create')
  const code=await a.locator('output').innerText()
  console.log('room',code)
  const c=await page(base+'?room='+code)
@@ -37,11 +37,11 @@ const base='http://127.0.0.1:18462/play/'
  await a.locator('[data-action=leave]').waitFor()
 
  assert.deepEqual(new Set([await a.locator('.turn').innerText(), await c.locator('.turn').innerText()]),new Set(['بردی!','حریفت برد']))
- for(const p of [a,c]){await p.tapKey('leave');await p.tapKey('quick');await p.tapKey('queue')}
+ for(const p of [a,c]){await p.tapKey('leave');await p.tapKey('select-DOOZ');await p.tapKey('quick');await p.tapKey('queue')}
  await c.locator('.board').waitFor()
  await c.tapKey('resign');await c.tapKey('confirm')
  for(const p of [a,c])await p.tapKey('leave')
- await a.tapKey('rank');await a.tapKey('back')
+ await a.tapKey('select-DOOZ');await a.tapKey('rank');await a.tapKey('back')
  await a.tapKey('account');await a.tapKey('register')
  const username='user'+Date.now()
  await a.fill('[name=username]',username);await a.fill('[name=password]','test-only');await a.fill('[name=displayName]','نوید');await a.locator('form button').click()

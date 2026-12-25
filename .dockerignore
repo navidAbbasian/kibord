@@ -6,6 +6,12 @@
 app/**
 !app/src/main/assets/*.json
 !app/src/main/res/drawable-nodpi/banner_dooz.webp
+!app/src/main/res/drawable-nodpi/banner_uno.webp
+!app/src/main/res/drawable-nodpi/banner_hokm.webp
+!app/src/main/res/drawable-nodpi/banner_shelem.webp
+!app/src/main/res/drawable-nodpi/banner_khaj.webp
+!app/src/main/res/drawable-nodpi/banner_haft.webp
+!app/src/main/res/drawable-nodpi/banner_jarime.webp
 !app/src/main/res/drawable-nodpi/avatar_*.webp
 !app/src/main/res/font/vazirmatn_*.ttf
 online

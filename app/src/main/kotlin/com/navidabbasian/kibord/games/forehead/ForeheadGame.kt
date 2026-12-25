@@ -19,6 +19,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.navidabbasian.kibord.core.audio.LocalSoundManager
 import com.navidabbasian.kibord.core.audio.MusicTrack
+import com.navidabbasian.kibord.core.ui.components.BetweenTurnsExit
+import com.navidabbasian.kibord.core.ui.components.TurnControls
 import com.navidabbasian.kibord.core.ui.components.ExitConfirmDialog
 import com.navidabbasian.kibord.core.ui.components.GameHelpButton
 import com.navidabbasian.kibord.core.ui.components.KiBackground
@@ -120,7 +122,6 @@ fun ForeheadGame(
                 }
 
                 FhPhase.Play -> {
-                    BackHandler { }
                     FhPlayScreen(
                         state = state,
                         onCorrect = viewModel::markCorrect,
@@ -151,6 +152,15 @@ fun ForeheadGame(
                     )
                 }
             }
+        }
+        if (state.phase == FhPhase.Play) {
+            TurnControls(
+                paused = state.paused,
+                onPauseChange = viewModel::setPaused,
+                onExit = { viewModel.leaveGame(); onExitToHub() },
+            )
+        } else if (state.phase == FhPhase.Ready || state.phase == FhPhase.Result) {
+            BetweenTurnsExit { pendingExit = { viewModel.leaveGame(); onExitToHub() } }
         }
     }
 }

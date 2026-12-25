@@ -48,7 +48,9 @@ import com.navidabbasian.kibord.core.ui.components.BlobTextField
 import com.navidabbasian.kibord.core.ui.components.BobbingEmoji
 import com.navidabbasian.kibord.core.ui.components.ChoiceBubble
 import com.navidabbasian.kibord.core.ui.components.ConfettiOverlay
+import com.navidabbasian.kibord.core.ui.components.BetweenTurnsExit
 import com.navidabbasian.kibord.core.ui.components.ExitConfirmDialog
+import com.navidabbasian.kibord.core.ui.components.TurnControls
 import com.navidabbasian.kibord.core.ui.components.KButton
 import com.navidabbasian.kibord.core.ui.components.ShareWinButton
 import com.navidabbasian.kibord.core.ui.components.KButtonStyle
@@ -99,6 +101,7 @@ data class SpyUiState(
     val spyIndex: Int = 0,
     val location: SpyLocation? = null,
     val secondsLeft: Int = 0,
+    val paused: Boolean = false,
 ) {
     fun playerDisplayName(index: Int): String =
         playerNames.getOrNull(index)?.ifBlank { "بازیکن ${(index + 1).toPersianDigits()}" }
@@ -255,8 +258,16 @@ class SpyViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setPaused(paused: Boolean) {
+        val s = _uiState.value
+        if (s.phase != SpyPhase.Discussion || s.paused == paused) return
+        _uiState.update { it.copy(paused = paused) }
+        startTicker()
+    }
+
     private fun startTicker() {
         tickerJob?.cancel()
+        if (_uiState.value.paused) return
         tickerJob = viewModelScope.launch {
             while (isActive) {
                 delay(1000)
@@ -275,6 +286,7 @@ class SpyViewModel(application: Application) : AndroidViewModel(application) {
 
     /** پایان زودهنگام بحث: جاسوس لو رفت یا جمع تصمیم گرفت */
     fun endDiscussion() {
+        if (_uiState.value.paused || _uiState.value.phase != SpyPhase.Discussion) return
         tickerJob?.cancel()
         clearSession()
         _uiState.update { it.copy(phase = SpyPhase.Uncover) }
@@ -397,7 +409,6 @@ fun SpyGame(
                 }
 
                 SpyPhase.Discussion -> {
-                    BackHandler { pendingExit = { viewModel.leaveGame(); onExitToHub() } }
                     SpyDiscussionScreen(
                         state = state,
                         onEnd = viewModel::endDiscussion,
@@ -416,6 +427,15 @@ fun SpyGame(
                     )
                 }
             }
+        }
+        if (state.phase == SpyPhase.Discussion) {
+            TurnControls(
+                paused = state.paused,
+                onPauseChange = viewModel::setPaused,
+                onExit = { viewModel.leaveGame(); onExitToHub() },
+            )
+        } else if (state.phase is SpyPhase.Reveal) {
+            BetweenTurnsExit { pendingExit = { viewModel.leaveGame(); onExitToHub() } }
         }
     }
 }

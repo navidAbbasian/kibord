@@ -72,6 +72,7 @@ sealed class PvPhase {
 @Serializable
 data class PvUiState(
     val phase: PvPhase = PvPhase.TeamNames,
+    val paused: Boolean = false,
     val teamNames: List<String> = List(2) { "" },
     val scores: List<Int> = List(2) { 0 },
     val turnSeconds: Int = 60,
@@ -258,13 +259,22 @@ class ProverbViewModel(application: Application) : AndroidViewModel(application)
         return deck.removeFirstOrNull()?.let(::splitCard)
     }
 
+    fun setPaused(paused: Boolean) {
+        val s = _uiState.value
+        if (s.phase != PvPhase.Turn) return
+        if (s.paused == paused) return
+        _uiState.update { it.copy(paused = paused) }
+        startTicker()
+    }
+
     private fun startTicker() {
         tickerJob?.cancel()
+        if (_uiState.value.paused) return
         tickerJob = viewModelScope.launch {
             while (isActive) {
                 delay(1000)
                 val s = _uiState.value
-                if (s.phase != PvPhase.Turn) break
+                if (s.paused || s.phase != PvPhase.Turn) break
                 val left = s.secondsLeft - 1
                 emit(if (left <= 5) PvSoundEvent.TICK_WARNING else PvSoundEvent.TICK)
                 if (left <= 0) {
@@ -280,7 +290,7 @@ class ProverbViewModel(application: Application) : AndroidViewModel(application)
     /** کامل گفت: ۱+ و مثل بعدی */
     fun markCorrect() {
         val s = _uiState.value
-        if (s.phase != PvPhase.Turn) return
+        if (s.paused || s.phase != PvPhase.Turn) return
         emit(PvSoundEvent.CORRECT)
         s.currentCard?.let { playedStore.markPlayed(PLAYED_KEY, it.full) }
         _uiState.update {
@@ -295,7 +305,7 @@ class ProverbViewModel(application: Application) : AndroidViewModel(application)
     /** بلد نبودن: بدون امتیاز، مثل بعدی (جواب روی کارت بود) */
     fun markMissed() {
         val s = _uiState.value
-        if (s.phase != PvPhase.Turn) return
+        if (s.paused || s.phase != PvPhase.Turn) return
         emit(PvSoundEvent.MISS)
         s.currentCard?.let { playedStore.markPlayed(PLAYED_KEY, it.full) }
         _uiState.update {

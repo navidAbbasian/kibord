@@ -58,6 +58,7 @@ sealed class FhPhase {
 @Serializable
 data class FhUiState(
     val phase: FhPhase = FhPhase.TeamCount,
+    val paused: Boolean = false,
     /** دو یا سه تیم */
     val teamCount: Int = 2,
     val teamNames: List<String> = List(2) { "" },
@@ -116,7 +117,7 @@ class ForeheadViewModel(application: Application) : AndroidViewModel(application
     private var neutral = true
     private val sensorListener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
-            if (_uiState.value.phase != FhPhase.Play) return
+            if (_uiState.value.phase != FhPhase.Play || _uiState.value.paused) return
             val z = event.values.getOrNull(2) ?: return
             val now = SystemClock.elapsedRealtime()
             when {
@@ -203,13 +204,7 @@ class ForeheadViewModel(application: Application) : AndroidViewModel(application
         }
         _uiState.value = saved
         // اگر در حال شمارش بودیم، تایمر و حسگر از نو راه می‌افتند تا نوبت کامل ادامه یابد
-        if (saved.phase == FhPhase.Play) {
-            neutral = true
-            sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensor ->
-                sensorManager.registerListener(sensorListener, sensor, SensorManager.SENSOR_DELAY_GAME)
-            }
-            startTicker()
-        }
+        if (saved.phase == FhPhase.Play) startTicker()
         return true
     }
 
@@ -286,19 +281,29 @@ class ForeheadViewModel(application: Application) : AndroidViewModel(application
                 currentWord = deck.removeFirstOrNull() ?: "",
             )
         }
-        sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensor ->
-            sensorManager.registerListener(sensorListener, sensor, SensorManager.SENSOR_DELAY_GAME)
-        }
+        startTicker()
+    }
+
+    fun setPaused(paused: Boolean) {
+        val s = _uiState.value
+        if (s.phase != FhPhase.Play) return
+        if (s.paused == paused) return
+        _uiState.update { it.copy(paused = paused) }
         startTicker()
     }
 
     private fun startTicker() {
         tickerJob?.cancel()
+        sensorManager?.unregisterListener(sensorListener)
+        if (_uiState.value.paused) return
+        sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensor ->
+            sensorManager.registerListener(sensorListener, sensor, SensorManager.SENSOR_DELAY_GAME)
+        }
         tickerJob = viewModelScope.launch {
             while (isActive) {
                 delay(1000)
                 val s = _uiState.value
-                if (s.phase != FhPhase.Play) break
+                if (s.paused || s.phase != FhPhase.Play) break
                 val left = s.secondsLeft - 1
                 emit(if (left <= 5) FhSoundEvent.TICK_WARNING else FhSoundEvent.TICK)
                 if (left <= 0) {
@@ -313,7 +318,7 @@ class ForeheadViewModel(application: Application) : AndroidViewModel(application
 
     fun markCorrect() {
         val s = _uiState.value
-        if (s.phase != FhPhase.Play || s.currentWord.isBlank()) return
+        if (s.paused || s.phase != FhPhase.Play || s.currentWord.isBlank()) return
         emit(FhSoundEvent.CORRECT)
         bank.firstOrNull { it.name == s.selectedCategory }?.let { cat ->
             playedStore.markPlayed("$KEY:${cat.id}", s.currentWord)
@@ -329,7 +334,7 @@ class ForeheadViewModel(application: Application) : AndroidViewModel(application
 
     fun markPass() {
         val s = _uiState.value
-        if (s.phase != FhPhase.Play || s.currentWord.isBlank()) return
+        if (s.paused || s.phase != FhPhase.Play || s.currentWord.isBlank()) return
         emit(FhSoundEvent.PASS)
         _uiState.update {
             it.copy(

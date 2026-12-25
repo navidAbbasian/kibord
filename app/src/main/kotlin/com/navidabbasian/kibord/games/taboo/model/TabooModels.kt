@@ -27,6 +27,7 @@ sealed class TabooPhase {
 @Serializable
 data class TabooUiState(
     val phase: TabooPhase = TabooPhase.TeamCount,
+    val paused: Boolean = false,
     /** دو یا سه تیم */
     val teamCount: Int = 2,
     val teamNames: List<String> = List(2) { "" },

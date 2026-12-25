@@ -80,6 +80,7 @@ sealed class GgPhase {
 @Serializable
 data class GandeGooUiState(
     val phase: GgPhase = GgPhase.TeamCount,
+    val paused: Boolean = false,
     val teamCount: Int = 2,
     val teamNames: List<String> = List(3) { "" },
     val scores: List<Int> = List(3) { 0 },

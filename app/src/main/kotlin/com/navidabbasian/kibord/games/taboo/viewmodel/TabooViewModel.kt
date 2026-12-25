@@ -175,13 +175,22 @@ class TabooViewModel(application: Application) : AndroidViewModel(application) {
         return deck.removeFirstOrNull()
     }
 
+    fun setPaused(paused: Boolean) {
+        val s = _uiState.value
+        if (s.phase != TabooPhase.Turn) return
+        if (s.paused == paused) return
+        _uiState.update { it.copy(paused = paused) }
+        startTicker()
+    }
+
     private fun startTicker() {
         tickerJob?.cancel()
+        if (_uiState.value.paused) return
         tickerJob = viewModelScope.launch {
             while (isActive) {
                 delay(1000)
                 val s = _uiState.value
-                if (s.phase != TabooPhase.Turn) break
+                if (s.paused || s.phase != TabooPhase.Turn) break
                 val left = s.secondsLeft - 1
                 emit(if (left <= 5) TabooSoundEvent.TICK_WARNING else TabooSoundEvent.TICK)
                 if (left <= 0) {
@@ -197,7 +206,7 @@ class TabooViewModel(application: Application) : AndroidViewModel(application) {
     /** درست گفت: ۱+ و کارت بعدی */
     fun markCorrect() {
         val s = _uiState.value
-        if (s.phase != TabooPhase.Turn) return
+        if (s.paused || s.phase != TabooPhase.Turn) return
         emit(TabooSoundEvent.CORRECT)
         s.currentCard?.let(repository::markPlayed)
         _uiState.update {
@@ -212,7 +221,7 @@ class TabooViewModel(application: Application) : AndroidViewModel(application) {
     /** تخلف (کلمه‌ی ممنوعه گفته شد): ۱− و کارت بعدی */
     fun markFoul() {
         val s = _uiState.value
-        if (s.phase != TabooPhase.Turn) return
+        if (s.paused || s.phase != TabooPhase.Turn) return
         emit(TabooSoundEvent.FOUL)
         s.currentCard?.let(repository::markPlayed)
         _uiState.update {
@@ -227,7 +236,7 @@ class TabooViewModel(application: Application) : AndroidViewModel(application) {
     /** رد: بدون امتیاز، کارت ته دسته برمی‌گردد */
     fun skipCard() {
         val s = _uiState.value
-        if (s.phase != TabooPhase.Turn) return
+        if (s.paused || s.phase != TabooPhase.Turn) return
         emit(TabooSoundEvent.SKIP)
         s.currentCard?.let(deck::addLast)
         _uiState.update { it.copy(currentCard = drawCard()) }

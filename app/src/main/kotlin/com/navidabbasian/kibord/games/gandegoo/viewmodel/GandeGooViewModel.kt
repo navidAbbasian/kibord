@@ -245,6 +245,7 @@ class GandeGooViewModel(application: Application) : AndroidViewModel(application
 
     fun incrementCount() {
         val state = _uiState.value
+        if (state.paused) return
         when (state.phase) {
             GgPhase.Play -> {
                 if (state.isVideoCheck) return
@@ -264,6 +265,7 @@ class GandeGooViewModel(application: Application) : AndroidViewModel(application
 
     fun decrementCount() {
         val state = _uiState.value
+        if (state.paused) return
         if (state.phase != GgPhase.Play && state.phase != GgPhase.Review) return
         if (state.phase == GgPhase.Play && state.isVideoCheck) return
         _uiState.update { it.copy(counted = (it.counted - 1).coerceAtLeast(0)) }
@@ -273,18 +275,19 @@ class GandeGooViewModel(application: Application) : AndroidViewModel(application
 
     fun startVideoCheck() {
         val state = _uiState.value
+        if (state.paused) return
         if (state.phase != GgPhase.Play || state.isVideoCheck) return
         _uiState.update { it.copy(isVideoCheck = true) }
     }
 
     fun endVideoCheck() {
-        if (!_uiState.value.isVideoCheck) return
+        if (_uiState.value.paused || !_uiState.value.isVideoCheck) return
         _uiState.update { it.copy(isVideoCheck = false) }
     }
 
     /** تایید فوری شمارش در بازبینی — بدون انتظار برای پایان وقت */
     fun confirmReview() {
-        if (_uiState.value.phase != GgPhase.Review) return
+        if (_uiState.value.paused || _uiState.value.phase != GgPhase.Review) return
         resolveAttempt()
     }
 
@@ -300,8 +303,17 @@ class GandeGooViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun setPaused(paused: Boolean) {
+        val s = _uiState.value
+        if (s.phase != GgPhase.Play && s.phase != GgPhase.Review) return
+        if (s.paused == paused) return
+        _uiState.update { it.copy(paused = paused) }
+        startTicker()
+    }
+
     private fun startTicker() {
         tickerJob?.cancel()
+        if (_uiState.value.paused) return
         tickerJob = viewModelScope.launch {
             var last = SystemClock.elapsedRealtime()
             while (isActive) {

@@ -57,6 +57,69 @@ class PostgresIntegrationTest {
         assertEquals(initial.first,current().first)
     }
 
+    @Test fun delayedSocketCannotEvictFreshConnectionOrPauseItsSeat() {
+        val users=repo()
+        val arena=ArenaService(ArenaStore(ds),users)
+        val phone=UUID.randomUUID()
+        val owner=users.create("owner","میزبان","hash",false)!!
+        fun socket(n:Long)=ArenaService.Client(owner,processId=phone,generation=n)
+        val host=socket(1).also(arena::open)
+        val guest=ArenaService.Client(users.create("pal","مهمان","hash",false)!!).also(arena::open)
+        arena.command(host,Command(Op.HOST,GameKind.HAFT,2))
+        arena.command(guest,Command(Op.JOIN,value=host.snapshot().queue!!.room))
+        val prior=host.snapshot().match!!
+        val fresh=socket(3).also(arena::open)
+        arena.close(host)
+        val late=socket(2).also(arena::open)
+        assertTrue(late.out.tryReceive().getOrThrow().terminal)
+        arena.close(late)
+        arena.command(fresh,Command(Op.QUICK,id=prior.id,value=ArenaWire.phrases.first()))
+        assertEquals(1,guest.snapshot().match!!.chat.size)
+        assertEquals(prior.id,fresh.snapshot().match!!.id)
+        assertEquals(prior.seat,fresh.snapshot().match!!.seat)
+        assertNull(guest.snapshot().match!!.paused)
+    }
+
+    @Test fun invitedPlayerCanTakeBackTheSameSeatAfterBotCover() {
+        val users=repo()
+        var t=0L
+        val arena=ArenaService(ArenaStore(ds),users){t}
+        val group=List(3){ ArenaService.Client(users.create("room$it","p$it","hash",false)!!).also(arena::open) }
+        val host=group.first()
+        val guest=group[1]
+        arena.command(host,Command(Op.FRIEND,target="room1"))
+        arena.command(guest,Command(Op.ACCEPT,target="room0"))
+        arena.command(host,Command(Op.HOST,GameKind.JARIME,3))
+        arena.command(host,Command(Op.INVITE,target="room1"))
+        val invite=guest.snapshot().invitations.single()
+        group.drop(1).forEach { arena.command(it,Command(Op.JOIN,value=invite.code)) }
+        val before=guest.snapshot().match!!
+        arena.close(guest)
+        assertEquals("p1",host.snapshot().match!!.paused)
+        t+=60_001
+        arena.tick()
+        val covered=host.snapshot().match!!
+        assertNull(covered.paused)
+        assertEquals("",covered.players[before.seat].username)
+        val back=ArenaService.Client(guest.user).also(arena::open)
+        val restored=back.snapshot().match!!
+        assertEquals(before.id,restored.id)
+        assertEquals(before.seat,restored.seat)
+        assertEquals("room1",restored.players[before.seat].username)
+        assertEquals(restored.players,host.snapshot().match!!.players)
+        val live=listOf(host,back,group[2])
+        repeat(3) {
+            val actor=live.single { it.snapshot().match!!.let { m -> m.seat==m.turn } }
+            repeat(2) {
+                val m=actor.snapshot().match!!
+                val key=m.scene.moves.first().key
+                arena.command(actor,Command(Op.PLAY,id=m.id,seq=m.seq+1,value=key))
+                assertEquals(m.seq+1,actor.snapshot().match!!.seq)
+            }
+        }
+        assertEquals(6,back.snapshot().match!!.seq)
+    }
+
     @Test fun newTablesAcceptFullRoomsAndProtectLegacyClients() {
         val users=repo()
         val accounts=List(10) { users.create("desk$it","بازیکن $it","hash",false)!! }

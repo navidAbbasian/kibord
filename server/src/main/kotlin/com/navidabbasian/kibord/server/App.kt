@@ -210,7 +210,12 @@ fun Application.module(deps: Deps) {
                     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized"))
                     return@webSocket
                 }
-                val c = ArenaService.Client(user, extendedCards = call.request.headers["X-KiBord-Cards"] == "2",
+                val processId=call.request.headers["X-KiBord-Process"]?.let {
+                    runCatching { java.util.UUID.fromString(it) }.getOrNull()
+                }
+                val c = ArenaService.Client(user,processId=processId,
+                    generation=call.request.headers["X-KiBord-Generation"]?.toLongOrNull() ?: 0L,
+                    extendedCards = call.request.headers["X-KiBord-Cards"] == "2",
                     extraUno = call.request.headers["X-KiBord-Uno"] == "2",
                     variantsEnabled = call.request.headers["X-KiBord-Variants"] == "1",
                     modernCards = call.request.headers["X-KiBord-Modern"] == "1",

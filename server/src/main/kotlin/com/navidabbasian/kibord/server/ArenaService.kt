@@ -13,7 +13,8 @@ class ArenaService internal constructor(
     private val users: UserRepository,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
-    class Client(user: User, val extendedCards: Boolean = true, val variantsEnabled: Boolean = true, val draftEnabled: Boolean = true, val extraUno: Boolean = true,val modernCards:Boolean=true) {
+    class Client(user: User, val extendedCards: Boolean = true, val variantsEnabled: Boolean = true, val draftEnabled: Boolean = true, val extraUno: Boolean = true,val modernCards:Boolean=true,
+                 val processId:UUID?=null, val generation:Long=0) {
         var user = user
             internal set
         fun supports(game: GameKind, size: Int, variant: GameVariant, goal: Int) =
@@ -59,6 +60,7 @@ class ArenaService internal constructor(
         val away = mutableMapOf<Int,Long>()
         var paused: Long? = null
         val replaced = mutableSetOf<Int>()
+        var usedCover = false
         var seq = 0
         val misses = IntArray(players.size)
         var auto: Int? = null
@@ -81,6 +83,20 @@ class ArenaService internal constructor(
                 startsAt += pause
                 botAt += pause
                 paused = null
+            }
+        }
+
+        fun reconnect(seat:Int,t:Long) {
+            if(ending!=null || round.winners!=null) return
+            resume(seat,t)
+            // Only temporary cover belongs to a returning human. Never claim a bot-only seat.
+            if(replaced.remove(seat)) {
+                bots.remove(seat)
+                if(round.turn==seat && auto==null) {
+                    // A bot turn can already be overdue when its owner reconnects.
+                    val now=paused ?: t
+                    deadline=maxOf(deadline, maxOf(now,startsAt)+turnBudget(misses[seat]))
+                }
             }
         }
 
@@ -141,8 +157,17 @@ class ArenaService internal constructor(
             c.out.trySend(ArenaState(note="حساب در دسترس نیست.",terminal=true))
             return
         }
-        val t = clock()
+        val current=online[c.id]
         val table = active[c.id]
+        val stale = current!=null && c.processId!=null && c.processId==current.processId &&
+            c.generation<=current.generation
+        if(stale || (table!=null && !c.supports(table.game,table.players.size,table.variant,table.goal))) {
+            val message=if(stale) "اتصال تازه‌تری برای حساب فعاله." else "برای برگشت به میز بازی رو به‌روز کن."
+            c.out.trySend(ArenaState(note=message,terminal=true))
+            c.out.close()
+            return
+        }
+        val t = clock()
         if (table != null) advance(table,t)
         store.awardSeason(c.user)
         load(c)
@@ -150,11 +175,12 @@ class ArenaService internal constructor(
             c.invitations = previous.invitations.filter { c.supports(it.game,it.size,it.variant,it.goal) }
             val waiting=pending[c.id]
             if(waiting!=null && !c.supports(waiting.game,waiting.size,waiting.variant,waiting.goal)) cancel(c.id,t)
-            previous.out.trySend(ArenaState(note="حساب روی دستگاه دیگه باز شد.",terminal=true))
+            val sameApp=c.processId!=null && c.processId==previous.processId
+            previous.out.trySend(ArenaState(note=if(sameApp) "اتصال تازه‌تری برای حساب فعاله." else "حساب روی دستگاه دیگه باز شد.",terminal=true))
             previous.out.close()
         }
         if (table != null) {
-            table.resume(table.ids.indexOf(c.id),t)
+            table.reconnect(table.ids.indexOf(c.id),t)
             publish(table,t)
         } else emit(c,t)
         notifyFriends(c,t)
@@ -450,7 +476,7 @@ class ArenaService internal constructor(
 
     private fun finish(table: Table,winners: List<Int>,reason: String,quit: Set<Int>,t: Long, inactive: Int? = null) {
         log.info("Arena finish game={} left={} actions={}",table.game,quit.isNotEmpty(),table.seq)
-        table.ending = Completed(table.id,table.game,table.members,table.ranked,table.period,winners - table.replaced,quit + table.replaced,reason,today(),table.replaced.isNotEmpty(),inactive,table.variant)
+        table.ending = Completed(table.id,table.game,table.members,table.ranked,table.period,winners - table.replaced,quit + table.replaced,reason,today(),table.usedCover,inactive,table.variant)
         save(table,t)
     }
 
@@ -496,6 +522,7 @@ class ArenaService internal constructor(
                         table.humans.any { it in online && table.ids.indexOf(it) !in table.bots }) {
                         table.bots += missing
                         table.replaced += missing
+                        table.usedCover=true
                         table.resume(missing,t)
                         table.again.clear()
                         publish(table,t)

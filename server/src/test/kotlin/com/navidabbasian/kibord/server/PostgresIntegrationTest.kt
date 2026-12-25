@@ -470,9 +470,9 @@ class PostgresIntegrationTest {
         val next=clients.first { it.snapshot().match!!.run { turn==seat } }
         assertTrue(next.snapshot().match!!.scene.moves.isEmpty())
         val pending=next.snapshot().match!!.scene
-        val card=pending.cards.first()
-        val take=com.navidabbasian.kibord.games.khaj.KhajRules.choices(card,pending.khaj!!.table).first()
-        val action=Command(Op.PLAY,id=score.id,seq=49,value=card.id,target=take.joinToString(","){it.id})
+        assertTrue(pending.cards.isEmpty())
+        assertTrue(pending.hand.isEmpty())
+        val action=Command(Op.PLAY,id=score.id,seq=49,value="SA")
         arena.command(next,action)
         assertEquals(48,next.snapshot().match!!.seq)
         t+=2000
@@ -484,5 +484,6 @@ class PostgresIntegrationTest {
         arena.tick()
         assertEquals(0,a.snapshot().match!!.breakMillis)
         assertEquals(30,a.snapshot().match!!.seconds)
+        assertEquals(4,a.snapshot().match!!.scene.cards.size)
     }
 }

@@ -1,0 +1,610 @@
+// A single device hosts the session. Private screens are replaced before each hand-off.
+const banks={kalamz:'kalamz',dor:'words',gandegoo:'gandegoo',NAMES:'esmfamil',esm_famil_sorati:'esmfamilsorati',
+  sedasazi:'sedasazi',taboo:'taboo',SPY:'spy',forehead:'forehead',esm_ramz:'esmramz',proverb:'proverbs',
+  INFILTRATOR:'nofoozi',who_am_i:'whoami'}
+const mix=list=>{
+  const a=[...list]
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  return a
+}
+const range=n=>Array.from({length:n},(_,i)=>i)
+function bag(items){
+  let pool=[]
+  return ()=>{if(!pool.length)pool=mix(items);return pool.pop()}
+}
+const profiles={
+  kalamz:[2,10,3,45,'تیم','سه دور با یک دسته کلمه؛ توضیح، یک کلمه، پانتومیم.'],
+  dor:[2,6,0,0,'تیم','هم‌تیمی‌ها روبه‌روی هم بشینن. تا بمب نترکیده کلمه رو برسون.'],
+  gandegoo:[2,3,0,0,'تیم','بیشترین ادعا رو ثبت کن و در ۳۰ ثانیه به تعدادش جواب بده.'],
+  NAMES:[2,12,3,60,'نفر','به نوبت با یک حرف مشترک جواب بنویسید. بعد با هم داوری کنید.'],
+  esm_famil_sorati:[2,8,0,0,'نفر','هر نفر ۶۰ ثانیه فرصت داره. جواب رو بگو و گوشی رو بده نفر بعد.'],
+  sedasazi:[2,2,3,0,'تیم','بدون حرف و اشاره، فقط صدای چیزی که می‌بینی رو دربیار.'],
+  taboo:[2,3,3,60,'تیم','کلمهٔ اصلی رو بدون گفتن پنج کلمهٔ ممنوعه توضیح بده.'],
+  SPY:[3,8,0,300,'نفر','هر نفر مخفیانه نقش خودش رو ببینه. با سؤال و جواب جاسوس رو پیدا کنید.'],
+  forehead:[2,3,3,60,'تیم','صفحه رو به جمع نشون بده. برای جواب درست به جلو و برای رد کردن به عقب خم کن.'],
+  esm_ramz:[2,2,0,0,'تیم','فقط سرگروه‌ها نقشه رو ببینن. به هم‌تیمی‌ها یک رمز و یک عدد بگو.'],
+  proverb:[2,2,3,60,'تیم','فقط نیمهٔ اول رو بخون تا هم‌تیمی‌هات ادامه رو حدس بزنن.'],
+  INFILTRATOR:[3,12,3,60,'نفر','واژه‌ات رو توصیف کن. یکی از شما واژهٔ متفاوت داره.'],
+  MAFIA:[5,8,0,90,'نفر','شب همه به نوبت گوشی رو بگیرن. روز دربارهٔ مظنون‌ها بحث و مخفیانه رأی بدید.'],
+  who_am_i:[2,8,3,0,'نفر','برای بقیه اسم بنویسید. با سؤال‌های بله و نه هویت خودت رو پیدا کن.']
+}
+
+export async function gather({main,config,esc,fa,notify,exit}){
+  const id=config.game,[min,max,defaultRounds,seconds,unit,help]=profiles[id]
+  const source=banks[id]?await (await fetch('/play/banks/'+banks[id]+'.json')).json():[]
+  let names=[],members=[],scores=[],rounds=defaultRounds,duration=seconds,round=1,turn=0,category=0
+  let interval,deadline,finish,paused=false,dead=false,tilt,lock,timeout,tick,remaining
+  const screen=document.createElement('section')
+  screen.className='room room-'+id
+  main.replaceChildren(screen)
+  const buttons=new Map()
+  let serial=0
+  const button=(label,fn,style='')=>{
+    const token=++serial
+    buttons.set(token,fn)
+    return '<button type="button" class="'+style+'" data-local="'+token+'">'+label+'</button>'
+  }
+  const go=(label,fn)=>button(label,fn,'primary')
+  const row=html=>'<div class="roomRow">'+html+'</div>'
+  const title=text=>'<h2>'+esc(text)+'</h2>'
+  const note=text=>'<p>'+esc(text)+'</p>'
+  const field=(hint,limit=24)=>'<input autocomplete="off" maxlength="'+limit+'" placeholder="'+hint+'" aria-label="'+hint+'">'
+  const values=()=>[...screen.querySelectorAll('input')].map(e=>e.value.trim())
+  const name=i=>esc(names[i])
+  const pick=(key,items,v,caption)=>'<label>'+caption+'<select name="'+key+'">'+items.map(([k,t])=>'<option value="'+k+'" '+(k===v?'selected':'')+'>'+fa(t)+'</option>').join('')+'</select></label>'
+  const num=(key,items,v,caption)=>pick(key,items.map(n=>[n,n]),v,caption)
+  const value=key=>Number(screen.querySelector('[name="'+key+'"]')?.value||0)
+  const timer='<div class="ticker"><time></time><progress></progress></div>'
+  const stop=()=>{clearInterval(interval);clearTimeout(timeout);tilt=null;finish=null}
+  const hide=()=>screen.querySelector('.curtain')?.remove()
+  function pause(){
+    if(paused)return
+    paused=true
+    const then=performance.now()
+    const resume=()=>{deadline+=performance.now()-then;paused=false;hide()}
+    screen.insertAdjacentHTML('beforeend','<div class="curtain">'+title(config.title)+go('ادامه بازی',resume)+button('پایان بازی',exit,'danger')+'</div>')
+  }
+  function page(content,compact=false){
+    if(dead)return
+    paused=false
+    buttons.clear()
+    const head='<header>'+button('خروج',pause,'bare')+'<b>'+esc(config.title)+'</b>'+button('توقف',pause,'bare')+'</header>'
+    const table=!scores.length||compact?'':'<div class="points">'+scores.map((v,i)=>'<span class="'+(turn===i?'on':'')+'">'+name(i)+' <b>'+fa(Math.ceil(v))+'</b></span>').join('')+'</div>'
+    screen.innerHTML=head+table+'<div class="roomBody">'+content()+'</div>'
+    screen.scrollTop=0
+    if(finish)tick()
+  }
+  function clock(n,done,each){
+    clearInterval(interval)
+    deadline=performance.now()+n*1000
+    finish=done
+    tick=()=>{
+      if(dead||paused||!finish)return
+      remaining=Math.max(0,(deadline-performance.now())/1000)
+      const t=screen.querySelector('time'),bar=screen.querySelector('progress')
+      if(t){t.textContent=fa(Math.ceil(remaining))+' ثانیه';t.classList.toggle('low',remaining<=5)}
+      if(bar){bar.max=n;bar.value=remaining}
+      if(!remaining){const cb=finish;stop();cb();return}
+      each?.(remaining)
+    }
+    interval=setInterval(tick,100);tick()
+  }
+  function orientation(e){
+    if(!paused&&tilt&&e.beta!=null)tilt(Math.acos(Math.max(-1,Math.min(1,Math.cos(e.beta*Math.PI/180)*Math.cos((e.gamma||0)*Math.PI/180))))*180/Math.PI)
+  }
+  const visibility=()=>{if(document.hidden&&!dead)pause()}
+  document.addEventListener('visibilitychange',visibility)
+  window.addEventListener('deviceorientation',orientation)
+  screen.onclick=e=>{
+    const b=e.target.closest('button[data-local]')
+    if(!b||!b.isConnected||paused&&!b.closest('.curtain'))return
+    const fn=buttons.get(+b.dataset.local)
+    if(fn)fn()
+  }
+  function motion(fn){
+    let armed=false,last=0
+    tilt=angle=>{
+      if(angle>=65&&angle<=115)armed=true
+      if(armed&&(angle<43||angle>137)&&performance.now()-last>800){
+        last=performance.now();armed=false;fn(angle>137)
+      }
+    }
+  }
+  function pass(i,fn,label='آماده‌ام',person=names[i]){
+    stop()
+    page(()=>note('گوشی رو بده به')+title(person)+note('فقط خودت صفحه رو ببین')+go(label,fn),true)
+  }
+  function next(fn){
+    stop()
+    turn=(turn+1)%names.length
+    if(!turn)round++
+    if(round>rounds)return end()
+    fn()
+  }
+  function end(winners=null,detail=''){
+    stop()
+    const best=winners??range(names.length).filter(i=>scores[i]===Math.max(...scores))
+    page(()=>note('پایان بازی')+title(best.length===names.length?'مساوی شد!':best.map(i=>names[i]).join(' و ')+' برد!')+
+      note(detail)+'<div class="standings">'+range(names.length).sort((a,b)=>scores[b]-scores[a]).map(i=>'<div>'+name(i)+'<b>'+fa(scores[i])+'</b></div>').join('')+'</div>'+
+      go('دوباره بازی کنیم',setup)+button('برگشت به بازی‌ها',exit),true)
+  }
+  function setup(){
+    stop();round=1;turn=0;scores=[]
+    const cats=['dor','forehead','esm_famil_sorati'].includes(id)
+    page(()=>'<img class="roomCover" alt="" src="/play/banner_'+({NAMES:'esm_famil',INFILTRATOR:'nofoozi'}[id]||id.toLowerCase())+'.webp">'+note(help)+
+      (min===max?'':num('count',range(max-min+1).map(i=>i+min),names.length||min,'تعداد '+(unit==='تیم'?'تیم‌ها':'بازیکن‌ها')))+
+      '<div class="entries"></div>'+
+      (cats?pick('category',source.map((c,i)=>[i,c.name]),category,'دسته‌بندی'):'')+
+      (id==='dor'||id==='gandegoo'?pick('pro',[[0,'سریع'],[1,id==='dor'?'حرفه‌ای':'کامل']],0,'حالت بازی'):'')+
+      (id==='kalamz'?num('words',[1,2,3,4,5,6],5,'تعداد کلمهٔ هر نفر'):'')+
+      (id==='who_am_i'?num('limit',[5,10,15,20],10,'تعداد سؤال'):'')+
+      (rounds&&id!=='kalamz'?num('rounds',[1,2,3,4,5,6,7],rounds,'تعداد دورها'):'')+
+      (seconds?num('seconds',id==='SPY'?[60,180,300,480,600]:[30,45,60,90,120],duration,'زمان به ثانیه'):'')+
+      go('بزن بریم!',start)+button('برگشت',exit,'bare'))
+    const fields=()=>{
+      const old=values(),count=value('count')||min
+      const box=screen.querySelector('.entries')
+      box.innerHTML=range(count).map(i=>field(unit+' '+fa(i+1),18)).join('')+
+        (['dor','kalamz'].includes(id)?'<p>هم‌تیمی‌ها</p>'+range(count*2).map(i=>field('تیم '+fa(i%count+1)+' · نفر '+fa(1+Math.floor(i/count)),16)).join(''):'')
+      box.querySelectorAll('input').forEach((el,i)=>el.value=old[i]??names[i]??members[i-count]??'')
+    }
+    fields()
+    const count=screen.querySelector('[name=count]')
+    if(count)count.onchange=fields
+  }
+  function start(){
+    const count=value('count')||min
+    names=values().slice(0,count).map((n,i)=>n||unit+' '+fa(i+1))
+    members=values().slice(count).map((n,i)=>n||'نفر '+fa(i+1))
+    if(new Set(names).size!==names.length)return notify('اسم‌ها رو متفاوت بنویس')
+    scores=names.map(()=>0)
+    rounds=value('rounds')||defaultRounds;duration=value('seconds');category=value('category')
+    if(id==='forehead'||id==='who_am_i'){
+      try{window.DeviceOrientationEvent?.requestPermission?.().catch(()=>{})}catch{}
+      navigator.wakeLock?.request('screen').then(x=>dead?x.release():lock=x).catch(()=>{})
+    }
+    if(id==='gandegoo'||id==='sedasazi')return grid(value('pro'))
+    if(id==='dor'||id==='esm_famil_sorati')return bomb(value('pro'))
+    if(id==='esm_ramz')return cipher()
+    if(id==='who_am_i')return identities(value('limit'))
+    if(id==='NAMES')return families()
+    if(id==='SPY'||id==='INFILTRATOR'||id==='MAFIA')return roles()
+    timed(value('words'))
+  }
+
+  function timed(words){
+    const kal=id==='kalamz',head=id==='forehead'
+    let cards=[],pool=[],history=[],gain,draw,slot=0
+    const stages=['توضیح بده','فقط یک کلمه','پانتومیم']
+    function collect(i){
+      if(i===names.length*2){pool=mix(cards);return ready()}
+      pass(i%names.length,()=>page(()=>title('نفر '+fa(1+Math.floor(i/names.length))+' · '+names[i%names.length])+
+        note('کلمه‌هات رو مخفیانه بنویس')+range(words).map(j=>field('کلمه '+fa(j+1))).join('')+
+        button('پیشنهاد از بانک',()=>{const list=mix(source);screen.querySelectorAll('input').forEach((el,k)=>el.value=list[k].word)})+
+        go('ثبت و ادامه',()=>{const list=values();if(list.includes(''))return notify('همهٔ کلمه‌ها رو بنویس')
+          cards.push(...list);collect(i+1)}),true),'نوشتن کلمه‌ها',members[i])
+    }
+    function ready(){
+      page(()=>note('دور '+fa(round)+' از '+fa(rounds))+title(names[turn])+
+        note(kal?members[slot*names.length+turn]+' · '+stages[round-1]+' · '+fa(pool.length)+' کلمه باقی مونده':head?'گوشی رو افقی روی پیشونی بذار':help)+
+        go('شروع نوبت',()=>{
+          history=[];gain=0
+          if(head){page(()=>title('آماده باش')+timer);clock(3,begin)}else begin()
+        }))
+    }
+    function begin(){
+      show()
+      clock(duration,review)
+      if(head)motion(ok=>record(ok?1:0))
+    }
+    function record(score){
+      gain+=score
+      if(kal){
+        const word=pool.pop()
+        if(score)history.push(word)
+        else pool.unshift(word)
+        if(!pool.length)return review()
+      }
+      show()
+    }
+    function show(){
+      const entry=kal?pool.at(-1):draw()
+      let text
+      if(id==='proverb'){
+        const chunks=entry.text.trim().split(/\s+/)
+        const n=Math.max(1,Math.min(chunks.length-1,Math.round(chunks.length*(.35+.05*Math.floor(Math.random()*3)))))
+        text=title(chunks.slice(0,n).join(' ')+'…')+note('ادامه رو نخون')+title(chunks.slice(n).join(' '))
+      }else if(id==='taboo'){
+        text=title(entry.word)+'<div class="forbidden">'+entry.forbidden.map(note).join('')+'</div>'
+      }else text=title(kal?entry:entry.text)
+      page(()=>timer+note((kal?stages[round-1]+' · ':'')+'امتیاز نوبت '+fa(gain))+
+        (head?'<div class="forehead">'+button('درست',()=>record(1))+text+button('رد',()=>record(0))+'</div>':
+        '<div class="flash">'+text+'</div>'+row(go('درست',()=>record(1))+button('رد',()=>record(0))+
+          (id==='taboo'?button('تخلف',()=>record(-1),'danger'):'')))+button('پایان نوبت',review,'bare'),true)
+    }
+    function review(){
+      stop()
+      page(()=>note(names[turn])+title('امتیاز نوبت '+fa(gain))+
+        (kal?row(history.map((w,i)=>button(esc(w)+' ×',()=>{pool.unshift(history.splice(i,1)[0]);gain--;review()})).join('')):
+          row(button('−',()=>{gain--;review()})+button('＋',()=>{gain++;review()})))+
+        go('ثبت امتیاز',()=>{
+          scores[turn]+=gain
+          if(!kal)return next(ready)
+          turn=(turn+1)%names.length
+          if(!turn)slot=1-slot
+          if(!pool.length){round++;pool=mix(cards)}
+          if(round>3)return end()
+          ready()
+        }))
+    }
+    if(kal)return collect(0)
+    draw=bag(head?source[category].words:source)
+    ready()
+  }
+
+  function bomb(pro){
+    const rapid=id==='esm_famil_sorati'
+    const full=rapid?30:pro?40:25,bank=rapid?60:pro?165:90
+    const letters='اآع تط ثسص حه ذزضظ غق ب پ ج چ خ د ر ژ ش ف ک گ ل م ن و ی'.split(' ')
+    const passed=new Map()
+    const draw=bag(rapid?letters:source[category].words.map(w=>w.text))
+    let word=draw(),bombLeft=full,last=0,cool=0,slot=0,angle=0
+    const seats=rapid?names:members
+    scores=names.map(()=>bank)
+    function advance(){
+      do{turn=(turn+1)%names.length;if(!turn&&!rapid)slot=1-slot}while(scores[turn]<=0)
+    }
+    function changed(){
+      for(let i=0;i<letters.length*2;i++){
+        word=draw()
+        if(!rapid||(passed.get(word)||0)<2)return
+      }
+      passed.clear()
+    }
+    function lose(){
+      stop()
+      scores[turn]=0
+      const out=turn,alive=range(names.length).filter(i=>scores[i]>0)
+      if(alive.length===1)return end(alive)
+      advance();changed();bombLeft=full
+      page(()=>title(names[out]+' حذف شد')+go('ادامه',play))
+    }
+    function pop(){
+      const old=turn
+      scores[turn]=Math.max(0,scores[turn]-(rapid?5:15))
+      bombLeft=full
+      if(!scores[turn])return lose()
+      page(()=>'<div class="blast">'+title('بوم!')+note(names[old]+' · '+(rapid?'۵':'۱۵')+' ثانیه جریمه')+'</div>'+go('ادامه',play))
+    }
+    function render(){
+      const index=slot*names.length+turn
+      let target=-360*index/seats.length
+      while(target-angle>180)target-=360
+      while(target-angle< -180)target+=360
+      const old=angle
+      angle=target
+      page(()=>'<div class="fuse">'+timer+'</div>'+note(source[category].name)+
+        '<div class="ring">'+button('<small>'+esc(seats[index])+'</small><b>'+esc(rapid?[...word].join('  '):word)+'</b><small>حدس زد؟ لمس کن!</small>',()=>{
+          advance();changed();render()
+        },'orb')+seats.map((person,i)=>'<div class="around team'+i%names.length+(i===index?' now':'')+(scores[i%names.length]?'':' out')+'"><i></i><span>'+esc(person)+'</span></div>').join('')+'</div>'+
+        button(rapid?'پاس · یک ثانیه جریمه':'رد کردن',()=>{
+          if(cool>0)return
+          cool=rapid?2:5
+          if(rapid){
+            passed.set(word,(passed.get(word)||0)+1)
+            scores[turn]--
+            if(scores[turn]<=0)return lose()
+          }
+          changed();render()
+        },'skip'))
+      const ring=screen.querySelector('.ring')
+      if(!ring)return
+      const radius=.392*ring.clientWidth
+      ring.querySelectorAll('.around').forEach((el,i)=>{
+        const at=a=>'translate(-50%,-50%) rotate('+a+'deg) translateY('+radius+'px) rotate('+(-a)+'deg)'
+        const base=360*i/seats.length
+        el.style.transform=at(base+target)
+        if(old!==target&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          el.animate([{transform:at(base+old)},{transform:at(base+target)}],{duration:400,easing:'cubic-bezier(.4,0,.2,1)'})
+      })
+    }
+    function play(){
+      last=bombLeft;cool=0
+      render()
+      clock(bombLeft,()=>{
+        scores[turn]=Math.max(0,scores[turn]-last)
+        pop()
+      },left=>{
+        const dt=last-left
+        last=bombLeft=left
+        cool=Math.max(0,cool-dt)
+        scores[turn]=Math.max(0,scores[turn]-dt)
+        screen.querySelector('.skip').disabled=cool>0
+        screen.querySelectorAll('.points b').forEach((el,i)=>el.textContent=fa(Math.ceil(scores[i])))
+        if(!scores[turn])lose()
+      })
+    }
+    page(()=>title(source[category].name)+note(help)+go('شروع',play))
+  }
+
+  function cipher(){
+    const words=mix([...new Set(source.map(w=>w.word))]).slice(0,25)
+    turn=Math.floor(Math.random()*2)
+    const keys=mix([...range(9).fill(turn),...range(8).fill(1-turn),...range(7).fill(2),3])
+    const opened=new Set()
+    let selected=-1
+    scores=[0,1].map(i=>keys.filter(x=>x===i).length)
+    function flip(i){
+      if(selected!==i){selected=i;return board()}
+      opened.add(i);selected=-1
+      const side=keys[i]
+      if(side===3)return end([1-turn],'کلمهٔ سیاه · '+words[i])
+      if(side<2&&--scores[side]===0)return end([side])
+      if(side!==turn)turn=1-turn
+      board()
+    }
+    function board(map=false){
+      page(()=>note(map?'فقط سرگروه‌ها نگاه کنن':names[turn]+' · برای تأیید دوباره روی کلمه بزن')+
+        '<div class="cipher">'+words.map((w,i)=>button(esc(w),()=>{if(!map&&!opened.has(i))flip(i)},
+          (map||opened.has(i)?'side'+keys[i]:'')+(i===selected?' selected':''))).join('')+'</div>'+
+        (map?go('پنهان کردن نقشه',()=>board()):row(button('نقشهٔ مخفی',()=>page(()=>title('فقط سرگروه‌ها')+go('نمایش نقشه',()=>board(true))+button('برگشت',()=>board())))+
+          go('پایان نوبت',()=>{turn=1-turn;selected=-1;board()}))))
+    }
+    board(true)
+  }
+
+  function grid(full){
+    const sound=id==='sedasazi',tiers=sound?[2,4,6]:full?[20,40,60]:[20],used=new Set()
+    const swapsLeft=[2,2]
+    let cats=source.filter(c=>!c.goldenWords),points,question,options,actor,count,claim,swaps,risk
+    const gold=source.find(c=>c.goldenWords)
+    function categories(){
+      page(()=>title('دسته‌ها رو انتخاب کن')+note('حداقل دو دسته')+go('شروع بازی',()=>{
+        const chosen=[...screen.querySelectorAll('input:checked')].map(e=>cats[+e.value])
+        if(chosen.length<2)return notify('حداقل دو دسته انتخاب کن')
+        cats=chosen;board()
+      })+row(cats.map((c,i)=>'<label class="tag"><input type="checkbox" value="'+i+'" '+(i<4?'checked':'')+'>'+esc(c.name)+'</label>').join('')))
+    }
+    const key=(i,n)=>(sound?turn+'-':'')+i+'-'+n
+    function board(){
+      stop()
+      if(!sound&&used.size===cats.length*tiers.length)return end()
+      page(()=>note('انتخاب '+names[turn])+cats.map((c,i)=>'<div class="tier"><b>'+esc(c.name)+'</b>'+
+        tiers.map(n=>used.has(key(i,n))?'<span>✓</span>':button(fa(n),()=>select(c,i,n))).join('')+'</div>').join('')+
+        (sound&&!used.has('gold'+turn)?button('صدای غیرممکن · ۳۰ امتیاز',()=>select(gold,0,30),'danger'):''))
+    }
+    function select(c,i,n){
+      risk=sound&&n===30
+      used.add(risk?'gold'+turn:key(i,n))
+      points=n;swaps=3;actor=turn
+      options=mix(sound?(risk?c.goldenWords:c['words'+n]):c.questions.filter(q=>q.points===n).map(q=>q.text))
+      question=options.pop()
+      if(!sound)return auction()
+      pass(turn,soundReady)
+    }
+    function soundReady(){
+      page(()=>note('فقط اجراکننده ببینه')+title(question)+
+        (swapsLeft[turn]&&options.length&&!risk?button('تعویض · '+fa(swapsLeft[turn]),()=>{swapsLeft[turn]--;question=options.pop();soundReady()}):'')+
+        note(risk?'اگر حدس نزنن تیم حذف می‌شه!':'فقط با صدا')+
+        go('شروع اجرا',()=>{
+          page(()=>timer+title('صداشو درار!')+go('درست گفتن',()=>resolve(true))+button('نتونستن',()=>resolve(false)))
+          clock(risk?180:30+points*15,()=>resolve(false))
+        }))
+    }
+    function auction(){
+      page(()=>note(fa(points)+' امتیاز')+title(question)+
+        (swaps&&options.length?button('تعویض سؤال · '+fa(swaps),()=>{question=options.pop();swaps--;auction()}):'')+
+        pick('actor',names.map((n,i)=>[i,n]),actor,'تیم برندهٔ مزایده')+num('claim',range(50).map(i=>i+1),5,'تعداد ادعا')+
+        go('شروع شمارش',()=>{
+          actor=value('actor');claim=value('claim');count=0
+          counting();clock(30,review)
+        }))
+    }
+    function counting(){
+      page(()=>timer+note(question)+title(names[actor]+' · ادعای '+fa(claim))+
+        button(fa(count),()=>{if(++count>=claim)review();else counting()},'orb')+
+        row(button('یکی کم کن',()=>{count=Math.max(0,count-1);counting()})+button('ویدیو چک',pause))+go('پایان',review))
+    }
+    function review(){
+      stop()
+      const drawReview=()=>page(()=>timer+note('بازبینی نهایی · ادعای '+fa(claim))+title(fa(count))+
+        row(button('−',()=>{count=Math.max(0,count-1);drawReview()})+button('＋',()=>{count++;drawReview()}))+
+        go('ثبت نتیجه',()=>resolve(count>=claim)))
+      drawReview();clock(15,()=>resolve(count>=claim))
+    }
+    function resolve(ok){
+      stop()
+      if(sound&&risk&&!ok)return end([1-turn],'صدای غیرممکن حدس زده نشد')
+      const gain=points+(sound&&!risk&&ok?Math.floor(remaining/30):0)
+      if(ok)scores[actor]+=gain
+      else if(!sound){
+        const share=points/(scores.length===2?2:4)
+        scores=scores.map((v,i)=>v+(i!==actor?share:2*count<claim?-share:0))
+      }
+      page(()=>title(ok?'موفق شدین!':'این بار نشد')+note(question)+go('ادامه',()=>{
+        if(sound)next(board)
+        else{turn=(turn+1)%names.length;board()}
+      }))
+    }
+    if(sound)board();else categories()
+  }
+
+  function identities(limit){
+    const draw=bag(source),targets=mix(range(names.length)),cards=[]
+    function write(i){
+      if(i===names.length)return ready()
+      const dest=targets[(i+1)%targets.length]
+      pass(targets[i],()=>page(()=>title('برای '+names[dest]+' بنویس')+field('نام شخصیت')+
+        button('پیشنهاد',()=>screen.querySelector('input').value=draw().word)+
+        go('ثبت',()=>{if(!values()[0])return notify('اسم رو بنویس')
+          cards[dest]=values()[0];write(i+1)}),true))
+    }
+    function ready(){
+      let left=limit
+      const result=win=>{
+        stop()
+        if(win)scores[turn]+=left
+        page(()=>title(cards[turn])+note(fa(win?left:0)+' امتیاز')+go('ادامه',()=>next(()=>turn?ready():write(0))))
+      }
+      const show=()=>page(()=>note(fa(left)+' سؤال باقی مونده')+title(cards[turn])+
+        button('یک سؤال پرسیدم',ask)+go('جواب دادم',()=>result(true))+button('رد',()=>result(false)),true)
+      const ask=()=>{if(--left<=0)result(false);else show()}
+      pass(turn,()=>{
+        page(()=>note('گوشی رو روی پیشونی بذار')+timer,true)
+        clock(5,()=>{show();motion(ok=>{if(ok)ask()})})
+      })
+    }
+    write(0)
+  }
+
+  function families(){
+    let columns,letter,forms
+    const alphabet=[...'آابتپجچخدرزسشفکگلم‌نوهی'].filter(c=>c!=='‌')
+    function choose(){
+      page(()=>note('دور '+fa(round))+title(names[(round-1)%names.length]+'، حرف رو انتخاب کن')+
+        row(alphabet.map(c=>button(c,()=>{letter=c;forms=[];write(0)})).join(''))+
+        note('موضوعات')+row(source.map((x,i)=>'<label class="tag"><input type="checkbox" value="'+i+'" '+(i<6?'checked':'')+'>'+esc(x.word)+'</label>').join('')))
+    }
+    function write(i){
+      if(!i){
+        columns=[...screen.querySelectorAll('input:checked')].map(e=>source[+e.value].word)
+        if(!columns.length)return notify('حداقل یک موضوع انتخاب کن')
+      }
+      if(i===names.length)return judge()
+      pass(i,()=>{
+        function save(){
+          forms.push(values().map(t=>t.replaceAll('ي','ی').replaceAll('ك','ک').replace(/[‌ ]+/g,' ')))
+          write(i+1)
+        }
+        page(()=>timer+title('حرف «'+letter+'»')+columns.map(x=>field(esc(x))).join('')+go('استپ و ثبت پاسخ‌ها',save),true)
+        clock(duration,save)
+      })
+    }
+    function judge(){
+      const answers=columns.flatMap((c,j)=>[...new Set(forms.map(x=>x[j]))].filter(Boolean).map(text=>({
+        text,column:c,authors:range(names.length).filter(i=>forms[i][j]===text),only:forms.filter(x=>x[j]).length===1
+      })))
+      const tally=names.map(()=>0)
+      function vote(){
+        const a=answers.pop()
+        if(!a){
+          scores=scores.map((v,i)=>v+tally[i])
+          return page(()=>title('نتیجهٔ دور '+fa(round))+names.map((n,i)=>note(n+' · '+fa(tally[i]))).join('')+
+            go('ادامه',()=>{if(++round>rounds)end();else choose()}))
+        }
+        page(()=>note('داوری · '+a.column+' با '+letter)+title(a.text)+row(go('قبول',()=>{
+          a.authors.forEach(i=>tally[i]+=a.only?20:a.authors.length===1?10:5)
+          vote()
+        })+button('رد',vote,'danger')))
+      }
+      vote()
+    }
+    choose()
+  }
+
+  function roles(){
+    const mafia=id==='MAFIA',spy=id==='SPY',draw=bag(source)
+    let hidden,doctor,detective,alive,intel,pair,day
+    function deal(){
+      alive=range(names.length)
+      const order=mix(alive)
+      hidden=order.slice(0,mafia&&names.length>=7?2:1)
+      doctor=order.at(-1);detective=order.at(-2);intel='';day=1
+      if(!mafia)pair=draw()
+      reveal(0)
+    }
+    function role(i){
+      if(spy)return hidden.includes(i)?'تو جاسوسی!':pair.name
+      if(!mafia)return hidden.includes(i)?pair.similar:pair.word
+      if(hidden.includes(i))return 'مافیا'+(hidden.length>1?' · یار تو '+names[hidden.find(j=>j!==i)]:'')
+      if(i===doctor)return 'پزشک'
+      if(i===detective)return 'کارآگاه'
+      return 'شهروند'
+    }
+    function reveal(i){
+      if(i===names.length)return mafia?night():talk()
+      pass(i,()=>page(()=>note(names[i])+title(role(i))+go('دیدم، مخفی کن',()=>reveal(i+1)),true),'نمایش نقش')
+    }
+    function majority(ids){
+      const counts=alive.map(i=>ids.filter(j=>j===i).length),max=Math.max(...counts)
+      return max&&counts.filter(c=>c===max).length===1?alive[counts.indexOf(max)]:null
+    }
+    const target=(options,fn)=>row(options.map(i=>button(name(i),()=>fn(i))).join(''))
+    function night(){
+      const hits=[]
+      let save
+      function task(k){
+        if(k===alive.length){
+          const victim=majority(hits)
+          return eliminate(victim===save?null:victim,true)
+        }
+        const i=alive[k]
+        const act=()=>{
+          function done(j){
+            if(hidden.includes(i))hits.push(j)
+            if(i===doctor)save=j
+            if(i===detective)intel=names[j]+' · '+(hidden.includes(j)?'مافیا':'شهروند')
+            task(k+1)
+          }
+          page(()=>note('شب '+fa(day)+' · '+role(i))+
+            (hidden.includes(i)?title('هدف امشب')+target(alive.filter(j=>!hidden.includes(j)),done):
+              i===doctor?title('نجات بده')+target(alive,done):
+              i===detective?title('استعلام بگیر')+target(alive.filter(j=>j!==i),j=>{
+                page(()=>title(hidden.includes(j)?'مافیا':'شهروند')+note(names[j])+go('دیدم',()=>done(j)),true)
+              }):title('چشم‌هات رو ببند')+go('خوابم',()=>task(k+1))),true)
+        }
+        pass(i,act)
+      }
+      task(0)
+    }
+    function eliminate(i,nighttime){
+      if(i!=null)alive=alive.filter(j=>j!==i)
+      const left=alive.filter(j=>hidden.includes(j)).length
+      const msg=i==null?(nighttime?'همه زنده موندن':'رأی مساوی شد'):names[i]+' حذف شد'
+      if(!left||left*2>=alive.length){
+        const winners=range(names.length).filter(j=>hidden.includes(j)===!!left)
+        winners.forEach(j=>scores[j]++)
+        return end(winners,msg+' · مافیا '+hidden.map(j=>names[j]).join(' و '))
+      }
+      if(!nighttime)day++
+      page(()=>title(msg)+go(nighttime?'شروع روز':'شروع شب',nighttime?talk:night))
+    }
+    function talk(){
+      page(()=>title(mafia?'روز '+fa(day):spy?'جاسوس کیه؟':'نفوذی کیه؟')+
+        note(alive.map(i=>names[i]).join(' · '))+note(mafia?'دربارهٔ مظنون‌ها بحث کنید':spy?'از هم سؤال بپرسید':'هر نفر یک سرنخ کوتاه بده')+
+        timer+go('شروع رأی‌گیری',vote)+(spy?button('جاسوس مکان رو حدس زد',()=>finish(null,true)):''))
+      clock(duration,vote)
+    }
+    function vote(){
+      stop()
+      const votes=[]
+      function ballot(k){
+        if(k===alive.length){
+          const out=majority(votes)
+          return mafia?eliminate(out,false):finish(out,false)
+        }
+        const i=alive[k]
+        pass(i,()=>page(()=>title('رأی مخفی')+target(alive.filter(j=>j!==i),j=>{votes.push(j);ballot(k+1)}),true))
+      }
+      ballot(0)
+    }
+    function finish(suspect,guess){
+      stop()
+      const found=suspect===hidden[0]&&!guess
+      const winners=alive.filter(i=>hidden.includes(i)!==found)
+      winners.forEach(i=>scores[i]+=found?10:20)
+      const summary=names[hidden[0]]+(spy?' جاسوس بود · '+pair.name:' نفوذی بود · '+pair.word+' / '+pair.similar)
+      page(()=>note(guess?'حدس درست':suspect==null?'رأی برابر شد':'انتخاب جمع · '+names[suspect])+title(summary)+
+        go('ادامه',()=>{if(spy||++round>rounds)end(spy?winners:null,summary);else deal()}))
+    }
+    deal()
+  }
+
+  setup()
+  return {stop(){
+    dead=true;stop();lock?.release()
+    document.removeEventListener('visibilitychange',visibility)
+    window.removeEventListener('deviceorientation',orientation)
+    screen.remove()
+  }}
+}

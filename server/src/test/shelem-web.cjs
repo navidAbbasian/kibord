@@ -17,7 +17,7 @@ const base='http://127.0.0.1:18462/play/'
  await p.goto(base)
  await p.locator('.tile').first().waitFor()
  await shot('hub')
- assert.equal(await p.locator('.tile').count(),13)
+ assert.equal(await p.locator('.tile').count(),23)
  await tap('select-SHELEM');await tap('bots');await tap('startBots')
  const current=()=>state?.match
  const mine=()=>current()&&current().seat===current().turn

@@ -8,6 +8,16 @@ app/**
 !app/src/main/res/drawable-nodpi/banner_dooz.webp
 !app/src/main/res/drawable-nodpi/banner_backgammon.webp
 !app/src/main/res/drawable-nodpi/banner_ludo.webp
+!app/src/main/res/drawable-nodpi/banner_dor.webp
+!app/src/main/res/drawable-nodpi/banner_esm_famil_sorati.webp
+!app/src/main/res/drawable-nodpi/banner_esm_ramz.webp
+!app/src/main/res/drawable-nodpi/banner_forehead.webp
+!app/src/main/res/drawable-nodpi/banner_gandegoo.webp
+!app/src/main/res/drawable-nodpi/banner_kalamz.webp
+!app/src/main/res/drawable-nodpi/banner_proverb.webp
+!app/src/main/res/drawable-nodpi/banner_sedasazi.webp
+!app/src/main/res/drawable-nodpi/banner_taboo.webp
+!app/src/main/res/drawable-nodpi/banner_who_am_i.webp
 !app/src/main/res/drawable-nodpi/banner_esm_famil.webp
 !app/src/main/res/drawable-nodpi/banner_mafia.webp
 !app/src/main/res/drawable-nodpi/banner_spy.webp

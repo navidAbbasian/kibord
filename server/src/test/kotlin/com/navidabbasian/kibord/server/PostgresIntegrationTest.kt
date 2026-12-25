@@ -148,7 +148,10 @@ class PostgresIntegrationTest {
         assertEquals(0,state().turn)
         waitFor(3100)
         assertEquals(1,state().turn)
-        assertEquals(listOf("draw"),state().scene.moves.map { it.key })
+        seats.forEachIndexed { index,client ->
+            val moves=client.snapshot().match!!.scene.moves.map { it.key }
+            assertEquals(if(index==1) listOf("draw") else emptyList<String>(),moves)
+        }
         send(2,"fine:0")
         send(1,"yes:0")
         send(1,"yes:0")
@@ -167,7 +170,10 @@ class PostgresIntegrationTest {
         assertEquals(1,state().scene.fineTable!!.penalties.sum())
         waitFor(1500)
         assertEquals(1,state().turn)
-        assertEquals(listOf("draw"),state().scene.moves.map { it.key })
+        seats.forEachIndexed { index,client ->
+            val moves=client.snapshot().match!!.scene.moves.map { it.key }
+            assertEquals(if(index==1) listOf("draw") else emptyList<String>(),moves)
+        }
     }
 
     @Test fun newTablesAcceptFullRoomsAndProtectLegacyClients() {

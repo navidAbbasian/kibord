@@ -25,7 +25,10 @@ enum class GameKind(val title: String, val seats: IntRange, private val teams: B
     HOKM("حکم", 2..4, true), SHELEM("شلم", 4..4, true),
     NAMES("اسم‌فامیل", 2..8, party = true), MAFIA("مافیا", 5..10, party = true),
     SPY("جاسوس", 3..10, party = true), INFILTRATOR("نفوذی", 3..10, party = true),
-    KHAJ("۷ خاج (۴ برگ)", 2..4, true);
+    KHAJ("۷ خاج (۴ برگ)", 2..4, true),
+    HAFT("هفت خبیث",2..6), JARIME("جریمه",2..10);
+
+    val traditional get() = this==HAFT || this==JARIME
 
     val variants get() = GameVariant.entries.filter { it == GameVariant.DEFAULT || it.game == this }
 
@@ -35,6 +38,7 @@ enum class GameKind(val title: String, val seats: IntRange, private val teams: B
         HOKM -> if (size==3) MordabadiRules.DEBT_LIMITS else listOf(3,5,7)
         SHELEM -> ShelemRules.TARGETS
         UNO -> UnoRules.TARGETS
+        JARIME -> listOf(0,1,2,3,4)
         else -> listOf(0)
     }
     fun defaultGoal(size: Int) = when (this) {
@@ -47,7 +51,7 @@ enum class GameKind(val title: String, val seats: IntRange, private val teams: B
 
     val sizes get() = if (this == KHAJ) listOf(2,4) else seats.toList()
     val defaultSeats get() = if (this == HOKM) 4 else seats.first
-    fun hasTeams(size: Int) = teams && size == 4
+    fun hasTeams(size: Int,variant:GameVariant=GameVariant.DEFAULT) = (teams || (this==UNO && variant==GameVariant.RELAY)) && size == 4
     fun requiresExtendedCards(size: Int) = this == KHAJ || (this == HOKM && size != 4)
 }
 
@@ -66,7 +70,15 @@ enum class GameVariant(val game: GameKind?, val title: String, val hint: String)
     MERCILESS(GameKind.UNO, "بی‌رحم", "با کارت جریمهٔ هم‌نوع، جریمه رو به نفر بعدی منتقل کن."),
     DRAW_UNTIL(GameKind.UNO, UnoMode.DRAW_UNTIL.title, UnoMode.DRAW_UNTIL.hint),
     FORCED_PLAY(GameKind.UNO, UnoMode.FORCED_PLAY.title, UnoMode.FORCED_PLAY.hint),
-    MIXED_STACK(GameKind.UNO, UnoMode.MIXED_STACK.title, UnoMode.MIXED_STACK.hint)
+    MIXED_STACK(GameKind.UNO, UnoMode.MIXED_STACK.title, UnoMode.MIXED_STACK.hint),
+    ECLIPSE(GameKind.UNO,UnoMode.ECLIPSE.title,UnoMode.ECLIPSE.hint),
+    SPARK(GameKind.UNO,UnoMode.SPARK.title,UnoMode.SPARK.hint),
+    RELAY(GameKind.UNO,UnoMode.RELAY.title,UnoMode.RELAY.hint),
+    DOUBLE_FINE(GameKind.JARIME,"دو کارت","از هر نفر تا دو کارت جریمه بگیر."),
+    TRIPLE_FINE(GameKind.JARIME,"سه کارت","از هر نفر تا سه کارت جریمه بگیر.");
+
+    val advanced get()=this==ECLIPSE || this==SPARK || this==RELAY
+    fun fits(size:Int)=this!=RELAY || size==4
 }
 
 val GameVariant.needsNewUnoRules: Boolean
@@ -74,6 +86,7 @@ val GameVariant.needsNewUnoRules: Boolean
 
 fun GameKind.variantTitle(variant: GameVariant, size: Int): String = when {
     variant != GameVariant.DEFAULT -> variant.title
+    this == GameKind.JARIME -> "یک کارت"
     this == GameKind.BACKGAMMON -> "استاندارد"
     this == GameKind.UNO || this == GameKind.LUDO -> "کلاسیک"
     this == GameKind.KHAJ -> if (size == 4) "تیمی" else "دونفره"
@@ -160,6 +173,9 @@ object FairRoll {
     val shelem: ShelemView? = null, val hokmReport: HokmReport? = null,
     val trickWinner: Int? = null, val unoGain: List<Int> = emptyList(), val transition: String = "",
     val unoPenalty: UnoPenalty? = null,
+    val seven: com.navidabbasian.kibord.core.cards.SevenFace? = null,
+    val fineTable: com.navidabbasian.kibord.core.cards.PenaltyFace? = null,
+    val ability: String = "",
 )
 @Serializable data class Person(val username: String, val name: String, val status: String = "", val frame: String = "", val avatar: String = "")
 @Serializable data class QueueView(
@@ -208,6 +224,7 @@ object FairRoll {
     val teamKhaj: Boolean = false,
     val manualTeams: Boolean = false,
     val extraUno: Boolean = false,
+    val modernCards:Boolean=false,
 )
 
 object ArenaWire {

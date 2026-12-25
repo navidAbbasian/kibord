@@ -57,15 +57,41 @@ class PostgresIntegrationTest {
         assertEquals(initial.first,current().first)
     }
 
+    @Test fun newTablesAcceptFullRoomsAndProtectLegacyClients() {
+        val users=repo()
+        val accounts=List(10) { users.create("desk$it","بازیکن $it","hash",false)!! }
+        for(kind in listOf(GameKind.HAFT,GameKind.JARIME)) {
+            val arena=ArenaService(ArenaStore(ds),users)
+            val group=accounts.take(kind.seats.last).map { ArenaService.Client(it).also(arena::open) }
+            val host=group.first()
+            arena.command(host,Command(Op.HOST,kind,group.size))
+            val code=host.snapshot().queue!!.room
+            group.drop(1).forEach { arena.command(it,Command(Op.JOIN,value=code)) }
+            val matches=group.map { ArenaWire.state(ArenaWire.encode(it.snapshot())).match!! }
+            assertEquals(1,matches.map { it.id }.distinct().size)
+            assertEquals(1,matches.count { it.scene.moves.isNotEmpty() })
+            if(kind==GameKind.HAFT) assertEquals(42,matches.flatMap { it.scene.seven!!.hand }.toSet().size)
+            else assertTrue(matches.all { it.scene.fineTable!!.center.size==12 })
+        }
+        val arena=ArenaService(ArenaStore(ds),users)
+        val user=accounts.first()
+        val modern=ArenaService.Client(user).also(arena::open)
+        arena.command(modern,Command(Op.QUEUE,GameKind.HAFT))
+        val legacy=ArenaService.Client(user,modernCards=false).also(arena::open)
+        assertNull(legacy.snapshot().queue)
+        assertFalse(legacy.supports(GameKind.UNO,4,GameVariant.RELAY,0))
+        assertTrue(legacy.supports(GameKind.UNO,4,GameVariant.DEFAULT,0))
+    }
+
     @Test fun privateTeamsWaitForHostAndKeepPartnersOpposite() {
         val users = repo()
         val accounts = List(4) { users.create("team$it","بازیکن $it","hash",false)!! }
-        for (game in listOf(GameKind.HOKM,GameKind.SHELEM,GameKind.KHAJ)) {
+        for (game in listOf(GameKind.HOKM,GameKind.SHELEM,GameKind.KHAJ,GameKind.UNO)) {
             val arena = ArenaService(ArenaStore(ds),users)
             val group = accounts.map { ArenaService.Client(it).also(arena::open) }
             val host = group.first()
             fun queue() = host.snapshot().queue!!
-            arena.command(host,Command(Op.HOST,game,4,value="teams"))
+            arena.command(host,Command(Op.HOST,game,4,value="teams",variant=if(game==GameKind.UNO) GameVariant.RELAY else GameVariant.DEFAULT))
             val join = Command(Op.JOIN,value=queue().room)
             group.drop(1).forEach { arena.command(it,join) }
             assertEquals(4,queue().ready)

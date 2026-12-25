@@ -296,6 +296,9 @@ internal class ShelemRound(goal: Int, bonus: Boolean) : TrickRound(4) {
 
 private val UnoColor.fa get() = listOf("قرمز", "زرد", "سبز", "آبی")[ordinal]
 private fun UnoCard.label() = (color?.fa?.plus(" ") ?: "") + when (kind) {
+    UnoKind.SHIFT -> "◐"
+    UnoKind.BATTERY -> "ϟ"
+    UnoKind.ASSIST -> "⇉"
     UnoKind.NUMBER -> number.toString()
     UnoKind.REVERSE -> "برعکس"
     UnoKind.SKIP -> "رد نوبت"
@@ -306,6 +309,9 @@ private fun UnoCard.label() = (color?.fa?.plus(" ") ?: "") + when (kind) {
 
 internal class ColorRound(private val count: Int, variant: GameVariant, goal: Int) : Round() {
     private val mode = when (variant) {
+        GameVariant.ECLIPSE -> UnoMode.ECLIPSE
+        GameVariant.SPARK -> UnoMode.SPARK
+        GameVariant.RELAY -> UnoMode.RELAY
         GameVariant.SEVEN_ZERO -> UnoMode.SEVEN_ZERO
         GameVariant.MERCILESS -> UnoMode.MERCILESS
         GameVariant.DRAW_UNTIL -> UnoMode.DRAW_UNTIL
@@ -320,7 +326,7 @@ internal class ColorRound(private val count: Int, variant: GameVariant, goal: In
     override val turn get() = game.turn
     override fun continuesTurn(key: String) = game.drawnCard != null ||
         game.phase == UnoPhase.CHOOSE_SWAP
-    override val winners get() = game.matchWinner?.let(::listOf)
+    override val winners get() = game.matchWinner?.let { if(game.paired) team(it%2) else listOf(it) }
 
     private var lastPlays = emptyList<Scene>()
     override fun pausedScene(seat: Int, remaining: Int): Scene = when {
@@ -351,7 +357,7 @@ internal class ColorRound(private val count: Int, variant: GameVariant, goal: In
             if (game.direction == 1) "↻" else "↺",
         options(seat, ::choices), game.hands[seat].map { it.label() },
         game.hands.mapIndexed { i, hand -> "${i+1} · ${hand.size} برگ" },
-        colors = game.hands[seat], top = game.topCard, pendingDraw = game.pendingDraw,
+        ability=game.status(seat),colors = game.hands[seat], top = game.topCard, pendingDraw = game.pendingDraw,
         unoScores = game.totals, unoGain = game.roundScores.orEmpty(), unoRound = game.roundNumber,
     )
 

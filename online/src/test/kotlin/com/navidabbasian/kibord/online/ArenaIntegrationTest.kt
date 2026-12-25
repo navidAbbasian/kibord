@@ -52,14 +52,18 @@ class ArenaIntegrationTest {
                 users.indices.forEach { index ->
                     sockets += connect(index)
                     val lobby = sockets.last().until { it.wallet.played==0 && !it.terminal }
+                    assertTrue(lobby.modernCards)
                     assertTrue(lobby.extendedCards)
                     assertTrue(lobby.variantsEnabled)
                 }
                 for (variant in GameVariant.entries.filter { it.game!=null }) {
+                    // Each room opens, plays and closes on the same socket. Respect the 40/5s server budget.
+                    delay(500)
                     val kind=variant.game!!
-                    val goal=kind.goals(kind.defaultSeats).last()
-                    val players=sockets.take(kind.defaultSeats)
-                    players.first().send(Command(Op.HOST,kind,variant=variant,goal=goal))
+                    val size=if(variant==GameVariant.RELAY) 4 else kind.defaultSeats
+                    val goal=kind.goals(size).last()
+                    val players=sockets.take(size)
+                    players.first().send(Command(Op.HOST,kind,size,variant=variant,goal=goal))
                     val room=players.first().until { it.queue?.variant==variant }.queue!!
                     assertEquals(goal,room.goal)
                     players.drop(1).forEach { it.send(Command(Op.JOIN,value=room.room)) }
@@ -74,7 +78,7 @@ class ArenaIntegrationTest {
                 }
                 val games = listOf(GameKind.BACKGAMMON to 2, GameKind.LUDO to 2, GameKind.UNO to 2,
                     GameKind.HOKM to 2, GameKind.HOKM to 3, GameKind.HOKM to 4, GameKind.SHELEM to 4,
-                    GameKind.KHAJ to 2, GameKind.KHAJ to 4)
+                    GameKind.KHAJ to 2, GameKind.KHAJ to 4, GameKind.HAFT to 3, GameKind.JARIME to 4)
                 for ((kind,count) in games) {
                     val players = sockets.take(count).toMutableList()
                     players.forEach { it.send(Command(Op.QUEUE,kind,count,ranked=true)) }

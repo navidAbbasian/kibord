@@ -36,7 +36,7 @@ internal abstract class Round {
 
 internal fun round(kind: GameKind, names: List<String>, variant: GameVariant = GameVariant.DEFAULT,
                    goal: Int = kind.defaultGoal(names.size)): Round {
-    require(variant in kind.variants && names.size in kind.sizes && goal in kind.goals(names.size))
+    require(variant.fits(names.size) && variant in kind.variants && names.size in kind.sizes && goal in kind.goals(names.size))
     return when (kind) {
         GameKind.DOOZ -> GridRound(goal)
         GameKind.BACKGAMMON -> BackgammonRound(when (variant) {
@@ -50,6 +50,12 @@ internal fun round(kind: GameKind, names: List<String>, variant: GameVariant = G
             safeStartSquares = variant == GameVariant.SAFE_START || variant == GameVariant.SAFE_UNLIMITED,
         ))
         GameKind.HOKM -> HokmRound(names.size,goal)
+        GameKind.HAFT -> SevenRound(names.size)
+        GameKind.JARIME -> PenaltyRound(names.size,goal,when(variant) {
+            GameVariant.DOUBLE_FINE -> 2
+            GameVariant.TRIPLE_FINE -> 3
+            else -> 1
+        })
         GameKind.KHAJ -> KhajRound(names.size)
         GameKind.SHELEM -> ShelemRound(goal,variant != GameVariant.NO_BONUS)
         GameKind.UNO -> ColorRound(names.size, variant,goal)

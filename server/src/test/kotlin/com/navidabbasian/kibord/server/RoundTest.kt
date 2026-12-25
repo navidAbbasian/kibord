@@ -82,7 +82,7 @@ class RoundTest {
             }
         }
         assertTrue(session.winners!!.all { it in 0 until seats })
-        if (game.hasTeams(seats)) assertEquals(2, session.winners!!.size)
+        if (game.hasTeams(seats,variant)) assertEquals(2, session.winners!!.size)
         if (game in listOf(GameKind.HOKM,GameKind.KHAJ) && seats < 4) {
             assertTrue(session.competing(session.winners!!.single()))
         }
@@ -110,6 +110,28 @@ class RoundTest {
         assertEquals(1,game.view(first).hokm!!.tricks.sum())
         assertTrue(game.view(first).hokm!!.previous.isEmpty())
         assertTrue(game.breakView(first).moves.isEmpty())
+    }
+
+    @Test fun traditionalGamesArePrivateAndFinish() {
+        for(n in GameKind.HAFT.sizes) {
+            val table=SevenRound(n)
+            val actor=table.view(0).seven!!
+            val other=table.view(1).seven!!
+            assertTrue(other.legal.isEmpty())
+            assertTrue(actor.hand.intersect(other.hand.toSet()).isEmpty())
+            assertTrue(runCatching { table.act(1,"draw") }.isFailure)
+            assertTrue(runCatching { table.act(0,"bad") }.isFailure)
+            simulate(GameKind.HAFT,n)
+        }
+        for(n in GameKind.JARIME.sizes) simulate(GameKind.JARIME,n)
+        val table=PenaltyRound(10,4,3)
+        table.act(0,"draw")
+        assertTrue(table.continuesTurn("draw"))
+        assertTrue(table.view(0).fineTable==table.view(9).fineTable)
+        assertTrue(runCatching { table.act(0,"-17") }.isFailure)
+        assertEquals(16,table.view(0).fineTable!!.center.size)
+        table.stepBot()
+        assertEquals(1,table.turn)
     }
 
     @Test fun allOnlineGamesHaveValidTimeoutMoves() {
@@ -194,7 +216,11 @@ class RoundTest {
             assertEquals(v!=GameVariant.IRANI,board.rules.usesCube)
             simulate(GameKind.BACKGAMMON,2,v)
         }
-        for (v in GameKind.UNO.variants) for (n in 2..4) repeat(4) { simulate(GameKind.UNO,n,v) }
+        for (v in GameKind.UNO.variants) for (n in 2..4) if (v.fits(n)) repeat(4) { simulate(GameKind.UNO,n,v) }
+        for (n in 2..3) assertTrue(runCatching {
+            round(GameKind.UNO,List(n) { "p$it" },GameVariant.RELAY)
+        }.isFailure)
+        simulate(GameKind.UNO,4,GameVariant.RELAY,200)
         simulate(GameKind.UNO,3,GameVariant.SEVEN_ZERO,200)
         simulate(GameKind.UNO,4,GameVariant.MERCILESS,500)
         for (variant in listOf(GameVariant.DRAW_UNTIL,GameVariant.FORCED_PLAY,GameVariant.MIXED_STACK)) {

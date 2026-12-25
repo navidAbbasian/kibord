@@ -41,7 +41,7 @@ internal data class Award(val change: Int?, val coins: Int)
 internal data class Completed(
     val id: UUID, val kind: GameKind, val members: List<User?>, val ranked: Boolean, val period: Int,
     val winners: List<Int>, val abandoned: Set<Int>, val reason: String, val day: LocalDate, val replaced: Boolean = false,
-    val inactive: Int? = null,
+    val inactive: Int? = null, val variant:GameVariant=GameVariant.DEFAULT,
 ) {
     val practice get() = members.any { it == null } || replaced
     init {
@@ -59,7 +59,7 @@ internal fun changes(match: Completed, scores: List<DoozScore>): List<Int> {
         else -> 0
     }
     fun duel(i: Int, j: Int) = (result(i).compareTo(result(j)) + 1) / 2.0
-    if (match.kind.hasTeams(match.members.size)) {
+    if (match.kind.hasTeams(match.members.size,match.variant)) {
         val groups = (0..1).map { team -> scores.filterIndexed { i,_ -> i % 2 == team } }
         val avg = groups.map { members -> members.map { it.elo }.average() }
         val teamDelta = (0..1).map { team ->

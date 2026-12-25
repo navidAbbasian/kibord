@@ -63,7 +63,6 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     var selected by rememberSaveable { mutableStateOf("uno") }
     val game=playCatalog.find { it.id==selected } ?: playCatalog.first()
-    var favorites by remember { mutableStateOf(GamePrefs.getNames(application,"favorite_games").toSet()) }
     var category by rememberSaveable { mutableStateOf(Category.ALL) }
     var count by rememberSaveable { mutableIntStateOf(0) }
     var away by rememberSaveable { mutableStateOf(false) }
@@ -250,10 +249,7 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
                             if(filtered.isEmpty()) {
                                 Caption("بازی مناسب این فیلتر پیدا نشد.")
                                 Small("همهٔ بازی‌ها") { category=Category.ALL;count=0;away=false }
-                            } else GameGrid(filtered,away || category==Category.ONLINE,favorites,{ id ->
-                                favorites = if (id in favorites) favorites-id else favorites+id
-                                GamePrefs.setNames(application,"favorite_games",favorites.toList())
-                            }) { pick(it,count) }
+                            } else GameGrid(filtered,away || category==Category.ONLINE) { pick(it,count) }
                             if (category!=Category.ONLINE) GameModeRow("تیم‌کشی","هم‌تیمی‌ها رو تصادفی انتخاب کن",Icons.Default.Shuffle,true) { onOpenGame(Routes.TEAM_PICKER) }
                         }
                     }

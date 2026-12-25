@@ -183,7 +183,6 @@ internal fun Segments(labels:List<String>,index:Int,select:(Int)->Unit) {
 
 @Composable
 internal fun GameGrid(games: List<GameInfo>, remote: Boolean = false,
-                      favorites: Set<String> = emptySet(), toggle: ((String)->Unit)? = null,
                       choose: (GameInfo)->Unit) {
     games.chunked(2).forEach { row ->
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
@@ -200,17 +199,6 @@ internal fun GameGrid(games: List<GameInfo>, remote: Boolean = false,
                                 lineHeight=23.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
                             Text(game.seatsLabel(remote),color=Color(0xfff0f3f5),fontSize=11.sp,
                                 fontWeight=FontWeight.Medium,lineHeight=15.sp,maxLines=1)
-                        }
-                        if (toggle!=null) {
-                            val marked = game.id in favorites
-                            Box(Modifier.align(Alignment.TopEnd).size(44.dp)
-                                .clickable(role=Role.Checkbox) { toggle(game.id) }
-                                .semantics { selected=marked }.padding(7.dp),contentAlignment=Alignment.Center) {
-                                Icon(if(marked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                    (if(marked) "حذف از محبوب‌ها، " else "افزودن به محبوب‌ها، ")+game.title,
-                                    tint=Color.White,modifier=Modifier.size(27.dp)
-                                        .background(if(marked) Color(0xffd12f57) else Color(0x84091925),CircleShape).padding(5.dp))
-                            }
                         }
                     }
                 }

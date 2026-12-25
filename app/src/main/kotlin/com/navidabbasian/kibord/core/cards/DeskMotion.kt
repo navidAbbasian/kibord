@@ -61,10 +61,12 @@ internal data class DeskState(
     val note:String?=null,
     val khaj: KhajView? = null,
     val piles: List<Int> = emptyList(),
+    val pairedUno:Boolean=false,
+    val twoSided:Boolean=false,
 ) {
     val uno get() = game==CardGame.UNO
     val isBlue get() = game==CardGame.SHELEM
-    val team get() = !uno && names.size==4
+    val team get() = (!uno || pairedUno) && names.size==4
     // Seat order is bottom → right → top → left. The table always uses physical LTR coordinates.
     val clockwise get() = direction < 0
 

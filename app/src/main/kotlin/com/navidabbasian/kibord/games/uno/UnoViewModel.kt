@@ -162,9 +162,9 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setPlayerName(name: String) = _uiState.update { it.copy(playerName = name.take(20)) }
 
-    fun setMode(mode: UnoMode) = _uiState.update { it.copy(mode = mode) }
+    fun setMode(mode: UnoMode) = _uiState.update { it.copy(mode = mode,players=if(mode==UnoMode.RELAY) 4 else it.players) }
 
-    fun setPlayers(count: Int) = _uiState.update { it.copy(players = count.coerceIn(2, 4)) }
+    fun setPlayers(count: Int) = _uiState.update { it.copy(players = if(it.mode==UnoMode.RELAY) 4 else count.coerceIn(2, 4)) }
 
     fun setTarget(target: Int) = _uiState.update { it.copy(target = target) }
 
@@ -506,7 +506,7 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
         val g = gameOrNull() ?: return
         if (g.phase != UnoPhase.MATCH_OVER) return
         _uiState.update { it.copy(showFinal = true) }
-        emit(if (g.matchWinner == mySeat) UnoSoundEvent.MATCH_WON else UnoSoundEvent.MATCH_LOST)
+        emit(if (g.matchWinner?.let { g.allies(it,mySeat) }==true) UnoSoundEvent.MATCH_WON else UnoSoundEvent.MATCH_LOST)
     }
 
     // ------------------------------------------------------------------

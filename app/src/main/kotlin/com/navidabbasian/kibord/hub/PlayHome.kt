@@ -191,6 +191,9 @@ internal fun GameGrid(games: List<GameInfo>, remote: Boolean = false,
                     Box(Modifier.weight(1f).padding(end=kiSkin.shadowOffset,bottom=kiSkin.shadowOffset)
                         .homeFrame(15).clickable(role=Role.Button) { choose(game) }) {
                         Poster(game,Modifier.matchParentSize())
+                        if(game.id=="haft" || game.id=="jarime") Text("جدید",
+                            Modifier.align(Alignment.TopEnd).padding(6.dp).background(Color(0xffffd66b),kiShape(10.dp))
+                                .padding(horizontal=9.dp,vertical=2.dp),color=Color(0xff241539),fontSize=12.sp,fontWeight=FontWeight.Bold)
                         Box(Modifier.matchParentSize().background(Brush.verticalGradient(
                             0f to Color.Transparent,.32f to Color(0x0705101a),1f to Color(0xf805101a))))
                         Column(Modifier.fillMaxWidth().heightIn(min=94.dp).aspectRatio(1.76f)
@@ -210,6 +213,7 @@ internal fun GameGrid(games: List<GameInfo>, remote: Boolean = false,
 
 internal fun GameKind.goalLabel(goal:Int,size:Int) = when {
     this==GameKind.HOKM && size==3 -> "سقف بدهی "+goal.toPersianDigits()
+    this==GameKind.JARIME -> if(goal==0) "بستهٔ خودکار" else goal.toPersianDigits()+" بسته"
     goal<=1 -> "تک‌دست"
     this==GameKind.DOOZ -> "تا "+goal.toPersianDigits()+" برد"
     else -> "تا "+goal.toPersianDigits()+" امتیاز"

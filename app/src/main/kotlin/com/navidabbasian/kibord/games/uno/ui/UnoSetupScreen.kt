@@ -34,7 +34,7 @@ fun UnoMatchOptions(
     onTarget: (Int) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
-        DeskOption("چند نفره؟",listOf("۲ نفر","۳ نفر","۴ نفر"),state.players-2) { onPlayers(it+2) }
+        if(state.mode==UnoMode.RELAY) Caption("۴ نفر • دو تیم") else DeskOption("چند نفره؟",listOf("۲ نفر","۳ نفر","۴ نفر"),state.players-2) { onPlayers(it+2) }
         Caption("مدل بازی")
         UnoMode.entries.chunked(3).forEach { group ->
             com.navidabbasian.kibord.hub.Segments(group.map { it.title },group.indexOf(state.mode)) { onMode(group[it]) }

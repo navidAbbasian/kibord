@@ -66,6 +66,9 @@ internal val UnoColor.paint get() = when (this) {
     UnoColor.YELLOW -> Color(0xfff5b52d)
 }
 internal val UnoCard.mark get() = when(kind) {
+    UnoKind.SHIFT -> "◐"
+    UnoKind.BATTERY -> "ϟ"
+    UnoKind.ASSIST -> "⇉"
     UnoKind.NUMBER -> number.toPersianDigits()
     UnoKind.SKIP -> "⊘"
     UnoKind.REVERSE -> "⇄"

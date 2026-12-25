@@ -85,6 +85,8 @@ object Routes {
     const val LUDO = "game/ludo"
     const val DOOZ = "game/dooz"
     const val HOKM = "game/hokm"
+    const val HAFT = "game/haft"
+    const val JARIME = "game/jarime"
     const val KHAJ = "game/khaj"
     const val SHELEM = "game/shelem"
     const val UNO = "game/uno"
@@ -286,6 +288,16 @@ val moreGamesCatalog = listOf(
         accentDark = HokmAccentDark,
         players = "۲ تا ۴ نفر — با ربات، هات‌اسپات یا آنلاین",
         route = Routes.HOKM,
+    ),
+    GameInfo(
+        id = "haft", title = "هفت خبیث", tagline = "هفت بنداز و جریمه رو برگردون",
+        banner = R.drawable.banner_haft, accent = Color(0xffbd3854), accentDark = Color(0xff851d40),
+        players = "۲ تا ۶ نفر آنلاین، روی همین گوشی یا با ربات", route = Routes.HAFT,
+    ),
+    GameInfo(
+        id = "jarime", title = "جریمه", tagline = "از آس تا شاه بچین و دستت رو خالی کن",
+        banner = R.drawable.banner_jarime, accent = Color(0xff098878), accentDark = Color(0xff065849),
+        players = "۲ تا ۱۰ نفر آنلاین، روی همین گوشی یا با ربات", route = Routes.JARIME,
     ),
     GameInfo(
         id = "khaj",

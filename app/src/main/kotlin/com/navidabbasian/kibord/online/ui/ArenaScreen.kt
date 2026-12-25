@@ -232,7 +232,7 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
         Caption("مدل بازی",true)
         Wrap {
             for (model in game.variants) {
-                FilterChip(selected=variant==model, onClick={ variant=model },
+                FilterChip(selected=variant==model, onClick={ variant=model; if(model==GameVariant.RELAY) size=4 },
                     label={ Text(game.variantTitle(model,size)) })
             }
         }
@@ -242,6 +242,8 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
         GameKind.BACKGAMMON -> "چیدمان استاندارد با کوبه و تاس قابل بررسی"
         GameKind.LUDO -> "سه شش پیاپی نوبت رو می‌سوزونه. مهره‌ها روی خونهٔ شروع هم زده می‌شن."
         GameKind.UNO -> "کارت هم‌رنگ یا هم‌شماره بازی کن و دستت رو خالی کن."
+        GameKind.HAFT -> "هم‌خال یا هم‌عدد بنداز. با هفت جریمه رو برگردون."
+        GameKind.JARIME -> "اول وسط، بعد روی دستهٔ بقیه و آخر روی دستهٔ خودت. جریمه از هر نفر یک کارت."
         GameKind.KHAJ -> if (size==4) "دو به دو · یارت روبه‌روته و امتیازتون مشترکه · تا ۶۲ امتیاز"
             else "چهاربرگ دونفره · جمع ۱۱، سور و هفت خاج · تا ۶۲ امتیاز"
         GameKind.HOKM -> when(size) {
@@ -257,7 +259,7 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
     })
     if (game.seats.first!=game.seats.last) Caption(if(game==GameKind.HOKM) "مدل حکم" else "تعداد بازیکن‌ها",true)
     if (game.seats.first!=game.seats.last) Wrap {
-        game.sizes.forEach { n ->
+        game.sizes.filter { variant.fits(it) }.forEach { n ->
             FilterChip(selected=size==n,onClick={size=n},label={
                 Text(when {
                     game==GameKind.HOKM && n==3 -> "۳ نفر · مردابادی"
@@ -266,6 +268,10 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
                 })
             })
         }
+    }
+    if(!data.modernCards && (game.traditional || variant.advanced)) {
+        Caption("این مدل به نسخهٔ تازهٔ سرور نیاز داره.")
+        return
     }
     if (game==GameKind.KHAJ && size==4 && !data.teamKhaj) {
         Caption("این سرور هنوز ۷ خاج تیمی رو پشتیبانی نمی‌کنه.",true)
@@ -285,13 +291,14 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
     if(data.variantsEnabled && game.goals(size).size>1) {
         Caption(when {
             game==GameKind.HOKM && size==3 -> "سقف بدهی"
+            game==GameKind.JARIME -> "تعداد بسته‌های ورق"
             game==GameKind.DOOZ -> "تا چند برد؟"
             else -> "تا چند امتیاز؟"
         },true)
         Wrap {
             game.goals(size).forEach { n ->
                 FilterChip(selected=goal==n,onClick={ goal=n },label={
-                    Text(if (n<=1) "تک‌دست" else n.toPersianDigits())
+                    Text(if(game==GameKind.JARIME) (if(n==0) "خودکار" else n.toPersianDigits()+" بسته") else if (n<=1) "تک‌دست" else n.toPersianDigits())
                 })
             }
         }
@@ -303,14 +310,14 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
     if(privateOnly!=true) GameModeRow("حریف تصادفی · دوستانه","بدون تغییر رتبه",Icons.Default.Public,ready) {
         send(Command(Op.QUEUE,game,size,variant=variant,goal=goal))
     }
-    val teams = game.hasTeams(size) && data.manualTeams
+    val teams = game.hasTeams(size,variant) && data.manualTeams
     if(privateOnly!=false) GameModeRow("ساخت اتاق و دعوت",
         if (teams) "دعوت دوستان و انتخاب هم‌تیمی قبل از شروع" else "ورود با کد یا دعوت مستقیم",
         Icons.Default.GroupAdd,ready) {
         send(Command(Op.HOST,game,size,variant=variant,goal=goal,value=if (teams) "teams" else ""))
     }
     if (!game.party) Small("جدول رتبه‌بندی",ready) { send(Command(Op.RANK,game)) }
-    if (privateOnly!=true && game.hasTeams(size)) Caption("در حریف‌یابی بعد از یک دقیقه، اگر دو نفر حاضر باشن بقیهٔ صندلی‌ها با ربات پر می‌شن و بازی بی‌رتبه می‌شه.")
+    if (privateOnly!=true && game.hasTeams(size,variant)) Caption("در حریف‌یابی بعد از یک دقیقه، اگر دو نفر حاضر باشن بقیهٔ صندلی‌ها با ربات پر می‌شن و بازی بی‌رتبه می‌شه.")
 
     if(privateOnly!=false) RoomCode(ready,send)
 }

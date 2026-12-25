@@ -346,7 +346,20 @@ private fun TouchCard(c:DeskCard,d:DeskState,m:DeskMotion,w:Dp,offset:Float,chos
             !allowed && d.enabled && d.phase==DeskPhase.PLAY -> .76f
             else -> 1f
         })) {
-            DeskFace(c,w,raised=lifted,marked=marked)
+            if(d.twoSided) {
+                var visible by remember(c.key) { mutableStateOf(c) }
+                val angle=remember(c.key) { Animatable(0f) }
+                LaunchedEffect(c) {
+                    if(visible!=c) {
+                        angle.animateTo(90f,tween(140))
+                        visible=c
+                        angle.snapTo(-90f)
+                    }
+                    angle.animateTo(0f,tween(160))
+                }
+                DeskFace(visible,w,Modifier.graphicsLayer { rotationY=angle.value; cameraDistance=12*density },
+                    raised=lifted,marked=marked)
+            } else DeskFace(c,w,raised=lifted,marked=marked)
             if(!marked&&c.key in d.fresh) Box(Modifier.align(Alignment.BottomEnd).padding(4.dp).size(10.dp)
                 .background(FeltGold,CircleShape).border(.7.dp,PipInk,CircleShape))
             if(allowed&&dragEnabled&&d.uno) Box(Modifier.align(Alignment.BottomCenter).offset(y=7.dp).size(5.dp)

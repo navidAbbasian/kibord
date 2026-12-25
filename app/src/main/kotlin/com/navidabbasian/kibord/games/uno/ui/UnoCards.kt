@@ -74,6 +74,9 @@ private val IndexShadow = Shadow(
 
 /** نشانه‌ی متنی گوشه (وایلد ساده به‌جای متن، دایره‌ی چهاررنگ می‌گیرد) */
 private fun cornerLabel(card: UnoCard): String? = when (card.kind) {
+    UnoKind.SHIFT -> "◐"
+    UnoKind.BATTERY -> "ϟ"
+    UnoKind.ASSIST -> "⇉"
     UnoKind.NUMBER -> card.number.toPersianDigits()
     UnoKind.SKIP -> "Ø"
     UnoKind.REVERSE -> "⇄"
@@ -182,9 +185,9 @@ fun UnoCardFace(
         }
 
         // عدد مرکزی: هم‌رنگ کارت با سایه‌ی تیره — مثل چاپ واقعی
-        if (card.kind == UnoKind.NUMBER) {
+        if (card.kind in listOf(UnoKind.NUMBER,UnoKind.SHIFT,UnoKind.BATTERY,UnoKind.ASSIST)) {
             Text(
-                text = card.number.toPersianDigits(),
+                text = cornerLabel(card).orEmpty(),
                 color = body,
                 style = TextStyle(
                     shadow = Shadow(

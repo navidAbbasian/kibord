@@ -21,7 +21,7 @@ import com.navidabbasian.kibord.games.uno.engine.UnoKind
 import com.navidabbasian.kibord.games.uno.ui.ColorPickerDialog
 import com.navidabbasian.kibord.protocol.*
 
-internal val GameKind.cardTable get() = this==GameKind.UNO || this==GameKind.HOKM || this==GameKind.SHELEM || this==GameKind.KHAJ
+internal val GameKind.cardTable get() = traditional || this==GameKind.UNO || this==GameKind.HOKM || this==GameKind.SHELEM || this==GameKind.KHAJ
 
 /** The deployed protocol exposes typed cards plus public captions for seat and score information.
  * Only moves in the current snapshot can be submitted. Captions never authorize an action. */
@@ -129,7 +129,7 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
         val zero=scene.top?.takeIf { g.variant==GameVariant.SEVEN_ZERO && it.kind==UnoKind.NUMBER &&
             it.number==0 && g.breakMillis==0 }
         val desk=DeskState(
-            game=CardGame.UNO,me=g.seat,turn=g.turn,names=names,
+            game=CardGame.UNO,me=g.seat,pairedUno=g.variant==GameVariant.RELAY,twoSided=g.variant==GameVariant.ECLIPSE,turn=g.turn,names=names,
             counts=names.indices.map { i->scene.table.getOrNull(i)?.substringAfter("·")?.trim()?.substringBefore(" ")?.toIntOrNull() },
             hand=cards,top=scene.top?.let { DeskCard(it) },color=color,
             direction=direction,legal=legal,enabled=mayPlay && wild==null,penalty=scene.unoPenalty,
@@ -142,6 +142,8 @@ private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(S
                 scene.pendingDraw>0 && g.variant==GameVariant.MIXED_STACK -> scene.pendingDraw.toPersianDigits()+" جریمه · مثبت دو یا چهار بنداز یا قبول کن"
                 scene.pendingDraw>0 && legal.isNotEmpty() -> scene.pendingDraw.toPersianDigits()+" جریمه · هم‌نوع بنداز یا قبول کن"
                 "keep" in keys -> "کارت تازه رو بازی کن یا نگه دار"
+                g.variant==GameVariant.RELAY -> "یار تو • "+names[(g.seat+2)%4]
+                scene.ability.isNotEmpty() -> scene.ability
                 else -> ""
             }
         )

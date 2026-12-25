@@ -267,6 +267,12 @@ fun KiBordApp() {
                 DoozGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
+        localGame(Routes.HAFT) {
+            com.navidabbasian.kibord.hub.LocalCards(true) { navController.popBackStack(Routes.HUB,false) }
+        }
+        localGame(Routes.JARIME) {
+            com.navidabbasian.kibord.hub.LocalCards(false) { navController.popBackStack(Routes.HUB,false) }
+        }
         localGame(Routes.KHAJ) {
             KhajGame(onExit = { navController.popBackStack(Routes.HUB, inclusive = false) })
         }

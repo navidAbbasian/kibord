@@ -17,7 +17,7 @@ internal enum class Category(val label:String) {
 }
 
 internal val playCatalog:List<GameInfo> = run {
-    val first=listOf("uno","backgammon","kalamz","ludo","esm_famil","hokm","dor","dooz","mafia","shelem","khaj","spy","nofoozi")
+    val first=listOf("uno","backgammon","kalamz","ludo","esm_famil","hokm","dor","dooz","mafia","shelem","khaj","haft","jarime","spy","nofoozi")
     (gameCatalog+moreGamesCatalog).filter { it.route!=null }.sortedBy {
         first.indexOf(it.id).takeIf { i -> i>=0 }?:Int.MAX_VALUE
     }
@@ -28,12 +28,14 @@ internal val GameInfo.kind:GameKind? get()=when(id) {
     else -> GameKind.entries.find { it.name.equals(id,true) }
 }
 internal val GameInfo.category get()=when(id) {
-    "uno","hokm","shelem","khaj" -> Category.CARDS
+    "uno","hokm","shelem","khaj","haft","jarime" -> Category.CARDS
     "backgammon","ludo","dooz" -> Category.BOARD
     else -> Category.PARTY
 }
 private val GameInfo.nearbySeats get()=when(id) {
     "uno","hokm","ludo","khaj" -> 2..4
+    "haft" -> 2..6
+    "jarime" -> 2..10
     "dooz","backgammon" -> 2..2
     "shelem" -> 4..4
     "kalamz" -> 4..20
@@ -62,8 +64,8 @@ internal fun GameInfo.seatsLabel(remote:Boolean=false):String {
 internal fun GameInfo.modes(count:Int=0,away:Boolean=false):List<PlayMode> = buildList {
     if(count==0 || (!away && count in nearbySeats && (!pairs || count%2==0))) {
         if(id !in listOf("uno","hokm","shelem","khaj","who_am_i","esm_famil","nofoozi","mafia")) add(PlayMode.PHONE)
-        if(count==0 && id in listOf("uno","hokm","shelem","khaj","ludo","dooz")) add(PlayMode.BOT)
-        if((kind!=null && id!="spy" && id!="khaj") || id=="who_am_i") add(PlayMode.LAN)
+        if(count==0 && id in listOf("uno","hokm","shelem","khaj","ludo","dooz","haft","jarime")) add(PlayMode.BOT)
+        if((kind!=null && kind?.traditional!=true && id!="spy" && id!="khaj") || id=="who_am_i") add(PlayMode.LAN)
     }
     kind?.let {
         if(count==0 || (away && count in it.sizes)) add(PlayMode.PRIVATE)

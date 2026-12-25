@@ -44,8 +44,9 @@ fun UnoWinnerScreen(
     val accent = LocalGameAccent.current
     val extras = kiExtras
     val winner = game.matchWinner ?: return
-    val winnerName = state.seatName(winner)
-    val humanWon = winner == state.mySeat
+    val winners=game.hands.indices.filter { game.allies(it,winner) }
+    val winnerName = winners.joinToString(" و ") { state.seatName(it) }
+    val humanWon = state.mySeat in winners
 
     ConfettiOverlay(modifier = Modifier.fillMaxSize())
 
@@ -97,14 +98,14 @@ fun UnoWinnerScreen(
                             text = state.seatName(seat),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (seat == winner) accent else MaterialTheme.colorScheme.onSurface,
+                            color = if (seat in winners) accent else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
                             text = "${game.totals[seat].toPersianDigits()} امتیاز",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Black,
-                            color = if (seat == winner) extras.gold else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (seat in winners) extras.gold else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -120,7 +121,7 @@ fun UnoWinnerScreen(
             scoreLines = (0 until game.players).map { seat ->
                 state.seatName(seat) to "${game.totals[seat].toPersianDigits()} امتیاز"
             },
-            winnerNames = listOf(winnerName),
+            winnerNames = winners.map { state.seatName(it) },
         )
         Spacer(modifier = Modifier.height(10.dp))
         KButton(text = "دوباره بازی! 🌈", onClick = onPlayAgain)

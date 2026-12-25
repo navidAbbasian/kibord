@@ -61,7 +61,7 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
     val startColor=game.phase==UnoPhase.CHOOSE_COLOR && game.turn==me && !state.dealing
     val mode=game.settings.mode.title
     val desk=DeskState(
-        game=CardGame.UNO,me=me,names=game.hands.indices.map(state::seatName),penalty=game.penalty,
+        game=CardGame.UNO,me=me,pairedUno=game.paired,twoSided=game.settings.mode==UnoMode.ECLIPSE,names=game.hands.indices.map(state::seatName),penalty=game.penalty,
         counts=game.hands.map { it.size },turn=game.turn,
         hand=remember(hand) { hand.map { DeskCard(it) } },legal=UnoEngine.legalPlays(game,me).mapTo(mutableSetOf()) { it.id.toString() },
         enabled=active&&pendingWild==null,
@@ -76,7 +76,7 @@ fun UnoTableScreen(state: UnoUiState,game: UnoState,viewModel: UnoViewModel) {
             active && game.pendingDraw>0 && game.settings.mode==UnoMode.MIXED_STACK -> "مثبت دو یا چهار بنداز یا جریمه رو بگیر"
             active && drawn!=null -> "کارت تازه رو بازی کن یا نگه دار"
             active && game.pendingDraw>0 -> "هم‌نوع بنداز یا جریمه رو قبول کن"
-            else -> ""
+            else -> if(active && !game.paired) game.status(me) else ""
         },
         top=DeskCard(game.topCard),color=game.currentColor,direction=game.direction,handAnim=state.handAnim,
         draw=if(active && (game.pendingDraw>0 || UnoEngine.canDraw(game,me))) DeskAction("draw",when {
@@ -218,7 +218,7 @@ private fun RoundOverOverlay(
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                BobbingEmoji(emoji = if (winner == state.mySeat) "🎉" else "🃏", fontSize = 44.sp)
+                BobbingEmoji(emoji = if (game.allies(winner,state.mySeat)) "🎉" else "🃏", fontSize = 44.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 StickerTitle(
                     text = "${state.seatName(winner)} دستش رو خالی کرد!",
@@ -237,14 +237,14 @@ private fun RoundOverOverlay(
                             text = state.seatName(seat),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (seat == winner) accent else MaterialTheme.colorScheme.onSurface,
+                            color = if (game.allies(seat,winner)) accent else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
                             text = "+${(game.roundScores?.get(seat) ?: 0).toPersianDigits()}",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Black,
-                            color = if (seat == winner) extras.success else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (game.allies(seat,winner)) extras.success else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(modifier = Modifier.width(14.dp))
                         Text(

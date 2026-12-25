@@ -35,6 +35,9 @@ private val examples = listOf(
         "روی هر رنگی می‌تونی بندازیش و رنگی رو که نفر بعد باید باهاش بازی کنه انتخاب کنی."),
     Example(UnoCard(6, UnoKind.NUMBER, UnoColor.YELLOW, 7), "هفت · تعویض دست",
         "فقط در حالت هفت‌صفر، یک نفر رو انتخاب کن تا همهٔ کارت‌های دستتون با هم عوض بشن."),
+    Example(UnoCard(8, UnoKind.SHIFT, UnoColor.BLUE), "ماه • دو رو", "رو و پشت همه عوض می‌شن. قرمز و سبز، زرد و آبی جابه‌جا می‌شن. شب مثبت دو سه کارت جریمه داره."),
+    Example(UnoCard(9, UnoKind.BATTERY, UnoColor.YELLOW), "صاعقه • جرقه", "عددها شارژ می‌دن. صاعقه شارژت رو مصرف می‌کنه و با شارژ کامل روی هر رنگی سه کارت جریمه داره."),
+    Example(UnoCard(10, UnoKind.ASSIST, UnoColor.GREEN), "پل • هم‌یار", "نوبت مستقیم به هم‌تیمی روبه‌رو می‌رسه."),
     Example(UnoCard(7, UnoKind.NUMBER, UnoColor.RED, 0), "صفر · گردش دست‌ها",
         "فقط در حالت هفت‌صفر، دست هر نفر در جهت فلش میز به نفر بعد می‌رسه."),
 )

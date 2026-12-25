@@ -71,7 +71,7 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                     DeskText(summary,12,FeltMuted,Modifier.padding(horizontal=8.dp))
                 } else if(playing && g.game==GameKind.UNO && g.goal>0) {
                     DeskText((scene.unoScores.getOrNull(g.seat)?:0).toPersianDigits()+" از "+g.goal.toPersianDigits(),12,FeltMuted,Modifier.padding(horizontal=7.dp))
-                } else if(playing && g.game.cardTable && g.game!=GameKind.UNO && g.game!=GameKind.KHAJ) {
+                } else if(playing && g.game.cardTable && !g.game.traditional && g.game!=GameKind.UNO && g.game!=GameKind.KHAJ) {
                     val scores=remember(g.seq,g.seat,scene.text) { PublicTable(g).scores }
                     val team=g.seat.mod(2)
                     if(scores.size==2) DeskText("ما "+scores[team].toPersianDigits()+" · اونا "+scores[1-team].toPersianDigits(),
@@ -123,7 +123,9 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                     color=when { g.seconds<=5 -> scheme.error; wood -> LineBlue; g.game.cardTable -> FeltGold; else -> brandAccent },
                     trackColor=scheme.onSurface.copy(alpha=.12f))
             }
-            if(g.game.cardTable && playing) key(g.id) { ArenaCardDesk(g,mayPlay,Modifier.weight(1f),play) }
+            if(g.game.traditional && playing)
+                com.navidabbasian.kibord.hub.OnlineTraditional(g,mayPlay && scene.moves.isNotEmpty(),Modifier.weight(1f)) { play(it,"") }
+            else if(g.game.cardTable && playing) key(g.id) { ArenaCardDesk(g,mayPlay,Modifier.weight(1f),play) }
             else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter) {
                 val boardWidth=when {
                     !playing -> 158.dp
@@ -145,6 +147,9 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                             }
                             if(g.game==GameKind.UNO && scene.unoGain.isNotEmpty())
                                 scene.unoScores.forEachIndexed { i,_ -> Caption(unoLine(g.players[i].name,scene,i)) }
+                            scene.fineTable?.penalties?.forEachIndexed { seat,total ->
+                                Caption(g.players[seat].name+" • "+total.toPersianDigits()+" جریمه")
+                            }
                             Caption(r.reason)
                             val delta = r.delta
                             val change = when {

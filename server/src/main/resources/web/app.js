@@ -15,7 +15,7 @@ const btn=(key,text,cls='')=>'<button type="button" class="'+cls+'" data-action=
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const fa=v=>esc(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])
 const avatar=(id,fallback='fox')=>'<img alt="" src="/play/avatar_'+(/^(fox|cat|bear|frog|lion|owl|duck|husky|panda)$/.test(id)?id:fallback)+'.webp">'
-const cards=cardDesk({btn,esc,fa,avatar,modal,notify,draw,move:(value,target='')=>{
+const cards=cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close:()=>dialog.close(),move:(value,target='')=>{
   const m=state.match
   if(!m || pending || !ready || m.paused || m.result)return
   dialog.close()
@@ -129,7 +129,7 @@ function lobby(){
 }
 function gameMenu(game){
   picked=modes.find(x=>x.game===game && x.preferred)
-  manual=false
+  manual=true
   goal=picked.defaultGoal
   modal(esc(picked.title),'<img class="cover" src="/play/banner_'+game.toLowerCase()+'.webp" alt="">'+
     btn('host',icon('host')+'بازی با دوست‌ها')+btn('quick',icon('quick')+'حریف‌یابی آنلاین','gold')+
@@ -198,15 +198,15 @@ function settings(){
   const variants=[...new Set(choices.map(x=>x.variant))]
   const chips=values=>'<div class="chips">'+values.join('')+'</div>'
   modal(esc(picked.title)+' · '+(mode==='host'?'میز خصوصی':'حریف‌یابی'),
-    (variants.length>1?chips(variants.map(v=>btn('variant-'+v,esc(choices.find(x=>x.variant===v).label),v===picked.variant?'chosen':''))):'')+
+    (variants.length>1?'<p>مدل بازی</p>'+chips(variants.map(v=>btn('variant-'+v,esc(choices.find(x=>x.variant===v).label),v===picked.variant?'chosen':''))):'')+
     '<p>'+esc(picked.hint)+'</p>'+
-    chips(sizes.filter(n=>choices.some(x=>x.size===n&&x.variant===picked.variant)).map(n=>{
+    '<p>'+(picked.game==='HOKM'?'مدل حکم':'تعداد بازیکن‌ها')+'</p>'+chips(sizes.filter(n=>choices.some(x=>x.size===n&&x.variant===picked.variant)).map(n=>{
       const label=variants.length===1?choices.find(x=>x.size===n).label:''
       return btn('size-'+n,fa(n)+' نفر '+esc(label),n===picked.size?'chosen':'')
     }))+
-    (picked.goals.length>1?chips(picked.goals.map(n=>btn('goal'+n,goalLabel(picked,n),n===goal?'chosen':''))):'')+
+    (picked.goals.length>1?'<p>'+(picked.game==='JARIME'?'تعداد بسته‌های ورق':picked.game==='HOKM'&&picked.size===3?'سقف بدهی':picked.game==='DOOZ'?'تا چند برد؟':'تا چند امتیاز؟')+'</p>'+chips(picked.goals.map(n=>btn('goal'+n,goalLabel(picked,n),n===goal?'chosen':''))):'')+
     (mode==='host'&&picked.teams?chips([btn('teams','انتخاب هم‌تیمی',manual?'chosen':''),btn('random','تیمی تصادفی',!manual?'chosen':'')]):'')+
-    (mode==='host'?btn('create','ساخت میز','gold'):btn('queue','بازی دوستانه','gold')+btn('ranked',user.isGuest?'ثبت‌نام برای بازی رتبه‌دار':'بازی رتبه‌دار')))
+    (mode==='host'?btn('create','ساخت اتاق و دعوت','gold'):btn('queue','حریف تصادفی · دوستانه','gold')+btn('ranked',user.isGuest?'ثبت‌نام برای بازی رتبه‌دار':'بازی رتبه‌دار')))
 }
 function startLocal(){
   disconnect()

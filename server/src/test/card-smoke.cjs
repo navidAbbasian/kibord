@@ -11,7 +11,7 @@ const base='http://127.0.0.1:18462/play/'
  p.on('pageerror',m=>{console.log(m.message);errors.push(m.message)})
  let state
  p.on('websocket',ws=>ws.on('framereceived',({payload})=>{state=JSON.parse(payload);if(state.note)console.log(state.note)}))
- const tap=key=>p.locator('[data-action="'+key+'"]').click()
+ const tap=key=>p.locator('[data-action="'+key+'"]').last().click()
  const wait=async fn=>{for(let i=0;i<200;i++){if(fn())return;await p.waitForTimeout(100)}throw Error('timeout '+fn)}
  const shot=async n=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+n+'.png',fullPage:true})}
  await p.goto(base)
@@ -54,7 +54,7 @@ const base='http://127.0.0.1:18462/play/'
          const btn=p.locator('dialog[open] [data-action^="desk:"]').first()
          if(await btn.count())await btn.click()
        }
-     }else await p.locator('.controls button').first().click()
+     }else await p.locator('.trumps button,.controls button,.pot button').first().click()
      await wait(()=>state.match.seq>seq)
    }
    if(game==='JARIME' && state.match.seat===0){

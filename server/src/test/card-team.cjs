@@ -12,7 +12,7 @@ const base='http://127.0.0.1:18462/play/'
    for(let i=0;i<4;i++){
      const p=await browsers[i%2].newPage({viewport:{width:375,height:760},isMobile:true,hasTouch:true})
      p.setDefaultTimeout(7500)
-     p.tapKey=k=>p.locator('[data-action="'+k+'"]').click()
+     p.tapKey=k=>p.locator('[data-action="'+k+'"]').last().click()
      p.on('websocket',w=>w.on('framereceived',({payload})=>{p.state=JSON.parse(payload)}))
      p.on('pageerror',e=>console.log(e.message))
      await p.goto(base)

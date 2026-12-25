@@ -15,12 +15,12 @@ class ArenaService internal constructor(
 ) {
     class Client(user: User, val extendedCards: Boolean = true, val variantsEnabled: Boolean = true, val draftEnabled: Boolean = true, val extraUno: Boolean = true,val modernCards:Boolean=true,
                  val processId:UUID?=null, val generation:Long=0,val fineVotes:Boolean=true,val web:Boolean=false, val webCardsEnabled:Boolean=false,
-                 val webBoardsEnabled:Boolean=false) {
+                 val webBoardsEnabled:Boolean=false, val webPartyEnabled:Boolean=false) {
         var user = user
             internal set
         fun supports(game: GameKind, size: Int, variant: GameVariant, goal: Int) =
             (!web || game==GameKind.DOOZ || (webCardsEnabled && game in webCards) ||
-                (webBoardsEnabled && game in webBoards)) && variant.fits(size) && (fineVotes || game!=GameKind.JARIME) && (modernCards || (!game.traditional && !variant.advanced)) &&
+                (webBoardsEnabled && game in webBoards) || (webPartyEnabled && game.party)) && variant.fits(size) && (fineVotes || game!=GameKind.JARIME) && (modernCards || (!game.traditional && !variant.advanced)) &&
             (draftEnabled || (game != GameKind.HOKM || size == 4) && (game != GameKind.KHAJ || size == 2)) &&
                 (extraUno || !variant.needsNewUnoRules) &&
                 (extendedCards || !game.requiresExtendedCards(size)) &&
@@ -564,7 +564,7 @@ class ArenaService internal constructor(
                 completedTurn(table,t)
             }
             seat in table.bots || table.auto == seat -> if (t>=table.botAt) {
-                val key = table.round.stepBot()
+                val key = table.round.stepBot(practice = seat in table.bots && table.game.party)
                 table.next(t,seat,key,automatic = table.auto == seat)
                 completedTurn(table,t)
             }

@@ -224,6 +224,7 @@ fun Application.module(deps: Deps) {
                 }
                 val browserCards = web && call.request.queryParameters["cards"]=="1"
                 val c = ArenaService.Client(user,processId=processId, webCardsEnabled=browserCards,
+                    webPartyEnabled=web && call.request.queryParameters["party"]=="1",
                     webBoardsEnabled=web && call.request.queryParameters["boards"]=="1",
                     generation=(if(web) call.request.queryParameters["generation"] else call.request.headers["X-KiBord-Generation"])?.toLongOrNull() ?: 0L,
                     web=web,

@@ -25,8 +25,9 @@ internal abstract class Round {
         require(view(seat).moves.any { it.key == key })
         apply(key, input)
     }
-    fun stepBot(): String {
-        val (key, input) = bot()
+    open fun practiceBot() = bot()
+    fun stepBot(practice: Boolean = false): String {
+        val (key, input) = if (practice) practiceBot() else bot()
         act(turn, key, if (key == "roll") FairRoll.nonce() else input)
         return key
     }

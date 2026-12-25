@@ -45,17 +45,17 @@ internal val webCards = setOf(GameKind.UNO, GameKind.HOKM, GameKind.SHELEM,
 private data class WebMode(
     val game: GameKind, val title: String, val size: Int, val variant: GameVariant,
     val label: String, val hint: String, val goals: List<Int>, val defaultGoal: Int,
-    val teams: Boolean, val preferred: Boolean,
+    val teams: Boolean, val preferred: Boolean, val party: Boolean,
 )
 
 internal val webBoards = setOf(GameKind.BACKGAMMON, GameKind.LUDO)
 
-private val webModes = (webCards + webBoards + GameKind.DOOZ).flatMap { game ->
+private val webModes = (webCards + webBoards + GameKind.DOOZ + GameKind.entries.filter { it.party }).flatMap { game ->
     game.sizes.flatMap { size ->
         game.variants.filter { it.fits(size) }.map { variant ->
             WebMode(game, game.title, size, variant, game.variantTitle(variant,size),
                 variant.hint, game.goals(size), game.defaultGoal(size), game.hasTeams(size,variant),
-                size == game.defaultSeats && variant == GameVariant.DEFAULT)
+                size == game.defaultSeats && variant == GameVariant.DEFAULT, game.party)
         }
     }
 }
@@ -63,6 +63,18 @@ private val webModes = (webCards + webBoards + GameKind.DOOZ).flatMap { game ->
 internal fun Route.webApp(deps:Deps) {
     get("/api/v1/web/modes") { call.respond(webModes) }
     get("/") { call.respondRedirect("/play/") }
+    get("/api/v1/web/avatars/{key}") {
+        val id=call.browserToken()?.let(deps.jwt::userIdOf)
+            ?: return@get call.respond(HttpStatusCode.Unauthorized)
+        val key=call.parameters["key"].orEmpty()
+        val jpeg=if (Avatar.isPhoto(key)) withContext(Dispatchers.IO) {
+            if (deps.users.findById(id)==null) null else deps.users.photo(key)
+        } else null
+        if (jpeg==null) return@get call.respond(HttpStatusCode.NotFound)
+        call.response.header(HttpHeaders.CacheControl,"private, no-store")
+        call.response.header("Cross-Origin-Resource-Policy","same-origin")
+        call.respondBytes(jpeg,ContentType.Image.JPEG)
+    }
     get("/api/v1/web/session") {
         call.response.header("Cache-Control","no-store")
         val id=call.browserToken()?.let(deps.jwt::userIdOf)

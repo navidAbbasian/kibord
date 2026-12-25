@@ -7,6 +7,29 @@ import com.navidabbasian.kibord.protocol.Validation
 
 /** Private submissions followed by blind peer review. Never send an author's name with a ballot. */
 internal class NamesRound(private val names: List<String>) : Round() {
+    // Dedicated practice seats only. Timeout substitutions keep their blank submission.
+    override fun practiceBot(): Pair<String,String> {
+        if (pages.size == names.size) return bot()
+        val sample = when (letter) {
+            'ب' -> "بهرام|باقری|بابل|باقالی پلو|به|ببر"
+            'پ' -> "پری|پورمحمدی|پردیس|پیتزا|پرتقال|پلنگ"
+            'ت' -> "ترانه|توکلی|تبریز|ته چین|توت|تمساح"
+            'ج' -> "جواد|جعفری|جهرم|جوجه کباب|جک فروت|جغد"
+            'د' -> "داریوش|داوری|دزفول|دلمه|دراگون فروت|دلفین"
+            'ر' -> "رها|رضایی|رشت|رشته پلو|رامبوتان|روباه"
+            'س' -> "سارا|سلیمی|سمنان|سوپ|سیب|سنجاب"
+            'ش' -> "شادی|شریفی|شیراز|شامی|شلیل|شیر"
+            'ع' -> "علی|عباسی|عسلویه|عدسی|عناب|عقاب"
+            'ف' -> "فرید|فرهادی|فومن|فسنجان|فیسالیس|فیل"
+            'ک' -> "کیان|کریمی|کرمان|کباب|کیوی|کبوتر"
+            'م' -> "مینا|مرادی|مشهد|ماکارونی|موز|میمون"
+            'ن' -> "نوید|نوری|نیشابور|نرگسی|نارنگی|نهنگ"
+            else -> "هما|هاشمی|همدان|هلیم|هلو|هدهد"
+        }
+        val omit = categories.indices.shuffled(shuffle).take(2)
+        return "submit" to sample.split('|').mapIndexed { i, word -> if (i in omit) "" else word }.joinToString("|")
+    }
+
     private val categories = listOf("اسم", "فامیل", "شهر", "غذا", "میوه", "حیوان")
     private val letter = "بپتجدرسشعفکمنه".random(shuffle)
     private val pages = mutableListOf<List<String>>()
@@ -150,6 +173,26 @@ internal class HiddenRound(private val kind: GameKind, private val names: List<S
                 phase==Phase.DISCUSS && !mafia -> listOf("سرنخ")
                 else -> emptyList()
             })
+    }
+
+    override fun practiceBot(): Pair<String,String> {
+        if (mafia || phase != Phase.DISCUSS || spy && turn in hidden) return bot()
+        val word = if (turn in hidden) pair.second else pair.first
+        val hints = when (word) {
+            "فرودگاه","ایستگاه","مترو","قطار","بندر","اسکله" -> "سفر بلیت مسافر"
+            "سینما","تئاتر","استودیو","آرایشگاه","سالن زیبایی" -> "نور صندلی نوبت"
+            "استخر","دریا","رودخانه","دریاچه","آبشار","چشمه","ساحل","جزیره","حمام","سونا" -> "آب خیس رطوبت"
+            "کافه","رستوران","پیتزافروشی","ساندویچی","چایخانه","قهوه‌خانه","آشپزخانه","مطبخ","نانوایی","قنادی" -> "طعم بو خوراکی"
+            "دانشگاه","مدرسه","مهدکودک","کتابخانه","کتابفروشی","دکه روزنامه" -> "کاغذ خواندن یادگیری"
+            "درمانگاه","بیمارستان","مطب","داروخانه","عطاری" -> "سلامتی درمان نسخه"
+            "باغ وحش","جنگل","مزرعه","گلخانه","پارک","باغ","حیاط","باغچه" -> "سبز طبیعت خاک"
+            "هتل","مسافرخانه","خوابگاه","پانسیون","مجتمع","آپارتمان" -> "اقامت اتاق تخت"
+            "بازار","پاساژ","بانک","صرافی","نمایشگاه","فروشگاه" -> "پول قیمت معامله"
+            "غار","تونل","کوهستان","تپه","بیابان","کویر" -> "مسیر سنگ سفر"
+            "شهربازی","سیرک","ورزشگاه","باشگاه" -> "هیجان تفریح تحرک"
+            else -> "فضا جایگاه محوطه"
+        }
+        return "clue" to hints.split(' ').filter { pair.first !in it && pair.second !in it }.random(shuffle)
     }
 
     override fun bot(): Pair<String, String> {

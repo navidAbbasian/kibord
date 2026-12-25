@@ -57,6 +57,35 @@ class PostgresIntegrationTest {
         assertEquals(initial.first,current().first)
     }
 
+    @Test fun browserAndNativeShareEveryPartyTable() {
+        val users=repo()
+        val arena=ArenaService(ArenaStore(ds),users)
+        val group=List(5) { i ->
+            val user=users.create("seat$i","نفر $i","hash",false)!!
+            ArenaService.Client(user,web=i==0,webPartyEnabled=i==0).also(arena::open)
+        }
+        val browser=group.first()
+        for (kind in GameKind.entries.filter { it.party }) {
+            val players=group.take(kind.defaultSeats)
+            val host=if(kind==GameKind.MAFIA || kind==GameKind.NAMES) browser else players.last()
+            arena.command(host,Command(Op.HOST,kind,players.size))
+            val join=Command(Op.JOIN,value=host.snapshot().queue!!.room)
+            players.filterNot { it===host }.forEach { arena.command(it,join) }
+            val views=players.map { it.snapshot().match!! }
+            assertEquals(1,views.map { it.id }.distinct().size)
+            assertFalse(views.first().ranked)
+            val actor=views.indexOfFirst { it.seat==it.turn }
+            val view=views[actor]
+            assertTrue(views.filter { it.seat!=it.turn }.all { it.scene.moves.isEmpty() && it.scene.inputs.isEmpty() })
+            val move=view.scene.moves.first().key
+            arena.command(players[actor],Command(Op.PLAY,id=view.id,seq=view.seq+1,value=move,
+                target=when(move) { "submit" -> "|||||"; "clue" -> "بزرگ"; else -> "" }))
+            assertTrue(players.all { it.snapshot().match!!.seq==view.seq+1 })
+            arena.command(browser,Command(Op.RESIGN,id=view.id))
+            players.forEach { arena.command(it,Command(Op.LEAVE,id=view.id)) }
+        }
+    }
+
     @Test fun delayedSocketCannotEvictFreshConnectionOrPauseItsSeat() {
         val users=repo()
         val arena=ArenaService(ArenaStore(ds),users)

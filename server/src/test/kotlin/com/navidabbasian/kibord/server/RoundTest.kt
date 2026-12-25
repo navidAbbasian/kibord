@@ -203,6 +203,23 @@ class RoundTest {
         assertEquals(p,s.turn)
     }
 
+    @Test fun partyPracticeDoesNotChangeAfkOrRevealWords() {
+        val names = NamesRound(listOf("a","b"))
+        assertEquals("|||||", names.bot().second)
+        names.stepBot(practice = true)
+        assertFalse(names.view(1).text.contains("داوری"))
+        names.stepBot()
+        assertTrue(names.view(1).text.contains("داوری"))
+        for (kind in GameKind.entries.filter { it.party }) repeat(10) {
+            val game = round(kind, List(kind.seats.last) { "p$it" })
+            var steps=0
+            while (game.winners == null) {
+                check(++steps < 600)
+                game.stepBot(practice = true)
+            }
+        }
+    }
+
     @Test fun party() {
         for (kind in GameKind.entries.filter { it.party }) {
             val g = round(kind, List(5) { "p$it" })

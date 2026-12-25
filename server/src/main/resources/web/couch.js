@@ -1,0 +1,55 @@
+// The same Kotlin engines as the server, with no socket, account or turn deadline.
+export async function tableSession({mode,goal,people,robots,render,shield,notify}){
+  const {LocalMatch}=await import('./offline.js')
+  const {game,variant}=mode
+  const core=new LocalMatch(game,variant,goal,people.join('|'))
+  const privacy=!robots&&!['DOOZ','JARIME','LUDO','BACKGAMMON'].includes(game)
+  const players=people.map((name,i)=>({name,avatar:['fox','owl','frog','lion','husky','cat','panda','bear','duck'][i%9],username:''}))
+  let seat=robots?0:core.turn,shown=-1,seq=0,job,dead=false,blocked=false,frame,until=0
+  const id='local-'+crypto.getRandomValues(new Uint32Array(2)).join('-')
+  const view=ms=>JSON.parse(core.view(seat,ms))
+  function later(fn,ms){clearTimeout(job);job=setTimeout(()=>{if(!dead)fn()},ms)}
+  function show(){
+    if(dead)return
+    const ms=Math.max(0,Math.ceil(until-performance.now()))
+    const won=ms?null:core.winners()
+    if(!robots&&!ms&&won==null)seat=core.turn
+    let scene=view(ms)
+    const fine=scene.fineTable,ballot=fine?.ballot
+    if(ballot&&!robots){
+      seat=ballot.voters.find(i=>![...ballot.yes,...ballot.no].includes(i))??seat
+      scene=view(ms)
+    }
+    blocked=!!ms||won!=null
+    if(privacy&&shown!==seat&&!blocked){
+      blocked=true
+      return shield(people[seat],()=>{shown=seat;show()})
+    }
+    const winners=won?won.split(',').map(Number):[]
+    const result=won==null?null:{winners,reason:winners.length?winners.map(i=>people[i]).join(' و ')+' برنده شد':'مساوی شد',replay:true,requested:[],coins:0}
+    frame={id,game,players,seat,turn:core.turn,scene,goal,variant,seq,chat:[],offline:true,shared:!robots,
+      seconds:0,breakMillis:ms,result,ranked:false}
+    render(frame)
+    if(result||ballot)return
+    if(ms)return later(show,Math.min(ms,ms>2000?ms-2000:1000))
+    if(core.pending)return act('@settle')
+    if(robots&&core.turn!==0)return later(()=>act('@bot'),game==='LUDO'?1500:game==='BACKGAMMON'?1120:900)
+  }
+  function act(key,input=''){
+    if(dead||frame?.result)return
+    const social=/^(fine|yes|no):/.test(key)
+    if(!social&&!key.startsWith('@')&&(blocked||seat!==core.turn||!frame.scene.moves.some(x=>x.key===key)))return
+    let actor=seat
+    if(!robots&&key.startsWith('fine:')){
+      const f=frame.scene.fineTable
+      const target=+key.split(':')[1]===f.number?f.turn:f.previous
+      actor=(target+1)%people.length
+    }
+    try{core.act(actor,key,input,robots)}catch(error){console.error(error);notify('این حرکت مجاز نیست');return}
+    clearTimeout(job)
+    seq++
+    until=performance.now()+core.pause
+    show()
+  }
+  return {start(){until=performance.now()+core.pause;show()},act,stop(){dead=true;clearTimeout(job)}}
+}

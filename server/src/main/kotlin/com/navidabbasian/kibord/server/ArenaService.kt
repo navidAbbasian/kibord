@@ -14,11 +14,11 @@ class ArenaService internal constructor(
     private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
     class Client(user: User, val extendedCards: Boolean = true, val variantsEnabled: Boolean = true, val draftEnabled: Boolean = true, val extraUno: Boolean = true,val modernCards:Boolean=true,
-                 val processId:UUID?=null, val generation:Long=0) {
+                 val processId:UUID?=null, val generation:Long=0,val fineVotes:Boolean=true) {
         var user = user
             internal set
         fun supports(game: GameKind, size: Int, variant: GameVariant, goal: Int) =
-            variant.fits(size) && (modernCards || (!game.traditional && !variant.advanced)) &&
+            variant.fits(size) && (fineVotes || game!=GameKind.JARIME) && (modernCards || (!game.traditional && !variant.advanced)) &&
             (draftEnabled || (game != GameKind.HOKM || size == 4) && (game != GameKind.KHAJ || size == 2)) &&
                 (extraUno || !variant.needsNewUnoRules) &&
                 (extendedCards || !game.requiresExtendedCards(size)) &&
@@ -68,6 +68,7 @@ class ArenaService internal constructor(
         var startsAt = t + round.breakMillis
         var deadline = startsAt + 30_000L
         var botAt = startsAt + 800
+        var voteEnd=0L
         var ending: Completed? = null
         var awards: Map<UUID,Award>? = null
         var ended = 0L
@@ -82,6 +83,7 @@ class ArenaService internal constructor(
                 deadline += pause
                 startsAt += pause
                 botAt += pause
+                voteEnd += pause
                 paused = null
             }
         }
@@ -452,7 +454,21 @@ class ArenaService internal constructor(
             table.ending != null -> emit(c,t,"نتیجه در حال ثبت است.")
             table.round.winners != null -> emit(c,t)
             cmd.op == Op.RESIGN && seat !in table.bots && table.round.competing(seat) -> forfeit(table,seat,"تسلیم",t)
-            cmd.op == Op.PLAY && t >= table.startsAt && table.auto == null && seat !in table.bots && table.away.isEmpty() && cmd.seq == table.seq+1 -> {
+            cmd.op == Op.PLAY && (t >= table.startsAt || (table.round is PenaltyRound &&
+                cmd.value.startsWith("fine:") && table.round.reviewable && table.startsAt-t<=2000)) && table.auto == null && seat !in table.bots && table.away.isEmpty() && cmd.seq == table.seq+1 -> {
+                val fine=table.round as? PenaltyRound
+                if(fine!=null && ':' in cmd.value) {
+                    // Ballots are keyed by turn. Concurrent voters can share the same play sequence.
+                    val voting=fine.voting
+                    fine.social(seat,cmd.value,table.bots)
+                    if(!voting) {
+                        table.startsAt=t
+                        table.voteEnd=t+25_000
+                    }
+                    if(!fine.voting) table.next(t,table.round.turn,"vote")
+                    publish(table,t)
+                    return
+                }
                 table.round.act(seat,cmd.value,cmd.target)
                 table.misses[seat] = 0
                 table.next(t,seat,cmd.value)
@@ -530,11 +546,17 @@ class ArenaService internal constructor(
                 }
             }
             t < table.startsAt -> return
+            table.round is PenaltyRound && table.round.voting -> if(t>=table.voteEnd) {
+                table.round.expire()
+                table.next(t,seat,"vote")
+                publish(table,t)
+            }
             seat in table.bots || table.auto == seat -> if (t>=table.botAt) {
                 val key = table.round.stepBot()
                 table.next(t,seat,key,automatic = table.auto == seat)
                 completedTurn(table,t)
             }
+            table.round is PenaltyRound -> return // Human draws, plays and handoffs are manual.
             t >= table.deadline -> {
                 if (++table.misses[seat] >= 3) {
                     finish(table,emptyList(),AFK_REASON,setOf(seat),t,inactive = seat)
@@ -578,7 +600,7 @@ class ArenaService internal constructor(
         val supported = table == null || c.supports(table.game,table.players.size,table.variant,table.goal)
         val state = ArenaState(c.wallet,ratings,wait,table?.takeIf { supported }?.let { view(c,it,t) },
             c.board,contacts,c.invitations,c.found,if (supported) note else "برای برگشت به میز بازی رو به‌روز کن.",
-            extendedCards = c.extendedCards, variantsEnabled = c.variantsEnabled,teamKhaj = c.draftEnabled, manualTeams = true, extraUno = c.extraUno,modernCards=c.modernCards)
+            extendedCards = c.extendedCards, variantsEnabled = c.variantsEnabled,teamKhaj = c.draftEnabled, manualTeams = true, extraUno = c.extraUno,modernCards=c.modernCards,fineVotes=c.fineVotes)
         if (!changedOnly || state!=c.previous) c.out.trySend(state)
         c.previous=state
     }
@@ -586,7 +608,11 @@ class ArenaService internal constructor(
     private fun view(c: Client,table: Table,t: Long): GameView {
         val seat=table.ids.indexOf(c.id)
         val missing=table.away.keys.minByOrNull { table.away.getValue(it)+table.grace[it] }
-        val deadline=if (missing==null) table.deadline else table.away.getValue(missing)+table.grace[missing]
+        val deadline=if (missing==null) when {
+            table.round is PenaltyRound && table.round.voting -> table.voteEnd
+            table.round is PenaltyRound -> t+30_000L
+            else -> table.deadline
+        } else table.away.getValue(missing)+table.grace[missing]
         val finish=table.awards?.get(c.id)?.let { award ->
             val result=requireNotNull(table.ending)
             val reason = if (result.inactive == null && table.ranked && award.change==null) result.reason+" · سقف بازی با حریف تکراری" else result.reason

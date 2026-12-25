@@ -32,11 +32,43 @@ fun WickedSeven.perform(key:String) {
 }
 
 @Serializable
-data class PenaltyFace(val turn:Int, val drawn:Card?, val center:List<Int>, val shown:List<Card?>, val penalties:List<Int>) {
-    fun keys()=if(drawn==null) listOf("draw") else (-center.size until shown.size).map { it.toString() }
+data class FineMotion(val id:Int,val actor:Int,val card:Card?,val to:Int?,val ms:Int,val payers:List<Int>)
+
+@Serializable
+data class FineBallot(val id:Int,val target:Int,val requester:Int,val voters:List<Int>,
+                      val yes:List<Int> = emptyList(),val no:List<Int> = emptyList()) {
+    val required get()=voters.size/2+1
 }
-fun PenaltyTable.face() = PenaltyFace(turn,drawn,center.toList(),shown.map { it.lastOrNull() },penalties.toList())
+
+@Serializable
+data class PenaltyFace(val turn:Int, val drawn:Card?, val center:List<Int>, val shown:List<Card?>, val penalties:List<Int>,
+    val number:Int=0,val placed:Boolean=false,val challenged:List<Int> = emptyList(),
+    val ballot:FineBallot?=null,val motion:FineMotion?=null,val tops:List<Card?> = emptyList(),val manual:Boolean=false) {
+    fun keys()=when {
+        ballot!=null -> emptyList()
+        placed -> listOf("done")
+        drawn==null -> listOf("draw")
+        else -> (-center.size until shown.size).map { it.toString() }
+    }
+    fun targets(seat:Int) = listOf(number,number-1).filter {
+        manual && ballot==null && it>=0 && it !in challenged && it%shown.size!=seat
+    }
+}
+fun PenaltyTable.face() = PenaltyFace(turn,drawn,center.toList(),shown.map { it.lastOrNull() },penalties.toList(),
+    number,placed,challenged,ballot,motion,tops.toList(),true)
 fun PenaltyTable.perform(key:String) {
     require(key in face().keys())
-    if(key=="draw") draw() else place(key.toInt())
+    when(key) {
+        "draw" -> draw()
+        "done" -> finishTurn()
+        else -> place(key.toInt())
+    }
+}
+fun PenaltyTable.social(seat:Int,key:String,bots:Set<Int> = emptySet()) {
+    val id=key.substringAfter(':').toInt()
+    when(key.substringBefore(':')) {
+        "fine" -> requestFine(seat,id,bots)
+        "yes","no" -> vote(seat,id,key.startsWith("yes:"))
+        else -> throw IllegalArgumentException()
+    }
 }

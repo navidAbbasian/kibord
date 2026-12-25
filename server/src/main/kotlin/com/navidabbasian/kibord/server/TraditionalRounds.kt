@@ -23,7 +23,12 @@ internal class PenaltyRound(seats:Int,decks:Int,fine:Int):Round() {
         val face=game.face()
         return Scene(game.event,options(seat){face.keys().map { Choice(it,it) }},fineTable=face)
     }
-    override fun continuesTurn(key:String)=key=="draw"
-    override fun bot()=(if(game.drawn==null) "draw" else game.destinations().first().toString()) to ""
+    override val breakMillis get()=game.pauseMs
+    val reviewable get()=game.placed && game.motion?.to!=null
+    val voting get()=game.ballot!=null
+    fun social(seat:Int,key:String,bots:Set<Int>)=game.social(seat,key,bots)
+    fun expire()=game.reject()
+    override fun continuesTurn(key:String)=key!="done"
+    override fun bot()=(if(game.placed) "done" else if(game.drawn==null) "draw" else game.destinations().first().toString()) to ""
     override fun apply(key:String,input:String)=game.perform(key)
 }

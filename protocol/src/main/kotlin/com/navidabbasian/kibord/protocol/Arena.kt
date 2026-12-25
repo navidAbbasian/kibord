@@ -225,6 +225,7 @@ object FairRoll {
     val manualTeams: Boolean = false,
     val extraUno: Boolean = false,
     val modernCards:Boolean=false,
+    val fineVotes:Boolean=false,
 )
 
 object ArenaWire {

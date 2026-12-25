@@ -218,6 +218,7 @@ fun Application.module(deps: Deps) {
                     extendedCards = call.request.headers["X-KiBord-Cards"] == "2",
                     extraUno = call.request.headers["X-KiBord-Uno"] == "2",
                     variantsEnabled = call.request.headers["X-KiBord-Variants"] == "1",
+                    fineVotes = call.request.headers["X-KiBord-Fine"] == "1",
                     modernCards = call.request.headers["X-KiBord-Modern"] == "1",
                     draftEnabled = call.request.headers["X-KiBord-Draft"] == "1")
                 val handle = deps.connections.add(user.id,this)

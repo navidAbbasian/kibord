@@ -131,6 +131,8 @@ class RoundTest {
         assertTrue(runCatching { table.act(0,"-17") }.isFailure)
         assertEquals(16,table.view(0).fineTable!!.center.size)
         table.stepBot()
+        assertTrue(table.view(0).fineTable!!.placed)
+        table.stepBot()
         assertEquals(1,table.turn)
     }
 

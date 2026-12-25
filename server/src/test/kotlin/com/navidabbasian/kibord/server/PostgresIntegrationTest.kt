@@ -110,14 +110,63 @@ class PostgresIntegrationTest {
         val live=listOf(host,back,group[2])
         repeat(3) {
             val actor=live.single { it.snapshot().match!!.let { m -> m.seat==m.turn } }
-            repeat(2) {
+            repeat(3) {
+                t+=3500
+                arena.tick()
                 val m=actor.snapshot().match!!
                 val key=m.scene.moves.first().key
                 arena.command(actor,Command(Op.PLAY,id=m.id,seq=m.seq+1,value=key))
                 assertEquals(m.seq+1,actor.snapshot().match!!.seq)
             }
         }
-        assertEquals(6,back.snapshot().match!!.seq)
+        assertEquals(9,back.snapshot().match!!.seq)
+    }
+
+    @Test fun fineTableWaitsForHumansAndCountsVotesBySocketSeat() {
+        val users=repo()
+        var t=0L
+        val arena=ArenaService(ArenaStore(ds),users){t}
+        val clients=List(4) { ArenaService.Client(users.create("fine$it","f$it","hash",false)!!).also(arena::open) }
+        val host=clients.first()
+        arena.command(host,Command(Op.HOST,GameKind.JARIME,4))
+        val code=host.snapshot().queue!!.room
+        clients.drop(1).forEach { arena.command(it,Command(Op.JOIN,value=code)) }
+        val seats=clients.sortedBy { it.snapshot().match!!.seat }
+        fun state()=host.snapshot().match!!
+        fun send(i:Int,key:String) {
+            val m=state()
+            arena.command(seats[i],Command(Op.PLAY,id=m.id,seq=m.seq+1,value=key))
+        }
+        fun waitFor(ms:Long) { t+=ms; arena.tick() }
+        waitFor(100_000)
+        assertEquals(0,state().seq)
+        send(0,"draw")
+        send(0,"1")
+        assertEquals(1,state().seq)
+        waitFor(1600)
+        send(0,"1")
+        send(0,"done")
+        assertEquals(0,state().turn)
+        waitFor(3100)
+        send(0,"done")
+        waitFor(1000)
+        send(2,"fine:0")
+        send(1,"yes:0")
+        send(1,"yes:0")
+        assertEquals(listOf(1),state().scene.fineTable!!.ballot!!.yes)
+        send(3,"yes:0")
+        assertEquals(1,state().scene.fineTable!!.penalties[0])
+        waitFor(3000)
+        send(1,"draw")
+        waitFor(1500)
+        send(1,"0")
+        waitFor(1100)
+        send(2,"fine:1")
+        assertNotNull(state().scene.fineTable!!.ballot)
+        waitFor(26_000)
+        assertNull(state().scene.fineTable!!.ballot)
+        assertEquals(1,state().scene.fineTable!!.penalties.sum())
+        assertEquals(1,state().turn)
     }
 
     @Test fun newTablesAcceptFullRoomsAndProtectLegacyClients() {

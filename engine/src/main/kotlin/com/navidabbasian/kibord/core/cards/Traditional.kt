@@ -110,10 +110,11 @@ class PenaltyTable(val seats:Int, val decks:Int=(seats+3)/4, val fine:Int=1,
         }
     }
     fun draw() {
-        check(winner==null && drawn==null)
+        check(winner==null && drawn==null && !placed && ballot==null)
         recycle(turn)
         drawn=if(stock[turn].isEmpty()) shown[turn].removeLast() else stock[turn].removeLast()
         event=drawn!!.persianName
+        animate(drawn,null,1500)
     }
     private fun Card.value()=if(rank==Rank.ACE) 1 else rank.order
     // Negative destinations identify the matching suit stack on the table.
@@ -124,30 +125,93 @@ class PenaltyTable(val seats:Int, val decks:Int=(seats+3)/4, val fine:Int=1,
         return shown.indices.filter { it!=turn && shown[it].lastOrNull()?.value()==c.value()-1 }
             .ifEmpty { listOf(turn) }
     }
+    // Each turn remains challengeable until the following player finishes.
+    var number=0
+        private set
+    var placed=false
+        private set
+    var ballot:FineBallot?=null
+        private set
+    var challenged=emptyList<Int>()
+        private set
+    var motion:FineMotion?=null
+        private set
+    var pauseMs=0
+        private set
+    val tops=MutableList<Card?>(center.size) { null }
+    private fun animate(card:Card?,to:Int?,ms:Int,payers:List<Int> = emptyList(),actor:Int=turn) {
+        motion=FineMotion((motion?.id?:0)+1,actor,card,to,ms,payers)
+        pauseMs=ms
+    }
     fun place(destination:Int) {
+        check(ballot==null && !placed)
         val c=checkNotNull(drawn)
-        val allowed=destinations()
-        val correct=destination in allowed
-        val dest=if(correct) destination else allowed.first()
-        if(dest<0) center[-1-dest]++ else shown[dest].add(c)
+        require(destination in -center.size until seats)
+        // Do not redirect a mistaken play or infer a penalty from it.
+        if(destination<0) {
+            val i=-1-destination
+            center[i]++
+            tops[i]=c
+        } else shown[destination].add(c)
         drawn=null
-        event=c.persianName+if(dest<0) " روی زمین" else " روی دستهٔ نفر ${dest+1}"
-        if(!correct) {
-            var paid=0
-            for(i in stock.indices) if(i!=turn) repeat(fine) {
+        placed=true
+        event=c.persianName+if(destination<0) " روی زمین" else " روی دستهٔ نفر ${destination+1}"
+        animate(c,destination,3000)
+    }
+    fun finishTurn() {
+        check(placed && ballot==null && winner==null)
+        recycle(turn)
+        if(size(turn)==0) winner=turn else {
+            number++
+            challenged=challenged.filter { it>=number-1 }
+            turn=(turn+1)%seats
+            placed=false
+            event="نوبت نفر ${turn+1}"
+            animate(null,null,900)
+        }
+    }
+    fun requestFine(by:Int,id:Int,bots:Set<Int> = emptySet()) {
+        val target=id.mod(seats)
+        require(winner==null && ballot==null && id>=0 && id in number-1..number && id !in challenged)
+        val voters=stock.indices.filter { it!=target && it !in bots }
+        require(by in voters)
+        challenged=challenged+id
+        ballot=FineBallot(id,target,by,voters)
+        event="رأی‌گیری برای نفر ${target+1}"
+        pauseMs=0
+    }
+    fun vote(by:Int,id:Int,yes:Boolean) {
+        val b=requireNotNull(ballot)
+        require(b.id==id && by in b.voters && by !in b.yes && by !in b.no)
+        val next=if(yes) b.copy(yes=b.yes+by) else b.copy(no=b.no+by)
+        ballot=next
+        if(next.yes.size>=b.required) {
+            ballot=null
+            val paid=mutableListOf<Int>()
+            for(i in stock.indices) if(i!=b.target) repeat(fine) {
                 recycle(i)
+                // Never remove a player's last card, including a card in flight.
                 if(size(i)>1 && stock[i].isNotEmpty()) {
-                    stock[turn].add(0,stock[i].removeLast())
-                    paid++
+                    stock[b.target].add(0,stock[i].removeLast())
+                    paid+=i
                 }
             }
-            penalties[turn]++
-            event="نفر ${turn+1} جریمه شد • $paid کارت بیشتر • "+event
-        }
-        recycle(turn)
-        if(size(turn)==0) winner=turn else turn=(turn+1)%seats
+            penalties[b.target]++
+            event="جریمهٔ نفر ${b.target+1} تصویب شد • ${paid.size} کارت"
+            animate(null,null,2500,paid,b.target)
+        } else if(b.voters.size-next.no.size<b.required) reject()
+    }
+    fun reject() {
+        check(ballot!=null)
+        ballot=null
+        event="جریمه رأی نیاورد"
+        animate(null,null,1300)
     }
     fun auto() {
-        if(drawn==null) draw() else place(destinations().first())
+        when {
+            placed -> finishTurn()
+            drawn==null -> draw()
+            else -> place(destinations().first())
+        }
     }
 }

@@ -18,7 +18,7 @@ internal class ArenaSocket(token: String, url: String = "${Endpoints.socket}/ws/
         Request.Builder().url(url)
             .header("X-KiBord-Process",processId)
             .header("X-KiBord-Generation",generation.incrementAndGet().toString())
-            .header("X-KiBord-Draft","1").header("X-KiBord-Cards","2").header("X-KiBord-Variants","1").header("X-KiBord-Uno","2").header("X-KiBord-Modern","1").header("Authorization","Bearer $token").build(),
+            .header("X-KiBord-Draft","1").header("X-KiBord-Cards","2").header("X-KiBord-Variants","1").header("X-KiBord-Uno","2").header("X-KiBord-Modern","1").header("X-KiBord-Fine","1").header("Authorization","Bearer $token").build(),
         object : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket,text: String) {
                 val state = runCatching { ArenaWire.state(text) }.getOrNull()

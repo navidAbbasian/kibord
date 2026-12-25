@@ -170,11 +170,17 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
                 .verticalScroll(if(main && tab==HubTab.HOME) scroll else otherScroll)
                 .padding(horizontal=if(main) 11.dp else 16.dp).padding(top=6.dp,bottom=20.dp),
                 horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(9.dp)) {
-                if(needsLogin || tab==HubTab.TABLES) {
+                if(needsLogin || tab==HubTab.TABLES || ui.stopped!=null) {
                     if(!ui.connected && user!=null) {
                         if(ui.stopped==null) LinearProgressIndicator(Modifier.fillMaxWidth())
                         Caption(ui.stopped?:"در حال اتصال به سرور…")
-                        if(ui.stopped!=null) Action("بازگشت به حساب") { show(Page.ACCOUNT) }
+                        if(ui.stopped!=null && ui.stopped!="deleted") {
+                            Action("اتصال دوباره و برگشت به میز",primary=true) {
+                                show(Page.ACTIVE)
+                                vm?.reconnect()
+                            }
+                            Action("بازگشت به حساب") { show(Page.ACCOUNT) }
+                        }
                     }
                     data.note?.let { Caption(it,true) }
                 }

@@ -15,7 +15,10 @@ internal class ArenaSocket(token: String, url: String = "${Endpoints.socket}/ws/
     private var last: GameView? = null
     @Volatile private var sent: String? = null
     private val socket = http.newWebSocket(
-        Request.Builder().url(url).header("X-KiBord-Draft","1").header("X-KiBord-Cards","2").header("X-KiBord-Variants","1").header("X-KiBord-Uno","2").header("X-KiBord-Modern","1").header("Authorization","Bearer $token").build(),
+        Request.Builder().url(url)
+            .header("X-KiBord-Process",processId)
+            .header("X-KiBord-Generation",generation.incrementAndGet().toString())
+            .header("X-KiBord-Draft","1").header("X-KiBord-Cards","2").header("X-KiBord-Variants","1").header("X-KiBord-Uno","2").header("X-KiBord-Modern","1").header("Authorization","Bearer $token").build(),
         object : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket,text: String) {
                 val state = runCatching { ArenaWire.state(text) }.getOrNull()
@@ -65,6 +68,9 @@ internal class ArenaSocket(token: String, url: String = "${Endpoints.socket}/ws/
     }
 
     private companion object {
+        // Ephemeral ordering for overlapping reconnects, never an authentication credential.
+        val processId=java.util.UUID.randomUUID().toString()
+        val generation=java.util.concurrent.atomic.AtomicLong()
         val http by lazy {
             OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
                 .connectTimeout(8,TimeUnit.SECONDS).pingInterval(4,TimeUnit.SECONDS).build()

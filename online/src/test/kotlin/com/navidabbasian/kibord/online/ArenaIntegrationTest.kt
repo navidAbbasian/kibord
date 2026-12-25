@@ -56,6 +56,39 @@ class ArenaIntegrationTest {
                     assertTrue(lobby.extendedCards)
                     assertTrue(lobby.variantsEnabled)
                 }
+                // An invited player reconnects using the account, without reusing the spent code.
+                run {
+                    val host=sockets[0]
+                    val guest=sockets[1]
+                    host.send(Command(Op.FRIEND,target="person1"))
+                    guest.until { it.contacts.requests.any { p -> p.username=="person0" } }
+                    guest.send(Command(Op.ACCEPT,target="person0"))
+                    host.until { it.contacts.friends.any { p -> p.username=="person1" } }
+                    host.send(Command(Op.HOST,GameKind.HAFT,3))
+                    val room=host.until { it.queue!=null }.queue!!.room
+                    host.send(Command(Op.INVITE,target="person1"))
+                    val invitation=guest.until { it.invitations.isNotEmpty() }.invitations.single()
+                    guest.send(Command(Op.JOIN,value=invitation.code))
+                    host.until { it.queue?.ready==2 }
+                    sockets[2].send(Command(Op.JOIN,value=room))
+                    val initial=guest.until { it.match!=null }.match!!
+                    guest.close()
+                    host.until { it.match?.paused!=null }
+                    val back=connect(1)
+                    sockets[1]=back
+                    val live=back.until { it.match?.id==initial.id }.match!!
+                    assertEquals(initial.seat,live.seat)
+                    assertEquals(initial.scene.seven,live.scene.seven)
+                    host.until { it.match?.id==initial.id && it.match?.paused==null }
+                    back.send(Command(Op.QUICK,id=initial.id,value=ArenaWire.phrases.first()))
+                    host.until { it.match?.chat?.isNotEmpty()==true }
+                    back.send(Command(Op.RESIGN,id=initial.id))
+                    sockets.take(3).forEach { client ->
+                        client.until { it.match?.result!=null }
+                        client.send(Command(Op.LEAVE,id=initial.id))
+                        client.until { it.match==null }
+                    }
+                }
                 for (variant in GameVariant.entries.filter { it.game!=null }) {
                     // Each room opens, plays and closes on the same socket. Respect the 40/5s server budget.
                     delay(500)

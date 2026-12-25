@@ -47,7 +47,7 @@ internal fun ArenaScreen(user: UserDto,account: AccountViewModel,manage: () -> U
             account.logout()
         }
     }
-    ArenaContent(user,ui,vm::send,exit={ vm.leave(); exit() },manage={ vm.leave(); manage() })
+    ArenaContent(user,ui,vm::send,retry=vm::reconnect,exit={ vm.leave(); exit() },manage={ vm.leave(); manage() })
 }
 
 @Composable
@@ -91,7 +91,7 @@ internal fun Wrap(content: @Composable FlowRowScope.() -> Unit) {
 }
 
 @Composable
-internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, exit: () -> Unit, manage: () -> Unit = exit, minimize:(()->Unit)?=null) {
+internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, exit: () -> Unit, manage: () -> Unit = exit, minimize:(()->Unit)?=null, retry:(()->Unit)?=null) {
     var page by rememberSaveable { mutableStateOf(LobbyPage.HOME) }
     var selected by rememberSaveable { mutableStateOf(GameKind.DOOZ) }
     var resign by remember { mutableStateOf(false) }
@@ -159,6 +159,8 @@ internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, e
                 if (!ui.connected) {
                     if (ui.stopped==null) LinearProgressIndicator(Modifier.fillMaxWidth())
                     Caption(if (ui.stopped=="deleted") "حساب حذف شد." else ui.stopped ?: "در حال اتصال به سرور…")
+                    if (ui.stopped!=null && ui.stopped!="deleted" && retry!=null)
+                        Action("اتصال دوباره و برگشت به میز",primary=true,click=retry)
                     if (ui.stopped!=null) Action("بازگشت به حساب",click=manage)
                 }
                 data.note?.let { Caption(it,true) }

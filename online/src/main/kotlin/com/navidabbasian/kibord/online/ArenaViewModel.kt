@@ -37,7 +37,7 @@ class ArenaViewModel internal constructor(private val connect: () -> ArenaSocket
                 connection = socket
                 try {
                     var snapshot = withTimeoutOrNull(12_000) { socket.receive() }
-                    while (snapshot != null) {
+                    while (isActive && connection===socket && snapshot != null) {
                         if (snapshot.terminal) {
                             current.value = ArenaUi(stopped = snapshot.note ?: "اتصال پایان یافت.")
                             return@launch
@@ -64,6 +64,11 @@ class ArenaViewModel internal constructor(private val connect: () -> ArenaSocket
         if (!ui.ready) return
         if (connection?.send(request) == true) current.value = ui.copy(pending = true)
         else connection?.close()
+    }
+
+    fun reconnect() {
+        stop()
+        start()
     }
 
     fun stop() {

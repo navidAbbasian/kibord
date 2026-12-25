@@ -96,7 +96,7 @@ import com.navidabbasian.kibord.core.ui.components.TicketCard
 
 /** ناوبری سطح بالا: هاب و مقصد هر بازی */
 @Composable
-fun KiBordApp() {
+fun KiBordApp(invitation:String?=null,consume:()->Unit={}) {
     val navController = rememberNavController()
     val sound = LocalSoundManager.current
 
@@ -162,7 +162,7 @@ fun KiBordApp() {
     ) {
         composable(Routes.HUB) {
             LaunchedEffect(Unit) { sound?.switchMusic(MusicTrack.HUB) }
-            HubShell(onOpenGame = { route -> navController.navigate(route) })
+            HubShell(invitation,consume,onOpenGame = { route -> navController.navigate(route) })
         }
         composable(Routes.TEAM_PICKER) {
             LaunchedEffect(Unit) { sound?.switchMusic(MusicTrack.HUB) }

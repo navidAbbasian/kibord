@@ -31,6 +31,19 @@ import com.navidabbasian.kibord.core.ui.theme.KiStyle
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val invitation=androidx.compose.runtime.mutableStateOf<String?>(null)
+    private fun readInvitation(source:android.content.Intent?) {
+        val uri=source?.data ?: return
+        if(uri.scheme=="kibord" && uri.host=="join") {
+            invitation.value=uri.pathSegments.singleOrNull()?.uppercase()?.takeIf { it.matches(Regex("[A-Z]{6}")) }
+        }
+    }
+
+    override fun onNewIntent(intent:android.content.Intent) {
+        super.onNewIntent(intent)
+        readInvitation(intent)
+    }
+
 
     private lateinit var soundManager: SoundManager
     private lateinit var settingsRepository: SettingsRepository
@@ -38,6 +51,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        if(savedInstanceState==null) readInvitation(intent)
         soundManager = SoundManager(this)
         settingsRepository = SettingsRepository(this)
 
@@ -85,7 +99,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
                     ) {
-                        KiBordApp()
+                        KiBordApp(invitation.value) { invitation.value=null }
                     }
                 }
             }

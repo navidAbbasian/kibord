@@ -40,14 +40,14 @@ private enum class Sheet { MENU, JOIN, NEARBY, GROUP, GAME, RULES, TOGETHER }
 private const val RECENT="recent_games"
 
 @Composable
-fun HubShell(onOpenGame:(String)->Unit) {
+fun HubShell(invitation:String?,consume:()->Unit,onOpenGame:(String)->Unit) {
     val application=LocalContext.current.applicationContext as Application
     val account=viewModel<AccountViewModel> { AccountViewModel(application) }
-    AvatarScope(account) { HubContent(account,onOpenGame) }
+    AvatarScope(account) { HubContent(account,onOpenGame,invitation,consume) }
 }
 
 @Composable
-private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
+private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invitation:String?,consume:()->Unit) {
     val application=LocalContext.current.applicationContext as Application
     val state by account.state.collectAsStateWithLifecycle()
     val user=state.user
@@ -72,6 +72,15 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
     val recent=history.mapNotNull { id-> playCatalog.find { it.id==id } }
     val activeKind=data.match?.game?:data.queue?.game
     val active=playCatalog.find { it.kind!=null && it.kind==activeKind }
+    var roomCode by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(invitation) {
+        if(invitation!=null) {
+            roomCode=invitation
+            sheet=null
+            page=Page.ROOM
+            consume()
+        }
+    }
     val needsLogin=page!=Page.MAIN || tab==HubTab.PEOPLE
     val ranking=data.standings
     val rankVisible=ranking!=null && page in listOf(Page.RANK,Page.MATCH,Page.PRIVATE,Page.PROFILE)
@@ -199,7 +208,7 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit) {
                         Action("مدیریت حساب") { show(Page.ACCOUNT) }
                     }
                     page==Page.SHOP -> Shop(data.wallet,ui.ready,send)
-                    page==Page.ROOM -> RoomCode(ui.ready,send)
+                    page==Page.ROOM -> RoomCode(ui.ready,send,roomCode)
                     page==Page.RANK -> {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                         if(ui.ready) Small("دریافت جدول") { send(Command(Op.RANK,overall=true)) }

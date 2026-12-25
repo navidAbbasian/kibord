@@ -211,10 +211,10 @@ internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, e
 }
 
 @Composable
-internal fun RoomCode(ready: Boolean,send: (Command)->Unit) {
-    var code by rememberSaveable { mutableStateOf("") }
+internal fun RoomCode(ready: Boolean,send: (Command)->Unit,initialCode:String="") {
+    var code by rememberSaveable(initialCode) { mutableStateOf(initialCode) }
     ArenaPanel {
-        OutlinedTextField(code,{code=it.uppercase().filter { letter -> letter in 'A'..'Z' }.take(6)},
+        OutlinedTextField(code,{code=it.substringAfterLast("room=").substringBefore("&").uppercase().filter { letter -> letter in 'A'..'Z' }.take(6)},
             label={Text("کد شش‌حرفی اتاق")},singleLine=true,shape=kiShape(16.dp),modifier=Modifier.fillMaxWidth(),
             textStyle=MaterialTheme.typography.titleLarge.copy(textDirection=TextDirection.Ltr,letterSpacing=3.sp),
             keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Ascii))
@@ -366,6 +366,16 @@ private fun ArenaWaiting(q: QueueView,contacts: Contacts,ready: Boolean,send: (C
         if (q.room.isNotEmpty()) {
             SelectionContainer { Text(q.room,style=MaterialTheme.typography.headlineLarge,letterSpacing=5.sp,
                 color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Black) }
+            if(q.game==GameKind.DOOZ) {
+                val context=androidx.compose.ui.platform.LocalContext.current
+                Small("اشتراک لینک با آیفون یا اندروید") {
+                    val share=android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type="text/plain"
+                        putExtra(android.content.Intent.EXTRA_TEXT,"https://play.filamid.ir/play/?room="+q.room)
+                    }
+                    context.startActivity(android.content.Intent.createChooser(share,"دعوت به میز دوز"))
+                }
+            }
             if (q.teamToken.isNotEmpty()) PrivateTeams(q,ready,send)
             else if (q.avatars.any { it.isNotBlank() }) {
                 Wrap {

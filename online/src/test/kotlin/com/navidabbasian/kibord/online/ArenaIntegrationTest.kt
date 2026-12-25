@@ -115,7 +115,10 @@ class ArenaIntegrationTest {
                 for ((kind,count) in games) {
                     val players = sockets.take(count).toMutableList()
                     players.forEach { it.send(Command(Op.QUEUE,kind,count,ranked=true)) }
-                    val views = players.map { s -> s.until { it.match?.game==kind }.match!! }
+                    // An opening draw penalty temporarily hides moves on every seat.
+                    val views = players.map { socket ->
+                        socket.until { it.match?.let { game -> game.game==kind && game.breakMillis==0 } == true }.match!!
+                    }
                     assertEquals(1,views.map { it.id }.distinct().size)
                     assertTrue(views.all { it.ranked && it.players.none { p -> p.username.isEmpty() } })
                     val turn = views.indexOfFirst { it.seat==it.turn }

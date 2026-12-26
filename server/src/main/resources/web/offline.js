@@ -28108,10 +28108,41 @@ protoOf(LocalMatch).act = function (seat, key, input, robots) {
   }
   this.delay_1 = this.game_1.get_breakMillis_y74nuk_k$();
 };
+function openingAces(seed, count) {
+  _init_properties_Offline_kt__lsyh1r();
+  // Inline function 'kotlin.require' call
+  // Inline function 'kotlin.require' call
+  if (!(count === 2 || count === 4)) {
+    var message = 'Failed requirement.';
+    throw IllegalArgumentException_init_$Create$_0(toString_1(message));
+  }
+  // Inline function 'kotlin.collections.single' call
+  var single = null;
+  var found = false;
+  var _iterator__ex2g4s = get_entries_4().iterator_jk1svi_k$();
+  while (_iterator__ex2g4s.hasNext_bitz1p_k$()) {
+    var element = _iterator__ex2g4s.next_20eer_k$();
+    if (element.playerCount_1 === count) {
+      if (found)
+        throw IllegalArgumentException_init_$Create$_0('Collection contains more than one matching element.');
+      single = element;
+      found = true;
+    }
+  }
+  if (!found)
+    throw NoSuchElementException_init_$Create$_0('Collection contains no element matching the predicate.');
+  var variant = (single == null ? true : !(single == null)) ? single : THROW_CCE();
+  var tmp = HokmRules_instance.firstHakemDeal_948os3_k$(variant, Random_0(seed)).cards_1;
+  return joinToString_0(tmp, '|', VOID, VOID, VOID, VOID, openingAces$lambda);
+}
 function codec$lambda($this$Json) {
   _init_properties_Offline_kt__lsyh1r();
   $this$Json.encodeDefaults_1 = true;
   return Unit_instance;
+}
+function openingAces$lambda(it) {
+  _init_properties_Offline_kt__lsyh1r();
+  return '' + it.seat_1 + ':' + it.card_1.suit_1.name_1 + ':' + it.card_1.rank_1.name_1;
 }
 var properties_initialized_Offline_kt_ehmv2l;
 function _init_properties_Offline_kt__lsyh1r() {
@@ -30398,5 +30429,6 @@ Companion_instance_70 = new Companion_70();
 export {
   configureLocal as configureLocal,
   LocalMatch as LocalMatch,
+  openingAces as openingAces,
 };
 //endregion

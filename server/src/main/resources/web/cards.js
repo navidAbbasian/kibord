@@ -225,7 +225,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
         (enabled&&f.turn===i&&!f.drawn?act('draw',card(),'deck'):'<span class="deck">'+card()+(top?'<span class="reveal">'+card(top)+'</span>':'')+'</span>')+
         act('put'+i,f.shown[i]?card(f.shown[i]):'＋','slot')+'</div></div>'
     }).join('')
-    return '<div class="fine">'+stacks+'<div class="lanes">'+f.center.map((_,i)=>act('put'+(-1-i),f.tops[i]?card(f.tops[i]):Object.values(suits)[i%4],'slot')).join('')+'</div></div>'
+    return '<div class="fine">'+stacks+'<div class="lanes">'+f.center.map((_,i)=>act('put'+(-1-i),f.tops[i]?card(f.tops[i]):'<span class="suitMark">'+['♠️','♥️','♦️','♣️'][i%4]+'</span>','slot')).join('')+'</div></div>'
   }
   function fitFine(el){
     const w=el.clientWidth,h=el.clientHeight
@@ -234,7 +234,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     const end=Math.min(44,w*.11,Math.max(14,(h*.24-label)/1.42))
     const side=vertical?Math.min(41,w*.115,(space-label-10)/2.84):Math.min(34,w*.09,Math.max(12,(space-label-6)/1.42))
     const sideWidth=sides===0?0:vertical?side+14:2*side+12
-    const width=Math.max(1,w-2*sideWidth-22),height=Math.max(1,Math.min(h-2*(end*1.42+label+14),width*1.78))
+    const width=Math.max(1,w-2*sideWidth-22),height=Math.max(1,Math.min(h-2*(end*1.42+label+14),width*1.62))
     const rows=el.querySelectorAll('.lanes .slot').length/4
     let low=0,high=rows===1?57:46
     for(let i=0;i<14;i++){
@@ -262,7 +262,11 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   }
   function controls(){
     if(!connected||m.paused||m.result)return ''
-    if(s.fineTable)return votes(s.fineTable)
+    if(s.fineTable){
+      const f=s.fineTable
+      const drawButton=enabled&&!f.drawn&&!f.ballot&&s.moves.some(x=>x.key==='draw')
+      return '<div class="fineActions">'+(drawButton?act('takeStock','کارت بکش','gold'):'')+votes(f)+'</div>'
+    }
     if(!enabled)return ''
     if(s.moves.some(x=>suits[x.key]))return ''
     if(s.shelem&&s.text.includes('خواندن')){
@@ -279,9 +283,10 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   function result(r){
     const win=r.winners.includes(m.seat)
     return '<article class="resultPanel"><h2>'+(r.inactive!=null?'پایان بازی':!r.winners.length?'مساوی':m.shared?'پایان بازی':win?'بردی!':'باختی')+'</h2>'+
-      '<p>'+esc(r.reason)+'</p>'+(r.winners.length?'برنده‌ · '+r.winners.map(name).join(' و '):'')+
+      m.players.map((p,i)=>'<div class="finishSeat">'+avatar(p.avatar,'fox')+'<b>'+fa(p.name)+(i===m.seat&&!m.shared?' (تو)':'')+'</b><span>'+(r.inactive===i?'غایب':r.inactive!=null?'بدون تغییر':!r.winners.length?'مساوی':r.winners.includes(i)?'برنده':'بازنده')+'</span></div>').join('')+
+      '<p>'+esc(r.reason)+'</p>'+
       (r.delta!=null?'<p>تغییر رتبه '+fa(r.delta)+'</p>':'')+
-      btn('brag','پز بده!')+(r.replay?r.requested.includes(m.seat)?'<p>منتظر پاسخ بقیه</p>':btn('again','بازی دوباره','gold'):'')+btn('leave','بازگشت')+'</article>'
+      (win||m.shared?btn('brag','پز بده!'):'')+(r.replay?r.requested.includes(m.seat)?'<p>منتظر پاسخ بقیه</p>':btn('again','بازی دوباره','gold'):'')+btn('leave','بازگشت')+'</article>'
   }
   function choose(i){
     const c=hand[i], ways=legal(c)
@@ -304,6 +309,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     })))
   }
   function action(key){
+    if(key==='takeStock')key='draw'
     if(key.startsWith('board-'))return boards.action(key.slice(6))
     if(!m)return
     if(key==='chat'&&m.offline)return modal('بازیکن‌ها',m.players.map((p,i)=>'<div class="contact">'+avatar(p.avatar)+'<b>'+fa(p.name)+'</b></div>').join(''))
@@ -372,7 +378,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       const size=(start+(end-start)*p+(fine?12*wave:0))/start*(fine?1:1+.09*wave)
       return {transform:'translate('+dx+'px,'+dy+'px) rotate('+wave*(fine?9:8)+'deg) scale('+size*(flip?Math.abs(1-2*p):1)+','+size+')',opacity:flip&&i<12?0:1}
     })
-    const landing=to.matches('.discard')?to.lastElementChild:to.matches('.held,.slot,.place,.reveal')&&to.querySelector('.paper')
+    const landing=to.matches('.held')?to:to.matches('.discard')?to.lastElementChild:to.matches('.held,.slot,.place,.reveal')&&to.querySelector('.paper')
     if(landing)landing.animate([{opacity:0},{opacity:0}],{duration:delay+duration})
     const options={duration,delay,fill:'backwards',easing:'cubic-bezier(.4,0,.2,1)'}
     function travel(node,steps){
@@ -394,7 +400,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       else if(t.card)fly(source?.querySelector('.deck'),source?.querySelector('.reveal')||source?.querySelector('.deck'),t.card,0,750,true)
     }
     const held=[...root.querySelectorAll('.held')]
-    const deal=(!old||old.breakMillis&&!m.breakMillis&&hand.length>old.scene.cards.length)
+    const deal=(!old||old.aces||old.breakMillis&&!m.breakMillis&&hand.length>old.scene.cards.length)
     const stock=root.querySelector('.stock .paper')||mid
     const discard=root.querySelector('.discard .paper:last-child')
     const last=old?.scene.seven?.top||old?.scene.top
@@ -408,11 +414,19 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       draft.insertAdjacentHTML('beforeend',card())
       draft.animate([{transform:'rotateY(180deg)'},{transform:'rotateY(0deg)'}],{duration:360,easing:'cubic-bezier(.4,0,.2,1)'})
     }
-    if(deal&&mid)held.forEach((node,i)=>fly(stock,node,hand[+node.dataset.action.slice(9)],55*i,410,true))
+    if(deal&&mid){
+      const counts=s.khaj?.counts||s.hokm?.counts||s.shelem?.counts||s.seven?.counts
+      const delay=s.khaj&&old?(s.khaj.taken?.length?790:450):0
+      held.forEach((node,i)=>fly(stock,node,hand[+node.dataset.action.slice(9)],delay+44*i,310,true))
+      m.players.forEach((_,seat)=>{
+        if(seat===m.seat||counts?.[seat]===0)return
+        for(let i=0;i<3;i++)fly(stock,seatEl(seat),null,delay+i*130+seat*31,290,false,true)
+      })
+    }
     if(previous.length&&!s.played.length&&old?.scene.played.length){
       previous.forEach(({box,c},i)=>fly(box,seatEl(m.turn),c,25*i,330,false,true))
     }
-    if(!old||old.seq===m.seq||m.result)return
+    if(!old||old.aces||old.seq===m.seq||m.result)return
     const g=s.seven?.gift,x=s.hokm?.exchange
     if(g&&g.id!==old.scene.seven?.gift?.id)fly(seatEl(g.from),seatEl(g.to),[g.to,g.from].includes(m.seat)?g.card:null,360,990)
     if(x){
@@ -456,9 +470,28 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       (big?row(['',...new Set(hand.map(group))].map(x=>act('filter'+x,(x?suits[x]||colors[x]||'رنگ':'همه')+' '+fa(hand.filter(c=>!x||group(c)===x).length),filter===x?'chosen':''))):'')+
       (last?row([page?act('page'+(page-1),'قبلی'):'',fa(page+1)+' از '+fa(last+1),page<last?act('page'+(page+1),'بعدی'):'']):'')
   }
+  function revealHakem(el){
+    const winner=m.aces.at(-1).index
+    el.innerHTML='<section class="desk HOKM opening"><strong>👑</strong><h2>کی حاکم می‌شه؟</h2>'+
+      '<small>کارت‌ها رو می‌کنیم · اولین آس، حاکم</small><div class="aceRow">'+
+      m.players.map((_,i)=>'<div>'+card()+'<b>'+name(i)+'</b></div>').join('')+
+      '</div><p role="status">داریم کارت می‌دیم…</p>'+btn('resign','پایان بازی','plain')+'</section>'
+    const row=el.querySelector('.aceRow')
+    m.aces.forEach((c,j)=>setTimeout(()=>{
+      if(!row.isConnected)return
+      const slot=row.children[c.index]
+      slot.firstElementChild.outerHTML=card(c)
+      slot.firstElementChild.animate([{transform:'rotateY(90deg)'},{transform:'rotateY(0deg)'}],165)
+      if(c.rank==='ACE'){
+        slot.classList.add('crowned')
+        row.nextElementSibling.innerHTML=name(winner)+' آس آورد · حاکم شد 👑'
+      }
+    },500+j*170))
+  }
   function render(el,match,title,ready,busy){
     const old=m?.id===match.id?m:null
     root=el;m=match;s=m.scene;connected=ready
+    if(m.aces){enabled=false;signature=null;return revealHakem(el)}
     if(['NAMES','MAFIA','SPY','INFILTRATOR'].includes(m.game)){
       enabled=false
       signature=null
@@ -497,7 +530,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     const scroll=el.querySelector('.rack')?.scrollTop||0
     const remaining=m.missed?20:30
     previous=old?[...el.querySelectorAll('[data-play]')].map(e=>({c:old.scene.played[+e.dataset.play],box:e.getBoundingClientRect()})).filter(x=>x.c):[]
-    el.innerHTML='<section class="desk '+m.game+'">'+banner(title)+(isBoard&&!m.result?boards.players(m):'')+
+    el.innerHTML='<section class="desk '+m.game+(m.offline?' practice':'')+'">'+banner(title)+(isBoard&&!m.result?boards.players(m):'')+
       '<div class="turnline"><b>'+(m.result?'پایان بازی':caption())+(m.automatic!=null?'<br>کامپیوتر به‌جای '+name(m.automatic)+' بازی کرد':'')+'</b><time>'+timer+'</time></div>'+
       (!m.offline&&!m.result&&(!f||m.paused)?'<progress value="'+m.seconds+'" max="'+(m.paused?60:remaining)+'"></progress>':'')+
       (m.result?result(m.result):isBoard?'':'<p>'+headline()+'</p>')+
@@ -563,6 +596,23 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       const cols=rackEl.querySelector('.spread')?.children.length||1
       rackEl.style.setProperty('--cols',cols)
       rackEl.scrollTop=scroll
+    }
+    const dealLabel=el.querySelector('.deal')
+    if(dealLabel){
+      const k=s.khaj
+      el.querySelector('.felt>.chair>div').append(dealLabel)
+      if(!reduced&&(!old||old.scene.khaj?.stock!==k.stock||old.scene.khaj?.round!==k.round)){
+        const last=k.stock===0,duration=last?3400:1500
+        const notice=dealLabel.cloneNode(true)
+        notice.className='dealNotice'
+        el.querySelector('.felt').append(notice)
+        const hidden={opacity:0,transform:'translateY(-80%) scale(.8)'}
+        const visible={opacity:1,transform:'none'}
+        notice.animate([hidden,{...visible,offset:(last?480:210)/duration},
+          ...(last?[{transform:'scale(1.09)',offset:700/duration},{...visible,offset:920/duration}]:[]),
+          {...visible,offset:1-240/duration},hidden],
+          {duration,easing:'linear'}).finished.then(()=>notice.remove(),()=>notice.remove())
+      }
     }
     if(isBoard&&!m.result)boards.mount(el,m,old,enabled)
     else {boards.reset();if(!m.result)motion(old)}

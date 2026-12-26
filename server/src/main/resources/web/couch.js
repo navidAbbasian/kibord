@@ -1,7 +1,7 @@
 // The same Kotlin engines as the server, with no socket, account or turn deadline.
 import {checkpoint} from './history.js'
 export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots,custom,render,shield,notify}){
-  const {LocalMatch,configureLocal}=await import('./offline.js')
+  const {LocalMatch,configureLocal,openingAces}=await import('./offline.js')
   const {game,variant}=mode
   const steps=resume?.steps||[]
   const seed=resume?.seed??crypto.getRandomValues(new Int32Array(1))[0]
@@ -41,6 +41,18 @@ export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots
     }
     blocked=!!ms||won!=null
     if(!won)persist()
+    if(!resume&&!frame&&game==='HOKM'&&people.length!==3&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const aces=openingAces(seed,people.length).split('|').map(item=>{
+        const [index,suit,rank]=item.split(':')
+        return {index:+index,suit,rank}
+      })
+      if(aces.at(-1).index===scene.hokm?.hakem){
+        blocked=true
+        frame={id,game,players,seat,turn:core.turn,scene,goal,variant,seq,chat:[],offline:true,aces}
+        render(frame)
+        return later(show,500+170*(aces.length-1)+1600)
+      }
+    }
     if(privacy&&shown!==seat&&!blocked){
       blocked=true
       return shield(people[seat],()=>{shown=seat;show()})

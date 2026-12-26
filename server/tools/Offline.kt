@@ -3,6 +3,8 @@ package com.navidabbasian.kibord.server
 
 import com.navidabbasian.kibord.protocol.*
 import kotlinx.serialization.json.Json
+import com.navidabbasian.kibord.games.hokm.engine.HokmRules
+import com.navidabbasian.kibord.games.hokm.engine.HokmVariant
 
 private val codec = Json { encodeDefaults = true }
 
@@ -38,5 +40,16 @@ class LocalMatch(kind:String, variant:String, goal:Int, people:String) {
             else -> game.act(seat,key,input)
         }
         delay=game.breakMillis
+    }
+}
+
+
+// Replay only the initial public draw with an independent RNG. Never advance the match RNG.
+@JsExport
+fun openingAces(seed: Int, count: Int): String {
+    require(count == 2 || count == 4)
+    val variant = HokmVariant.entries.single { it.playerCount == count }
+    return HokmRules.firstHakemDeal(variant, kotlin.random.Random(seed)).cards.joinToString("|") {
+        "${it.seat}:${it.card.suit.name}:${it.card.rank.name}"
     }
 }

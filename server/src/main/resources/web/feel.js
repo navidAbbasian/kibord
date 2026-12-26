@@ -47,3 +47,22 @@ export function preferences(modal,btn){
   show()
 }
 tune('kalamz_music_menu.mp3')
+
+// Decorative only: never advance the game or consume seeded game randomness.
+export function celebrate(){
+  if(document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches||document.querySelector('.confetti'))return
+  const layer=document.createElement('div')
+  layer.className='confetti'
+  layer.setAttribute('aria-hidden','true')
+  document.body.append(layer)
+  const palette=['#ffce58','#ff8591','#35d4bc','#a6afff','#ff9249']
+  for(let i=0;i<42;i++){
+    const bit=document.createElement('i')
+    bit.style.backgroundColor=palette[i%5]
+    bit.style.left=(i*37%100)+'%'
+    layer.append(bit)
+    bit.animate([{transform:'translateY(-20px)'},{transform:'translate('+((i%7-3)*14)+'px,108vh) rotate('+(360+i*19)+'deg) rotateY(540deg)'}],
+      {duration:1250+i%8*95,delay:i%9*70,easing:'ease-in',fill:'both'})
+  }
+  setTimeout(()=>layer.remove(),2600)
+}

@@ -1,5 +1,5 @@
 // A single device hosts the session. Private screens are replaced before each hand-off.
-import {sound,tune} from './feel.js'
+import {sound,tune,celebrate} from './feel.js'
 import {banks,sourceFor,read,save} from './studio.js'
 import {checkpoint,remember,shareWin} from './history.js'
 const range=n=>Array.from({length:n},(_,i)=>i)
@@ -78,7 +78,11 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
   const pick=(key,items,v,caption)=>'<label>'+caption+'<select name="'+key+'">'+items.map(([k,t])=>'<option value="'+k+'" '+(k===v?'selected':'')+'>'+fa(t)+'</option>').join('')+'</select></label>'
   const num=(key,items,v,caption)=>pick(key,items.map(n=>[n,n]),v,caption)
   const value=key=>Number(screen.querySelector('[name="'+key+'"]')?.value||0)
-  const timer='<div class="ticker"><time></time><progress></progress></div>'
+  const timer=['dor','esm_famil_sorati','forehead'].includes(id)?
+    '<div class="ticker"><time></time><progress></progress></div>':
+    '<div class="ticker dial"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="sweep" cx="50" cy="50" r="44" pathLength="100"/></svg><time></time></div>'
+  const symbol=icon=>'<div class="floatIcon" aria-hidden="true">'+esc(icon)+'</div>'
+  const ticket=(icon,text,style='')=>'<div class="ticket '+style+'">'+symbol(icon)+title(text)+'</div>'
   const stop=()=>{syncClock=null;clearInterval(interval);clearTimeout(timeout);tilt=null;finish=null}
   const hide=()=>screen.querySelector('.curtain')?.remove()
   function pause(check=false){
@@ -107,7 +111,12 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       if(dead||paused||!finish||restoring)return
       remaining=Math.max(0,(deadline-performance.now())/1000)
       const t=screen.querySelector('time'),bar=screen.querySelector('progress')
-      if(t){t.textContent=fa(Math.ceil(remaining))+' ثانیه';t.classList.toggle('low',remaining<=5)}
+      if(t){
+        const dial=t.closest('.dial')
+        t.textContent=fa(Math.ceil(remaining))+(dial?'':' ثانیه')
+        t.classList.toggle('low',remaining<=(id==='kalamz'?10:5))
+        if(dial)dial.querySelector('.sweep').setAttribute('stroke-dashoffset',100*(1-remaining/n))
+      }
       if(bar){bar.max=n;bar.value=remaining}
       if(Math.ceil(remaining)!==lastSecond){lastSecond=Math.ceil(remaining);if(lastSecond<=5)sound('dor_countdown_beep.mp3',20)}
       if(!remaining){record('time');const cb=finish;stop();cb();persist();return}
@@ -142,7 +151,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
   }
   function pass(i,fn,label='آماده‌ام',person=names[i]){
     stop()
-    page(()=>note('گوشی رو بده به')+title(person)+note('فقط خودت صفحه رو ببین')+go(label,fn),true)
+    page(()=>symbol(id==='kalamz'?'📝':'🤫')+note('گوشی رو بده به')+title(person)+note('فقط خودت صفحه رو ببین')+go(label,fn),true)
   }
   function next(fn){
     stop()
@@ -154,11 +163,12 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
   function end(winners=null,detail=''){
     stop()
     finished=true
+    if(!restoring)celebrate()
     sound('kalamz_game_over.wav',100)
     const best=winners??range(names.length).filter(i=>scores[i]===Math.max(...scores))
     const verdict=best.length===names.length?'مساوی شد!':best.map(i=>names[i]).join(' و ')+' برد!'
     if(!restoring)remember(String(seed),id,verdict)
-    page(()=>note('پایان بازی')+title(best.length===names.length?'مساوی شد!':best.map(i=>names[i]).join(' و ')+' برد!')+
+    page(()=>symbol('🏆')+note('پایان بازی')+title(best.length===names.length?'مساوی شد!':best.map(i=>names[i]).join(' و ')+' برد!')+
       note(detail)+'<div class="standings">'+range(names.length).sort((a,b)=>scores[b]-scores[a]).map(i=>'<div>'+name(i)+'<b>'+fa(scores[i])+'</b></div>').join('')+'</div>'+
       button('پز بده!',()=>shareWin(config.title,verdict,notify))+go('دوباره بازی کنیم',setup)+button('برگشت به بازی‌ها',exit),true)
   }
@@ -223,7 +233,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
           cards.push(...list);collect(i+1)}),true),'نوشتن کلمه‌ها',members[i])
     }
     function ready(){
-      page(()=>note('دور '+fa(round)+' از '+fa(rounds))+title(names[turn])+
+      page(()=>symbol(({kalamz:'⏳',taboo:'🤐',forehead:'🤳',proverb:'💬'})[id])+note('دور '+fa(round)+' از '+fa(rounds))+title(names[turn])+
         note(kal?members[slot*names.length+turn]+' · '+stages[round-1]+' · '+fa(pool.length)+' کلمه باقی مونده':head?'گوشی رو افقی روی پیشونی بذار':help)+
         go('شروع نوبت',()=>{
           history=[];gain=0
@@ -264,6 +274,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     }
     function review(){
       stop()
+      if(head&&gain>=5&&!restoring)celebrate()
       page(()=>note(names[turn])+title('امتیاز نوبت '+fa(gain))+
         (kal?row(history.map((w,i)=>button(esc(w)+' ×',()=>{pool.unshift(history.splice(i,1)[0]);gain--;review()})).join('')):
           row(button('−',()=>{gain--;review()})+button('＋',()=>{gain++;review()})))+
@@ -315,7 +326,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       scores[turn]=Math.max(0,scores[turn]-(rapid?5:15))
       bombLeft=full
       if(!scores[turn])return lose()
-      page(()=>'<div class="blast">'+title('بوم!')+note(names[old]+' · '+(rapid?'۵':'۱۵')+' ثانیه جریمه')+'</div>'+go('ادامه',play))
+      page(()=>'<div class="blast">'+symbol('💥')+title('بوم!')+note(names[old]+' · '+(rapid?'۵':'۱۵')+' ثانیه جریمه')+'</div>'+go('ادامه',play))
     }
     function render(){
       const index=slot*names.length+turn
@@ -400,7 +411,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
         (map?go('پنهان کردن نقشه',()=>board()):row(button('نقشهٔ مخفی',()=>page(()=>title('فقط سرگروه‌ها')+go('نمایش نقشه',()=>board(true))+button('برگشت',()=>board())))+
           go('پایان نوبت',()=>{turn=1-turn;selected=-1;board()}))))
     }
-    page(()=>title("نقشهٔ مخفی")+note("فقط دو سرگروه نگاه کنن. بقیه روی خودشون رو برگردونن.")+go("نمایش نقشه",()=>board(true)))
+    page(()=>symbol('🤫')+title("نقشهٔ مخفی")+note("فقط دو سرگروه نگاه کنن. بقیه روی خودشون رو برگردونن.")+go("نمایش نقشه",()=>board(true)))
   }
 
   function grid(full){
@@ -437,7 +448,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
         (swapsLeft[turn]&&options.length&&!risk?button('تعویض · '+fa(swapsLeft[turn]),()=>{swapsLeft[turn]--;question=options.pop();soundReady()}):'')+
         note(risk?'اگر حدس نزنن تیم حذف می‌شه!':'فقط با صدا')+
         go('شروع اجرا',()=>{
-          page(()=>timer+title('صداشو درار!')+go('درست گفتن',()=>resolve(true))+button('نتونستن',()=>resolve(false)))
+          page(()=>timer+ticket('🔊','صداشو درار!')+go('درست گفتن',()=>resolve(true))+button('نتونستن',()=>resolve(false)))
           clock(risk?180:30+points*15,()=>resolve(false))
         }))
     }
@@ -451,7 +462,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
         }))
     }
     function counting(){
-      page(()=>timer+note(question)+title(names[actor]+' · ادعای '+fa(claim))+
+      page(()=>timer+ticket('⏳',question)+title(names[actor]+' · ادعای '+fa(claim))+
         button(fa(count),()=>{if(++count>=claim)review();else counting()},'orb')+
         row(button('یکی کم کن',()=>{count=Math.max(0,count-1);counting()})+button('ویدیو چک',()=>pause(true)))+go('پایان',review))
     }
@@ -496,7 +507,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
         if(win)scores[turn]+=left
         page(()=>title(cards[turn])+note(fa(win?left:0)+' امتیاز')+go('ادامه',()=>next(()=>turn?ready():write(0))))
       }
-      const show=()=>page(()=>note(fa(left)+' سؤال باقی مونده')+title(cards[turn])+
+      const show=()=>page(()=>note(fa(left)+' سؤال باقی مونده')+ticket('🔍',cards[turn],'identity')+
         button('یک سؤال پرسیدم',ask)+go('جواب دادم',()=>result(true))+button('رد',()=>result(false)),true)
       const ask=()=>{if(--left<=0)result(false);else show()}
       pass(turn,()=>{
@@ -575,7 +586,10 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     }
     function reveal(i){
       if(i===names.length)return mafia?night():talk()
-      pass(i,()=>page(()=>note(names[i])+title(role(i))+go('دیدم، مخفی کن',()=>reveal(i+1)),true),'نمایش نقش')
+      pass(i,()=>page(()=>note(names[i])+ticket(
+        spy?(hidden.includes(i)?'🕵️':pair.emoji||'📍'):!mafia?'🔐':
+          hidden.includes(i)?'😈':i===doctor?'🩺':i===detective?'🔎':'🏙️',
+        role(i),mafia&&hidden.includes(i)?'villain':'')+go('دیدم، مخفی کن',()=>reveal(i+1)),true),'نمایش نقش')
     }
     function majority(ids){
       const counts=alive.map(i=>ids.filter(j=>j===i).length),max=Math.max(...counts)
@@ -619,15 +633,15 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
         return end(winners,msg+' · مافیا '+hidden.map(j=>names[j]).join(' و '))
       }
       if(!nighttime)day++
-      page(()=>title(msg)+go(nighttime?'شروع روز':'شروع شب',nighttime?talk:night))
+      page(()=>symbol(nighttime?'🌅':'🌙')+title(msg)+go(nighttime?'شروع روز':'شروع شب',nighttime?talk:night))
     }
     function talk(){
       if(spy){
         const uncover=()=>{stop();page(()=>note('جاسوس این بود')+title(names[hidden[0]])+note('مکان · '+pair.name)+go('پیداش کردیم',()=>finish(hidden[0],false))+button('جاسوس برنده شد',()=>finish(null,true)))}
-        page(()=>title('جاسوس کیه؟')+note('نوبتی از هم سؤال کنید. جاسوس سعی کنه مکان رو بفهمه.')+timer+go('جاسوس رو پیدا کردیم!',uncover))
+        page(()=>symbol('🗣️')+title('جاسوس کیه؟')+note('نوبتی از هم سؤال کنید. جاسوس سعی کنه مکان رو بفهمه.')+timer+go('جاسوس رو پیدا کردیم!',uncover))
         return clock(duration,uncover)
       }
-      page(()=>title(mafia?'روز '+fa(day):spy?'جاسوس کیه؟':'نفوذی کیه؟')+
+      page(()=>symbol(mafia?'🌅':'🗣️')+title(mafia?'روز '+fa(day):spy?'جاسوس کیه؟':'نفوذی کیه؟')+
         note(alive.map(i=>names[i]).join(' · '))+note(mafia?'دربارهٔ مظنون‌ها بحث کنید':spy?'از هم سؤال بپرسید':'هر نفر یک سرنخ کوتاه بده')+
         timer+go('شروع رأی‌گیری',vote)+(spy?button('جاسوس مکان رو حدس زد',()=>finish(null,true)):''))
       clock(duration,vote)

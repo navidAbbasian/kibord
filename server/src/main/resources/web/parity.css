@@ -115,3 +115,123 @@ html[data-style=retro] .desk:not(.LUDO),html[data-style=retro] .board{background
 html[data-style=classic] :is(.library button,.home dialog,.room button,.party button,.desk .controls button,.player,.board button,.desk .chair b){border-radius:21px;box-shadow:0 3px 14px #23175320}
 html[data-style=classic] .felt:before{border-color:#bcafff;box-shadow:0 0 0 6px #302841,inset 0 0 36px #161333}
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Reserve the footer and team controls before fitting the playing surface. */
+.desk.BACKGAMMON .boardCanvas{width:min(100%,510px,max(160px,(100svh - 276px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .847))}
+.roomBody:has(.ring){gap:12px}
+.room .ring{width:min(100%,49svh,440px);margin:8px auto 16px}
+.ring .around{line-height:1.35;gap:7px}
+.room .points{scrollbar-width:none}
+@media(max-height:700px){
+ .room{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+ .room header{padding:1px 0;margin-bottom:4px}
+ .room .points{margin-bottom:4px}
+ .room .points span{padding:4px 9px}
+ .room .roomBody{gap:6px;min-height:calc(100dvh - 106px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ .room .roomBody:has(.tier) :is(button,span){min-height:40px;padding-block:4px}
+ .room .tier b{font-size:13px}
+ .room .flash{padding:8px;gap:6px;margin-bottom:5px}
+ .room .flash h2:first-child{padding:4px 12px}
+ .room .forbidden p{font-size:17px;padding:2px;line-height:1.42}
+ .room .roomBody:has(.flash) button{padding:6px;min-height:42px}
+ .room .ring{width:min(100%,45svh);margin-block:10px 18px}
+ .room .ring .orb{padding:5px}
+}
+.draftFace,.discard{display:inline-grid;vertical-align:middle;transform-style:preserve-3d}
+.draftFace>.paper,.discard>.paper{grid-area:1/1}
+.draftFace>.paper{backface-visibility:hidden}
+.draftFace>.back:not(:only-child){transform:rotateY(180deg)}
+.piles .discard .paper:first-child{transform:translate(-2px,1px) rotate(-12deg)}
+.piles .discard .paper:nth-child(2){transform:rotate(10deg)}
+.piles .discard .paper:last-child{transform:rotate(-4deg)}
+.desk .khaj .chips{margin:auto;display:flex;max-height:none;max-width:100%;padding:0;gap:4px;overflow:visible}
+.desk .rack{--w:clamp(32px,calc((min(100vw,520px) - 24px + 4px)/var(--cols,7) - 4px),min(58px,8.5svh))}
+@media(max-height:700px){.desk .rack{--w:clamp(32px,calc((100vw - 20px)/var(--cols,7) - 4px),6.6svh)}}
+.desk .spread button{flex:none}
+.desk .spread button.picked{rotate:0deg}
+.desk .controls.outgoing{position:absolute;inset:auto 0 23%;pointer-events:none}
+.handReport{background:radial-gradient(ellipse at top,#234975,#092525);color:#fff7e6;align-self:center;width:min(100%,428px);border:1px solid #ffdb8566;max-height:65svh;overflow:auto}
+.handReport h2,.scoreHistory summary{color:#ffdc89}
+.handReport p{padding:9px;border-radius:12px;background:#ffffff0d;line-height:1.75}
+.scoreFan{display:grid;place-items:center;height:96px;direction:ltr}
+.scoreFan .paper{grid-area:1/1;--w:54px;--side:-1;transform:translate(calc(42px * var(--side)),9px) rotate(calc(23deg * var(--side)))}
+.scoreFan .paper:nth-child(2){--side:1}
+.scoreFan .paper:last-child{--w:58px;transform:none}
+.counting .scoreFan .paper{animation:fanOpen .518s cubic-bezier(.4,0,.2,1)}
+@keyframes fanOpen{from{transform:translateY(-42px);opacity:0}}
+
+/* Continuous Dooz board. The two sets of lines grow outwards from their centres. */
+.center .board{gap:0;padding:0;isolation:isolate;animation:none;background:linear-gradient(145deg,#185557,#082d30)}
+.center .board button,.center .board button.win{background:transparent;box-shadow:none;border:0;border-radius:0}
+.center .board:before,.center .board:after{content:"";position:absolute;inset:5% 32.33%;pointer-events:none;background:linear-gradient(to right,#a7d7cc66 5.65%,transparent 5.65% 94.35%,#a7d7cc66 94.35%);clip-path:inset(0 round 3px)}
+.center .board:after{inset:32.33% 5%;background:linear-gradient(to bottom,#a7d7cc66 5.65%,transparent 5.65% 94.35%,#a7d7cc66 94.35%)}
+.board:not(.stable):before{animation:gridVertical .42s cubic-bezier(.4,0,.2,1)}
+.board:not(.stable):after{animation:gridHorizontal .42s cubic-bezier(.4,0,.2,1)}
+@keyframes gridVertical{from{transform:scaleY(0)}}
+@keyframes gridHorizontal{from{transform:scaleX(0)}}
+.board .victory{stroke-width:12;filter:drop-shadow(0 0 6px #ffcf65aa)}
+
+/* Per-game clocks and private hand-off screens. */
+.room .dial{--diameter:84px;position:relative;display:grid;place-items:center;width:var(--diameter);height:var(--diameter);align-self:center}
+.dial svg{width:100%;height:100%;position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke:var(--line);stroke-width:7}
+.dial .sweep{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset .1s linear}
+.dial:has(.low) .sweep{stroke:#f45254}
+.room .dial time{font-size:calc(var(--diameter) * .32);color:var(--ink)}
+.room .dial time.low{color:#e55347}
+.room-NAMES .dial,.room-kalamz .dial{--diameter:72px}
+.room-gandegoo .dial{--diameter:92px}
+.room-gandegoo .roomBody:has(.orb) .dial{--diameter:110px}
+.room-gandegoo .roomBody:has(.orb) .orb{width:min(190px,24svh);font-size:36px;margin-block:5px}
+.room-gandegoo .roomBody:has(.orb) .ticket{padding:10px}
+.room-gandegoo .roomBody:has(.orb) .floatIcon{display:none}
+.room-sedasazi .dial{--diameter:min(210px,29svh)}
+.room-SPY .dial{--diameter:min(184px,30svh)}
+.room .ticket{position:relative;padding:26px 15px;border-radius:20px;transform:rotate(-1.5deg);background:var(--surface);border:1px solid var(--line);box-shadow:0 6px var(--accent),0 10px 24px #132f3914;overflow-wrap:anywhere}
+.room .ticket.villain{--accent:#f05d65}
+.room .ticket h2{font-size:30px}
+.room .identity{border-radius:39% 61% 32% 68% / 57% 42% 58% 43%;padding:42px 12px}
+.room .identity h2{font-size:clamp(30px,10vw,44px)}
+.room .floatIcon{font-size:52px;line-height:1.45;animation:floatIcon .9s ease-in-out infinite alternate}
+.room .blast .floatIcon{font-size:96px;animation:explode .55s both}
+.room .blast{animation:impact .32s ease-out}
+.room :is(.ticket,.blast)+button{margin-top:8px}
+.room .roomBody>.floatIcon+h2,.room .roomBody>.floatIcon+p+h2{transform:rotate(-2deg);width:fit-content;align-self:center;max-width:96%;padding:6px 20px;background:var(--accent);color:#152a31;border-radius:15px;box-shadow:0 4px #0002}
+.room-gandegoo .roomRow:has(.tag){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.room-gandegoo .roomRow .tag{height:100%;padding:8px}
+.room-taboo .flash,.room-proverb .flash{transform:rotate(-1.2deg)}
+.room .ring .orb{border-radius:20px;aspect-ratio:auto;min-height:36%;box-shadow:0 5px var(--accent);padding-block:10px}
+.room .ring .orb b{overflow-wrap:anywhere}
+.room .fuse .ticker time{color:var(--ink)}
+.room .fuse .ticker time.low{color:#ed554c}
+.party .brief{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 4px #11273416}
+.party:is(.MAFIA,.SPY,.INFILTRATOR) .brief{transform:rotate(-1.5deg);margin:10px 4px 15px;border-bottom:4px solid var(--accent,#f6cb74)}
+@keyframes floatIcon{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
+@keyframes explode{from{transform:scale(.25) rotate(-12deg)}60%{transform:scale(1.2)}}
+@keyframes impact{25%{transform:translateX(6px)}75%{transform:translateX(-6px)}}
+@media(max-height:700px){
+ .room .dial{--diameter:68px}
+ .room-sedasazi .dial{--diameter:130px}
+ .room-SPY .dial{--diameter:120px}
+ .room-gandegoo .roomBody:has(.orb) .dial{--diameter:70px}
+ .room-gandegoo .roomBody:has(.orb) .orb{width:100px}
+ .room .ticket h2{font-size:21px}
+ .room .ticket{padding:12px}
+}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:18;overflow:hidden}
+.confetti i{position:absolute;width:8px;height:13px;border-radius:2px}
+.room .roomCover{box-shadow:0 6px var(--accent);margin-bottom:6px}
+.room .roomBody:has(.roomCover){justify-content:start;padding:8px 0}
+.roomBody:has(.roomCover) label{padding:7px 10px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.room .entries{padding:6px 0}
+.room .standings{display:grid;gap:6px}
+.standings div:first-child,.resultPanel h2{color:#2c2416;background:linear-gradient(120deg,#ffdc7f,#ffbd54);border-radius:16px;padding:8px 12px}
+.desk .resultPanel{align-self:center;width:min(428px,98%);margin:auto;text-align:center;padding:18px;border:1px solid #ffdc7f55;border-radius:24px}
+.roomBody:has(.standings),.resultPanel,.recap,.handReport{animation:finishIn .38s cubic-bezier(.2,.8,.25,1.15)}
+@keyframes finishIn{from{opacity:0;transform:scale(.88) translateY(14px)}}
+@media(prefers-reduced-motion:reduce){
+ .board:before,.board:after,.scoreFan .paper,.handReport,.resultPanel,.room *,.recap{animation:none!important;transition:none!important}
+}
+.desk.KHAJ .felt{height:clamp(282px,48svh,500px)}
+.desk.KHAJ .pot{align-self:center}
+.room .ring .orb small{color:var(--ink);opacity:.74}
+.fine .slot.hovering{background:#ffda8b44;outline:2px solid #ffda8b}

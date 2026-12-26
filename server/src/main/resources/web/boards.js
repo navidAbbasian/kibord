@@ -54,17 +54,35 @@ function surface(canvas,w,h){
   }
   return {ctx,box,dot,path,text,shade}
 }
+// Compose FastOutSlowInEasing and Spring.StiffnessMedium (unit mass).
+function rollProgress(t){
+  if(t<=0||t>=1)return t
+  let low=0,high=1
+  for(let i=0;i<14;i++){
+    const u=(low+high)/2
+    if(u*(1.2+u*(-1.8+1.6*u))<t)low=u
+    else high=u
+  }
+  const u=(low+high)/2
+  return u*u*(3-2*u)
+}
+function landingScale(ms,ludo){
+  if(ms<0||ms>600)return 1
+  const w=Math.sqrt(1500),z=ludo?.36:.38,a=w*z,b=w*Math.sqrt(1-z*z),t=ms/1000
+  return 1+(ludo?.2:.15)*Math.exp(-a*t)*(Math.cos(b*t)+a/b*Math.sin(b*t))
+}
 function die(d,x,y,size,value,elapsed,angle=0,used=false,ludo=false,glow=''){
   const {ctx,box,dot,text,shade}=d
   const duration=ludo?620:650
-  const t=Math.min(1,elapsed/duration), p=1-(1-t)**3
+  const t=Math.min(1,elapsed/duration), p=rollProgress(t)
   const bounce=elapsed-duration
-  const scale=(.72+.28*p)*(bounce>=0?1+(ludo?.2:.15)*Math.cos(bounce/36)*Math.exp(-bounce/112):1)
-  const face=p<.81?1+(Math.floor(elapsed/(ludo?65:70))*5+(angle<0?2:0))%6:value
+  const scale=(ludo?.74+.26*p:.72+.28*p)*landingScale(bounce,ludo)
+  const flashUntil=duration*(ludo?.536:.52)
+  const face=t<1?1+(Math.floor(Math.min(elapsed,flashUntil)/(ludo?65:70))*5+(angle<0?2:0))%6:value
   ctx.save()
   ctx.translate(x,y-Math.sin(p*Math.PI)*(ludo?30:20))
   ctx.rotate((angle+(angle>0?-1:1)*540*(1-p)**2)*Math.PI/180)
-  ctx.scale(scale,scale*(ludo?Math.max(.15,Math.abs(Math.cos((1-p)*Math.PI*5/3))):1))
+  ctx.scale(scale,scale*(ludo?Math.cos((1-p)*Math.PI*5/3):1))
   if(used&&t===1)ctx.globalAlpha=.42
   const r=size/2
   if(glow){ctx.shadowColor=glow;ctx.shadowBlur=14}
@@ -333,7 +351,7 @@ export function boardDesk({btn,esc,fa,avatar,modal,move}){
       const now=performance.now(),elapsed=now-rolled
       const busy=elapsed<(g?620:650)||now-moved<duration
       allowed=enabled&&!busy
-      let animate=busy||elapsed<1100
+      let animate=busy||elapsed<1250
       if(g){
         const legal=new Set(allowed?s.moves.filter(x=>x.key!=='roll').map(x=>x.key):[])
         const layer=pieces(canvas,s,now-moved,legal,now)

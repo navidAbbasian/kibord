@@ -1,4 +1,5 @@
 // Mirrors ArenaCardsAndGrid. Only render the server's view for this seat.
+import {celebrate} from './feel.js'
 export function partyDesk({avatar,btn,esc,fa,move,notify}){
   let last,desk,active,match,draft=[]
   function reset(){
@@ -65,7 +66,8 @@ export function partyDesk({avatar,btn,esc,fa,move,notify}){
     const key=JSON.stringify([m.id,m.seq,m.turn,m.players,m.result,s,m.paused,m.automatic])
     if(last!==key||!desk?.isConnected){
       last=key
-      el.innerHTML='<section class="desk party">'+header+
+      if(m.result?.winners.includes(m.seat)&&!desk?.querySelector('.recap'))celebrate()
+      el.innerHTML='<section class="desk party '+m.game+'">'+header+
         (m.result?'':'<div class="turnline"><b></b><time></time></div>'+
           (m.automatic==null?'':'<div class="auto">کامپیوتر به‌جای '+esc(m.players[m.automatic].name)+' بازی کرد</div>')+
           '<progress max="'+(m.paused?60:m.missed?20:30)+'"></progress>')+

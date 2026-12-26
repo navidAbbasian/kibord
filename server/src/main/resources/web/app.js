@@ -1,5 +1,5 @@
 import {remember,stats as showStats,clearPending,shareWin} from './history.js'
-import {tune,preferences} from './feel.js'
+import {tune,preferences,celebrate} from './feel.js'
 import {hub} from './hub.js'
 import {read,save} from './studio.js'
 import {extras,tabs,catalog} from './catalog.js'
@@ -333,6 +333,7 @@ function draw(){
     return
   }
   main.dataset.key=m&&!m.result&&!local?JSON.stringify([m.id,m.seq,m.turn,m.seat,m.scene,m.chat,m.paused,!!m.breakMillis,ready,pending]):''
+  if(m?.result?.winners.includes(m.seat)&&!main.querySelector('.board ~ [data-action=brag]'))celebrate()
   const sameBoard=!!main.querySelector('.board')
   const old=main.querySelectorAll('.board i')
   const prev=[...old].map(el=>[el.parentElement.dataset.action,el])

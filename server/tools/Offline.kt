@@ -6,6 +6,14 @@ import kotlinx.serialization.json.Json
 
 private val codec = Json { encodeDefaults = true }
 
+// A browser tab hosts one local match. Seed it before replaying its moves.
+@JsExport
+fun configureLocal(seed: Int, level: String, colors: String) {
+    localColors = colors.map { com.navidabbasian.kibord.games.ludo.engine.LudoColor.entries[it.digitToInt()] }
+    shuffle = kotlin.random.Random(seed)
+    difficulty = com.navidabbasian.kibord.games.dooz.engine.DoozDifficulty.valueOf(level)
+}
+
 @JsExport
 class LocalMatch(kind:String, variant:String, goal:Int, people:String) {
     private val names = people.split('|')

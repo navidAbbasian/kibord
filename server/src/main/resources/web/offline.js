@@ -7863,6 +7863,9 @@ protoOf(Random).nextLong_njwv0v_k$ = function () {
   var other = this.nextInt_ujorgc_k$();
   return add(tmp0, fromInt(other));
 };
+function Random_0(seed) {
+  return XorWowRandom_init_$Create$(seed, seed >> 31);
+}
 function checkRangeBounds(from, until) {
   // Inline function 'kotlin.require' call
   if (!(until > from)) {
@@ -7877,9 +7880,6 @@ function fastLog2(value) {
 }
 function boundsErrorMessage(from, until) {
   return 'Random range is empty: [' + toString_1(from) + ', ' + toString_1(until) + ').';
-}
-function Random_0(seed) {
-  return XorWowRandom_init_$Create$(seed, seed >> 31);
 }
 function takeUpperBits(_this__u8e3s4, bitCount) {
   return (_this__u8e3s4 >>> (32 - bitCount | 0) | 0) & (-bitCount | 0) >> 31;
@@ -8060,6 +8060,13 @@ function appendElement(_this__u8e3s4, element, transform) {
       }
     }
   }
+}
+function digitToInt(_this__u8e3s4) {
+  // Inline function 'kotlin.also' call
+  var this_0 = digitOf(_this__u8e3s4, 10);
+  if (this_0 < 0)
+    throw IllegalArgumentException_init_$Create$_0('Char ' + toString(_this__u8e3s4) + ' is not a decimal digit');
+  return this_0;
 }
 function equals_0(_this__u8e3s4, other, ignoreCase) {
   ignoreCase = ignoreCase === VOID ? false : ignoreCase;
@@ -14947,6 +14954,20 @@ protoOf(DoozMark).get_other_iwivon_k$ = function () {
 var DoozDifficulty_EASY_instance;
 var DoozDifficulty_MEDIUM_instance;
 var DoozDifficulty_HARD_instance;
+function valueOf_0(value) {
+  switch (value) {
+    case 'EASY':
+      return DoozDifficulty_EASY_getInstance();
+    case 'MEDIUM':
+      return DoozDifficulty_MEDIUM_getInstance();
+    case 'HARD':
+      return DoozDifficulty_HARD_getInstance();
+    default:
+      DoozDifficulty_initEntries();
+      THROW_IAE('No enum constant com.navidabbasian.kibord.games.dooz.engine.DoozDifficulty.' + value);
+      break;
+  }
+}
 var DoozDifficulty_entriesInitialized;
 function DoozDifficulty_initEntries() {
   if (DoozDifficulty_entriesInitialized)
@@ -15308,9 +15329,17 @@ function DoozMark_O_getInstance() {
   DoozMark_initEntries();
   return DoozMark_O_instance;
 }
+function DoozDifficulty_EASY_getInstance() {
+  DoozDifficulty_initEntries();
+  return DoozDifficulty_EASY_instance;
+}
 function DoozDifficulty_MEDIUM_getInstance() {
   DoozDifficulty_initEntries();
   return DoozDifficulty_MEDIUM_instance;
+}
+function DoozDifficulty_HARD_getInstance() {
+  DoozDifficulty_initEntries();
+  return DoozDifficulty_HARD_instance;
 }
 function suitStrength($this, cards, suit) {
   // Inline function 'kotlin.collections.filter' call
@@ -24595,7 +24624,7 @@ var UnoColor_BLUE_instance;
 function values_14() {
   return [UnoColor_RED_getInstance(), UnoColor_YELLOW_getInstance(), UnoColor_GREEN_getInstance(), UnoColor_BLUE_getInstance()];
 }
-function valueOf_0(value) {
+function valueOf_1(value) {
   switch (value) {
     case 'RED':
       return UnoColor_RED_getInstance();
@@ -26840,7 +26869,7 @@ protoOf(ColorRound).apply_dwkzxa_k$ = function (key, input) {
   } else if (key === 'penaltyDraw') {
     tmp_0 = UnoEngine_instance.resolvePendingDraw_exc4rs_k$(this.game_1);
   } else if (this.game_1.phase_1.equals(UnoPhase_CHOOSE_COLOR_getInstance())) {
-    tmp_0 = UnoEngine_instance.chooseStartColor_zep8f3_k$(this.game_1, valueOf_0(key));
+    tmp_0 = UnoEngine_instance.chooseStartColor_zep8f3_k$(this.game_1, valueOf_1(key));
   } else {
     var tmp0 = this.game_1.hands_1.get_c1px32_k$(this.get_turn_wov7ie_k$());
     var tmp$ret$1;
@@ -26857,7 +26886,7 @@ protoOf(ColorRound).apply_dwkzxa_k$ = function (key, input) {
       throw NoSuchElementException_init_$Create$_0('Collection contains no element matching the predicate.');
     }
     var card = tmp$ret$1;
-    var color = card.get_isWild_ew8jkt_k$() ? valueOf_0(substringAfter(key, _Char___init__impl__6a9atx(58))) : null;
+    var color = card.get_isWild_ew8jkt_k$() ? valueOf_1(substringAfter(key, _Char___init__impl__6a9atx(58))) : null;
     tmp_0 = !(this.game_1.drawnCard_1 == null) ? UnoEngine_instance.playDrawn_ienr08_k$(this.game_1, color) : UnoEngine_instance.playCard_enwxuy_k$(this.game_1, this.get_turn_wov7ie_k$(), card, color);
   }
   tmp.game_1 = tmp_0;
@@ -28005,9 +28034,25 @@ function get_codec() {
   return codec;
 }
 var codec;
+function configureLocal(seed, level, colors) {
+  _init_properties_Offline_kt__lsyh1r();
+  // Inline function 'kotlin.text.map' call
+  // Inline function 'kotlin.text.mapTo' call
+  var destination = ArrayList_init_$Create$_0(charSequenceLength(colors));
+  var inductionVariable = 0;
+  while (inductionVariable < charSequenceLength(colors)) {
+    var item = charSequenceGet(colors, inductionVariable);
+    inductionVariable = inductionVariable + 1 | 0;
+    var tmp$ret$0 = get_entries_5().get_c1px32_k$(digitToInt(item));
+    destination.add_utx5q5_k$(tmp$ret$0);
+  }
+  set_localColors(destination);
+  set_shuffle(Random_0(seed));
+  set_difficulty(valueOf_0(level));
+}
 function LocalMatch(kind, variant, goal, people) {
   this.names_1 = split(people, charArrayOf([_Char___init__impl__6a9atx(124)]));
-  this.game_1 = round(valueOf_1(kind), this.names_1, valueOf_2(variant), goal);
+  this.game_1 = round(valueOf_2(kind), this.names_1, valueOf_3(variant), goal);
   this.delay_1 = this.game_1.get_breakMillis_y74nuk_k$();
 }
 protoOf(LocalMatch).get_turn_wov7ie_k$ = function () {
@@ -28094,7 +28139,7 @@ var GameKind_JARIME_instance;
 function values_18() {
   return [GameKind_DOOZ_getInstance(), GameKind_BACKGAMMON_getInstance(), GameKind_LUDO_getInstance(), GameKind_UNO_getInstance(), GameKind_HOKM_getInstance(), GameKind_SHELEM_getInstance(), GameKind_NAMES_getInstance(), GameKind_MAFIA_getInstance(), GameKind_SPY_getInstance(), GameKind_INFILTRATOR_getInstance(), GameKind_KHAJ_getInstance(), GameKind_HAFT_getInstance(), GameKind_JARIME_getInstance()];
 }
-function valueOf_1(value) {
+function valueOf_2(value) {
   switch (value) {
     case 'DOOZ':
       return GameKind_DOOZ_getInstance();
@@ -28243,7 +28288,7 @@ var GameVariant_TRIPLE_FINE_instance;
 function values_19() {
   return [GameVariant_DEFAULT_getInstance(), GameVariant_SAFE_START_getInstance(), GameVariant_UNLIMITED_SIX_getInstance(), GameVariant_SAFE_UNLIMITED_getInstance(), GameVariant_DUTCH_getInstance(), GameVariant_HYPER_getInstance(), GameVariant_IRANI_getInstance(), GameVariant_SEVEN_ZERO_getInstance(), GameVariant_NO_BONUS_getInstance(), GameVariant_MERCILESS_getInstance(), GameVariant_DRAW_UNTIL_getInstance(), GameVariant_FORCED_PLAY_getInstance(), GameVariant_MIXED_STACK_getInstance(), GameVariant_ECLIPSE_getInstance(), GameVariant_SPARK_getInstance(), GameVariant_RELAY_getInstance(), GameVariant_DOUBLE_FINE_getInstance(), GameVariant_TRIPLE_FINE_getInstance()];
 }
-function valueOf_2(value) {
+function valueOf_3(value) {
   switch (value) {
     case 'DEFAULT':
       return GameVariant_DEFAULT_getInstance();
@@ -29637,11 +29682,33 @@ function GameVariant_TRIPLE_FINE_getInstance() {
   GameVariant_initEntries();
   return GameVariant_TRIPLE_FINE_instance;
 }
+function set_shuffle(_set____db54di) {
+  _init_properties_Board_kt__58e644();
+  shuffle_0 = _set____db54di;
+}
 function get_shuffle() {
   _init_properties_Board_kt__58e644();
   return shuffle_0;
 }
 var shuffle_0;
+function set_localColors(_set____db54di) {
+  _init_properties_Board_kt__58e644();
+  localColors = _set____db54di;
+}
+function get_localColors() {
+  _init_properties_Board_kt__58e644();
+  return localColors;
+}
+var localColors;
+function set_difficulty(_set____db54di) {
+  _init_properties_Board_kt__58e644();
+  difficulty = _set____db54di;
+}
+function get_difficulty() {
+  _init_properties_Board_kt__58e644();
+  return difficulty;
+}
+var difficulty;
 function Round() {
 }
 protoOf(Round).get_breakMillis_y74nuk_k$ = function () {
@@ -29855,7 +29922,7 @@ protoOf(GridRound).apply_dwkzxa_k$ = function (key, input) {
   this.board_1 = DoozBoard_init_$Create$();
 };
 protoOf(GridRound).bot_23ev_k$ = function () {
-  return to((new DoozBot(get_shuffle())).chooseMove_jimvi2_k$(this.board_1, get_entries_3().get_c1px32_k$(this.get_turn_wov7ie_k$()), DoozDifficulty_MEDIUM_getInstance()).toString(), '');
+  return to((new DoozBot(get_shuffle())).chooseMove_jimvi2_k$(this.board_1, get_entries_3().get_c1px32_k$(this.get_turn_wov7ie_k$()), get_difficulty()).toString(), '');
 };
 function Dice() {
   this.proof_1 = null;
@@ -30134,7 +30201,7 @@ function LudoRound$view$lambda(this$0) {
 function LudoRound(names, rules) {
   rules = rules === VOID ? new LudoRules() : rules;
   Round.call(this);
-  this.colors_1 = names.get_size_woubt6_k$() === 2 ? listOf_0([LudoColor_RED_getInstance(), LudoColor_YELLOW_getInstance()]) : take(get_entries_5(), names.get_size_woubt6_k$());
+  this.colors_1 = get_localColors().get_size_woubt6_k$() === names.get_size_woubt6_k$() ? get_localColors() : names.get_size_woubt6_k$() === 2 ? listOf_0([LudoColor_RED_getInstance(), LudoColor_YELLOW_getInstance()]) : take(get_entries_5(), names.get_size_woubt6_k$());
   this.dice_1 = new Dice();
   var tmp = this;
   var tmp_0 = LudoEngine_instance;
@@ -30222,6 +30289,8 @@ function _init_properties_Board_kt__58e644() {
   if (!properties_initialized_Board_kt_mlrjrq) {
     properties_initialized_Board_kt_mlrjrq = true;
     shuffle_0 = Default_getInstance();
+    localColors = emptyList();
+    difficulty = DoozDifficulty_MEDIUM_getInstance();
   }
 }
 //region block: post-declaration
@@ -30327,6 +30396,7 @@ Companion_instance_70 = new Companion_70();
 //endregion
 //region block: exports
 export {
+  configureLocal as configureLocal,
   LocalMatch as LocalMatch,
 };
 //endregion

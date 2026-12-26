@@ -27,7 +27,9 @@ with tempfile.TemporaryDirectory() as tmp:
     (root/'Arena.kt').write_text('\n'.join(l for l in arena.splitlines() if not l.startswith('import java.')))
     board=(server/'BoardRounds.kt').read_text()
     board=board[:board.index('import java.security')] + '''
-internal val shuffle = kotlin.random.Random.Default
+internal var shuffle: kotlin.random.Random = kotlin.random.Random.Default
+internal var localColors = emptyList<LudoColor>()
+internal var difficulty = DoozDifficulty.MEDIUM
 ''' + board[board.index('internal abstract class Round'):]
     board=board[:board.index('/** Commit before')] + '''
 // Local dice are never submitted to a remote table.
@@ -43,7 +45,8 @@ internal class Dice : DiceRoller {
 }
 
 ''' + board[board.index('internal class BackgammonRound'):]
-    (root/'Board.kt').write_text(board.replace('FairRoll.nonce()', '""'))
+    board=board.replace('private val colors = if (names.size == 2)', 'private val colors = if (localColors.size == names.size) localColors else if (names.size == 2)')
+    (root/'Board.kt').write_text(board.replace('turn], DoozDifficulty.MEDIUM)', 'turn], difficulty)').replace('FairRoll.nonce()', '""'))
     sources=[*Path('engine/src/main/kotlin').rglob('*.kt'),protocol/'Validation.kt',
         *[server/(name+'Rounds.kt') for name in ['Party','Traditional','Card']],
         root/'Board.kt',root/'Arena.kt',Path('server/tools/Offline.kt')]

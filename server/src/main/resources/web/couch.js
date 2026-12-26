@@ -1,19 +1,38 @@
 // The same Kotlin engines as the server, with no socket, account or turn deadline.
-export async function tableSession({mode,goal,people,robots,render,shield,notify}){
-  const {LocalMatch}=await import('./offline.js')
+import {checkpoint} from './history.js'
+export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots,custom,render,shield,notify}){
+  const {LocalMatch,configureLocal}=await import('./offline.js')
   const {game,variant}=mode
+  const steps=resume?.steps||[]
+  const seed=resume?.seed??crypto.getRandomValues(new Int32Array(1))[0]
+  configureLocal(seed,custom.level||'MEDIUM',custom.colors||'')
   const core=new LocalMatch(game,variant,goal,people.join('|'))
+  for(const [actor,key,input] of steps)core.act(actor,key,input,robots)
+  const clock=game==='BACKGAMMON'&&variant!=='IRANI'?Number(custom.minutes||0)*60000:0
+  let time=resume?.time||[clock,clock],stamp=performance.now(),clockJob,timeout
+  function charge(){
+    const now=performance.now()
+    if(frame&&!blocked&&!frame.result&&clock){
+      const i=frame.turn
+      time[i]=Math.max(0,time[i]-now+stamp)
+      if(!time[i])timeout=i
+    }
+    stamp=now
+  }
   const privacy=!robots&&!['DOOZ','JARIME','LUDO','BACKGAMMON'].includes(game)
   const players=people.map((name,i)=>({name,avatar:['fox','owl','frog','lion','husky','cat','panda','bear','duck'][i%9],username:''}))
-  let seat=robots?0:core.turn,shown=-1,seq=0,job,dead=false,blocked=false,frame,until=0
+  let seat=robots&&!bots?0:core.turn,shown=-1,seq=0,job,dead=false,blocked=false,frame,until=0
   const id='local-'+crypto.getRandomValues(new Uint32Array(2)).join('-')
   const view=ms=>JSON.parse(core.view(seat,ms))
   function later(fn,ms){clearTimeout(job);job=setTimeout(()=>{if(!dead)fn()},ms)}
+  function persist(){
+    if(!dead&&!frame?.result)checkpoint({...saveInfo,time,seed,steps})
+  }
   function show(){
     if(dead)return
     const ms=Math.max(0,Math.ceil(until-performance.now()))
-    const won=ms?null:core.winners()
-    if(!robots&&!ms&&won==null)seat=core.turn
+    const won=timeout!=null?String(1-timeout):ms?null:core.winners()
+    if((!robots||bots)&&!ms&&won==null)seat=bots?.[core.turn]?bots.indexOf(false):core.turn
     let scene=view(ms)
     const fine=scene.fineTable,ballot=fine?.ballot
     if(ballot&&!robots){
@@ -21,19 +40,21 @@ export async function tableSession({mode,goal,people,robots,render,shield,notify
       scene=view(ms)
     }
     blocked=!!ms||won!=null
+    if(!won)persist()
     if(privacy&&shown!==seat&&!blocked){
       blocked=true
       return shield(people[seat],()=>{shown=seat;show()})
     }
     const winners=won?won.split(',').map(Number):[]
-    const result=won==null?null:{winners,reason:winners.length?winners.map(i=>people[i]).join(' و ')+' برنده شد':'مساوی شد',replay:true,requested:[],coins:0}
+    const result=won==null?null:{winners,reason:timeout!=null?'زمان '+people[timeout]+' تمام شد':winners.length?winners.map(i=>people[i]).join(' و ')+' برنده شد':'مساوی شد',replay:true,requested:[],coins:0}
     frame={id,game,players,seat,turn:core.turn,scene,goal,variant,seq,chat:[],offline:true,shared:!robots,
       seconds:0,breakMillis:ms,result,ranked:false}
+    stamp=performance.now()
     render(frame)
     if(result||ballot)return
     if(ms)return later(show,Math.min(ms,ms>2000?ms-2000:1000))
     if(core.pending)return act('@settle')
-    if(robots&&core.turn!==0)return later(()=>act('@bot'),game==='LUDO'?1500:game==='BACKGAMMON'?1120:900)
+    if(bots?bots[core.turn]:robots&&core.turn!==0)return later(()=>act('@bot'),game==='LUDO'?1500:game==='BACKGAMMON'?1120:900)
   }
   function act(key,input=''){
     if(dead||frame?.result)return
@@ -45,11 +66,21 @@ export async function tableSession({mode,goal,people,robots,render,shield,notify
       const target=+key.split(':')[1]===f.number?f.turn:f.previous
       actor=(target+1)%people.length
     }
+    charge();if(timeout!=null)return show()
     try{core.act(actor,key,input,robots)}catch(error){console.error(error);notify('این حرکت مجاز نیست');return}
     clearTimeout(job)
-    seq++
+    steps.push([actor,key,input]);seq++
     until=performance.now()+core.pause
     show()
   }
-  return {start(){until=performance.now()+core.pause;show()},act,stop(){dead=true;clearTimeout(job)}}
+  return {start(){
+    if(clock)clockJob=setInterval(()=>{
+      charge()
+      if(frame?.result)return clearInterval(clockJob)
+      if(timeout!=null)return show()
+      const el=document.querySelector('.turnline time')
+      if(!blocked&&Math.floor(time[frame.turn]%1000)<250)persist()
+      if(el&&!blocked)el.textContent=time.map((x,i)=>people[i]+' '+Math.ceil(x/1000).toLocaleString('fa')).join(' · ')
+    },250)
+    until=performance.now()+core.pause;show()},act,stop(){dead=true;clearInterval(clockJob);clearTimeout(job)}}
 }

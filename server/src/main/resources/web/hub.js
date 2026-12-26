@@ -1,0 +1,133 @@
+import {guides} from './guides.js'
+import {studio,read,save} from './studio.js'
+import {card} from './cards.js'
+
+export function hub({btn,avatar,esc,fa,modal,notify,request,library,status,send,dialog,draw,setUser,rank,guideKey}){
+  const bank=studio({btn,modal,notify,request,library,esc,fa})
+  let panel='',picker=read('teamNames',''),pickedTeams='',photo
+  const b=(key,label,style)=>btn('kb:'+key,label,style)
+  const chips=items=>'<div class="chips">'+items.join('')+'</div>'
+  const name=game=>esc(library().find(x=>x.game===game)?.title||game)
+  function show(key,title,html){panel=key;modal(title,html);dialog.dataset.panel=key}
+  function person(p,options){
+    return '<article><div class="contact">'+avatar(p.avatar)+'<b>'+esc(p.name)+'</b><small>'+esc(p.status)+'</small></div>'+chips(options.map(([op,t])=>b(op+':'+p.username,t)))+'</article>'
+  }
+  function friends(){
+    const {state,user}=status()
+    if(!user)return profile()
+    const c=state.contacts||{}
+    show('people','دوستان','<form data-kind="search"><input dir="ltr" name="target" minlength="3" maxlength="24" placeholder="نام کاربری دوستت" required><button>جست‌وجو</button></form>'+
+      (state.found?person(state.found,[['FRIEND','درخواست دوستی']]):'')+
+      (c.requests||[]).map(x=>person(x,[['ACCEPT','قبول'],['REMOVE','رد']])).join('')+
+      (c.outgoing||[]).map(x=>b('REMOVE:'+x,'لغو درخواست · '+esc(x))).join('')+
+      '<h3>هم‌بازی‌ها</h3>'+(c.friends||[]).map(x=>person(x,[...(state.queue?.host?[['INVITE','دعوت به میز']]:[]),['REMOVE','حذف دوستی'],['BLOCK','مسدود کردن']])).join('')+
+      (c.friends?.length?'':'<p>با نام کاربری دوستت رو پیدا کن. بعد از ساخت میز می‌تونی دعوتش کنی.</p>')+
+      (c.blocked||[]).map(x=>person(x,[['UNBLOCK','رفع مسدودی']])).join(''))
+  }
+  function profile(){
+    const {user}=status()
+    show('account','حساب من',(user?b('avatar',avatar(user.avatar)+' '+esc(user.displayName)+' · تغییر عکس'):'')+
+      (!user?btn('guest','ادامه به‌عنوان مهمان','gold'):'')+
+      (!user||user.isGuest?btn('login','ورود با حساب قبلی')+btn('register','ساخت حساب'):'')+
+      '<p>نام، تصویر و وضعیت حضورت برای هم‌بازی‌ها دیده می‌شه. نام کاربری و اطلاعات خصوصی رو در پاسخ‌های بازی ننویس.</p>'+
+      (user?btn('logout','خروج از حساب')+b('delete','حذف حساب و داده‌ها','danger'):''))
+  }
+  function career(){
+    const {state}=status(),w=state.wallet||{}
+    show('career','کارنامه','<article>امروز · '+fa(w.played||0)+' بازی، '+fa(w.won||0)+' برد</article>'+
+      Object.entries(state.ratings||{}).map(([game,r])=>b('rank:'+game,name(game)+' · '+fa(r.games)+' بازی · امتیاز '+fa(r.elo))).join('')+b('stats','سابقه و نشان‌های این دستگاه'))
+  }
+  function shop(){
+    const w=status().state.wallet||{}
+    show('shop','فروشگاه · '+fa(w.coins||0)+' سکه',(w.claimed?'<p>جایزهٔ امروز رو گرفتی</p>':b('DAILY','دریافت ۲۰ سکهٔ روزانه','gold'))+
+      (w.missions||[]).map(x=>'<article>'+esc(x.title)+' · '+fa(x.done)+' از '+fa(x.goal)+' · '+fa(x.reward)+' سکه<progress value="'+x.done+'" max="'+x.goal+'"></progress></article>').join('')+
+      '<h3>نشان کنار نام</h3>'+Object.entries({'🌿':25,'🎯':50,'🦊':75,'⚡':120,'👑':200,'🏆':0}).map(([item,cost])=>{
+        const mine=w.items?.includes(item),on=w.wearing===item
+        return mine?b('WEAR:'+(on?'':item),item+(on?' برداشتن نشان':' استفاده')):cost?b('BUY:'+item,item+' خرید · '+fa(cost)+' سکه'):''
+      }).join(''))
+  }
+  function tables(){
+    const {state}=status()
+    show('tables','میزها',btn('join','ورود با کد','gold')+(state.invitations||[]).map(i=>'<article>'+avatar(i.avatar)+esc(i.host)+' · '+name(i.game)+btn('invite'+i.code,'پیوستن')+b('DECLINE:'+i.code,'رد دعوت')+'</article>').join('')+
+      '<p>برای ساخت میز خصوصی بازی رو انتخاب کن.</p>'+chips(library().filter(x=>!x.onlyLocal).map(x=>b('host:'+x.game,esc(x.title)))))
+  }
+  function guide(id){
+    if(!id)return show('guides','راهنمای بازی‌ها',library().map(x=>b('guide:'+x.game,esc(x.title))).join(''))
+    const words=guides[guideKey(id)]||[]
+    const local=['NAMES','INFILTRATOR','MAFIA','who_am_i'].includes(id)
+    show('guide',name(id),(local?'<article>در نسخهٔ آفلاین وب گوشی رو نوبتی به نفر بعد بده. برای مشاهدهٔ نقش‌ها حریم همدیگه رو رعایت کنید.</article>':'')+
+      (id==='UNO'?Object.entries({DRAW_TWO:'مثبت دو · نفر بعد دو کارت می‌گیره و نوبتش رد می‌شه.',SKIP:'رد نوبت · در بازی دونفره دوباره نوبت خودته.',REVERSE:'برعکس · جهت گردش میز عوض می‌شه.',WILD:'تغییر رنگ · رنگ فعال بعدی رو انتخاب کن.',WILD_DRAW_FOUR:'مثبت چهار · وقتی رنگ فعال نداری، رنگ رو عوض کن و به نفر بعد چهار کارت بده.',SHIFT:'تغییر فاز · در مدل گرفتگی، حالت بازی عوض می‌شه.',BATTERY:'باتری · یک کارت جریمه، با دو شارژ سه کارت جریمه.',ASSIST:'پاس به یار · نوبت به بازیکن روبه‌رو می‌رسه.'}).map(([kind,t])=>'<div class="row sample">'+card({kind,color:kind.startsWith('WILD')?null:({SKIP:'BLUE',REVERSE:'GREEN',ASSIST:'YELLOW'})[kind]||'RED'})+'<span>'+t+'</span></div>').join(''):'')+
+      words.filter(w=>!/(وای.?فای|هات.?اسپات)/.test(w)).map(w=>w.length<36?'<b>'+esc(w)+'</b>':'<p>'+esc(w)+'</p>').join('')+btn('select-'+id,'انتخاب حالت بازی','gold'))
+  }
+  function teams(){
+    show('teams','تیم‌چین','<p>اسم‌ها رو با ویرگول یا خط جدید جدا کن.</p><form data-kind="teams"><textarea name="names" rows="5" required></textarea><select name="count">'+[2,3,4,5,6].map(n=>'<option value="'+n+'">'+fa(n)+' تیم</option>').join('')+'</select><button class="gold">قرعه‌کشی</button></form>'+pickedTeams)
+    dialog.querySelector('textarea').value=picker
+  }
+  async function changePhoto(key){
+    const headers={'X-KiBord-Web':'1'}
+    let body
+    if(key==='photo'){
+      headers['Content-Type']='image/jpeg'
+      body=await new Promise(resolve=>dialog.querySelector('canvas').toBlob(resolve,'image/jpeg',.84))
+    }
+    const res=await fetch('/api/v1/me/avatar/'+key,{method:'POST',headers,body})
+    if(!res.ok)throw Error('ذخیرهٔ آواتار انجام نشد')
+    setUser(await res.json());draw();profile()
+  }
+  async function crop(file){
+    if(!file||!file.type.startsWith('image/')||file.size>16000000)return notify('یک عکس زیر ۱۶ مگابایت انتخاب کن')
+    const url=URL.createObjectURL(file)
+    photo=new Image()
+    try{photo.src=url;await photo.decode()}finally{URL.revokeObjectURL(url)}
+    show('crop','برش عکس','<canvas width="256" height="256"></canvas>'+['بزرگ‌نمایی','افقی','عمودی'].map((t,i)=>'<label>'+t+'<input type="range" min="0" max="100" value="'+(i?50:0)+'"></label>').join('')+b('pic:photo','ثبت تصویر','gold'))
+    const sliders=[...dialog.querySelectorAll('input')]
+    function paint(){
+      const [z,x,y]=sliders.map(x=>+x.value/100),w=photo.naturalWidth,h=photo.naturalHeight,a=Math.min(w,h)/(1+z*3)
+      dialog.querySelector('canvas').getContext('2d').drawImage(photo,(w-a)*x,(h-a)*y,a,a,0,0,256,256)
+    }
+    sliders.forEach(s=>s.oninput=paint);paint()
+  }
+  dialog.addEventListener('change',e=>{if(e.target.type==='file')crop(e.target.files[0]).catch(()=>notify('عکس باز نشد'))})
+  let check
+  dialog.addEventListener('input',e=>{
+    if(e.target.name!=='username'||!dialog.querySelector('#avail'))return
+    clearTimeout(check)
+    const value=e.target.value.trim(),el=dialog.querySelector('#avail')
+    el.textContent=''
+    if(value.length>=3)check=setTimeout(async()=>{
+      try{const r=await request('auth/username-available?u='+encodeURIComponent(value));if(value===e.target.value.trim())el.textContent=r.available?'نام کاربری آزاده':'نام کاربری معتبر یا آزاد نیست'}catch{}
+    },600)
+  })
+  function submit(k,d){
+    if(k==='bank')return bank.submit(d)
+    if(k==='search')return send('SEARCH',{target:d.target.trim()})
+    if(k==='delete'){send('DELETE',{value:d.password||''});dialog.close();return}
+    if(k==='teams'){
+      const n=+d.count,people=d.names.split(/[،,\n]/).map(s=>s.trim()).filter(Boolean)
+      if(new Set(people).size!==people.length||people.length<n)return notify('برای هر تیم حداقل یک اسم متفاوت بنویس')
+      for(let i=people.length-1;i;i--){const j=Math.floor(Math.random()*(i+1));[people[i],people[j]]=[people[j],people[i]]}
+      picker=d.names;save('teamNames',picker)
+      pickedTeams=Array.from({length:n},(_,i)=>'<article>تیم '+fa(i+1)+' · '+people.filter((_,j)=>j%n===i).map(esc).join('، ')+'</article>').join('')
+      teams();dialog.querySelector('select').value=n
+    }
+  }
+  const pages={people:friends,career,shop,tables,teams,profile,guide}
+  async function act(k,arg){
+    const {user,state}=status()
+    if(pages[k])return pages[k](arg)
+    if(k==='avatar')return show('avatar','آواتار',chips('fox panda owl cat lion frog husky duck bear'.split(' ').map(x=>b('pic:'+x,avatar(x))))+'<label>عکس دلخواه<input type="file" accept="image/*"></label>'+b('pic:default','حذف تصویر'))
+    if(k==='pic')return changePhoto(arg)
+    if(k==='delete')return show('delete','حذف دائمی حساب','<p>حساب، آمار، دوستان و موجودی برای همیشه حذف می‌شن.</p><form data-kind="delete">'+(user.isGuest?'':'<input type="password" required name="password" placeholder="رمز حساب">')+'<label><input type="checkbox" required> حذف دائمی را تأیید می‌کنم</label><button>حذف دائمی</button></form>')
+    if(k==='rank')return rank(arg)
+    if(k==='ranks')return show('ranks','رتبه‌بندی',b('rank:overall','رتبه‌بندی کلی')+chips(library().filter(x=>!x.party).map(x=>b('rank:'+x.game,esc(x.title)))))
+    if(['REMOVE','BLOCK','BUY'].includes(k)&&!confirm(k==='BUY'?'نشان با سکه‌های بازی خریداری بشه؟':'مطمئنی؟'))return
+    if(k==='DECLINE'||k==='DAILY'||k==='BUY'||k==='WEAR')return send(k,{value:arg||''})
+    if(['INVITE','ACCEPT','REMOVE','BLOCK','UNBLOCK','FRIEND'].includes(k))return send(k,{target:arg})
+    if(k==='offer'&&!user)return notify('برای ارسال پیشنهاد اول وارد شو')
+    return bank.act(k,arg)
+  }
+  return {act,submit,refresh(){
+    if(!dialog.open||panel!==dialog.dataset.panel)return
+    if(['people','tables','shop'].includes(panel))pages[panel]()
+  }}
+}

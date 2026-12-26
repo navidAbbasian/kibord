@@ -42,7 +42,7 @@ const assert=require('node:assert/strict')
        await text('شروع نوبت');await text('درست');await text('پایان نوبت');await text('ثبت امتیاز')
      }
      if(game==='kalamz'){await text('نوشتن کلمه‌ها');await text('پیشنهاد از بانک');await text('ثبت و ادامه')}
-     if(game==='esm_ramz'){await text('پنهان کردن نقشه');await text('پایان نوبت')}
+     if(game==='esm_ramz'){assert.equal(await p.locator('.cipher').count(),0);await text('نمایش نقشه');await text('پنهان کردن نقشه');await text('پایان نوبت')}
      if(game==='gandegoo'){await text('شروع بازی');await p.locator('.tier button').first().click();await text('شروع شمارش');await text('پایان');await text('ثبت نتیجه')}
      if(game==='sedasazi'){await p.locator('.tier button').first().click();await text('آماده‌ام');await text('شروع اجرا');await text('درست گفتن')}
      if(game==='NAMES'){await text('ب');await text('آماده‌ام');await text('استپ و ثبت پاسخ‌ها')}

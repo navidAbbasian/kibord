@@ -1,17 +1,8 @@
 // A single device hosts the session. Private screens are replaced before each hand-off.
-const banks={kalamz:'kalamz',dor:'words',gandegoo:'gandegoo',NAMES:'esmfamil',esm_famil_sorati:'esmfamilsorati',
-  sedasazi:'sedasazi',taboo:'taboo',SPY:'spy',forehead:'forehead',esm_ramz:'esmramz',proverb:'proverbs',
-  INFILTRATOR:'nofoozi',who_am_i:'whoami'}
-const mix=list=>{
-  const a=[...list]
-  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
-  return a
-}
+import {sound,tune} from './feel.js'
+import {banks,sourceFor,read,save} from './studio.js'
+import {checkpoint,remember,shareWin} from './history.js'
 const range=n=>Array.from({length:n},(_,i)=>i)
-function bag(items){
-  let pool=[]
-  return ()=>{if(!pool.length)pool=mix(items);return pool.pop()}
-}
 const profiles={
   kalamz:[2,10,3,45,'تیم','سه دور با یک دسته کلمه؛ توضیح، یک کلمه، پانتومیم.'],
   dor:[2,6,0,0,'تیم','هم‌تیمی‌ها روبه‌روی هم بشینن. تا بمب نترکیده کلمه رو برسون.'],
@@ -29,16 +20,49 @@ const profiles={
   who_am_i:[2,8,3,0,'نفر','برای بقیه اسم بنویسید. با سؤال‌های بله و نه هویت خودت رو پیدا کن.']
 }
 
-export async function gather({main,config,esc,fa,notify,exit}){
+export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,defer}){
   const id=config.game,[min,max,defaultRounds,seconds,unit,help]=profiles[id]
-  const source=banks[id]?await (await fetch('/play/banks/'+banks[id]+'.json')).json():[]
+  const source=banks[id]?await sourceFor(id):[]
+  // Rebuild private screens from the initial seed and accepted local actions.
+  let restoring=!!resume,finished=false,active=false
+  const events=resume?.events||[]
+  let seed=resume?.seed??crypto.getRandomValues(new Uint32Array(1))[0],state=seed
+  const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
+  const mix=list=>{
+    const a=[...list]
+    for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+    return a
+  }
+  let seenBefore=resume?.seen||read('seen.'+id,[])
+  const seen=new Set(seenBefore)
+  const mark=x=>{
+    if(!x)return x
+    const key=typeof x==='string'?x:x.text||x.word||x.name
+    if(key){seen.delete(key);seen.add(key)}
+    if(!restoring)save('seen.'+id,[...seen].slice(-1500))
+    return x
+  }
+  const fresh=list=>mix(list).sort((a,b)=>Number(seen.has(a.text||a.name||a.word||a))-Number(seen.has(b.text||b.name||b.word||b)))
+  function bag(items){
+    let pool=[]
+    return ()=>{if(!pool.length)pool=fresh(items);return mark(pool.shift())}
+  }
   let names=[],members=[],scores=[],rounds=defaultRounds,duration=seconds,round=1,turn=0,category=0
-  let interval,deadline,finish,paused=false,dead=false,tilt,lock,timeout,tick,remaining
+  let syncClock,interval,deadline,finish,paused=false,dead=false,tilt,lock,timeout,tick,remaining
   const screen=document.createElement('section')
   screen.className='room room-'+id
   main.replaceChildren(screen)
   const buttons=new Map()
   let serial=0
+  function persist(){
+    if(!restoring&&!finished&&active)checkpoint({...saveInfo,events,seed,seen:seenBefore,left:finish?remaining:null})
+  }
+  function fields(){
+    return [...screen.querySelectorAll('input,select')].map(e=>e.type==='checkbox'?e.checked:e.value)
+  }
+  function record(type,key){
+    if(!restoring)events.push({type,key,fields:fields(),left:finish?remaining:null})
+  }
   const button=(label,fn,style='')=>{
     const token=++serial
     buttons.set(token,fn)
@@ -55,14 +79,14 @@ export async function gather({main,config,esc,fa,notify,exit}){
   const num=(key,items,v,caption)=>pick(key,items.map(n=>[n,n]),v,caption)
   const value=key=>Number(screen.querySelector('[name="'+key+'"]')?.value||0)
   const timer='<div class="ticker"><time></time><progress></progress></div>'
-  const stop=()=>{clearInterval(interval);clearTimeout(timeout);tilt=null;finish=null}
+  const stop=()=>{syncClock=null;clearInterval(interval);clearTimeout(timeout);tilt=null;finish=null}
   const hide=()=>screen.querySelector('.curtain')?.remove()
-  function pause(){
+  function pause(check=false){
     if(paused)return
     paused=true
     const then=performance.now()
     const resume=()=>{deadline+=performance.now()-then;paused=false;hide()}
-    screen.insertAdjacentHTML('beforeend','<div class="curtain">'+title(config.title)+go('ادامه بازی',resume)+button('پایان بازی',exit,'danger')+'</div>')
+    screen.insertAdjacentHTML('beforeend','<div class="curtain">'+title(check?'ویدیو چک':config.title)+(check?note('زمان متوقفه. جواب رو با هم بررسی کنید.'):'' )+go('ادامه بازی',resume)+(active&&!finished?button('ذخیره و خروج',defer):'')+button('پایان بازی',exit,'danger')+'</div>')
   }
   function page(content,compact=false){
     if(dead)return
@@ -75,17 +99,20 @@ export async function gather({main,config,esc,fa,notify,exit}){
     if(finish)tick()
   }
   function clock(n,done,each){
+    let lastSecond=n
     clearInterval(interval)
     deadline=performance.now()+n*1000
-    finish=done
+    syncClock=each;finish=done
     tick=()=>{
-      if(dead||paused||!finish)return
+      if(dead||paused||!finish||restoring)return
       remaining=Math.max(0,(deadline-performance.now())/1000)
       const t=screen.querySelector('time'),bar=screen.querySelector('progress')
       if(t){t.textContent=fa(Math.ceil(remaining))+' ثانیه';t.classList.toggle('low',remaining<=5)}
       if(bar){bar.max=n;bar.value=remaining}
-      if(!remaining){const cb=finish;stop();cb();return}
+      if(Math.ceil(remaining)!==lastSecond){lastSecond=Math.ceil(remaining);if(lastSecond<=5)sound('dor_countdown_beep.mp3',20)}
+      if(!remaining){record('time');const cb=finish;stop();cb();persist();return}
       each?.(remaining)
+      if(Math.floor(remaining*10)%10===0)persist()
     }
     interval=setInterval(tick,100);tick()
   }
@@ -99,14 +126,17 @@ export async function gather({main,config,esc,fa,notify,exit}){
     const b=e.target.closest('button[data-local]')
     if(!b||!b.isConnected||paused&&!b.closest('.curtain'))return
     const fn=buttons.get(+b.dataset.local)
-    if(fn)fn()
+    if(!fn)return
+    if(paused||b.classList.contains('bare')&&['خروج','توقف'].includes(b.textContent))return fn()
+    record('tap',[...buttons.keys()].indexOf(+b.dataset.local))
+    fn();persist()
   }
   function motion(fn){
     let armed=false,last=0
     tilt=angle=>{
       if(angle>=65&&angle<=115)armed=true
-      if(armed&&(angle<43||angle>137)&&performance.now()-last>800){
-        last=performance.now();armed=false;fn(angle>137)
+      if(restoring||armed&&(angle<43||angle>137)&&performance.now()-last>800){
+        last=performance.now();armed=false;record('tilt',angle);fn(angle>137);persist()
       }
     }
   }
@@ -123,23 +153,29 @@ export async function gather({main,config,esc,fa,notify,exit}){
   }
   function end(winners=null,detail=''){
     stop()
+    finished=true
+    sound('kalamz_game_over.wav',100)
     const best=winners??range(names.length).filter(i=>scores[i]===Math.max(...scores))
+    const verdict=best.length===names.length?'مساوی شد!':best.map(i=>names[i]).join(' و ')+' برد!'
+    if(!restoring)remember(String(seed),id,verdict)
     page(()=>note('پایان بازی')+title(best.length===names.length?'مساوی شد!':best.map(i=>names[i]).join(' و ')+' برد!')+
       note(detail)+'<div class="standings">'+range(names.length).sort((a,b)=>scores[b]-scores[a]).map(i=>'<div>'+name(i)+'<b>'+fa(scores[i])+'</b></div>').join('')+'</div>'+
-      go('دوباره بازی کنیم',setup)+button('برگشت به بازی‌ها',exit),true)
+      button('پز بده!',()=>shareWin(config.title,verdict,notify))+go('دوباره بازی کنیم',setup)+button('برگشت به بازی‌ها',exit),true)
   }
   function setup(){
+    if(finished){active=false;finished=false;events.length=0;seed=state=crypto.getRandomValues(new Uint32Array(1))[0];seenBefore=[...seen]}
     stop();round=1;turn=0;scores=[]
+    const times={SPY:[180,300,480],kalamz:range(34).map(i=>15+i*5),taboo:[60,90,120],proverb:[45,60,90],forehead:[60,90]}
     const cats=['dor','forehead','esm_famil_sorati'].includes(id)
     page(()=>'<img class="roomCover" alt="" src="/play/banner_'+({NAMES:'esm_famil',INFILTRATOR:'nofoozi'}[id]||id.toLowerCase())+'.webp">'+note(help)+
-      (min===max?'':num('count',range(max-min+1).map(i=>i+min),names.length||min,'تعداد '+(unit==='تیم'?'تیم‌ها':'بازیکن‌ها')))+
+      (min===max?'':num('count',range(max-min+1).map(i=>i+min),names.length||Math.max(min,Math.min(max,Math.floor((config.group||0)/(unit==='تیم'?2:1)))),'تعداد '+(unit==='تیم'?'تیم‌ها':'بازیکن‌ها')))+
       '<div class="entries"></div>'+
       (cats?pick('category',source.map((c,i)=>[i,c.name]),category,'دسته‌بندی'):'')+
       (id==='dor'||id==='gandegoo'?pick('pro',[[0,'سریع'],[1,id==='dor'?'حرفه‌ای':'کامل']],0,'حالت بازی'):'')+
-      (id==='kalamz'?num('words',[1,2,3,4,5,6],5,'تعداد کلمهٔ هر نفر'):'')+
-      (id==='who_am_i'?num('limit',[5,10,15,20],10,'تعداد سؤال'):'')+
-      (rounds&&id!=='kalamz'?num('rounds',[1,2,3,4,5,6,7],rounds,'تعداد دورها'):'')+
-      (seconds?num('seconds',id==='SPY'?[60,180,300,480,600]:[30,45,60,90,120],duration,'زمان به ثانیه'):'')+
+      (id==='kalamz'?num('words',range(14).map(i=>i+2),5,'تعداد کلمهٔ هر نفر'):'')+
+      (id==='who_am_i'?num('limit',[10,20],10,'تعداد سؤال'):'')+
+      (rounds&&id!=='kalamz'?num('rounds',range(10).map(i=>i+1),rounds,'تعداد دورها'):'')+
+      (seconds?num('seconds',times[id]||[30,45,60,90,120],duration,'زمان به ثانیه'):'')+
       go('بزن بریم!',start)+button('برگشت',exit,'bare'))
     const fields=()=>{
       const old=values(),count=value('count')||min
@@ -157,12 +193,14 @@ export async function gather({main,config,esc,fa,notify,exit}){
     names=values().slice(0,count).map((n,i)=>n||unit+' '+fa(i+1))
     members=values().slice(count).map((n,i)=>n||'نفر '+fa(i+1))
     if(new Set(names).size!==names.length)return notify('اسم‌ها رو متفاوت بنویس')
+    active=true
     scores=names.map(()=>0)
     rounds=value('rounds')||defaultRounds;duration=value('seconds');category=value('category')
     if(id==='forehead'||id==='who_am_i'){
       try{window.DeviceOrientationEvent?.requestPermission?.().catch(()=>{})}catch{}
       navigator.wakeLock?.request('screen').then(x=>dead?x.release():lock=x).catch(()=>{})
     }
+    tune(['dor','esm_famil_sorati'].includes(id)?'dor_background_music.mp3':'')
     if(id==='gandegoo'||id==='sedasazi')return grid(value('pro'))
     if(id==='dor'||id==='esm_famil_sorati')return bomb(value('pro'))
     if(id==='esm_ramz')return cipher()
@@ -180,7 +218,7 @@ export async function gather({main,config,esc,fa,notify,exit}){
       if(i===names.length*2){pool=mix(cards);return ready()}
       pass(i%names.length,()=>page(()=>title('نفر '+fa(1+Math.floor(i/names.length))+' · '+names[i%names.length])+
         note('کلمه‌هات رو مخفیانه بنویس')+range(words).map(j=>field('کلمه '+fa(j+1))).join('')+
-        button('پیشنهاد از بانک',()=>{const list=mix(source);screen.querySelectorAll('input').forEach((el,k)=>el.value=list[k].word)})+
+        button('پیشنهاد از بانک',()=>{const list=fresh(source);screen.querySelectorAll('input').forEach((el,k)=>el.value=mark(list[k]).word)})+
         go('ثبت و ادامه',()=>{const list=values();if(list.includes(''))return notify('همهٔ کلمه‌ها رو بنویس')
           cards.push(...list);collect(i+1)}),true),'نوشتن کلمه‌ها',members[i])
     }
@@ -193,11 +231,13 @@ export async function gather({main,config,esc,fa,notify,exit}){
         }))
     }
     function begin(){
+      if(kal)tune("kalamz_music_round"+round+".wav")
       show()
       clock(duration,review)
       if(head)motion(ok=>record(ok?1:0))
     }
     function record(score){
+      sound(score>0?'kalamz_correct_word.wav':'kalamz_word_skip.wav',25)
       gain+=score
       if(kal){
         const word=pool.pop()
@@ -212,7 +252,7 @@ export async function gather({main,config,esc,fa,notify,exit}){
       let text
       if(id==='proverb'){
         const chunks=entry.text.trim().split(/\s+/)
-        const n=Math.max(1,Math.min(chunks.length-1,Math.round(chunks.length*(.35+.05*Math.floor(Math.random()*3)))))
+        const n=Math.max(1,Math.min(chunks.length-1,Math.round(chunks.length*(.35+.05*Math.floor(rand()*3)))))
         text=title(chunks.slice(0,n).join(' ')+'…')+note('ادامه رو نخون')+title(chunks.slice(n).join(' '))
       }else if(id==='taboo'){
         text=title(entry.word)+'<div class="forbidden">'+entry.forbidden.map(note).join('')+'</div>'
@@ -270,6 +310,7 @@ export async function gather({main,config,esc,fa,notify,exit}){
       page(()=>title(names[out]+' حذف شد')+go('ادامه',play))
     }
     function pop(){
+      sound('dor_explosion.mp3',160)
       const old=turn
       scores[turn]=Math.max(0,scores[turn]-(rapid?5:15))
       bombLeft=full
@@ -324,12 +365,21 @@ export async function gather({main,config,esc,fa,notify,exit}){
         if(!scores[turn])lose()
       })
     }
-    page(()=>title(source[category].name)+note(help)+go('شروع',play))
+    page(()=>title(source[category].name)+note(help)+go('شروع',play)+(rapid?'':field('واژهٔ دلخواه')+button('افزودن به بانک و بازی',()=>{
+      const text=values()[0],group=source[category].id
+      if(!text)return notify('واژه رو بنویس')
+      const items=read('bank.dor',[])
+      if(!restoring&&!items.some(x=>x.text===text&&x.group===group)){
+        save('bank.dor',[...items,{text,group,level:1,extra:[],title:items.find(x=>x.group===group)?.title||''}])
+      }
+      word=text;screen.querySelector('input').value=''
+      if(!restoring)notify('واژه اضافه شد')
+    })))
   }
 
   function cipher(){
-    const words=mix([...new Set(source.map(w=>w.word))]).slice(0,25)
-    turn=Math.floor(Math.random()*2)
+    const words=fresh([...new Set(source.map(w=>w.word))]).slice(0,25).map(mark)
+    turn=Math.floor(rand()*2)
     const keys=mix([...range(9).fill(turn),...range(8).fill(1-turn),...range(7).fill(2),3])
     const opened=new Set()
     let selected=-1
@@ -350,13 +400,13 @@ export async function gather({main,config,esc,fa,notify,exit}){
         (map?go('پنهان کردن نقشه',()=>board()):row(button('نقشهٔ مخفی',()=>page(()=>title('فقط سرگروه‌ها')+go('نمایش نقشه',()=>board(true))+button('برگشت',()=>board())))+
           go('پایان نوبت',()=>{turn=1-turn;selected=-1;board()}))))
     }
-    board(true)
+    page(()=>title("نقشهٔ مخفی")+note("فقط دو سرگروه نگاه کنن. بقیه روی خودشون رو برگردونن.")+go("نمایش نقشه",()=>board(true)))
   }
 
   function grid(full){
     const sound=id==='sedasazi',tiers=sound?[2,4,6]:full?[20,40,60]:[20],used=new Set()
     const swapsLeft=[2,2]
-    let cats=source.filter(c=>!c.goldenWords),points,question,options,actor,count,claim,swaps,risk
+    let cats=source.filter(c=>!c.goldenWords&&(sound||tiers.every(n=>c.questions.some(q=>q.points===n)))),points,question,options,actor,count,claim,swaps,risk
     const gold=source.find(c=>c.goldenWords)
     function categories(){
       page(()=>title('دسته‌ها رو انتخاب کن')+note('حداقل دو دسته')+go('شروع بازی',()=>{
@@ -377,8 +427,8 @@ export async function gather({main,config,esc,fa,notify,exit}){
       risk=sound&&n===30
       used.add(risk?'gold'+turn:key(i,n))
       points=n;swaps=3;actor=turn
-      options=mix(sound?(risk?c.goldenWords:c['words'+n]):c.questions.filter(q=>q.points===n).map(q=>q.text))
-      question=options.pop()
+      options=fresh(sound?(risk?c.goldenWords:c['words'+n]):c.questions.filter(q=>q.points===n).map(q=>q.text)).reverse()
+      question=mark(options.pop())
       if(!sound)return auction()
       pass(turn,soundReady)
     }
@@ -403,7 +453,7 @@ export async function gather({main,config,esc,fa,notify,exit}){
     function counting(){
       page(()=>timer+note(question)+title(names[actor]+' · ادعای '+fa(claim))+
         button(fa(count),()=>{if(++count>=claim)review();else counting()},'orb')+
-        row(button('یکی کم کن',()=>{count=Math.max(0,count-1);counting()})+button('ویدیو چک',pause))+go('پایان',review))
+        row(button('یکی کم کن',()=>{count=Math.max(0,count-1);counting()})+button('ویدیو چک',()=>pause(true)))+go('پایان',review))
     }
     function review(){
       stop()
@@ -459,15 +509,17 @@ export async function gather({main,config,esc,fa,notify,exit}){
 
   function families(){
     let columns,letter,forms
-    const alphabet=[...'آابتپجچخدرزسشفکگلم‌نوهی'].filter(c=>c!=='‌')
+    const alphabet=[...'ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی'].filter(c=>c!=='‌')
     function choose(){
       page(()=>note('دور '+fa(round))+title(names[(round-1)%names.length]+'، حرف رو انتخاب کن')+
         row(alphabet.map(c=>button(c,()=>{letter=c;forms=[];write(0)})).join(''))+
-        note('موضوعات')+row(source.map((x,i)=>'<label class="tag"><input type="checkbox" value="'+i+'" '+(i<6?'checked':'')+'>'+esc(x.word)+'</label>').join('')))
+        note('موضوعات')+field('موضوع دلخواه')+row(source.map((x,i)=>'<label class="tag"><input type="checkbox" value="'+i+'" '+(i<6?'checked':'')+'>'+esc(x.word)+'</label>').join('')))
     }
     function write(i){
       if(!i){
         columns=[...screen.querySelectorAll('input:checked')].map(e=>source[+e.value].word)
+        const custom=screen.querySelector('input:not([type=checkbox])').value.trim()
+        if(custom&&!columns.includes(custom))columns.push(custom)
         if(!columns.length)return notify('حداقل یک موضوع انتخاب کن')
       }
       if(i===names.length)return judge()
@@ -570,6 +622,11 @@ export async function gather({main,config,esc,fa,notify,exit}){
       page(()=>title(msg)+go(nighttime?'شروع روز':'شروع شب',nighttime?talk:night))
     }
     function talk(){
+      if(spy){
+        const uncover=()=>{stop();page(()=>note('جاسوس این بود')+title(names[hidden[0]])+note('مکان · '+pair.name)+go('پیداش کردیم',()=>finish(hidden[0],false))+button('جاسوس برنده شد',()=>finish(null,true)))}
+        page(()=>title('جاسوس کیه؟')+note('نوبتی از هم سؤال کنید. جاسوس سعی کنه مکان رو بفهمه.')+timer+go('جاسوس رو پیدا کردیم!',uncover))
+        return clock(duration,uncover)
+      }
       page(()=>title(mafia?'روز '+fa(day):spy?'جاسوس کیه؟':'نفوذی کیه؟')+
         note(alive.map(i=>names[i]).join(' · '))+note(mafia?'دربارهٔ مظنون‌ها بحث کنید':spy?'از هم سؤال بپرسید':'هر نفر یک سرنخ کوتاه بده')+
         timer+go('شروع رأی‌گیری',vote)+(spy?button('جاسوس مکان رو حدس زد',()=>finish(null,true)):''))
@@ -601,6 +658,31 @@ export async function gather({main,config,esc,fa,notify,exit}){
   }
 
   setup()
+  if(resume){
+    function restoreFields(values){
+      const count=screen.querySelector('[name=count]')
+      if(count&&count.value!==values[0]){count.value=values[0];count.onchange?.()}
+      screen.querySelectorAll('input,select').forEach((el,i)=>{
+        if(el.type==='checkbox')el.checked=values[i]
+        else el.value=values[i]??''
+      })
+    }
+    try{
+      for(const event of events.slice()){
+        restoreFields(event.fields)
+        if(event.left!=null){remaining=event.left;syncClock?.(remaining)}
+        if(event.type==='time'){const f=finish;stop();f()}
+        else if(event.type==='tilt')tilt(event.key)
+        else [...buttons.values()][event.key]()
+      }
+      restoring=false
+      if(finish&&resume.left!=null){remaining=resume.left;syncClock?.(remaining);deadline=performance.now()+remaining*1000}
+      pause()
+    }catch(error){
+      stop();dead=true;document.removeEventListener('visibilitychange',visibility)
+      window.removeEventListener('deviceorientation',orientation);throw error
+    }
+  }
   return {stop(){
     dead=true;stop();lock?.release()
     document.removeEventListener('visibilitychange',visibility)

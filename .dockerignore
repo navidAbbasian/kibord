@@ -5,6 +5,10 @@
 .idea
 app/**
 !app/src/main/assets/*.json
+!app/src/main/res/raw/*.wav
+!app/src/main/res/raw/*.mp3
+!app/src/main/res/raw/*.ogg
+!app/src/main/res/drawable-nodpi/banner_shuffle.webp
 !app/src/main/res/drawable-nodpi/banner_dooz.webp
 !app/src/main/res/drawable-nodpi/banner_backgammon.webp
 !app/src/main/res/drawable-nodpi/banner_ludo.webp

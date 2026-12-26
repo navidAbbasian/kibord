@@ -97,6 +97,14 @@ fun Application.module(deps: Deps) {
     }
     install(Authentication) {
         jwt("auth") {
+            authHeader { call ->
+                val request = call.request
+                val path = request.local.uri.substringBefore('?')
+                val webWrite = path == "/api/v1/content/suggestions" || path.startsWith("/api/v1/me/avatar/")
+                if (webWrite && request.local.method == io.ktor.http.HttpMethod.Post && request.headers["X-KiBord-Web"] == "1") {
+                    if (call.webOrigin()) call.browserToken()?.let { io.ktor.http.auth.HttpAuthHeader.Single("Bearer",it) } else null
+                } else request.headers["Authorization"]?.let { io.ktor.http.auth.parseAuthorizationHeader(it) }
+            }
             verifier(deps.jwt.verifier)
             validate { cred -> if (runCatching { UUID.fromString(cred.payload.subject) }.isSuccess) JWTPrincipal(cred.payload) else null }
             challenge { _, _ -> call.respond(HttpStatusCode.Unauthorized, ErrorResponse("ورود لازم است", "unauthorized")) }

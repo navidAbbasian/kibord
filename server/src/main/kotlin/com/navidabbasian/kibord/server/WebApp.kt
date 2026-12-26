@@ -89,7 +89,7 @@ internal fun Route.webApp(deps:Deps) {
     staticResources("/play","web") {
         modify { _,call ->
             call.response.header("Cache-Control","no-cache")
-            call.response.header("Content-Security-Policy","default-src 'self'; connect-src 'self' wss://play.filamid.ir; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+            call.response.header("Content-Security-Policy","default-src 'self'; connect-src 'self' wss://play.filamid.ir; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
             call.response.header("Referrer-Policy","same-origin")
             call.response.header("X-Content-Type-Options","nosniff")
         }

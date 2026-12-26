@@ -67,7 +67,6 @@ dialog[open]{animation:sheetEnter .24s cubic-bezier(.4,0,.2,1)}
  .desk{gap:2px;min-height:calc(100svh - 8px)}
  .desk .bar,.desk .turnline,.desk .bottom,.desk .controls{line-height:1.26}
  .desk button:not(.held,.tile,.deck,.slot,.boardCanvas){min-height:32px;padding-block:4px}
- .desk .felt{min-height:36svh}
  .desk .rack{--w:min(11vw,6.6svh);padding-block:11px 3px}
  .desk .fine{height:64svh}
  .desk.LUDO canvas:not(.dice){max-height:53svh;object-fit:contain}
@@ -231,13 +230,11 @@ html[data-style=classic] .felt:before{border-color:#bcafff;box-shadow:0 0 0 6px 
 @media(prefers-reduced-motion:reduce){
  .board:before,.board:after,.scoreFan .paper,.handReport,.resultPanel,.room *,.recap{animation:none!important;transition:none!important}
 }
-.desk.KHAJ .felt{height:clamp(282px,48svh,500px)}
 .desk.KHAJ .pot{align-self:center}
 .room .ring .orb small{color:var(--ink);opacity:.74}
 .fine .slot.hovering{background:#ffda8b44;outline:2px solid #ffda8b}
 
 /* Table and hand occupy separate bands, with the bottom controls anchored. */
-.desk .felt{flex:1 0 auto;min-height:clamp(290px,44svh,490px)}
 .desk .felt:before{aspect-ratio:auto;width:min(87%,380px);height:min(91%,calc(min(100vw,520px)*1.03))}
 .desk .felt:after{aspect-ratio:auto;width:min(83%,364px);height:min(86%,calc(min(100vw,520px)*.98))}
 .felt .middle{position:absolute;top:50%;transform:translateY(-50%)}
@@ -284,9 +281,6 @@ body:has(.opening){background:#fff9ee}
 .party .people{gap:4px 8px}
 .party .participant img{width:22px;height:22px}
 @media(min-height:701px){
- .desk .felt{max-height:62svh;margin-block:auto}
- .desk:has(.rack) .felt{max-height:60svh}
- .desk.KHAJ .felt{min-height:46svh;max-height:59svh}
  .desk .fine{height:calc(100svh - 214px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 }
 
@@ -409,7 +403,6 @@ body:has(.gridGame){background:var(--baseUi,#fff9ee);color:var(--uiInk,#183343)}
 .room-SPY .roomBody:has(.ticket)>h2{font-size:19px;color:#c3441c}
 .room-SPY .roomBody:has(.ticket)>p{font-size:14px}
 @media(min-height:701px){
- .desk.practice:has(.rack) .felt{max-height:58svh}
  .desk.practice:is(.UNO,.HAFT,.KHAJ):has(.rack) .turnline{display:none}
  .desk.practice:has(.rack) .hint span{margin-bottom:3svh}
  .desk .fine{height:calc(100svh - 208px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
@@ -425,7 +418,6 @@ body:has(.gridGame){background:var(--baseUi,#fff9ee);color:var(--uiInk,#183343)}
 .gridGame:not(.practice) .board{margin:0 auto auto}
 .gridGame:not(.practice)>button[data-action=doozChat]{background:transparent;color:inherit;border:0;justify-content:start}
 .gridGame:not(.practice)>button[data-action=resign]{align-self:end;color:#c44321}
-.desk:not(.practice) .felt{max-height:54svh}
 .desk:not(.practice) .hint span:empty{display:none}
 .desk .rack:has(.spread+.spread){padding-block:14px 5px}
 @media(min-height:701px){
@@ -434,15 +426,15 @@ body:has(.gridGame){background:var(--baseUi,#fff9ee);color:var(--uiInk,#183343)}
 }
 
 /* Keep practice setup independent from online matchmaking sheets. */
-.home dialog:has(.modeCover),.home dialog[data-panel=shop]{
+.home dialog:has(.tableSetup),.home dialog[data-panel=shop]{
  width:min(100%,520px);max-width:100%;height:100dvh;max-height:100dvh;
  margin:0 auto;border-radius:0;padding:calc(16px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))
 }
-.home dialog[data-panel=shop]:before,.home dialog:has(.modeCover):before{display:none}
+.home dialog[data-panel=shop]:before,.home dialog:has(.tableSetup):before{display:none}
 .modeCover{width:100%;aspect-ratio:3.3;object-fit:cover;border-radius:22px;margin:12px auto}
-.home dialog:has(.modeCover) .chips{margin-bottom:14px}
-.home dialog:has(.modeCover) button.chosen{color:white;background:#193747;border-color:transparent}
-.home dialog:has(.modeCover[data-cover=BACKGAMMON]) [data-action^="variant-"]{width:100%;min-height:64px;justify-content:start;padding:14px}
+.home dialog:has(.tableSetup) .chips{margin-bottom:14px}
+.home dialog:has(.tableSetup) button.chosen{color:white;background:#193747;border-color:transparent}
+.home dialog:has(.tableSetup[data-cover=BACKGAMMON]) [data-action^="variant-"]{width:100%;min-height:64px;justify-content:start;padding:14px}
 .room .countGrid{width:min(92%,350px);margin:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .room .countGrid button{min-height:94px;font-size:18px;border-radius:22px;color:#183343;background:#ffc653}
 .countGrid button:nth-child(2){background:#56cfa7}
@@ -451,7 +443,7 @@ body:has(.gridGame){background:var(--baseUi,#fff9ee);color:var(--uiInk,#183343)}
 .countGrid button:nth-child(5){background:#ff985c}
 .countGrid button:nth-child(6){background:#356e9b;color:white}
 .roomBody:has(.countGrid) .roomCover{display:none}
-.roomBody:has(.countGrid)>p:before{content:'چند نفرید؟';display:block;font-size:25px;font-weight:bold}
+
 .roomBody:has(.countGrid)>.primary{position:sticky;bottom:0;box-shadow:0 6px 12px var(--base)}
 .roomBody:has(.flash) .dial{--diameter:96px}
 .roomBody:has(.flash) .dial .sweep{stroke-width:10}
@@ -466,3 +458,83 @@ body:has(.gridGame){background:var(--baseUi,#fff9ee);color:var(--uiInk,#183343)}
 .home dialog[data-panel=shop] h3{margin:18px auto 4px}
 .home dialog[data-panel=shop] p{font-size:14px}
 .home dialog[data-panel=shop] [data-action=close]{position:sticky;bottom:0}
+
+.tableSetup{display:flex;flex-direction:column;gap:12px;min-height:calc(100dvh - 106px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.tableSetup>*{flex-shrink:0}
+.tableSetup .boardSymbol{text-align:center;font-size:58px}
+.tableSetup .setupChoices,.tableSetup .localOptions .row{padding:12px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
+.tableSetup input{margin:0;min-width:0}
+.tableSetup .localOptions .row>*{flex:1;min-width:0}
+.tableSetup .setupLine{text-align:start;font-size:14px}
+.tableSetup .setupLine button{flex:auto;font-size:13px;min-height:38px;padding:5px 9px}
+.tableSetup[data-cover=BACKGAMMON] .chips button{display:grid;text-align:start}
+.tableSetup .gold{margin-top:auto;position:sticky;bottom:0}
+.room .roomBody:has(.setupIntro){justify-content:start;gap:14px}
+.room .setupIntro .floatIcon{animation:none}
+.room .setupIntro h2{font-size:28px;margin:6px auto}
+.room .setupIntro p{font-size:14px}
+.room .roomBody.choosingCount>:not(.setupIntro,.countGrid),.room .editingTeams .countGrid,.room .editingTeams label:has([name=count]){display:none}
+.room .choosingCount .countGrid{margin:10px auto;width:min(100%,276px);gap:20px}
+.room .countGrid button{display:flex;flex-direction:column;justify-content:center;align-items:center;aspect-ratio:1;gap:3px}
+.room .countGrid button b{font-size:34px}
+.room .countGrid button span{font-size:13px}
+.room .countGrid button:nth-child(odd):last-child{grid-column:1/-1;width:calc(50% - 10px);justify-self:center}
+.room .entries.teams{display:grid;grid-template-columns:1fr;gap:0}
+.room .entries input{width:100%}
+.room .entries .member0{margin-top:9px;font-weight:bold}
+.room .entries .tone0{border-inline-start:5px solid #d8441d}
+.room .entries .tone1{border-inline-start:5px solid #ffc653}
+.room .ring{container-type:inline-size}
+.room .readyRing .orb{background:#e3441e;color:white;font-size:24px}
+
+/* Reserve all hand rows even when the last few cards fit on one row. */
+.desk{--budget:290px}
+.desk.SHELEM{--budget:385px}
+.desk.KHAJ{--budget:237px}
+.desk:not(.practice){--online-space:125px}
+.desk > .felt{
+ --stage:clamp(260px,calc(100svh - var(--budget) - var(--online-space,0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),min(570px,calc(130vw - 31px)));
+ --ellipse:min(87.4%,calc((var(--stage) - 34px)*.86));
+ height:var(--stage);flex:0 0 var(--stage);width:min(100%,max(308px,calc(var(--stage)*.86 + 52px)));margin:0 auto;min-height:0;max-height:none
+}
+.desk .felt:before,.desk .felt:after{width:var(--ellipse);height:auto;aspect-ratio:.86;max-width:none}
+.desk .felt:after{width:calc(var(--ellipse) - 16px)}
+html[data-tone] .home dialog:has(.tableSetup) button.chosen{color:white;background:#193747}
+.home .tableSetup .setupChoices,.home .tableSetup .localOptions .row,.home dialog[data-panel=shop] article{background:var(--sheet);border:1px solid var(--line);border-radius:20px}
+.tableSetup .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+.tableSetup[data-cover=BACKGAMMON] .chips{grid-template-columns:1fr}
+.tableSetup[data-cover=LUDO] .row:nth-of-type(1){border-color:#e84966}
+.tableSetup[data-cover=LUDO] .row:nth-of-type(2){border-color:#28ba73}
+.tableSetup[data-cover=LUDO] .row:nth-of-type(3){border-color:#f5cc51}
+.tableSetup[data-cover=LUDO] .row:nth-of-type(4){border-color:#4a9cff}
+.home dialog[data-panel=shop] article h3{margin:4px auto 10px}
+.badgeLine{display:flex;align-items:center;justify-content:space-between;font-size:26px}
+.home dialog .badgeLine button{background:transparent;border:none;width:auto;color:inherit}
+.room .countGrid button:nth-child(7){background:#d3401b;color:white}
+.room .countGrid button:nth-child(8){background:#fe91ad}
+.desk.practice:has(.rack) .hint b{margin-top:auto}
+.desk.practice.SHELEM:has(.rack) .hint span:empty{display:none}
+.desk.practice.SHELEM .rack:has(.spread+.spread){--w:min(51px,10.8vw,6.6svh)}
+.desk.practice.JARIME{position:relative}
+.desk.practice.JARIME .bar{padding-left:70px}
+.desk.practice.JARIME .bar :is(.arrow,[data-action="desk:chat"]){display:none}
+.desk.practice.JARIME .bottom{position:absolute;top:0;left:0}
+.desk.practice.JARIME .fineActions{position:relative;min-height:44px;justify-content:center}
+.desk.practice.JARIME .fineActions:has([data-action="desk:takeStock"]) .chips{margin-right:0;max-width:60%}
+.desk.practice.JARIME .fine{height:calc(100svh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.room .editingTeams .setupIntro h2{display:none}
+.room .editingTeams .setupIntro .floatIcon{font-size:32px}
+.room .editingTeams .editCount{align-self:center;min-height:36px;padding:4px 14px}
+.room .editingTeams .entries.teams{gap:4px}
+.room .entries.teams input{border-radius:8px}
+.room .entries.teams input.member0{margin-top:16px}
+.room .entries.teams input:is(.member1,.member2){width:94%;justify-self:center}
+.room .roomBody:has(.setupIntro) .primary{margin-top:auto}
+.home dialog:has(.tableSetup) [data-action=close]{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;width:auto;background:none;color:inherit;font-size:14px}
+.home dialog:has(.tableSetup) h2{padding-inline:48px}
+@media(min-height:740px){
+ .desk:not(.practice):has(.rack) .hint b{margin-top:auto}
+ .desk:not(.practice).SHELEM{--online-space:85px}
+ .desk:not(.practice).SHELEM .rack:has(.spread+.spread){--w:min(51px,10.8vw,6.6svh)}
+ .gridGame:not(.practice) .board{margin:12px auto auto}
+}

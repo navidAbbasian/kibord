@@ -194,7 +194,12 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     stop();round=1;turn=0;scores=[]
     const times={SPY:[180,300,480],kalamz:range(34).map(i=>15+i*5),taboo:[60,90,120],proverb:[45,60,90],forehead:[60,90]}
     const cats=['dor','forehead','esm_famil_sorati'].includes(id)
-    page(()=>'<img class="roomCover" alt="" src="/play/banner_'+({NAMES:'esm_famil',INFILTRATOR:'nofoozi'}[id]||id.toLowerCase())+'.webp">'+note(help)+
+    const icon={dor:'💣',kalamz:'🧑‍🤝‍🧑',SPY:'🕵️',esm_famil_sorati:'⚡',forehead:'🤳',
+      sedasazi:'🤫',gandegoo:'🎭',taboo:'🤐',proverb:'📜',esm_ramz:'🗝️',MAFIA:'🌙',
+      INFILTRATOR:'🥸',NAMES:'✍️',who_am_i:'🏷️'}[id]
+    const paired=['dor','kalamz'].includes(id)
+    const heading=paired||id==='esm_famil_sorati'?'چند نفرید؟':id==='gandegoo'?'چند تیمید؟':id==='sedasazi'?'دو گروه بشید!':config.title
+    page(()=>'<div class="setupIntro">'+symbol(icon)+title(heading)+note(paired?'تیم‌های دو نفره، روبه‌روی هم بشینید.':help)+'</div>'+
       (min===max?'':num('count',range(max-min+1).map(i=>i+min),names.length||Math.max(min,Math.min(max,Math.floor((config.group||0)/(unit==='تیم'?2:1)))),'تعداد '+(unit==='تیم'?'تیم‌ها':'بازیکن‌ها')))+
       '<div class="entries"></div>'+
       (cats?pick('category',source.map((c,i)=>[i,c.name]),category,'دسته‌بندی'):'')+
@@ -207,39 +212,53 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     const fields=()=>{
       const old=values(),count=value('count')||min
       const box=screen.querySelector('.entries')
+      const previous=Number(box.dataset.count)||count
+      box.dataset.count=count
       box.innerHTML=range(count).map(i=>field(unit+' '+fa(i+1),18)).join('')+
-        (['dor','kalamz'].includes(id)?'<p>هم‌تیمی‌ها</p>'+range(count*2).map(i=>field('تیم '+fa(i%count+1)+' · نفر '+fa(1+Math.floor(i/count)),16)).join(''):'')
-      box.querySelectorAll('input').forEach((el,i)=>el.value=old[i]??names[i]??members[i-count]??'')
-      if(id==='kalamz'||id==='dor'){
-        box.classList.add('teams')
-        const fields=box.querySelectorAll('input')
-        box.querySelector('p')?.remove()
-        fields.forEach((field,i)=>field.style.gridArea=(4*(i%count)+1+Math.floor(i/count))+' / 1')
-      }
+        (paired?range(count*2).map(i=>field('تیم '+fa(i%count+1)+' · نفر '+fa(1+Math.floor(i/count)),16)).join(''):'')
+      box.querySelectorAll('input').forEach((el,i)=>{
+        const team=i%count,role=Math.floor(i/count)
+        el.value=(team<previous?old[role*previous+team]:null)??(role?members[i-count]:names[i])??''
+        if(paired){
+          el.style.gridRow=String(4*team+role+1)
+          el.className='member'+role+' tone'+team%2
+        }
+      })
+      box.classList.toggle('teams',paired)
     }
     fields()
     const count=screen.querySelector('[name=count]')
-    if(count){
-      count.onchange=fields
-      if(['dor','kalamz','esm_famil_sorati'].includes(id)){
-        const teams=id!=='esm_famil_sorati'
-        const sizes=document.createElement('div')
-        sizes.className='countGrid'
-        for(const option of count.options){
-          const n=Number(option.value)
-          const choice=document.createElement('button')
-          choice.type='button'
-          choice.textContent=fa(teams?n*2:n)+' نفر'+(teams?' · '+fa(n)+' تیم':'')
-          choice.onclick=()=>{
-            count.value=option.value
-            fields()
-            screen.querySelector('.entries input')?.focus()
-          }
-          sizes.append(choice)
-        }
-        count.parentElement.before(sizes)
-      }
+    if(!count)return
+    count.onchange=fields
+    if(!paired&&!['esm_famil_sorati','SPY','taboo','forehead','gandegoo'].includes(id))return
+    const body=screen.querySelector('.roomBody')
+    const sizes=document.createElement('div')
+    sizes.className='countGrid'
+    const back=document.createElement('button')
+    back.type='button'
+    back.className='editCount'
+    function step(first){
+      body.classList.toggle('choosingCount',first)
+      body.classList.toggle('editingTeams',!first)
+      screen.scrollTop=0
     }
+    back.onclick=()=>step(true)
+    for(const option of count.options){
+      const n=Number(option.value)
+      const choice=document.createElement('button')
+      choice.type='button'
+      choice.dataset.count=n
+      choice.innerHTML='<b>'+fa(paired?n*2:n)+'</b><span>'+ (paired?'نفر · '+fa(n)+' تیم':unit)+'</span>'
+      choice.onclick=()=>{
+        count.value=option.value
+        fields()
+        back.textContent='تغییر تعداد · '+fa(n)+' '+unit
+        step(false)
+      }
+      sizes.append(choice)
+    }
+    count.parentElement.before(sizes,back)
+    step(true)
   }
   function start(){
     const count=value('count')||min
@@ -312,8 +331,8 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       }else text=title(kal?entry:entry.text)
       page(()=>timer+note((kal?stages[round-1]+' · ':'')+'امتیاز نوبت '+fa(gain))+
         (head?'<div class="forehead">'+button('درست',()=>record(1))+text+button('رد',()=>record(0))+'</div>':
-        '<div class="flash">'+text+'</div>'+row(go('درست',()=>record(1))+button('رد',()=>record(0))+
-          (id==='taboo'?button('تخلف',()=>record(-1),'danger'):'')))+button('پایان نوبت',review,'bare'),true)
+        '<div class="flash">'+text+'</div>'+row(go(id==='taboo'?'درست گفت! ✅':id==='proverb'?'کامل کرد! ✅':'درست',()=>record(1))+button(id==='proverb'?'بلد نبودن ❌':id==='taboo'?'رد شد':'رد',()=>record(0))+
+          (id==='taboo'?button('تخلف! 🚫',()=>record(-1),'danger'):'')))+button('پایان نوبت',review,'bare'),true)
     }
     function review(){
       stop()
@@ -395,9 +414,13 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
         },'skip'))
       const ring=screen.querySelector('.ring')
       if(!ring)return
-      const radius=.392*ring.clientWidth
+      positionSeats(ring,old,target)
+    }
+    function positionSeats(ring,old,target){
+      if(!ring)return
+      const radius=39.2
       ring.querySelectorAll('.around').forEach((el,i)=>{
-        const at=a=>'translate(-50%,-50%) rotate('+a+'deg) translateY('+radius+'px) rotate('+(-a)+'deg)'
+        const at=a=>'translate(-50%,-50%) rotate('+a+'deg) translateY('+radius+'cqw) rotate('+(-a)+'deg)'
         const base=360*i/seats.length
         el.style.transform=at(base+target)
         if(old!==target&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -420,7 +443,9 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
         if(!scores[turn])lose()
       })
     }
-    page(()=>title(source[category].name)+note(help)+go('شروع',play)+(rapid?'':field('واژهٔ دلخواه')+button('افزودن به بانک و بازی',()=>{
+    page(()=>'<div class="ring readyRing">'+button('شروع',play,'orb')+seats.map((person,i)=>
+      '<div class="around team'+i%names.length+'"><i></i><span>'+esc(person)+'</span></div>').join('')+'</div>'+
+      (rapid?note(source[category].name):'<details><summary>واژهٔ دلخواه</summary>'+field('واژهٔ دلخواه')+button('افزودن به بانک و بازی',()=>{
       const text=values()[0],group=source[category].id
       if(!text)return notify('واژه رو بنویس')
       const items=read('bank.dor',[])
@@ -429,7 +454,9 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       }
       word=text;screen.querySelector('input').value=''
       if(!restoring)notify('واژه اضافه شد')
-    })))
+    })+'</details>'))
+    positionSeats(screen.querySelector('.readyRing'),0,0)
+
   }
 
   function cipher(){

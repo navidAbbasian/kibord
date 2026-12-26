@@ -39,12 +39,13 @@ export function hub({btn,avatar,esc,fa,modal,notify,request,library,status,send,
   }
   function shop(){
     const w=status().state.wallet||{}
-    show('shop','فروشگاه · '+fa(w.coins||0)+' سکه','<h3>جایزهٔ روزانه</h3><p>'+fa(w.streak||0)+' روز پیاپی · هر سه روز ۵۰ سکهٔ اضافه</p>'+(w.claimed?'<p>جایزهٔ امروز رو گرفتی</p>':b('DAILY','دریافت ۲۰ سکهٔ روزانه','gold'))+
-      '<h3>مأموریت‌های امروز</h3>'+(w.missions||[]).map(x=>'<article>'+esc(x.title)+' · '+fa(Math.min(x.done,x.goal))+' از '+fa(x.goal)+' · '+fa(x.reward)+' سکه<progress value="'+x.done+'" max="'+x.goal+'"></progress></article>').join('')+
-      '<p>جایزه‌ها خودکار ثبت می‌شن. سقف روزانهٔ بازی انسانی ۱۵۰ و تمرین با ربات ۵ سکه است.</p><h3>نشان کنار نام</h3><p>این نشان فقط ظاهر اسم تو روی میز رو عوض می‌کنه.</p>'+Object.entries({'🌿':25,'🎯':50,'🦊':75,'⚡':120,'👑':200,'🏆':0}).map(([item,cost])=>{
+    show('shop','فروشگاه · '+fa(w.coins||0)+' سکه','<article><h3>جایزهٔ روزانه</h3><p>'+fa(w.streak||0)+' روز پیاپی · هر سه روز ۵۰ سکهٔ اضافه</p>'+(w.claimed?'<p>جایزهٔ امروز رو گرفتی</p>':b('DAILY','دریافت ۲۰ سکهٔ روزانه','gold'))+
+      '</article><article><h3>مأموریت‌های امروز</h3>'+(w.missions||[]).map(x=>'<div>'+esc(x.title)+' · '+fa(Math.min(x.done,x.goal))+' از '+fa(x.goal)+' · '+fa(x.reward)+' سکه<progress value="'+x.done+'" max="'+x.goal+'"></progress></div>').join('')+
+      '<p>جایزه‌ها خودکار ثبت می‌شن. سقف روزانهٔ بازی انسانی ۱۵۰ و تمرین با ربات ۵ سکه است.</p></article><article><h3>نشان کنار نام</h3><p>این نشان فقط ظاهر اسم تو روی میز رو عوض می‌کنه.</p>'+Object.entries({'🌿':25,'🎯':50,'🦊':75,'⚡':120,'👑':200,'🏆':0}).map(([item,cost])=>{
         const mine=w.items?.includes(item),on=w.wearing===item
-        return mine?b('WEAR:'+(on?'':item),item+(on?' برداشتن نشان':' استفاده')):cost?b('BUY:'+item,item+' خرید · '+fa(cost)+' سکه'):''
-      }).join(''))
+        if(!mine&&!cost)return ''
+        return '<div class="badgeLine"><span>'+item+'</span>'+ (mine?b('WEAR:'+(on?'':item),on?'برداشتن نشان':'استفاده'):b('BUY:'+item,'خرید · '+fa(cost)+' سکه'))+'</div>'
+      }).join('')+'</article>')
   }
   function tables(){
     const {state}=status()

@@ -151,6 +151,15 @@ function send(op,params={}){
   return true
 }
 let custom={}
+function playerField(i,label){
+  const value=esc(custom['name'+i]||'').replaceAll('"','&quot;')
+  return '<input data-pref="name'+i+'" maxlength="18" aria-label="'+label+'" placeholder="'+label+'" value="'+value+'">'
+}
+function setupHeading(game){
+  const symbols={BACKGAMMON:'🎲',LUDO:'🟢',DOOZ:'🎯'}
+  return symbols[game]?'<div class="boardSymbol">'+symbols[game]+'</div>':
+    '<img class="modeCover" alt="" src="/play/banner_'+bannerName(game)+'.webp">'
+}
 function localOptions(){
  const {game,size,variant}=picked
  if(mode!=='practice'&&mode!=='phone'||picked.party)return ''
@@ -159,7 +168,7 @@ function localOptions(){
  (game==='BACKGAMMON'&&variant!=='IRANI'?option('minutes','زمان هر بازیکن',[0,2,5,10].map(n=>[n,n?fa(n)+' دقیقه':'بدون ساعت'])):'')+
  (game==='LUDO'?Array.from({length:4},(_,i)=>{const a=[['human','آدم'],['bot','ربات'],['empty','خالی']]
  const init=(size===2?i%2===1:i>=size)?2:i&&mode==='practice'?1:0
- return '<div class="row">'+option('seat'+i,['قرمز','سبز','زرد','آبی'][i],[a[init],...a.filter((_,j)=>j!==init)])+'<input maxlength="18" data-pref="name'+i+'" placeholder="نام بازیکن"></div>'}).join(''):'')+'</section>'
+ return '<div class="row">'+option('seat'+i,['قرمز','سبز','زرد','آبی'][i],[a[init],...a.filter((_,j)=>j!==init)])+playerField(i,'بازیکن '+fa(i+1))+'</div>'}).join(''):'')+'</section>'
 }
 dialog.addEventListener('input',e=>{if(e.target.dataset.pref)custom[e.target.dataset.pref]=e.target.value})
 let modes=[], picked, manual=false
@@ -221,7 +230,8 @@ async function begin(couch,resume=null){
     }else{
       const robots=couch==='bots'
       const bots=choices?.map(x=>x.kind==='bot')
-      const people=choices?choices.map(({i,kind})=>custom['name'+i]?.trim().replaceAll('|',' ')||((kind==='bot'?'ربات ':'نفر ')+fa(i+1))):Array.from({length:config.size},(_,i)=>robots?(i?'ربات '+fa(i+1):'شما'):'نفر '+fa(i+1))
+      const seatName=(i,robot)=>custom['name'+i]?.trim().replaceAll('|',' ')||(robot?'ربات '+fa(i+1):robots?'شما':'نفر '+fa(i+1))
+      const people=choices?choices.map(({i,kind})=>seatName(i,kind==='bot')):Array.from({length:config.size},(_,i)=>seatName(i,robots&&i>0))
       const {tableSession}=await import('./couch.js')
       const next=await tableSession({resume,saveInfo,mode:config,goal,people,robots,bots,custom,shield,notify,render:m=>{
         if(version===token){local=m;draw()}
@@ -300,11 +310,11 @@ const lines=['012','345','678','036','147','258','048','246']
 const winner=b=>lines.find(l=>b[l[0]]!=='.' && [...l].every(i=>b[i]===b[l[0]]))
 function game(m){
   const b=m.scene.dooz, win=winner(b), r=m.result
-  const status=r?(local?(!r.winners.length?'مساوی شد':m.players[r.winners[0]].name+' برد'):r.inactive!=null?'پایان بازی':!r.winners.length?'مساوی شد':r.winners.includes(m.seat)?'بردی!':'حریفت برد'):
-    local?'نوبت '+esc(m.players[m.turn].name):!ready?'اتصال مجدد…':m.paused?'منتظر بازگشت '+esc(m.paused):m.breakMillis?fa(m.scene.text):
+  const status=r?(local?(!r.winners.length?'مساوی شد':esc(m.players[r.winners[0]].name)+' برد'):r.inactive!=null?'پایان بازی':!r.winners.length?'مساوی شد':r.winners.includes(m.seat)?'بردی!':'حریفت برد'):
+    local?m.breakMillis?(win?esc(m.players[b[win[0]]==='X'?0:1].name)+' برد':'مساوی شد'):'نوبت '+(m.turn?'○ ':'× ')+esc(m.players[m.turn].name):!ready?'اتصال مجدد…':m.paused?'منتظر بازگشت '+esc(m.paused):m.breakMillis?fa(m.scene.text):
     (m.turn===m.seat?'نوبت تو':'نوبت حریف')+' · '+fa(m.seconds)+' ثانیه'
-  return '<section class="center gridGame'+(local?' practice':'')+'"><div class="row">'+m.players.map((p,i)=>'<div class="player '+(!r && m.turn===i?'active':'')+'">'+avatar(p.avatar,i?'owl':'fox')+'<span class="name">'+(i===m.seat&&!m.shared?'تو':esc(p.name))+'</span><b class="'+(i?'o':'x')+'">'+(i?'○':'×')+'</b></div>').join(local?'<small class="drawCount">🤝<br>مساوی</small>':'')+'</div>'+
-    '<p>'+m.scene.table.map(fa).join(' · ')+'</p><h2 class="turn" role="status">'+status+'</h2>'+(!local&&!r?'<progress max="'+(m.paused?60:m.missed?20:30)+'" value="'+m.seconds+'"></progress>':'')+'<div class="board">'+(win?'<svg class="victory" viewBox="0 0 300 300"><line x1="'+(50+win[0]%3*100)+'" y1="'+(50+Math.floor(win[0]/3)*100)+'" x2="'+(50+win[2]%3*100)+'" y2="'+(50+Math.floor(win[2]/3)*100)+'"/></svg>':'')+
+  return '<section class="center gridGame'+(local?' practice':'')+'"><div class="row">'+m.players.map((p,i)=>'<div class="player '+(!r && m.turn===i?'active':'')+'">'+avatar(p.avatar,i?'owl':'fox')+'<span class="name">'+(i===m.seat&&!m.shared&&!local?'تو':esc(p.name))+'</span>'+(local?'<strong>'+fa(m.tally.wins[i])+'</strong>':'')+'<b class="'+(i?'o':'x')+'">'+(i?'○':'×')+'</b></div>').join(local?'<small class="drawCount">🤝<br><b>'+fa(m.tally.draws)+'</b><br>مساوی</small>':'')+'</div>'+
+    '<p>'+(local?m.goal>1?'تا '+fa(m.goal)+' برد':'':m.scene.table.map(fa).join(' · '))+'</p><h2 class="turn" role="status">'+status+'</h2>'+(!local&&!r?'<progress max="'+(m.paused?60:m.missed?20:30)+'" value="'+m.seconds+'"></progress>':'')+'<div class="board">'+(win?'<svg class="victory" viewBox="0 0 300 300"><line x1="'+(50+win[0]%3*100)+'" y1="'+(50+Math.floor(win[0]/3)*100)+'" x2="'+(50+win[2]%3*100)+'" y2="'+(50+Math.floor(win[2]/3)*100)+'"/></svg>':'')+
     [...b].map((c,i)=>'<button aria-label="خانه '+fa(i+1)+' '+c+'" data-action="cell'+i+'" class="'+(win?.includes(String(i))?'win':'')+'" '+
       (c!=='.'||r||m.offline&&(m.breakMillis||m.turn!==m.seat)||(!local&&(!ready||pending||m.paused||m.breakMillis||!m.scene.moves.some(x=>x.key===String(i))))?'disabled':'')+'>'+(c==='.'?'':'<i class="'+c.toLowerCase()+'"></i>')+'</button>').join('')+'</div>'+
     (!local&&!r?btn('doozChat',icon('help')+esc(m.chat.at(-1)||'یه چیزی بگو…')):'')+(r?btn('brag','پز بده!')+'<p>'+fa(r.reason||'')+(r.delta!=null?' · تغییر رتبه '+fa(r.delta):'')+'</p>'+
@@ -359,8 +369,28 @@ function settings(){
   const sizes=[...new Set(choices.map(x=>x.size))]
   const variants=[...new Set(choices.map(x=>x.variant))]
   const chips=values=>'<div class="chips">'+values.join('')+'</div>'
+  if(mode==='practice'||mode==='phone'){
+    const {game,size,variant}=picked
+    const practice=mode==='practice'
+    const names=game==='LUDO'||['JARIME','HAFT'].includes(game)?'':playerField(0,practice?'اسم تو':'بازیکن ۱')+(practice?'':playerField(1,'بازیکن ۲'))
+    const counts=sizes.filter(n=>choices.some(x=>x.size===n&&x.variant===variant))
+    const selection=(title,html)=>'<div class="setupLine"><b>'+title+'</b>'+html+'</div>'
+    const model=(v)=>{
+      const label=esc(choices.find(x=>x.variant===v).label)
+      const hints={DEFAULT:'چیدمان معمولی · ۱۵ مهره برای هر نفر',DUTCH:'ورود مهره‌ها از بیرون زمین',HYPER:'بازی سریع با سه مهره',IRANI:'قوانین ایرانی'}
+      return btn('variant-'+v,label+(game==='BACKGAMMON'?'<small>'+hints[v]+'</small>':''),v===variant?'chosen':'')
+    }
+    const sizeLine=counts.length<2?'':selection('چند نفرید؟',chips(counts.map(n=>btn('size-'+n,fa(n)+' نفر'+(game==='HOKM'?' · '+esc(choices.find(x=>x.size===n).label):''),n===size?'chosen':''))))
+    const models=variants.length<2?'':selection(game==='JARIME'?'جریمهٔ هر اشتباه':'مدل بازی',chips(variants.map(model)))
+    const goals=picked.goals.length<2?'':selection(game==='JARIME'?'تعداد دسته‌های ورق':game==='HOKM'&&size===3?'سقف بدهی':game==='DOOZ'?'تا چند برد؟':'تا چند امتیاز؟',chips(picked.goals.map(n=>btn('goal'+n,goalLabel(picked,n),n===goal?'chosen':''))))
+    modal(esc(picked.title)+(practice?' با ربات':''),
+      '<section class="tableSetup" data-cover="'+game+'">'+setupHeading(game)+names+
+      '<div class="setupChoices">'+sizeLine+(game==='JARIME'?goals+models:models+goals)+'<p>'+esc(picked.hint)+'</p></div>'+
+      localOptions()+btn('setupGuide:'+game,'چطور بازی کنیم؟','plain')+
+      btn(practice?'startPractice':'startPhone','شروع '+esc(picked.title),'gold')+'</section>')
+    return
+  }
   modal(esc(picked.title)+' · '+(mode==='phone'?'همین گوشی':mode==='practice'?'ربات آفلاین':mode==='bots'?'بازی با ربات':mode==='host'?'میز خصوصی':'حریف‌یابی'),
-    (['phone','practice'].includes(mode)?'<img alt="" class="modeCover" data-cover="'+picked.game+'" src="/play/banner_'+bannerName(picked.game)+'.webp">':'')+
     (variants.length>1?'<p>مدل بازی</p>'+chips(variants.map(v=>btn('variant-'+v,esc(choices.find(x=>x.variant===v).label),v===picked.variant?'chosen':''))):'')+
     '<p>'+esc(partyHints[picked.game]||picked.hint)+'</p>'+
     '<p>'+(picked.game==='HOKM'?'مدل حکم':'تعداد بازیکن‌ها')+'</p>'+chips(sizes.filter(n=>choices.some(x=>x.size===n&&x.variant===picked.variant)).map(n=>{
@@ -369,11 +399,11 @@ function settings(){
     }))+
     (picked.goals.length>1?'<p>'+(picked.game==='JARIME'?'تعداد بسته‌های ورق':picked.game==='HOKM'&&picked.size===3?'سقف بدهی':picked.game==='DOOZ'?'تا چند برد؟':'تا چند امتیاز؟')+'</p>'+chips(picked.goals.map(n=>btn('goal'+n,goalLabel(picked,n),n===goal?'chosen':''))):'')+
     (mode==='host'&&picked.teams?chips([btn('teams','انتخاب هم‌تیمی',manual?'chosen':''),btn('random','تیمی تصادفی',!manual?'chosen':'')]):'')+
-    localOptions()+(mode==='practice'?btn('startPractice','شروع با ربات','gold'):mode==='phone'?btn('startPhone','شروع روی همین گوشی','gold'):mode==='bots'?btn('startBots','شروع بازی با ربات','gold'):mode==='host'?btn('create','ساخت اتاق و دعوت','gold'):btn('queue','حریف تصادفی · دوستانه','gold')+(picked.party?'':btn('ranked',user.isGuest?'ثبت‌نام برای بازی رتبه‌دار' :'بازی رتبه‌دار'))))
+    (mode==='bots'?btn('startBots','شروع بازی با ربات','gold'):mode==='host'?btn('create','ساخت اتاق و دعوت','gold'):btn('queue','حریف تصادفی · دوستانه','gold')+(picked.party?'':btn('ranked',user.isGuest?'ثبت‌نام برای بازی رتبه‌دار' :'بازی رتبه‌دار'))))
 }
-function startLocal(){
+function startLocal(tally={wins:[0,0],draws:0}){
   disconnect()
-  local={id:crypto.randomUUID?.()||String(Date.now()),game:'DOOZ',players:[{name:'نفر اول'},{name:'نفر دوم'}],turn:0,scene:{table:[],dooz:'.........'}}
+  local={id:crypto.randomUUID?.()||String(Date.now()),game:'DOOZ',tally,players:[{name:'نفر اول'},{name:'نفر دوم'}],turn:0,scene:{table:[],dooz:'.........'}}
   draw()
 }
 function play(i){
@@ -382,7 +412,12 @@ function play(i){
     const b=[...local.scene.dooz]
     b[i]='XO'[local.turn]
     local.scene.dooz=b.join('')
-    if(winner(local.scene.dooz)||!b.includes('.'))local.result={winners:winner(local.scene.dooz)?[local.turn]:[]}
+    if(winner(local.scene.dooz)||!b.includes('.')){
+      const won=winner(local.scene.dooz)
+      local.result={winners:won?[local.turn]:[]}
+      if(won)local.tally.wins[local.turn]++
+      else local.tally.draws++
+    }
     local.turn=1-local.turn
   }else{
     const m=state.match
@@ -402,6 +437,14 @@ async function action(key){
     const m=local||state.match
     return shareWin(library().find(g=>g.game===m.game)?.title||'دوز',resultText(m),notify)
   }
+  if(key.startsWith('setupGuide:')){
+    await pages.act('guide',picked.game)
+    const back=dialog.querySelector('[data-action=close]')
+    back.dataset.action='returnToSetup'
+    back.textContent='برگشت به تنظیمات بازی'
+    return
+  }
+  if(key==='returnToSetup')return settings()
   if(key.startsWith('kb:')){
     const [,k,arg]=key.split(':')
     if(k==='host'){gameMenu(arg);return action('host')}
@@ -456,7 +499,7 @@ async function action(key){
   if(key==='teams'||key==='random'){manual=key==='teams';return settings()}
   if(key.startsWith('size-')||key.startsWith('variant-')){
     const variant=key.startsWith('variant-')?key.slice(8):picked.variant
-    if(key.startsWith('size-'))custom={}
+    if(key.startsWith('size-')&&picked.game==='LUDO')for(let i=0;i<4;i++)delete custom['seat'+i]
     const size=key.startsWith('size-')?Number(key.slice(5)):picked.size
     const options=modes.filter(x=>x.game===picked.game&&x.variant===variant)
     picked=options.find(x=>x.size===size)||options[0]
@@ -522,7 +565,7 @@ async function action(key){
     case 'confirm':dialog.close();return send('RESIGN',{id:state.match.id})
     case 'again':case 'leave':
       if(!local)return send(key.toUpperCase(),{id:state.match.id})
-      if(key==='again')return startLocal()
+      if(key==='again')return startLocal(local.tally)
       local=null;draw();connect()
   }
 }

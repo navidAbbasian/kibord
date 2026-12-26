@@ -7,7 +7,18 @@ export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots
   const seed=resume?.seed??crypto.getRandomValues(new Int32Array(1))[0]
   configureLocal(seed,custom.level||'MEDIUM',custom.colors||'')
   const core=new LocalMatch(game,variant,goal,people.join('|'))
-  for(const [actor,key,input] of steps)core.act(actor,key,input,robots)
+  // Count a finished board exactly once, including steps restored after a reload.
+  const tally={wins:[0,0],draws:0}
+  function apply(actor,key,input){
+    core.act(actor,key,input,robots)
+    if(game!=='DOOZ'||!core.pause&&core.winners()==null)return
+    const board=JSON.parse(core.view(0,core.pause)).dooz
+    const line=['012','345','678','036','147','258','048','246'].find(([a,b,c])=>
+      board[a]!=='.'&&board[a]===board[b]&&board[a]===board[c])
+    if(line)tally.wins[board[line[0]]==='X'?0:1]++
+    else tally.draws++
+  }
+  for(const [actor,key,input] of steps)apply(actor,key,input)
   const clock=game==='BACKGAMMON'&&variant!=='IRANI'?Number(custom.minutes||0)*60000:0
   let time=resume?.time||[clock,clock],stamp=performance.now(),clockJob,timeout
   function charge(){
@@ -59,7 +70,7 @@ export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots
     }
     const winners=won?won.split(',').map(Number):[]
     const result=won==null?null:{winners,reason:timeout!=null?'زمان '+people[timeout]+' تمام شد':winners.length?winners.map(i=>people[i]).join(' و ')+' برنده شد':'مساوی شد',replay:true,requested:[],coins:0}
-    frame={id,game,players,seat,turn:core.turn,scene,goal,variant,seq,chat:[],offline:true,shared:!robots,
+    frame={id,game,players,seat,turn:core.turn,scene,goal,variant,seq,tally,chat:[],offline:true,shared:!robots,
       seconds:0,breakMillis:ms,result,ranked:false}
     stamp=performance.now()
     render(frame)
@@ -79,7 +90,7 @@ export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots
       actor=(target+1)%people.length
     }
     charge();if(timeout!=null)return show()
-    try{core.act(actor,key,input,robots)}catch(error){console.error(error);notify('این حرکت مجاز نیست');return}
+    try{apply(actor,key,input)}catch(error){console.error(error);notify('این حرکت مجاز نیست');return}
     clearTimeout(job)
     steps.push([actor,key,input]);seq++
     until=performance.now()+core.pause

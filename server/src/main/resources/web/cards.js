@@ -40,7 +40,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   const boards=boardDesk({btn,esc,fa,avatar,modal,move})
   const cleanMotion=()=>document.querySelectorAll('.flying').forEach(el=>el.remove())
   let root,m,s,hand,selected,signature,lastTurn,enabled,connected,options=[],lastMotion,drag,bid=0,filter="",page=0
-  const name=i=>i===m.seat&&!m.shared?'تو':fa(m.players[i]?.name||'نفر '+(i+1))
+  const name=i=>i===m.seat&&!m.shared&&!m.offline?'تو':fa(m.players[i]?.name||'نفر '+(i+1))
   const act=(key,text,cls='')=>btn('desk:'+key,text,cls)
   const legal=c=>s.moves.filter(x=>x.key.split(':')[0]===id(c))
   const row=items=>'<div class="chips">'+items.join('')+'</div>'
@@ -444,7 +444,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     }
     const top=s.top||s.seven?.top||s.khaj?.last
     const before=old.scene.top||old.scene.seven?.top||old.scene.khaj?.last
-    if(top&&(!before||id(top)!==id(before)))fly(dropped||seatEl(old.turn),root.querySelector('.discard')||mid,top,0,dropped?175:310)
+    if(top&&(!before||id(top)!==id(before)))fly(dropped||seatEl(old.turn),root.querySelector('.discard')||mid,top,0,dropped?175:310,old.turn!==m.seat)
     else if(s.played.length&&s.played.length!==old.scene.played.length)fly(dropped||seatEl(old.turn),root.querySelector('[data-play="'+(s.played.length-1)+'"]')||mid,s.played.at(-1),0,dropped?175:310)
     else if((s.top||s.seven)&&!g&&!s.unoPenalty)fly(stock,seatEl(old.turn))
   }

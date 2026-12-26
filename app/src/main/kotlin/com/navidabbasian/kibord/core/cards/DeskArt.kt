@@ -1,6 +1,11 @@
 package com.navidabbasian.kibord.core.cards
 
 import androidx.compose.foundation.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.navidabbasian.kibord.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -79,9 +84,9 @@ internal val UnoCard.mark get() = when(kind) {
 
 internal data class DeskCard(
     val key: String, val label: String, val face: String,
-    val suit: Suit? = null, val hue: UnoColor? = null,
+    val suit: Suit? = null, val hue: UnoColor? = null, val tile: Int = -1,
 ) {
-    constructor(card: Card) : this(card.id, card.persianName, card.rank.label.toPersianDigits(), suit = card.suit)
+    constructor(card: Card) : this(card.id, card.persianName, card.rank.label.toPersianDigits(), suit = card.suit, tile = card.tile)
     constructor(card: UnoCard, label: String? = null) : this(
         card.id.toString(), label ?: listOfNotNull(card.color?.faName, when(card.kind) {
             UnoKind.WILD -> "تغییر رنگ"
@@ -203,42 +208,59 @@ internal fun ColorShape(hue:UnoColor?,modifier:Modifier,ink:Color?=null) {
     }
 }
 
+// card_faces.png is shared with the web client. See art/card-faces.cjs.
+internal val Card.tile get() = suit.ordinal * 13 + (rank.order - 1) % 13
+// One decode for the table, hand, history and moving cards together.
+private var faceSheet: ImageBitmap? = null
+
+@Composable
+internal fun CardArtwork(tile: Int, width: Dp) {
+    val resources = LocalContext.current.resources
+    val sheet = remember {
+        faceSheet ?: ImageBitmap.imageResource(resources, R.drawable.card_faces).also { faceSheet = it }
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        drawImage(sheet, srcOffset = IntOffset(tile % 13 * 120, tile / 13 * 168),
+            srcSize = IntSize(120,168), dstSize = IntSize(size.width.roundToInt(),size.height.roundToInt()))
+        if (width < 56.dp) drawRect(Color(0xfffffcf6), Offset(size.width * .5f, size.height * .76f),
+            Size(size.width * .5f, size.height * .24f))
+    }
+}
+
 @Composable
 internal fun DeskFace(card:DeskCard,width:Dp,modifier:Modifier=Modifier,raised:Boolean=false,marked:Boolean=false) {
     val shape=RoundedCornerShape(width*.135f)
     val ratio = androidx.compose.ui.platform.LocalDensity.current.fontScale
     fun font(n:Float)=(width.value*n/ratio).sp
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        if (card.suit != null) {
+            Box(modifier.width(width).height(width*1.4f).shadow(if(raised) 9.dp else 3.dp,shape)
+                .border(if(raised) 2.5.dp else 1.dp, if(raised) FeltGold else Color(0xffdacfb9),shape)
+                .clip(shape).semantics { contentDescription = card.label }) {
+                CardArtwork(card.tile,width)
+                if(marked) Text("✓",Modifier.align(Alignment.BottomEnd).background(FeltGold,CircleShape).size(width*.37f),
+                    textAlign=TextAlign.Center,fontWeight=FontWeight.Black,fontSize=font(.26f),lineHeight=font(.35f),color=FeltInk)
+            }
+            return@CompositionLocalProvider
+        }
         Box(modifier.width(width).height(width*1.42f).shadow(if(raised) 9.dp else 3.dp,shape)
             .background(FeltCream,shape).then(if(raised) Modifier.border(2.5.dp,FeltGold,shape) else Modifier)
             .padding(width*.055f),contentAlignment=Alignment.Center) {
-            if(card.suit!=null) {
-                val color=if(card.suit.isRed) Cherry else PipInk
-                Box(Modifier.fillMaxSize().border(.65.dp,Color(0xffdacfb9),RoundedCornerShape(width*.08f))) {
-                    Text(card.face,Modifier.align(Alignment.TopStart).padding(start=width*.056f),fontSize=font(if(card.face.length==2) .36f else .43f),
-                        lineHeight=font(.54f),fontWeight=FontWeight.Black,color=color,maxLines=1)
-                    Text(card.suit.symbol,Modifier.align(Alignment.TopEnd).padding(top=width*.04f,end=width*.04f),
-                        fontSize=font(.26f),lineHeight=font(.34f),color=color,maxLines=1)
-                    Text(card.suit.symbol,Modifier.align(Alignment.Center).offset(y=width*.255f),fontSize=font(.56f),
-                        lineHeight=font(.64f),color=color,maxLines=1)
+            val fill=card.hue?.paint?:Color(0xff2a3151)
+            val ink=if(card.hue==UnoColor.YELLOW) Color(0xff452d10) else FeltCream
+            val inner=RoundedCornerShape(width*.088f)
+            Box(Modifier.fillMaxSize().background(fill,inner).clip(inner).padding(width*.04f)
+                .border(.65.dp,Color.White.copy(.31f),inner),contentAlignment=Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val h=size.height
+                    drawLine(Color.White.copy(.085f),Offset(0f,h*.73f),Offset(size.width,h*.29f),h*.24f)
                 }
-            } else {
-                val fill=card.hue?.paint?:Color(0xff2a3151)
-                val ink=if(card.hue==UnoColor.YELLOW) Color(0xff452d10) else FeltCream
-                val inner=RoundedCornerShape(width*.088f)
-                Box(Modifier.fillMaxSize().background(fill,inner).clip(inner).padding(width*.04f)
-                    .border(.65.dp,Color.White.copy(.31f),inner),contentAlignment=Alignment.Center) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val h=size.height
-                        drawLine(Color.White.copy(.085f),Offset(0f,h*.73f),Offset(size.width,h*.29f),h*.24f)
-                    }
-                    ColorShape(card.hue,Modifier.align(Alignment.TopStart).padding(width*.064f).size(width*.15f),ink)
-                    ColorShape(card.hue,Modifier.align(Alignment.BottomEnd).padding(width*.064f).size(width*.15f).rotate(180f),ink)
-                    if(card.hue==null) ColorShape(null,Modifier.size(width*.56f).rotate(45f))
-                    if(card.face.isNotBlank()) Text(card.face,Modifier.then(if(card.hue==null) Modifier.background(PipInk.copy(.85f),CircleShape) else Modifier),
-                        fontSize=font(if(card.face.length>1) .48f else .72f),lineHeight=font(.85f),fontWeight=FontWeight.Black,
-                        textAlign=TextAlign.Center,maxLines=1,color=ink)
-                }
+                ColorShape(card.hue,Modifier.align(Alignment.TopStart).padding(width*.064f).size(width*.15f),ink)
+                ColorShape(card.hue,Modifier.align(Alignment.BottomEnd).padding(width*.064f).size(width*.15f).rotate(180f),ink)
+                if(card.hue==null) ColorShape(null,Modifier.size(width*.56f).rotate(45f))
+                if(card.face.isNotBlank()) Text(card.face,Modifier.then(if(card.hue==null) Modifier.background(PipInk.copy(.85f),CircleShape) else Modifier),
+                    fontSize=font(if(card.face.length>1) .48f else .72f),lineHeight=font(.85f),fontWeight=FontWeight.Black,
+                    textAlign=TextAlign.Center,maxLines=1,color=ink)
             }
             if(marked) Text("✓",Modifier.align(Alignment.BottomEnd).background(FeltGold,CircleShape).size(width*.37f),
                 textAlign=TextAlign.Center,fontWeight=FontWeight.Black,fontSize=font(.26f),lineHeight=font(.35f),color=FeltInk)

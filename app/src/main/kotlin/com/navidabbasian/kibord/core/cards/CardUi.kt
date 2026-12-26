@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,13 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntOffset
@@ -46,22 +44,7 @@ val Suit.color: Color get() = if (isRed) Color(0xFFD93B4B) else Color(0xFF26262E
 private val CardBackTop = Color(0xFF6A5AE0)
 private val CardBackBottom = Color(0xFF3E2F9E)
 
-/** از این پهنا به بالا، خالِ بزرگ وسط و شاخص کوچکِ پایین-راست هم کشیده می‌شوند */
-private val FullArtMinWidth = 56.dp
-
-/**
- * یک کارت بازی به سبک «کی برد؟»: گوشه‌های گرد، سایه‌ی نرم و شاخصِ گوشه.
- * اندازه با [width] مشخص می‌شود (نسبت ۱:۱.۴).
- *
- * طراحی برای دست‌های شلوغ: در کارت‌های باریک (کمتر از ۵۶dp) فقط شاخصِ
- * گوشه‌ی بالا-چپ (عدد و خالِ کوچک زیرش) روی زمینه‌ی کرمِ تمیز کشیده می‌شود؛
- * خالِ بزرگ وسط و شاخصِ وارونه‌ی پایین-راست فقط در کارت‌های پهن‌تر می‌آیند
- * تا نوارهای دیده‌شده‌ی بادبزن با کارت بغلی قاطی نشوند.
- *
- * - [faceUp] = false → پشت کارت
- * - [highlighted] → حاشیه‌ی روشن و کمی بالا آمده (کارتِ قابل بازی)
- * - [dimmed] → کم‌رنگ (کارتِ غیرمجاز)
- */
+/** کارت‌های کوچک‌تر از ۵۶ فقط شاخص بالا و خال مرکزی را نشان می‌دهند. */
 @Composable
 fun PlayingCard(
     card: Card?,
@@ -88,6 +71,8 @@ fun PlayingCard(
                 .graphicsLayer { rotationZ = rotation }
                 .shadow(if (highlighted) 10.dp else 4.dp, shape, clip = false)
                 .size(width, height)
+                .clip(shape)
+                .semantics { if (faceUp && card != null) contentDescription = card.persianName }
                 .background(
                     if (faceUp && card != null) Color(0xFFFFFDF7)
                     else Color.Transparent,
@@ -114,47 +99,7 @@ fun PlayingCard(
                     Text(text = "🎴", fontSize = (width.value * 0.34f).sp)
                 }
             } else {
-                val c = card.suit.color
-                val fullArt = width >= FullArtMinWidth
-                // طرحِ خواسته‌ی مالک محصول: فقط عددِ درشت در گوشه‌ی بالا-چپ
-                // و خالِ بزرگ در مرکز — بدون خالِ کوچکِ گوشه
-                Text(
-                    text = card.rank.label,
-                    color = c,
-                    fontSize = (width.value * 0.30f).sp,
-                    fontWeight = FontWeight.Black,
-                    lineHeight = (width.value * 0.30f).sp,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(start = 5.dp, top = 3.dp),
-                )
-                // خال بزرگ وسط — همیشه؛ روی کارت‌های پوشیده هم رنگِ عدد راهنماست
-                Text(
-                    text = card.suit.symbol,
-                    color = c.copy(alpha = 0.92f),
-                    fontSize = (width.value * 0.54f).sp,
-                    modifier = Modifier.align(Alignment.Center).offset(y = width * 0.08f),
-                )
-                if (fullArt) {
-                    // شاخص کوچک وارونه‌ی پایین-راست
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 4.dp, bottom = 3.dp)
-                            .rotate(180f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = card.rank.label,
-                            color = c,
-                            fontSize = (width.value * 0.22f).sp,
-                            fontWeight = FontWeight.Black,
-                            lineHeight = (width.value * 0.24f).sp,
-                            maxLines = 1,
-                        )
-                    }
-                }
+                CardArtwork(card.tile, width)
             }
             if (scrim > 0f) {
                 Box(

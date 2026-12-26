@@ -435,3 +435,48 @@ main.sofa{width:min(100%,560px);padding:0}
   .room-forehead:has(.forehead) .ticker{position:absolute;top:-43px;right:22%}
   .room-forehead .forehead{height:calc(100dvh - 122px)}
 }
+
+/* Keep the drawing area independent of table, rack and flight transforms. */
+.paper.face:not(.back){
+ aspect-ratio:5/7;border-radius:13.5% / 9.643%;border:0;padding:0;overflow:hidden;
+ background:#fffcf6 url(card_faces.png) var(--tile-x) var(--tile-y)/1300% 400% no-repeat;
+ box-shadow:0 2px 4px #0003;container-type:inline-size
+}
+.paper.face:not(.back) b{position:absolute;inset:0;border-radius:inherit;border:1px solid #dacfb9;background:transparent}
+@container (width < 56px){
+ .paper.face b:after{content:'';position:absolute;right:0;bottom:0;width:50%;height:24%;background:#fffcf6;border-bottom-right-radius:inherit}
+}
+.tileX0{--tile-x:0.0%}
+.tileX1{--tile-x:8.3333333%}
+.tileX2{--tile-x:16.6666667%}
+.tileX3{--tile-x:25.0%}
+.tileX4{--tile-x:33.3333333%}
+.tileX5{--tile-x:41.6666667%}
+.tileX6{--tile-x:50.0%}
+.tileX7{--tile-x:58.3333333%}
+.tileX8{--tile-x:66.6666667%}
+.tileX9{--tile-x:75.0%}
+.tileX10{--tile-x:83.3333333%}
+.tileX11{--tile-x:91.6666667%}
+.tileX12{--tile-x:100.0%}
+.tileY0{--tile-y:0.0%}
+.tileY1{--tile-y:33.333333%}
+.tileY2{--tile-y:66.666667%}
+.tileY3{--tile-y:100%}
+
+.paper.actionFace:not(.back){
+ aspect-ratio:12/17;border-radius:13.5% / 9.53%;border:0;padding:0;
+ background:#fff9ec url(action_faces.png) var(--ax) var(--ay)/600% 500% no-repeat;
+ box-shadow:0 2px 4px #0003
+}
+.ax0{--ax:0%}
+.ax1{--ax:20%}
+.ax2{--ax:40%}
+.ax3{--ax:60%}
+.ax4{--ax:80%}
+.ax5{--ax:100%}
+.ay0{--ay:0%}
+.ay1{--ay:25%}
+.ay2{--ay:50%}
+.ay3{--ay:75%}
+.ay4{--ay:100%}

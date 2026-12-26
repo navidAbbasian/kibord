@@ -35,11 +35,13 @@ const assert=require('node:assert/strict')
      else {await tap('resign');await tap('confirm')}
    }else{
      await tap('phone')
+     await p.locator('.setupIntro').waitFor()
+     if(await p.locator('.countGrid').count())await p.locator('.countGrid button').first().click()
      await text('بزن بریم!')
      await p.waitForTimeout(300)
      await shot('off'+game)
      if(['taboo','proverb','forehead'].includes(game)){
-       await text('شروع نوبت');await text('درست');await text('پایان نوبت');await text('ثبت امتیاز')
+       await text('شروع نوبت');await text(game==='taboo'?'درست گفت! ✅':game==='proverb'?'کامل کرد! ✅':'درست');await text('پایان نوبت');await text('ثبت امتیاز')
      }
      if(game==='kalamz'){await text('نوشتن کلمه‌ها');await text('پیشنهاد از بانک');await text('ثبت و ادامه')}
      if(game==='esm_ramz'){assert.equal(await p.locator('.cipher').count(),0);await text('نمایش نقشه');await text('پنهان کردن نقشه');await text('پایان نوبت')}

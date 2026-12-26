@@ -67,6 +67,8 @@ const assert=require('node:assert/strict')
      else {await tap('resign');await tap('confirm')}
    }else{
      await tap('phone')
+     await p.locator('.setupIntro').waitFor()
+     if(await p.locator('.countGrid').count())await p.locator('.countGrid button').first().click()
      await text('بزن بریم!')
      await p.waitForTimeout(300)
      if(game==='MAFIA'){await text('نمایش نقش');await fits('.ticket')}

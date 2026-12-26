@@ -301,10 +301,10 @@ const winner=b=>lines.find(l=>b[l[0]]!=='.' && [...l].every(i=>b[i]===b[l[0]]))
 function game(m){
   const b=m.scene.dooz, win=winner(b), r=m.result
   const status=r?(local?(!r.winners.length?'مساوی شد':m.players[r.winners[0]].name+' برد'):r.inactive!=null?'پایان بازی':!r.winners.length?'مساوی شد':r.winners.includes(m.seat)?'بردی!':'حریفت برد'):
-    local?'نوبت '+m.players[m.turn].name:!ready?'اتصال مجدد…':m.paused?'منتظر بازگشت '+esc(m.paused):m.breakMillis?fa(m.scene.text):
+    local?'نوبت '+esc(m.players[m.turn].name):!ready?'اتصال مجدد…':m.paused?'منتظر بازگشت '+esc(m.paused):m.breakMillis?fa(m.scene.text):
     (m.turn===m.seat?'نوبت تو':'نوبت حریف')+' · '+fa(m.seconds)+' ثانیه'
-  return '<section class="center"><div class="row">'+m.players.map((p,i)=>'<div class="player '+(!r && m.turn===i?'active':'')+'">'+avatar(p.avatar,i?'owl':'fox')+'<span class="name">'+(i===m.seat&&!m.shared?'تو':esc(p.name))+'</span><b class="'+(i?'o':'x')+'">'+(i?'○':'×')+'</b></div>').join('')+'</div>'+
-    '<p>'+m.scene.table.map(fa).join(' · ')+'</p><h2 class="turn" role="status">'+status+'</h2><div class="board">'+(win?'<svg class="victory" viewBox="0 0 300 300"><line x1="'+(50+win[0]%3*100)+'" y1="'+(50+Math.floor(win[0]/3)*100)+'" x2="'+(50+win[2]%3*100)+'" y2="'+(50+Math.floor(win[2]/3)*100)+'"/></svg>':'')+
+  return '<section class="center gridGame'+(local?' practice':'')+'"><div class="row">'+m.players.map((p,i)=>'<div class="player '+(!r && m.turn===i?'active':'')+'">'+avatar(p.avatar,i?'owl':'fox')+'<span class="name">'+(i===m.seat&&!m.shared?'تو':esc(p.name))+'</span><b class="'+(i?'o':'x')+'">'+(i?'○':'×')+'</b></div>').join(local?'<small class="drawCount">🤝<br>مساوی</small>':'')+'</div>'+
+    '<p>'+m.scene.table.map(fa).join(' · ')+'</p><h2 class="turn" role="status">'+status+'</h2>'+(!local&&!r?'<progress max="'+(m.paused?60:m.missed?20:30)+'" value="'+m.seconds+'"></progress>':'')+'<div class="board">'+(win?'<svg class="victory" viewBox="0 0 300 300"><line x1="'+(50+win[0]%3*100)+'" y1="'+(50+Math.floor(win[0]/3)*100)+'" x2="'+(50+win[2]%3*100)+'" y2="'+(50+Math.floor(win[2]/3)*100)+'"/></svg>':'')+
     [...b].map((c,i)=>'<button aria-label="خانه '+fa(i+1)+' '+c+'" data-action="cell'+i+'" class="'+(win?.includes(String(i))?'win':'')+'" '+
       (c!=='.'||r||m.offline&&(m.breakMillis||m.turn!==m.seat)||(!local&&(!ready||pending||m.paused||m.breakMillis||!m.scene.moves.some(x=>x.key===String(i))))?'disabled':'')+'>'+(c==='.'?'':'<i class="'+c.toLowerCase()+'"></i>')+'</button>').join('')+'</div>'+
     (!local&&!r?btn('doozChat',icon('help')+esc(m.chat.at(-1)||'یه چیزی بگو…')):'')+(r?btn('brag','پز بده!')+'<p>'+fa(r.reason||'')+(r.delta!=null?' · تغییر رتبه '+fa(r.delta):'')+'</p>'+
@@ -329,6 +329,8 @@ function draw(){
   }
   cards.reset()
   if(m && !m.result && !local && main.dataset.key===JSON.stringify([m.id,m.seq,m.turn,m.seat,m.scene,m.chat,m.paused,!!m.breakMillis,ready,pending])){
+    const countdown=main.querySelector('.gridGame progress')
+    if(countdown)countdown.value=m.seconds
     if(ready && !m.paused && !m.breakMillis)main.querySelector('.turn').textContent=(m.turn===m.seat?'نوبت تو':'نوبت حریف')+' · '+fa(m.seconds)+' ثانیه'
     return
   }
@@ -337,7 +339,7 @@ function draw(){
   const sameBoard=!!main.querySelector('.board')
   const old=main.querySelectorAll('.board i')
   const prev=[...old].map(el=>[el.parentElement.dataset.action,el])
-  main.innerHTML=header+(m?game(m):state.queue?waiting(state.queue):table?
+  main.innerHTML=(m?'<header class="gridTitle"><b>دوز</b>'+(!local?'<small>'+(m.ranked?'رتبه‌دار':'دوستانه')+'</small>':'')+'</header>':header)+(m?game(m):state.queue?waiting(state.queue):table?
     '<article><h2>برترین‌های '+(state.standings.overall?'کلی':esc(library().find(x=>x.game===state.standings.game)?.title))+'</h2><div class="chips">'+btn('season',state.standings.lifetime?'این فصل':'همیشگی')+btn('friendsOnly',state.standings.friends?'همه':'دوستان')+'</div>'+(table.mine?.position?'<p>رتبهٔ تو '+fa(table.mine.position)+' · جزو '+fa(Math.ceil(table.mine.position*100/Math.max(1,table.qualified)))+'٪ برتر</p>':'')+'<ol>'+table.rows.map(row=>'<li class="'+(row.self?'live':'')+'">'+fa(row.position)+' · '+esc(row.name)+'<b>'+fa(row.score.elo)+'</b></li>').join('')+'</ol>'+(!table.rows.length?'هنوز رتبه‌ای ثبت نشده':'')+btn('back','بازگشت')+'</article>':lobby())
   if(sameBoard)main.querySelector('.board')?.classList.add('stable')
   for(const [key,el] of prev){
@@ -358,6 +360,7 @@ function settings(){
   const variants=[...new Set(choices.map(x=>x.variant))]
   const chips=values=>'<div class="chips">'+values.join('')+'</div>'
   modal(esc(picked.title)+' · '+(mode==='phone'?'همین گوشی':mode==='practice'?'ربات آفلاین':mode==='bots'?'بازی با ربات':mode==='host'?'میز خصوصی':'حریف‌یابی'),
+    (['phone','practice'].includes(mode)?'<img alt="" class="modeCover" data-cover="'+picked.game+'" src="/play/banner_'+bannerName(picked.game)+'.webp">':'')+
     (variants.length>1?'<p>مدل بازی</p>'+chips(variants.map(v=>btn('variant-'+v,esc(choices.find(x=>x.variant===v).label),v===picked.variant?'chosen':''))):'')+
     '<p>'+esc(partyHints[picked.game]||picked.hint)+'</p>'+
     '<p>'+(picked.game==='HOKM'?'مدل حکم':'تعداد بازیکن‌ها')+'</p>'+chips(sizes.filter(n=>choices.some(x=>x.size===n&&x.variant===picked.variant)).map(n=>{

@@ -48,6 +48,18 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     return ()=>{if(!pool.length)pool=fresh(items);return mark(pool.shift())}
   }
   let names=[],members=[],scores=[],rounds=defaultRounds,duration=seconds,round=1,turn=0,category=0
+  let landscape=false
+  async function orient(){
+    if(restoring||!window.screen.orientation?.lock)return
+    try{
+      await window.screen.orientation.lock('landscape')
+      if(dead||!finish)window.screen.orientation.unlock()
+      else landscape=true
+    }catch{} // Safari and non-fullscreen browsers may require manual rotation.
+  }
+  function portrait(){
+    if(landscape){window.screen.orientation.unlock();landscape=false}
+  }
   let syncClock,interval,deadline,finish,paused=false,dead=false,tilt,lock,timeout,tick,remaining
   const screen=document.createElement('section')
   screen.className='room room-'+id
@@ -99,6 +111,11 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     const head='<header>'+button('خروج',pause,'bare')+'<b>'+esc(config.title)+'</b>'+button('توقف',pause,'bare')+'</header>'
     const table=!scores.length||compact?'':'<div class="points">'+scores.map((v,i)=>'<span class="'+(turn===i?'on':'')+'">'+name(i)+' <b>'+fa(Math.ceil(v))+'</b></span>').join('')+'</div>'
     screen.innerHTML=head+table+'<div class="roomBody">'+content()+'</div>'
+    if(screen.querySelector('.forehead')){
+      for(const [index,el] of screen.querySelectorAll('.forehead button').entries()){
+        el.insertAdjacentHTML('afterbegin','<span aria-hidden="true">'+(index?'↩':'✅')+'</span>')
+      }
+    }
     screen.scrollTop=0
     if(finish)tick()
   }
@@ -113,7 +130,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       const t=screen.querySelector('time'),bar=screen.querySelector('progress')
       if(t){
         const dial=t.closest('.dial')
-        t.textContent=fa(Math.ceil(remaining))+(dial?'':' ثانیه')
+        t.textContent=fa(Math.ceil(remaining))+(dial||screen.querySelector('.ring')?'':' ثانیه')
         t.classList.toggle('low',remaining<=(id==='kalamz'?10:5))
         if(dial)dial.querySelector('.sweep').setAttribute('stroke-dashoffset',100*(1-remaining/n))
       }
@@ -193,10 +210,36 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       box.innerHTML=range(count).map(i=>field(unit+' '+fa(i+1),18)).join('')+
         (['dor','kalamz'].includes(id)?'<p>هم‌تیمی‌ها</p>'+range(count*2).map(i=>field('تیم '+fa(i%count+1)+' · نفر '+fa(1+Math.floor(i/count)),16)).join(''):'')
       box.querySelectorAll('input').forEach((el,i)=>el.value=old[i]??names[i]??members[i-count]??'')
+      if(id==='kalamz'||id==='dor'){
+        box.classList.add('teams')
+        const fields=box.querySelectorAll('input')
+        box.querySelector('p')?.remove()
+        fields.forEach((field,i)=>field.style.gridArea=(4*(i%count)+1+Math.floor(i/count))+' / 1')
+      }
     }
     fields()
     const count=screen.querySelector('[name=count]')
-    if(count)count.onchange=fields
+    if(count){
+      count.onchange=fields
+      if(['dor','kalamz','esm_famil_sorati'].includes(id)){
+        const teams=id!=='esm_famil_sorati'
+        const sizes=document.createElement('div')
+        sizes.className='countGrid'
+        for(const option of count.options){
+          const n=Number(option.value)
+          const choice=document.createElement('button')
+          choice.type='button'
+          choice.textContent=fa(teams?n*2:n)+' نفر'+(teams?' · '+fa(n)+' تیم':'')
+          choice.onclick=()=>{
+            count.value=option.value
+            fields()
+            screen.querySelector('.entries input')?.focus()
+          }
+          sizes.append(choice)
+        }
+        count.parentElement.before(sizes)
+      }
+    }
   }
   function start(){
     const count=value('count')||min
@@ -237,7 +280,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
         note(kal?members[slot*names.length+turn]+' · '+stages[round-1]+' · '+fa(pool.length)+' کلمه باقی مونده':head?'گوشی رو افقی روی پیشونی بذار':help)+
         go('شروع نوبت',()=>{
           history=[];gain=0
-          if(head){page(()=>title('آماده باش')+timer);clock(3,begin)}else begin()
+          if(head){orient();page(()=>title('آماده باش')+timer);clock(3,begin)}else begin()
         }))
     }
     function begin(){
@@ -274,6 +317,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     }
     function review(){
       stop()
+      if(head)portrait()
       if(head&&gain>=5&&!restoring)celebrate()
       page(()=>note(names[turn])+title('امتیاز نوبت '+fa(gain))+
         (kal?row(history.map((w,i)=>button(esc(w)+' ×',()=>{pool.unshift(history.splice(i,1)[0]);gain--;review()})).join('')):
@@ -335,8 +379,8 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       while(target-angle< -180)target+=360
       const old=angle
       angle=target
-      page(()=>'<div class="fuse">'+timer+'</div>'+note(source[category].name)+
-        '<div class="ring">'+button('<small>'+esc(seats[index])+'</small><b>'+esc(rapid?[...word].join('  '):word)+'</b><small>حدس زد؟ لمس کن!</small>',()=>{
+      page(()=>'<div class="fuse">'+timer+'</div>'+(rapid?note(source[category].name):'')+
+        '<div class="ring">'+button('<small>'+esc(rapid?'':seats[index])+'</small><b>'+esc(rapid?word[0]:word)+'</b><small>حدس زد؟ لمس کن!</small>',()=>{
           advance();changed();render()
         },'orb')+seats.map((person,i)=>'<div class="around team'+i%names.length+(i===index?' now':'')+(scores[i%names.length]?'':' out')+'"><i></i><span>'+esc(person)+'</span></div>').join('')+'</div>'+
         button(rapid?'پاس · یک ثانیه جریمه':'رد کردن',()=>{
@@ -391,6 +435,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
   function cipher(){
     const words=fresh([...new Set(source.map(w=>w.word))]).slice(0,25).map(mark)
     turn=Math.floor(rand()*2)
+    const startingTeam=turn
     const keys=mix([...range(9).fill(turn),...range(8).fill(1-turn),...range(7).fill(2),3])
     const opened=new Set()
     let selected=-1
@@ -405,10 +450,10 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       board()
     }
     function board(map=false){
-      page(()=>note(map?'فقط سرگروه‌ها نگاه کنن':names[turn]+' · برای تأیید دوباره روی کلمه بزن')+
+      page(()=>note(map?'شروع با '+names[startingTeam]+' (۹ کلمه)':names[turn]+' · برای تأیید دوباره روی کلمه بزن')+
         '<div class="cipher">'+words.map((w,i)=>button(esc(w),()=>{if(!map&&!opened.has(i))flip(i)},
           (map||opened.has(i)?'side'+keys[i]:'')+(i===selected?' selected':''))).join('')+'</div>'+
-        (map?go('پنهان کردن نقشه',()=>board()):row(button('نقشهٔ مخفی',()=>page(()=>title('فقط سرگروه‌ها')+go('نمایش نقشه',()=>board(true))+button('برگشت',()=>board())))+
+        (map?note('⬛ کارت سیاه، قاتله. با انتخابش بازی رو می‌بازید.')+go('پنهان کردن نقشه',()=>board()):row(button('نقشهٔ مخفی',()=>page(()=>title('فقط سرگروه‌ها')+go('نمایش نقشه',()=>board(true))+button('برگشت',()=>board())))+
           go('پایان نوبت',()=>{turn=1-turn;selected=-1;board()}))))
     }
     page(()=>symbol('🤫')+title("نقشهٔ مخفی")+note("فقط دو سرگروه نگاه کنن. بقیه روی خودشون رو برگردونن.")+go("نمایش نقشه",()=>board(true)))
@@ -430,8 +475,8 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     function board(){
       stop()
       if(!sound&&used.size===cats.length*tiers.length)return end()
-      page(()=>note('انتخاب '+names[turn])+cats.map((c,i)=>'<div class="tier"><b>'+esc(c.name)+'</b>'+
-        tiers.map(n=>used.has(key(i,n))?'<span>✓</span>':button(fa(n),()=>select(c,i,n))).join('')+'</div>').join('')+
+      page(()=>note('انتخاب '+names[turn])+cats.map((c,i)=>'<div class="tier"><b>'+esc(c.emoji||'')+' '+esc(c.name)+'</b>'+
+        tiers.map(n=>used.has(key(i,n))?'<span>✓</span>':button(fa(n)+(sound?'':' امتیازی'),()=>select(c,i,n),'tier'+n)).join('')+'</div>').join('')+
         (sound&&!used.has('gold'+turn)?button('صدای غیرممکن · ۳۰ امتیاز',()=>select(gold,0,30),'danger'):''))
     }
     function select(c,i,n){
@@ -586,10 +631,10 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     }
     function reveal(i){
       if(i===names.length)return mafia?night():talk()
-      pass(i,()=>page(()=>note(names[i])+ticket(
+      pass(i,()=>page(()=>note('نفر '+fa(i+1)+' از '+fa(names.length))+title('گوشی دست '+names[i])+ticket(
         spy?(hidden.includes(i)?'🕵️':pair.emoji||'📍'):!mafia?'🔐':
           hidden.includes(i)?'😈':i===doctor?'🩺':i===detective?'🔎':'🏙️',
-        role(i),mafia&&hidden.includes(i)?'villain':'')+go('دیدم، مخفی کن',()=>reveal(i+1)),true),'نمایش نقش')
+        role(i),mafia&&hidden.includes(i)?'villain':'')+(spy?note(hidden.includes(i)?'مکان رو از جواب‌ها حدس بزن و لو نرو.':'تو جاسوس نیستی. مکان رو مستقیم نگو و جاسوس رو پیدا کن.'):'')+go('دیدم، مخفی کن',()=>reveal(i+1)),true),'نمایش نقش')
     }
     function majority(ids){
       const counts=alive.map(i=>ids.filter(j=>j===i).length),max=Math.max(...counts)
@@ -698,7 +743,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     }
   }
   return {stop(){
-    dead=true;stop();lock?.release()
+    dead=true;portrait();stop();lock?.release()
     document.removeEventListener('visibilitychange',visibility)
     window.removeEventListener('deviceorientation',orientation)
     screen.remove()

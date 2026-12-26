@@ -1,5 +1,5 @@
 // Cache public resources only. A complete new set must install before replacing the old shell.
-const version='kibord-shell-7'
+const version='kibord-shell-8'
 const list=(words,pattern)=>words.split(' ').map(x=>pattern.replace('*',x))
 const files=[
   'index.html','app.js','party.js','boards.js','cards.js','app.css','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png',

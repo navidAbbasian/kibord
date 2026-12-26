@@ -1,6 +1,6 @@
 /* Compact mobile hub */
 .home main{padding:calc(10px + env(safe-area-inset-top)) 12px calc(88px + env(safe-area-inset-bottom))}
-.home header{margin:0 0 12px;gap:6px}
+.home header{margin:0 0 18px;gap:6px}
 .home header button{font-size:12px;padding:4px 8px;min-height:40px;border-radius:16px;background:white}
 .home header button:last-child{margin-inline-start:0;max-width:31%}
 .home header b{font-size:19px;white-space:nowrap}
@@ -8,7 +8,7 @@
 .home header img{width:34px}
 .home header svg,.home .tabs svg{width:16px;height:16px}
 .library,.filters,.shelf,.tabs{min-width:0;max-width:100%}
-.library{grid-template-columns:100%;gap:9px}
+.library{grid-template-columns:100%;gap:12px}
 .filters{display:flex;align-items:center;gap:7px}
 .tabs{margin:0;flex:1}
 .tabs button,.filters .filter{padding:6px 11px;gap:5px;font-size:13px;border-radius:13px;background:#ffeada;border:0;min-height:39px}
@@ -26,7 +26,7 @@
 .dock .chosen{color:#a53617}.dock .chosen svg{border-radius:20px;background:#ffeadc}
 .home dialog article,.home main article{background:#f4eee4;border:1px solid #e6dece;margin:6px 0;padding:12px}
 .home dialog canvas{width:min(100%,256px);aspect-ratio:1;border-radius:50%;margin:auto}
-.home dialog img:not(.cover){width:42px}
+.home dialog img:not(.cover,.modeCover){width:42px}
 .home dialog label,.localOptions label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-block:6px}
 dialog select,dialog textarea{background:inherit;color:inherit;font:inherit;max-width:100%;padding:8px;border:1px solid #87999977;border-radius:11px}
 dialog input[type=checkbox]{width:auto}
@@ -235,3 +235,234 @@ html[data-style=classic] .felt:before{border-color:#bcafff;box-shadow:0 0 0 6px 
 .desk.KHAJ .pot{align-self:center}
 .room .ring .orb small{color:var(--ink);opacity:.74}
 .fine .slot.hovering{background:#ffda8b44;outline:2px solid #ffda8b}
+
+/* Table and hand occupy separate bands, with the bottom controls anchored. */
+.desk .felt{flex:1 0 auto;min-height:clamp(290px,44svh,490px)}
+.desk .felt:before{aspect-ratio:auto;width:min(87%,380px);height:min(91%,calc(min(100vw,520px)*1.03))}
+.desk .felt:after{aspect-ratio:auto;width:min(83%,364px);height:min(86%,calc(min(100vw,520px)*.98))}
+.felt .middle{position:absolute;top:50%;transform:translateY(-50%)}
+.felt .chairs{width:100%;justify-content:space-evenly}
+.felt .chairs:has(.chair+.chair){justify-content:space-between;padding-inline:5%}
+.felt .chairs .chair:only-child{margin:auto}
+.desk .felt>.chair{margin-top:auto}
+.desk .felt .deal{position:static;font-size:11px;display:block;color:#ffda8b}
+.desk .held{opacity:1}
+.desk .held:not(.legal){filter:brightness(.91)}
+.desk .hint{display:contents}
+.desk .hint b{text-align:start;font-size:12px}
+.desk .hint span{order:1;min-height:18px}
+.desk:has(.rack) .bottom{order:2;margin-top:0}
+.desk .controls:empty{display:none}
+.desk .rack{flex-shrink:0;padding-top:16px}
+
+.kitty{direction:ltr;--w:clamp(30px,10vw,46px);padding-top:6px}
+.kitty .paper{transform-origin:50% 115%}
+.kitty .paper:nth-child(1){rotate:-14deg}
+.kitty .paper:nth-child(2){rotate:-5deg}
+.kitty .paper:nth-child(3){rotate:5deg}
+.kitty .paper:nth-child(4){rotate:14deg}
+.fineActions{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.fineActions button{width:auto;min-height:38px;padding:6px 12px}
+.fineActions .chips{margin-right:auto}
+.suitMark{font-size:calc(var(--slot)*.58);pointer-events:none}
+.desk .resultPanel{margin:12px auto;background:#102e35;color:white}
+.finishSeat{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px;border-radius:14px;background:#ffffff0d}
+.finishSeat img{width:30px;border-radius:50%}
+.finishSeat span{margin-right:auto;color:#8ee4c5}
+body:has(.opening){background:#fff9ee}
+.desk.opening{align-items:center;color:#193444;padding-top:5svh;gap:18px}
+.opening strong{font-size:52px}
+.opening h2{background:#bd451f;color:white;padding:8px 28px;border-radius:15px}
+.opening small,.opening p,.opening button.plain{color:inherit}
+.aceRow{display:flex;justify-content:space-around;gap:8px;width:100%;margin-top:24px;--w:min(15vw,70px)}
+.aceRow>div{display:grid;justify-items:center;gap:12px;min-width:0;overflow-wrap:anywhere}
+.aceRow .crowned{color:#bd451f}
+.crowned .paper{outline:3px solid #ffc13c}
+.opening button{margin-top:auto}
+.party:is(.MAFIA,.SPY,.INFILTRATOR,.NAMES) .brief{background:none;border:none;transform:none;box-shadow:none;padding:0;margin:0;text-align:center}
+.party .partyPanel{padding:10px 12px;gap:6px}
+.party .people{gap:4px 8px}
+.party .participant img{width:22px;height:22px}
+@media(min-height:701px){
+ .desk .felt{max-height:62svh;margin-block:auto}
+ .desk:has(.rack) .felt{max-height:60svh}
+ .desk.KHAJ .felt{min-height:46svh;max-height:59svh}
+ .desk .fine{height:calc(100svh - 214px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+
+/* Boards use a compact player strip. Keep the roll target directly below the track. */
+.boardSeats>div{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 6px;padding:3px;line-height:1.35}
+.boardSeats small{flex-basis:100%;font-size:11px}
+.boardSeats img{width:24px;height:24px}
+.LUDO .boardSeats img{display:none}
+.LUDO .boardSeats>div{background:white;border:1px solid #193d4030}
+.LUDO .boardSeats .current{border:2px solid var(--seat)}
+.redSeat{--seat:#de464f}.greenSeat{--seat:#35ae75}.yellowSeat{--seat:#f5b52d}.blueSeat{--seat:#478ee0}
+.LUDO .turnline{justify-content:center;border-radius:20px;background:#3cb47b;color:#102b2d;padding:5px 9px;margin-inline:10%}
+.LUDO:has(.current.redSeat) .turnline{background:#ff8587}
+.LUDO:has(.current.yellowSeat) .turnline{background:#f5bf51}
+.LUDO:has(.current.blueSeat) .turnline{background:#86bdff}
+.LUDO .turnline time{color:inherit}
+.LUDO .boardFooter{flex-direction:column;gap:0;flex:1}
+.LUDO .boardCanvas,.BACKGAMMON .boardCanvas{margin-block:0}
+.BACKGAMMON .boardFooter{flex:1}
+@media(min-height:701px){
+ .desk.BACKGAMMON .boardCanvas{width:min(100%,510px,calc((100svh - 235px)*.847))}
+ .LUDO .boardCanvas{width:min(100%,56svh)}
+}
+body:has(.gridGame){background:var(--baseUi,#fff9ee);color:var(--uiInk,#183343)}
+.gridTitle{justify-content:center;margin-bottom:12px}
+.gridTitle b{background:#346fa2;color:white;border-radius:16px;padding:3px 20px}
+.gridGame{display:flex;flex-direction:column;gap:8px;min-height:calc(100svh - 108px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.gridGame .player{background:var(--sheet,#fff);border:1px solid #17334322;justify-content:center}
+.gridGame .player.active{border-color:#dc4a52;background:#dc4a5222}
+.gridGame .player b{margin:0}
+.gridGame.practice .player{flex-direction:column-reverse;gap:2px}
+.gridGame.practice .player img{display:none}
+.gridGame .x,.gridGame .turn{color:#d82e3c}
+.gridGame .o{color:#2c74b4}
+.gridGame p,.gridGame .plain{color:inherit}
+.gridGame .board{background:white;box-shadow:0 2px 4px #20384926;border:1px solid #18334329;width:min(100%,49svh)}
+.gridGame .board:before{background:linear-gradient(to right,#c7cfd3 5.65%,transparent 5.65% 94.35%,#c7cfd3 94.35%)}
+.gridGame .board:after{background:linear-gradient(to bottom,#c7cfd3 5.65%,transparent 5.65% 94.35%,#c7cfd3 94.35%)}
+.gridGame.practice .board{order:1}
+.gridGame.practice .turn,.gridGame.practice>button{order:2}
+.gridGame>button:not(.plain,.gold){color:white}
+
+/* Shared-phone rounds: keep action rows within thumb reach. */
+.room .entries.teams{display:grid;grid-template-columns:1fr;gap:6px}
+.entries.teams input{width:100%;border-inline-start:4px solid var(--accent)}
+.entries.teams input:nth-child(odd){border-inline-start-color:#ce491f}
+.roomBody:has(.ring){justify-content:space-between}
+.room .ring .orb{aspect-ratio:1;border-radius:50%;border:1px solid #d74b20;box-shadow:none;max-height:58%;font-size:clamp(16px,5vw,25px)}
+.room .ring .orb small:empty{display:none}
+.room-esm_famil_sorati .orb b{font-size:min(15vw,8svh);line-height:1.2}
+.roomBody:has(.ring) .skip{min-height:48px}
+.fuse .ticker progress{display:none}
+.fuse time{padding:3px 15px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.fuse time:before{content:'💣 '}
+.room:has(.ring) .points .on{background:#c9441c;color:white}
+.roomBody:has(.flash){justify-content:flex-start;gap:8px;min-height:calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.roomBody:has(.flash) .roomRow{margin-top:auto;display:grid;grid-template-columns:1fr 1fr}
+.roomBody:has(.flash) .roomRow .primary,.room-proverb .flash+.roomRow button{grid-column:1/-1}
+.roomBody:has(.flash) .roomRow .primary{background:#10775f}
+.room .flash{transform:none;animation:roomIn .2s ease-out;border:1px solid var(--line);border-radius:20px;box-shadow:none}
+.room-taboo .flash h2:first-child,.room-proverb .flash h2:first-child{padding:0;background:none;color:#bd431d;border:0}
+.room-proverb .flash h2:first-child{color:#62912c}
+.room-proverb .flash h2:last-child{font-size:17px}
+.room-proverb .flash p{color:#bf2c47;font-size:13px}
+.room-taboo .forbidden p{font-size:17px;color:inherit;padding:0;border:none}
+.room-taboo .roomRow .danger,.room-SPY .ticket~button.primary{background:#bc2947;color:#fff}
+.room .dial .sweep{stroke:#ffb832}
+.room-SPY .ticket{box-shadow:none;transform:none;padding:14px}
+.room-SPY .ticket .floatIcon{animation:none}
+.room-SPY .ticket h2{color:#3174a4}
+.roomBody:has(.tier){justify-content:start;gap:12px}
+.room .tier{flex-wrap:wrap;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 5px #132f3912}
+.room .tier b{flex-basis:100%;font-size:17px}
+.room .tier button{width:auto;min-width:50px;background:#8454b6;color:white}
+.room-gandegoo .tier button{min-width:56%;background:#0b867a}
+.room-sedasazi .roomBody:has(.tier)>.danger{order:-1;align-self:center;max-width:170px;background:#ffc345;color:#372307}
+.room-esm_ramz .cipher button{min-height:clamp(42px,6.6svh,62px)}
+.room-esm_ramz .side0{background:#c9431d}
+.room-esm_ramz .side1{background:#ffc04f;color:#392513}
+.room-esm_ramz .side2{background:#cbbda3}
+.room-esm_ramz .side3{background:#273443}
+.cipher+p{color:#ba2944;font-size:13px}
+.room-forehead:has(.forehead){background:linear-gradient(#f7dfc1,var(--base) 42% 60%,#12847138)}
+.room-forehead:has(.forehead) header{background:none}
+.room-forehead .roomBody .forehead,.room-forehead .forehead button{background:none;box-shadow:none;border:0;color:var(--ink)}
+.room-forehead .forehead h2{color:#ce5e1b;line-height:1.2}
+.room-forehead .forehead button{font-size:14px}
+
+@media(max-height:700px){
+ .room .roomBody:has(.flash){gap:3px;min-height:calc(100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ .room .flash{padding:8px;gap:4px}
+ .room-taboo .forbidden p{font-size:15px;line-height:1.45}
+ .room .roomBody:has(.flash) .dial{--diameter:62px}
+ .room .ring .orb{font-size:15px}
+ .room .ring small{font-size:10px}
+ .roomBody:has(.ring){justify-content:center}
+}
+/* Measurements in logical pixels relative to the playable viewport. */
+.desk .dealNotice{position:absolute;z-index:3;top:24%;max-width:82%;background:#102e2ef5;color:#ffda8b;border:1px solid;border-radius:18px;padding:10px 22px;pointer-events:none}
+.desk .felt>.chair{outline:1px solid #e6be70;background:#102e2e}
+.desk .chair.active img{box-shadow:0 0 0 2px #efbb55}
+.desk.practice:has(.rack){position:relative}
+.desk.practice:is(.UNO,.HAFT,.HOKM,.KHAJ,.SHELEM) .bottom{position:absolute;top:0;left:0;pointer-events:none}
+.desk.practice:is(.UNO,.HAFT,.HOKM,.KHAJ,.SHELEM) .bottom button{pointer-events:auto;font-size:13px}
+.desk.practice:has(.rack) .bar{padding-left:78px}
+.desk.practice:has(.rack) .bar :is([data-action="desk:chat"],.arrow){display:none}
+.gridGame .drawCount{color:inherit;flex:0 0 58px}
+.gridGame.practice .player{min-height:84px}
+.gridGame.practice .player b{font-size:30px}
+.gridGame.practice .player .name{max-width:100%}
+.room:has(.ring) .fuse{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;pointer-events:none}
+.room:has(.ring) header b{visibility:hidden}
+.room:has(.ring) .roomBody{position:static;animation:none}
+.room:has(.ring){position:relative}
+.room .fuse time{white-space:nowrap}
+.room .roomBody:has(.ring)>.ring{margin-block:auto}
+.room-esm_famil_sorati .roomBody:has(.ring)>p{background:var(--surface);align-self:center;border:1px solid var(--line);padding:3px 14px;border-radius:12px}
+.room:has(.flash) .roomRow .danger{order:-1}
+.room:has(.flash) .roomRow .primary{order:-2}
+.room-SPY .roomBody:has(.ticket)>h2{font-size:19px;color:#c3441c}
+.room-SPY .roomBody:has(.ticket)>p{font-size:14px}
+@media(min-height:701px){
+ .desk.practice:has(.rack) .felt{max-height:58svh}
+ .desk.practice:is(.UNO,.HAFT,.KHAJ):has(.rack) .turnline{display:none}
+ .desk.practice:has(.rack) .hint span{margin-bottom:3svh}
+ .desk .fine{height:calc(100svh - 208px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+.gridTitle:has(small){justify-content:space-between;margin-bottom:0}
+.gridTitle:has(small) b{font-size:16px;background:none;color:inherit;padding:0}
+.gridTitle small{color:inherit}
+.gridGame:not(.practice) .turn{order:-2;text-align:start;font-size:14px;color:inherit;min-height:26px}
+.gridGame progress{order:-1;width:100%;height:4px;accent-color:#c44220}
+.gridGame:not(.practice) .row{padding:10px;border-radius:20px;background:#ffffff20;border:1px solid #16324425}
+.gridGame:not(.practice) .player{background:none;border:none;padding:2px}
+.gridGame:not(.practice) .player img{width:24px}
+.gridGame:not(.practice) .board{margin:0 auto auto}
+.gridGame:not(.practice)>button[data-action=doozChat]{background:transparent;color:inherit;border:0;justify-content:start}
+.gridGame:not(.practice)>button[data-action=resign]{align-self:end;color:#c44321}
+.desk:not(.practice) .felt{max-height:54svh}
+.desk:not(.practice) .hint span:empty{display:none}
+.desk .rack:has(.spread+.spread){padding-block:14px 5px}
+@media(min-height:701px){
+ .desk:not(.practice) .felt:has(.kitty){min-height:39svh}
+ .desk:not(.practice) .bottom{margin-top:auto}
+}
+
+/* Keep practice setup independent from online matchmaking sheets. */
+.home dialog:has(.modeCover),.home dialog[data-panel=shop]{
+ width:min(100%,520px);max-width:100%;height:100dvh;max-height:100dvh;
+ margin:0 auto;border-radius:0;padding:calc(16px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))
+}
+.home dialog[data-panel=shop]:before,.home dialog:has(.modeCover):before{display:none}
+.modeCover{width:100%;aspect-ratio:3.3;object-fit:cover;border-radius:22px;margin:12px auto}
+.home dialog:has(.modeCover) .chips{margin-bottom:14px}
+.home dialog:has(.modeCover) button.chosen{color:white;background:#193747;border-color:transparent}
+.home dialog:has(.modeCover[data-cover=BACKGAMMON]) [data-action^="variant-"]{width:100%;min-height:64px;justify-content:start;padding:14px}
+.room .countGrid{width:min(92%,350px);margin:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.room .countGrid button{min-height:94px;font-size:18px;border-radius:22px;color:#183343;background:#ffc653}
+.countGrid button:nth-child(2){background:#56cfa7}
+.countGrid button:nth-child(3){background:#7845a7;color:white}
+.countGrid button:nth-child(4){background:#afbf3e}
+.countGrid button:nth-child(5){background:#ff985c}
+.countGrid button:nth-child(6){background:#356e9b;color:white}
+.roomBody:has(.countGrid) .roomCover{display:none}
+.roomBody:has(.countGrid)>p:before{content:'چند نفرید؟';display:block;font-size:25px;font-weight:bold}
+.roomBody:has(.countGrid)>.primary{position:sticky;bottom:0;box-shadow:0 6px 12px var(--base)}
+.roomBody:has(.flash) .dial{--diameter:96px}
+.roomBody:has(.flash) .dial .sweep{stroke-width:10}
+.room:has(.flash) header,.room:has(.ring) header{background:none}
+@media(min-height:701px){
+ .room:has(.flash) header{margin-bottom:-49px}
+ .room:has(.flash) header b{visibility:hidden}
+ .roomBody:has(.flash){min-height:calc(100dvh - 35px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+@media(max-height:700px){.roomBody:has(.flash) .dial{--diameter:62px}}
+.home dialog[data-panel=shop] article{background:var(--surface,#fff);padding:10px 16px}
+.home dialog[data-panel=shop] h3{margin:18px auto 4px}
+.home dialog[data-panel=shop] p{font-size:14px}
+.home dialog[data-panel=shop] [data-action=close]{position:sticky;bottom:0}

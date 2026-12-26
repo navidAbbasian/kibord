@@ -295,7 +295,7 @@ export function boardDesk({btn,esc,fa,avatar,modal,move}){
       const j=g?colors.indexOf(g.seats.filter(a=>a.kind!=='EMPTY')[i].color):i
       const color=g?colors[j].toLowerCase():i?'black':'white'
       const score=g?g.tokens[j].filter(t=>t===56).length+' از ۴':(c.length-(i?c.scoreBlack:c.scoreWhite))+' مانده'
-      return '<div class="'+(match.turn===i?'current':'')+'">'+avatar(p.avatar,'owl')+
+      return '<div class="'+color+'Seat '+(match.turn===i?'current':'')+'">'+avatar(p.avatar,'owl')+
         '<b>'+esc(i===match.seat?'شما':p.name)+'</b><small><i class="'+color+'"></i>'+fa(score)+'</small></div>'
     }).join('')+'</div>'
   }

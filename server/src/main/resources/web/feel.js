@@ -1,8 +1,28 @@
 import {read,save} from './studio.js'
 const pref=read('prefs',{style:'patogh',mode:'system',music:true,sound:true,vibrate:true})
+const diagnostics={frames:0,slow:0,errors:0}
+let frameId=0,previousFrame=0
+function sample(time){
+  if(previousFrame&&document.visibilityState==='visible'){
+    diagnostics.frames++
+    if(time-previousFrame>32)diagnostics.slow++
+  }
+  previousFrame=time
+  frameId=requestAnimationFrame(sample)
+}
+addEventListener('visibilitychange',()=>{previousFrame=0})
+addEventListener('error',()=>diagnostics.errors++)
+addEventListener('unhandledrejection',()=>diagnostics.errors++)
 const system=matchMedia('(prefers-color-scheme:dark)')
 function paint(){
+  if(pref.metrics&&!frameId)frameId=requestAnimationFrame(sample)
+  if(!pref.metrics&&frameId){cancelAnimationFrame(frameId);frameId=0;previousFrame=0}
   const html=document.documentElement
+  html.dataset.lightDesk=pref.lightDesk?'1':'0'
+  html.dataset.reduceMotion=(pref.reduceMotion??matchMedia('(prefers-reduced-motion: reduce)').matches)?'1':'0'
+  html.dataset.compactHand=pref.compactHand?'1':'0'
+  html.dataset.fastLift=pref.fastLift?'1':'0'
+  html.dataset.byRank=pref.byRank?'1':'0'
   html.dataset.style=pref.style
   html.dataset.tone=pref.mode==='system'?system.matches?'dark':'light':pref.mode
 }
@@ -36,7 +56,8 @@ export function preferences(modal,btn){
     const choices=(k,title,options)=>'<h3>'+title+'</h3><div class="chips">'+Object.entries(options).map(([v,t])=>'<button data-option="'+k+'" value="'+v+'" class="'+(pref[k]===v?'chosen':'')+'">'+t+'</button>').join('')+'</div>'
     modal('تنظیمات',choices('style','ظاهر بازی',{patogh:'پاتوق',classic:'کلاسیک',retro:'رترو'})+
       choices('mode','روشنایی',{system:'سیستم',light:'روشن',dark:'تیره'})+
-      Object.entries({sound:'افکت‌ها',music:'موسیقی',vibrate:'لرزش'}).map(([k,t])=>'<button data-option="'+k+'">'+t+' · '+(pref[k]?'روشن':'خاموش')+'</button>').join('')+
+      Object.entries({sound:'افکت‌ها',music:'موسیقی',vibrate:'لرزش',lightDesk:'طرح سبک میز کارت',reduceMotion:'حرکت کمتر کارت‌ها',metrics:'سنجش محلی فریم',compactHand:'کارت‌های کوچک‌تر',fastLift:'انتخاب سریع‌تر کارت',byRank:'مرتب‌سازی ورق بر اساس ارزش'}).map(([k,t])=>'<button data-option="'+k+'">'+t+' · '+(pref[k]?'روشن':'خاموش')+'</button>').join('')+
+      '<p>این اجرا • '+diagnostics.errors+' خطا'+(pref.metrics?' • '+diagnostics.slow+' فاصلهٔ بالای ۳۲ میلی‌ثانیه از '+diagnostics.frames:'')+'</p>'+
       '<p>لرزش به پشتیبانی گوشی و مرورگر بستگی داره.</p>'+btn('kb:stats','آمار و نشان‌ها')+btn('intro','آشنایی با بازی')+btn('install','نصب روی گوشی')+
       '<details><summary>گزارش خطا و پیشنهاد</summary><p>نام بازی، مدل گوشی و مراحلی که طی کردی رو همراه پیامت بنویس.</p><textarea id="feedback" rows="4" placeholder="پیام شما"></textarea>'+btn('feedback','اشتراک‌گذاری پیام')+'</details>')
     document.querySelectorAll('[data-option]').forEach(b=>b.onclick=()=>{

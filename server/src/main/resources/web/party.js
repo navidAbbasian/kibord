@@ -40,7 +40,7 @@ export function partyDesk({avatar,btn,esc,fa,move,notify}){
       const [style,label]=i===r.inactive?['lost','غایب · ۲۰−']:absent?['','بدون تغییر']:
         !r.winners.length?['','مساوی']:r.winners.includes(i)?['partyWinner','برنده']:['lost','بازنده']
       return '<div class="standing '+style+'">'+avatar(p.avatar,['fox','owl','frog','lion','bear'][i%5])+
-        '<b>'+esc(p.name)+(m.seat===i?' (تو)':'')+'</b><strong>'+label+'</strong></div>'
+        '<b>'+esc((p.frame||'')+p.name)+(m.seat===i?' (تو)':'')+'</b><strong>'+label+'</strong></div>'
     }).join('')
     const waiting=r.requested.includes(m.seat)
     return '<article class="partyPanel"><div class="recap"><h2>'+headline+'</h2>'+rows+

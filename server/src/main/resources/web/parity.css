@@ -538,3 +538,30 @@ html[data-tone] .home dialog:has(.tableSetup) button.chosen{color:white;backgrou
  .desk:not(.practice).SHELEM .rack:has(.spread+.spread){--w:min(51px,10.8vw,6.6svh)}
  .gridGame:not(.practice) .board{margin:12px auto auto}
 }
+
+.swatch{display:inline-block;width:38px;height:48px;border-radius:6px;border:2px solid ivory;flex-shrink:0}
+.swatch.feltRuby,.swatch.feltIris{border-radius:50%;border-color:#ffce77}
+.swatch.feltRuby,.desk [data-felt=feltRuby]:before{background:radial-gradient(#a63659,#751836,#370e26)}
+.swatch.feltIris,.desk [data-felt=feltIris]:before{background:radial-gradient(#7959ce,#523792,#201940)}
+[data-back]{--ink:#23466b}
+.backRuby,[data-back=backRuby]{--ink:#951b45}
+.backIris,[data-back=backIris]{--ink:#6041bd}
+.swatch.feltSpring,.desk [data-felt=feltSpring]:before{background:radial-gradient(#32ad92,#197355,#103934)}
+.swatch.feltYalda,.desk [data-felt=feltYalda]:before{background:radial-gradient(#cd6549,#882037,#35112c)}
+.backSpring,[data-back=backSpring]{--ink:#146d58}
+.backYalda,[data-back=backYalda]{--ink:#bd3f2a}
+.swatch.backSpring,.swatch.backYalda,.desk [data-back=backSpring] .back,.desk [data-back=backYalda] .back,.swatch.backRuby,.swatch.backIris,.desk [data-back=backRuby] .back,.desk [data-back=backIris] .back,.felt[data-back=backRuby] .back,.felt[data-back=backIris] .back{background:repeating-linear-gradient(45deg,transparent 0 5px,#ffffff20 5px 6px),repeating-linear-gradient(-45deg,var(--ink) 0 5px,#ffffff30 5px 6px),var(--ink)}
+
+html[data-light-desk="1"] .desk .felt::before,html[data-light-desk="1"] .desk .paper{box-shadow:none;filter:none}
+html[data-light-desk="1"] .desk .chair{backdrop-filter:none}
+
+.desk .hint button{font-size:11px;min-height:24px;padding:1px 5px}
+html[data-compact-hand="1"] .desk .rack .held .paper{width:calc(var(--w)*.87);height:calc(var(--w)*1.2354)}
+html[data-fast-lift="1"] .desk .held{transition-duration:95ms}
+
+[data-trim=trimAmber],.swatch.trimAmber{--trim:#ed9229}
+[data-trim=trimIce],.swatch.trimIce{--trim:#279bdc}
+.swatch:is(.trimAmber,.trimIce){background:var(--trim);border-radius:50%}
+.desk .chair[data-trim^=trim] img{outline:2px solid var(--trim);outline-offset:-2px}
+.gridGame .board i[data-trim^=trim]{color:var(--trim)}
+.gridGame .board .victory[data-trim^=trim]{stroke:var(--trim)}

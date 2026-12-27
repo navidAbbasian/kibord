@@ -480,3 +480,15 @@ main.sofa{width:min(100%,560px);padding:0}
 .ay2{--ay:50%}
 .ay3{--ay:75%}
 .ay4{--ay:100%}
+
+#table-controls{position:fixed;inset-inline-start:max(3px,env(safe-area-inset-left));top:38%;z-index:4;display:flex;gap:4px;writing-mode:vertical-rl}
+#table-controls button{font-size:11px;min-height:0;min-width:24px;padding:7px 3px;border-radius:12px;background:#142b36;color:#ffe4a0}
+
+#next-game{position:fixed;top:max(env(safe-area-inset-top),8px);left:50%;transform:translateX(-50%);z-index:6;background:#16323d;color:white;max-height:55svh;overflow:auto;border-radius:16px;padding:10px;width:min(78vw,340px)}
+#next-game button{display:block;width:100%;margin-top:5px}
+
+.swatch:is(.rareNova,.clapFire,.decoStar,.winxGold){display:none}
+.dragon{display:inline-grid;place-items:center;min-width:1.6em;aspect-ratio:1;border-radius:50%;background:#213648}
+#goldVictory{position:fixed;inset:23% 0 auto;text-align:center;z-index:90;font-size:2rem;pointer-events:none;animation:goldWin 2.4s both}
+@keyframes goldWin{0%{opacity:0;transform:scale(.3)}25%,72%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:translateY(-3rem)}}
+@media(prefers-reduced-motion:reduce){#goldVictory{animation:none;inset:0 0 auto;font-size:1rem}}

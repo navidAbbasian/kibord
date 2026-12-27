@@ -51,8 +51,10 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   const party=partyDesk({avatar,btn,esc,fa,move,notify})
   const boards=boardDesk({btn,esc,fa,avatar,modal,move})
   const cleanMotion=()=>document.querySelectorAll('.flying').forEach(el=>el.remove())
+  let displayedSeat
+  let arranging=false,manualOrder=[]
   let root,m,s,hand,selected,signature,lastTurn,enabled,connected,options=[],lastMotion,drag,bid=0,filter="",page=0
-  const name=i=>i===m.seat&&!m.shared&&!m.offline?'تو':fa(m.players[i]?.name||'نفر '+(i+1))
+  const name=i=>esc(m.players[i]?.frame||'')+(i===m.seat&&!m.shared&&!m.offline?'تو':fa(m.players[i]?.name||'نفر '+(i+1)))
   const act=(key,text,cls='')=>btn('desk:'+key,text,cls)
   const legal=c=>s.moves.filter(x=>x.key.split(':')[0]===id(c))
   const row=items=>'<div class="chips">'+items.join('')+'</div>'
@@ -91,6 +93,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   }
   function caption(){
     if(!connected)return 'در حال اتصال…'
+    if(m.holding)return 'مکث توافقی · '+fa(m.seconds)
     if(m.paused)return 'فرصت برگشت '+esc(m.paused)
     if(s.seven?.gift)return name(s.seven.gift.from)+' به '+name(s.seven.gift.to)+' هدیه داد'
     if(s.fineTable?.ballot)return 'رأی‌گیری'
@@ -109,9 +112,9 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       act('chat','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="گفتگو"><path d="M3 4h18v17l-5-5H3zM7 8h10M7 12h8"/></svg>','plain')+'</div>'
   }
   function chat(){
-    modal('گفتگو و بازیکن‌ها',m.chat.map(x=>'<p>'+esc(x)+'</p>').join('')+
-      (!m.result?row(phrases.map((p,i)=>act('say'+i,p))):'')+
-      m.players.map((p,i)=>'<div class="contact">'+avatar(p.avatar)+'<b>'+esc(p.name)+'</b>'+
+    modal('گفتگو و بازیکن‌ها',Object.entries(m.controls||{}).map(([k,v])=>btn('table-'+k,esc(v))).join('')+m.chat.map(x=>'<p>'+esc(x)+'</p>').join('')+
+      (!m.result?row(phrases.concat(m.reactions||[]).map((p,i)=>act('say'+i,p))):'')+
+      m.players.map((p,i)=>'<div class="contact">'+avatar(p.avatar)+'<b>'+esc((p.frame||'')+p.name)+'</b>'+
         (p.username&&i!==m.seat?act('safety'+i,'گزارش یا مسدود کردن'):'')+'</div>').join(''))
   }
   function trick(){
@@ -157,9 +160,9 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   function seat(i){
     const p=m.players[i]
     const dealer=s.hokm?s.hokm.seats[s.hokm.hakem]:s.shelem?.declarer
-    return '<div data-seat="'+i+'" class="chair '+(i===m.turn?'active':'')+'">'+avatar(p.avatar,['fox','owl','bear','cat'][i%4])+
-      '<div><b>'+(dealer===i?'♛ ':'')+(i===m.seat?caption():name(i)+(paired()&&side(i)===2?' · یار':''))+'</b><small>'+badge(i)+'</small></div>'+
-      (i===m.seat?'':'<div class="fan" aria-hidden="true">'+card().repeat(4)+'</div>')+'</div>'
+    return '<div data-trim="'+esc(p.trim||'')+'" data-seat="'+i+'" class="chair '+(i===m.turn?'active':'')+'">'+avatar(p.avatar,['fox','owl','bear','cat'][i%4])+
+      '<div><b>'+(dealer===i?'♛ ':'')+(i===m.seat?esc(p.frame||'')+caption():name(i)+(paired()&&side(i)===2?' · یار':''))+'</b><small>'+badge(i)+'</small></div>'+
+      (i===m.seat?'':'<div class="fan" data-back="'+esc(p.back||'')+'" aria-hidden="true">'+card().repeat(4)+'</div>')+'</div>'
   }
   function summary(){
     const report=s.hokmReport, sh=s.shelem?.history.at(-1), k=s.khaj
@@ -222,7 +225,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     const order=m.players.map((_,i)=>(i+m.seat)%m.players.length)
     const n=order.length
     const top=n===2?[order[1]]:order.slice(2,-1).reverse()
-    return '<div class="felt"><div class="chairs">'+top.map(seat).join('')+
+    return '<div class="felt" data-felt="'+esc(m.players[displayedSeat]?.felt||'')+'" data-back="'+esc(m.players[displayedSeat]?.back||'')+'"><div class="chairs">'+top.map(seat).join('')+
       '</div><div class="middle"><div>'+(n>2?seat(order.at(-1)):'')+'</div><div class="pot">'+center()+
       '</div><div>'+(n>2?seat(order[1]):'')+'</div></div>'+seat(m.seat)+piles()+'</div>'
   }
@@ -233,11 +236,11 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       const i=(j+(m.shared?0:m.seat))%n
       const pos=j===0?'south':j<=sides?'west':j<n-sides?'north':'east'
       const top=f.drawn&&f.turn===i?f.drawn:null
-      return '<div class="stack '+pos+(m.turn===i?' active':'')+'" data-seat="'+i+'"><b>'+name(i)+'</b><div>'+
+      return '<div data-back="'+esc(m.players[i]?.back||'')+'" class="stack '+pos+(m.turn===i?' active':'')+'" data-seat="'+i+'"><b>'+name(i)+'</b><div>'+
         (enabled&&f.turn===i&&!f.drawn?act('draw',card(),'deck'):'<span class="deck">'+card()+(top?'<span class="reveal">'+card(top)+'</span>':'')+'</span>')+
         act('put'+i,f.shown[i]?card(f.shown[i]):'＋','slot')+'</div></div>'
     }).join('')
-    return '<div class="fine">'+stacks+'<div class="lanes">'+f.center.map((_,i)=>act('put'+(-1-i),f.tops[i]?card(f.tops[i]):'<span class="suitMark">'+['♠️','♥️','♦️','♣️'][i%4]+'</span>','slot')).join('')+'</div></div>'
+    return '<div class="fine" data-felt="'+esc(m.players[displayedSeat]?.felt||'')+'">'+stacks+'<div class="lanes">'+f.center.map((_,i)=>act('put'+(-1-i),f.tops[i]?card(f.tops[i]):'<span class="suitMark">'+['♠️','♥️','♦️','♣️'][i%4]+'</span>','slot')).join('')+'</div></div>'
   }
   function fitFine(el){
     const w=el.clientWidth,h=el.clientHeight
@@ -295,10 +298,10 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   function result(r){
     const win=r.winners.includes(m.seat)
     return '<article class="resultPanel"><h2>'+(r.inactive!=null?'پایان بازی':!r.winners.length?'مساوی':m.shared?'پایان بازی':win?'بردی!':'باختی')+'</h2>'+
-      m.players.map((p,i)=>'<div class="finishSeat">'+avatar(p.avatar,'fox')+'<b>'+fa(p.name)+(i===m.seat&&!m.shared?' (تو)':'')+'</b><span>'+(r.inactive===i?'غایب':r.inactive!=null?'بدون تغییر':!r.winners.length?'مساوی':r.winners.includes(i)?'برنده':'بازنده')+'</span></div>').join('')+
-      '<p>'+esc(r.reason)+'</p>'+
+      m.players.map((p,i)=>'<div class="finishSeat">'+avatar(p.avatar,'fox')+'<b>'+fa((p.frame||'')+p.name)+(i===m.seat&&!m.shared?' (تو)':'')+'</b><span>'+(r.inactive===i?'غایب':r.inactive!=null?'بدون تغییر':!r.winners.length?'مساوی':r.winners.includes(i)?'برنده':'بازنده')+'</span></div>').join('')+
+      '<p>'+esc(r.reason)+'</p>'+(r.receipt?'<p>'+fa(esc(r.receipt))+'</p>':'')+
       (r.delta!=null?'<p>تغییر رتبه '+fa(r.delta)+'</p>':'')+
-      (win||m.shared?btn('brag','پز بده!'):'')+(r.replay?r.requested.includes(m.seat)?'<p>منتظر پاسخ بقیه</p>':btn('again','بازی دوباره','gold'):'')+btn('leave','بازگشت')+'</article>'
+      (win||m.shared?btn('brag','پز بده!'):'')+(r.replay&&!r.proposal?r.requested.includes(m.seat)?'<p>منتظر پاسخ بقیه</p>':btn('again','بازی دوباره','gold'):'')+btn('leave','بازگشت')+'</article>'
   }
   function choose(i){
     const c=hand[i], ways=legal(c)
@@ -324,7 +327,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     if(key==='takeStock')key='draw'
     if(key.startsWith('board-'))return boards.action(key.slice(6))
     if(!m)return
-    if(key==='chat'&&m.offline)return modal('بازیکن‌ها',m.players.map((p,i)=>'<div class="contact">'+avatar(p.avatar)+'<b>'+fa(p.name)+'</b></div>').join(''))
+    if(key==='chat'&&m.offline)return modal('بازیکن‌ها',m.players.map((p,i)=>'<div class="contact">'+avatar(p.avatar)+'<b>'+fa((p.frame||'')+p.name)+'</b></div>').join(''))
     if(key==='chat')return chat()
     if(key.startsWith('safety')){
       const i=Number(key.slice(6))
@@ -335,7 +338,21 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       close()
       return send(op.toUpperCase(),{id:m.id,target:m.players[i].username,value:reasons[j]||''})
     }
-    if(key.startsWith('say')){close();return send('QUICK',{id:m.id,value:phrases[Number(key.slice(3))]})}
+    if(key.startsWith('say')){close();return send('QUICK',{id:m.id,value:phrases.concat(m.reactions||[])[Number(key.slice(3))]})}
+    if(key==='arrange'||key==='defaultOrder'||(arranging&&key.startsWith('hand'))){
+      if(key==='arrange'){arranging=!arranging;selected=null}
+      else if(key==='defaultOrder'){manualOrder=[];selected=null}
+      else {
+        const i=Number(key.slice(4))
+        if(selected==null)selected=i
+        else {
+          manualOrder=hand.map(id)
+          ;[manualOrder[i],manualOrder[selected]]=[manualOrder[selected],manualOrder[i]]
+          selected=null
+        }
+      }
+      signature=null;draw();return
+    }
     if(key.startsWith('filter')||key.startsWith('page')){
       if(key.startsWith('filter')){filter=key.slice(6);page=0}else page=Number(key.slice(4))
       selected=null;signature=null;draw();return
@@ -384,7 +401,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     }
     const x=r=>r.left+r.width/2,y=r=>r.top+r.height/2
     const frames=Array.from({length:25},(_,i)=>{
-      const p=i/24,wave=Math.sin(p*Math.PI)
+      const p=i/24,wave=document.documentElement.dataset.reduceMotion==="1"?0:Math.sin(p*Math.PI)
       const dx=x(a)+(x(b)-x(a))*p-start/2
       const dy=y(a)+(y(b)-y(a))*p-start*.71-wave*(fine?(released?0:flip?14:32):22)
       const size=(start+(end-start)*p+(fine?12*wave:0))/start*(fine?1:1+.09*wave)
@@ -477,7 +494,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       rows.push('<div class="spread">'+visible.slice(i,i+columns).map(c=>
         act('hand'+hand.indexOf(c),card(c),'held '+(enabled&&legal(c).length?'legal ':'')+(selected===hand.indexOf(c)?'picked':''))).join('')+'</div>')
     }
-    return '<div class="hint"><b>دست تو</b><span>'+(enabled?'انتخاب کن و دوباره بزن یا بکش':'')+'</span></div>'+
+    return '<div class="hint"><b>دست تو</b>'+act('arrange',arranging?'پایان':'چیدمان','plain')+(arranging&&manualOrder.length?act('defaultOrder','بازنشانی','plain'):'')+'<span>'+(arranging?'دو کارت رو بزن':enabled?'انتخاب کن و دوباره بزن یا بکش':'')+'</span></div>'+
       '<div class="rack cols'+columns+'">'+rows.join('')+'</div>'+
       (big?row(['',...new Set(hand.map(group))].map(x=>act('filter'+x,(x?suits[x]||colors[x]||'رنگ':'همه')+' '+fa(hand.filter(c=>!x||group(c)===x).length),filter===x?'chosen':''))):'')+
       (last?row([page?act('page'+(page-1),'قبلی'):'',fa(page+1)+' از '+fa(last+1),page<last?act('page'+(page+1),'بعدی'):'']):'')
@@ -503,6 +520,8 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   function render(el,match,title,ready,busy){
     const old=m?.id===match.id?m:null
     root=el;m=match;s=m.scene;connected=ready
+    if(!old||(!m.breakMillis&&!m.paused&&!s.fineTable?.ballot))displayedSeat=m.turn
+    if(m.appearanceSeat!=null)displayedSeat=m.appearanceSeat
     if(m.aces){enabled=false;signature=null;return revealHakem(el)}
     if(['NAMES','MAFIA','SPY','INFILTRATOR'].includes(m.game)){
       enabled=false
@@ -528,6 +547,13 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       const weight=c=>order.indexOf(c.suit)*15-(rank(c)===1?14:rank(c))
       hand=[...hand].sort((a,b)=>weight(a)-weight(b))
     }
+    if(document.documentElement.dataset.byRank==='1'&&hand.every(c=>c.suit&&c.rank)){
+      const order=Object.keys(suits)
+      hand=[...hand].sort((a,b)=>rank(a)-rank(b)||order.indexOf(a.suit)-order.indexOf(b.suit))
+    }
+    if(!old||old.seat!==m.seat){manualOrder=[];arranging=false}
+    if(old?.turn!==m.turn)arranging=false
+    if(manualOrder.length)hand=[...hand].sort((a,b)=>(manualOrder.indexOf(id(a))+1||Infinity)-(manualOrder.indexOf(id(b))+1||Infinity))
     if(!old){page=0;filter=''}
     if(old&&s.top&&hand.length>old.scene.colors.length){page=Number.MAX_SAFE_INTEGER;filter=''}
     if(enabled&&s.moves.length===1&&s.moves[0].key==='penaltyDraw'){
@@ -540,7 +566,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     const previousPanel=m.game==='SHELEM'&&prior?.childElementCount?prior.cloneNode(true):null
     const firstReport=report&&!el.querySelector('.handReport')
     const scroll=el.querySelector('.rack')?.scrollTop||0
-    const remaining=m.missed?20:30
+    const remaining=m.missed?Math.min(m.turnSeconds||30,20):m.turnSeconds||30
     previous=old?[...el.querySelectorAll('[data-play]')].map(e=>({c:old.scene.played[+e.dataset.play],box:e.getBoundingClientRect()})).filter(x=>x.c):[]
     el.innerHTML='<section class="desk '+m.game+(m.offline?' practice':'')+'">'+banner(title)+(isBoard&&!m.result?boards.players(m):'')+
       '<div class="turnline"><b>'+(m.result?'پایان بازی':caption())+(m.automatic!=null?'<br>کامپیوتر به‌جای '+name(m.automatic)+' بازی کرد':'')+'</b><time>'+timer+'</time></div>'+
@@ -630,7 +656,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     else {boards.reset();if(!m.result)motion(old)}
   }
   document.addEventListener('pointerdown',e=>{
-    if(!enabled || !e.isPrimary || e.button!==0)return
+    if(arranging || !enabled || !e.isPrimary || e.button!==0)return
     const source=e.target.closest('.held.legal,.stack.active .deck')
     if(!source || (s.fineTable&&!s.fineTable.drawn))return
     drag={source,x:e.clientX,y:e.clientY,turn:lastTurn}

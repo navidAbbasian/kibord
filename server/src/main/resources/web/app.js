@@ -1,7 +1,7 @@
-import {remember,stats as showStats,clearPending,shareWin} from './history.js'
+import {remember,stats as showStats,shareWin,slots,removeSlot} from './history.js'
 import {tune,preferences,celebrate} from './feel.js'
 import {hub} from './hub.js'
-import {read,save} from './studio.js'
+import {read,save,bankOwner} from './studio.js'
 import {extras,tabs,catalog} from './catalog.js'
 import {rollNonce,verifyRoll} from './boards.js'
 let sentNonce=''
@@ -27,7 +27,7 @@ document.addEventListener('error',e=>{
     e.target.src='/play/avatar_fox.webp'
   }
 },true)
-const avatar=(id,fallback='fox')=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)?
+const avatar=(id,fallback='fox')=>id==='rareNova'?'<span class="dragon">🐉</span>':/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)?
   '<img alt="" data-portrait src="/api/v1/web/avatars/'+id+'">':'<img alt="" src="/play/avatar_'+(/^(fox|cat|bear|frog|lion|owl|duck|husky|panda)$/.test(id)?id:fallback)+'.webp">'
 const cards=cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close:()=>dialog.close(),move:(value,target='')=>{
   if(local?.offline){dialog.close();return session.act(value,target)}
@@ -66,6 +66,7 @@ async function login(type,data={}){
   login.busy=true
   try{
     user=await request(type==='logout'?'web/logout':'auth/'+type,data)
+    bankOwner(user)
     disconnect()
     dialog.close()
     stopped=false
@@ -101,6 +102,7 @@ function connect(){
   async function receive(e){
     if(socket!==ws)return
     const next=JSON.parse(e.data)
+    if(sentAt && next.echo===sentAt){responseMs=Math.max(0,Date.now()-sentAt);sentAt=0}
     if(next.terminal){
       if(next.note==='deleted'){user=null;return login('logout')}
       stopped=true
@@ -126,13 +128,15 @@ function connect(){
     ready=true
     if(next.match?.scene.fineTable?.ballot || next.note || next.match?.seq!==state.match?.seq || next.match?.id!==state.match?.id)pending=null
     if((next.match && next.match.seq!==state.match?.seq && dialog.querySelector('[data-action^="desk:"]')) || next.match && !state.match || next.queue && !state.queue || next.match?.result)dialog.close()
-    const updatePanel=JSON.stringify([state.contacts,state.found,state.wallet,state.invitations])!==JSON.stringify([next.contacts,next.found,next.wallet,next.invitations])
-    if(next.match)save('recent',next.match.game)
+    const updatePanel=JSON.stringify([state.contacts,state.found,state.wallet,state.invitations,state.publicTables,state.cup,state.cupOptions,state.watchable,state.watching])!==JSON.stringify([next.contacts,next.found,next.wallet,next.invitations,next.publicTables,next.cup,next.cupOptions,next.watchable,next.watching])
+    if(next.match && next.match.id!==state.match?.id)recentGame(next.match.game)
+    const newInvite=next.invitations?.find(i=>!state.invitations?.some(x=>x.code===i.code))
     state=next
     if(updatePanel)pages.refresh()
     if(next.match && invite){invite='';history.replaceState(null,'','/play/')}
     draw()
     if(next.note)notify(next.note)
+    else if(newInvite)notify('دعوت به میز • '+newInvite.host+' • '+newInvite.code)
     const key=afterLogin
     afterLogin=''
     if(key && !next.match && !next.queue)action(key)
@@ -140,14 +144,15 @@ function connect(){
   ws.onclose=e=>{
     if(socket!==ws)return
     disconnect()
-    if(e.reason==="unauthorized"){user=null;state={};notify('دوباره وارد شو')}
+    if(e.reason==="unauthorized"){user=null;bankOwner(null);state={};notify('دوباره وارد شو')}
     else if(!document.hidden)reconnect=setTimeout(connect,Math.min(8000,500*2**attempt++))
     draw()
   }
 }
+let sentAt=0,responseMs=null
 function send(op,params={}){
   if(!ready || socket?.readyState!==WebSocket.OPEN){notify('صبر کن تا وصل بشی');return false}
-  socket.send(JSON.stringify({op,game:'DOOZ',...params}))
+  sentAt=Date.now();socket.send(JSON.stringify({op,game:'DOOZ',stamp:sentAt,...params}))
   return true
 }
 let custom={}
@@ -189,7 +194,7 @@ function playerRange(game){
 }
 let tab='all',session,reveal,version=0
 function endSession(discard=true){
-  if(discard&&picked)clearPending(picked.game)
+  if(discard&&picked&&session?.seed!=null&&!removeSlot(picked.game,session.seed))notify("حذف ذخیره انجام نشد")
   version++
   session?.stop()
   session=reveal=local=null
@@ -201,7 +206,7 @@ function endSession(discard=true){
 }
 async function begin(couch,resume=null){
   const token=++version
-  save('recent',picked.game)
+  recentGame(picked.game)
   const config={...picked,group}
   const choices=config.game==='LUDO'?Array.from({length:4},(_,i)=>({i,kind:custom['seat'+i]||((picked.size===2?i%2===1:i>=picked.size)?'empty':i&&couch==='bots'?'bot':'human')})).filter(x=>x.kind!=='empty'):null
   if(choices){
@@ -209,7 +214,7 @@ async function begin(couch,resume=null){
     custom.colors=choices.map(x=>x.i).join('')
     config.size=choices.length
   }
-  const saveInfo={config:picked,goal,custom,couch,mode}
+  const saveInfo={config:picked,goal,custom,couch,mode,group}
   dialog.close()
   disconnect()
   local={loading:true}
@@ -264,6 +269,10 @@ function fits(g){
   }
   return modes.some(x=>x.game===g.game&&x.size===group)
 }
+function recentGame(game){
+  save('recent',game)
+  save('recentSix',[game,...read('recentSix',[]).filter(x=>x!==game)].slice(0,6))
+}
 function lobby(){
   const invitation=invite||state.invitations?.find(i=>modes.some(x=>x.game===i.game))?.code
   const games=catalog(modes.filter(x=>x.preferred),tab).filter(fits)
@@ -278,10 +287,53 @@ function lobby(){
     (valid(invitation)?btn('invite'+invitation,'دعوت به میز '+invitation,'gold'):'')+
     '<div class="filters"><nav class="tabs">'+Object.entries(tabs).map(([k,t],i)=>btn('tab-'+k,icon(['host','quick','local','rank','join','account'][i])+t,k===tab?'chosen':'')).join('')+'</nav>'+btn('group',group?fa(group)+' نفر':'☷','filter')+'</div>'+(unfinished&&tab!=='online'?btn('resume:'+unfinished.game,'ادامهٔ '+esc(unfinished.title),'gold'):'')+hero+
     (tab==='offline'?'<small class="cacheState"><span>در حال ذخیرهٔ بازی‌ها…</span><b>آمادهٔ بازی بدون اینترنت</b></small>':'')+
+    (tab==='all'&&!group&&read('recentSix',[]).length>1?'<details><summary>بازی‌های اخیر</summary>'+shelf(read('recentSix',[]).map(id=>games.find(g=>g.game===id)).filter(Boolean))+'</details>':'')+
     shelf(games)+
     (!games.length?group?btn('resetGroup','همهٔ بازی‌ها'):btn('reload','تلاش دوباره برای دریافت بازی‌ها'):'')+
-    btn('local',icon('local')+'دوز روی یک گوشی')+'</section><footer>'+btn('help',icon('help')+'روش بازی')+btn('install',icon('install')+'نصب روی گوشی')+'</footer><nav class="dock">'+btn('home',icon('host')+'بازی‌ها','chosen')+btn('kb:tables',icon('join')+'میزها')+btn('kb:people',icon('account')+'دوستان'+(state.contacts?.requests.length?' · '+fa(state.contacts.requests.length):''))+'</nav>'
+    btn('local',icon('local')+'دوز روی یک گوشی')+'</section><footer>'+btn('findGame',icon('quick')+'جست‌وجو')+btn('help',icon('help')+'روش بازی')+btn('install',icon('install')+'نصب روی گوشی')+'</footer><nav class="dock">'+btn('home',icon('host')+'بازی‌ها','chosen')+btn('kb:tables',icon('join')+'میزها')+btn('kb:people',icon('account')+'دوستان'+(state.contacts?.requests.length?' · '+fa(state.contacts.requests.length):''))+'</nav>'
 }
+let identity=null,identityTimer,identityPending=false
+const identityInvite=(new URLSearchParams(location.search).get('who')||'').toUpperCase()
+function identityMenu(){
+  const initial=valid(identityInvite)?identityInvite:''
+  modal('من کی‌ام؟ • چند گوشی','<p>با هم توی یک جمع بازی کنید. هر گوشی اینترنت می‌خواد و نیازی به وای‌فای مشترک نیست. اتاق بعد از یک ساعت بدون حرکت بسته می‌شه.</p>'+
+    '<input id="who-code" dir="ltr" maxlength="6" aria-label="کد اتاق" placeholder="ABCDEF" value="'+initial+'">'+btn('who-join','ورود به اتاق','gold')+
+    btn('who-create','ساخت • ۱۰ سؤال')+btn('who-long','ساخت • ۲۰ سؤال'))
+}
+async function identityMove(op){
+  if(identityPending)return
+  const previous=identity
+  const code=document.getElementById('who-code')?.value.trim().toUpperCase()||previous?.code||''
+  const word=document.getElementById('who-word')?.value.trim()||''
+  if(op==='join'&&!valid(code))return notify('کد شش حرفی رو وارد کن')
+  if(op==='word'&&!word)return notify('یه کلمه بنویس')
+  if(op==='share'){
+    const url=location.origin+'/play/?who='+previous.code
+    try{if(navigator.share)await navigator.share({url});else{await navigator.clipboard.writeText(url);notify('لینک کپی شد')}}catch{}
+    return
+  }
+  clearTimeout(identityTimer)
+  identityPending=true
+  try{
+    const v=await request('identity',{op:op==='long'?'create':op,limit:op==='long'?20:10,code,word,round:previous?.round||0,remaining:previous?.remaining||0})
+    if(!dialog.open || identity!==previous || state.match)return
+    identity=v
+    if(op==='view'&&JSON.stringify(previous)===JSON.stringify(v))return
+    const names=v.names.map((n,i)=>'<p>'+esc(n)+' • '+fa(v.scores[i])+' امتیاز</p>').join('')
+    const others=v.others.map(x=>'<p>'+esc(x)+'</p>').join('')
+    const body=v.phase==='waiting'?names+btn('who-share','فرستادن لینک')+(v.host&&v.names.length>1?btn('who-start','شروع','gold'):'منتظر شروع بازی'):
+      v.phase==='write'?(v.target?'<label>برای '+esc(v.target)+' اسم بنویس<input id="who-word" maxlength="30"></label>'+btn('who-word','ثبت مخفیانه','gold'):'منتظر بقیه…'):
+      v.phase==='ask'?others+(v.answered?'منتظر بقیه…':'<p>هویت خودت رو با سؤال‌های بله یا نه پیدا کن. '+fa(v.remaining)+' سؤال باقی مونده.</p>'+btn('who-ask','یک سؤال پرسیدم')+btn('who-solved','حدس زدم','gold')+btn('who-pass','نمی‌دونم')):
+      names+others+(v.host?btn('who-start','دور بعدی'):'')
+    modal('من کی‌ام؟ • '+esc(v.code),body)
+    dialog.dataset.panel='identity'
+  }catch(e){if(op!=='view'||navigator.onLine)notify(e.message);if(op==='view'&&navigator.onLine)identity=null}
+  finally{
+    identityPending=false
+    if(identity && dialog.open)identityTimer=setTimeout(()=>identityMove('view'),2500)
+  }
+}
+dialog.addEventListener('close',()=>{clearTimeout(identityTimer);identity=null})
 function gameMenu(game){
   custom={}
   picked=modes.find(x=>x.game===game && x.preferred)||extras.find(x=>x.game===game)
@@ -292,13 +344,16 @@ function gameMenu(game){
   const offline=(one?btn('phone','همین گوشی · بدون اینترنت','gold'):'')+
     (!picked.party&&tab!=='online'?btn('practice','با ربات · بدون اینترنت'):'')
   modal(esc(picked.title),'<img class="cover" src="/play/banner_'+bannerName(game)+'.webp" alt="">'+
-    (tab!=='online'&&read('resume.'+game)?btn('resume:'+game,'ادامهٔ بازی ذخیره‌شده','gold'):'')+btn('kb:guide:'+game,'روش بازی','plain')+offline+(picked.onlyLocal||tab==='offline'?'':btn('bots','تمرین با ربات · اینترنتی')+btn('host',icon('host')+'بازی با دوست‌ها')+btn('quick',icon('quick')+'حریف‌یابی آنلاین','gold')+
+    (tab!=='online'&&read('resume.'+game)?btn('resume:'+game,'ادامهٔ بازی ذخیره‌شده','gold')+btn('slots:'+game,'مدیریت ذخیره‌ها'):'')+btn('kb:guide:'+game,'روش بازی','plain')+offline+(game==='who_am_i'?btn('who','چند گوشی • با کد اتاق'):'')+(picked.onlyLocal||tab==='offline'?'':btn('bots','تمرین با ربات · اینترنتی')+btn('host',icon('host')+'بازی با دوست‌ها')+btn('quick',icon('quick')+'حریف‌یابی آنلاین','gold')+
     btn('join',icon('join')+'ورود با کد')+(picked.party?'':btn('rank',icon('rank')+'برترین‌ها'))))
 }
 function waiting(q){
   const teams=q.teamToken && q.host
   return '<article><h2>'+title(q)+'</h2><p>'+goalLabel(q,q.goal)+' · '+fa(q.size)+' نفر · '+fa(q.elapsed)+' ثانیه</p>'+
-    (q.room?'<output>'+esc(q.room)+'</output><p>لینک یا کد رو برای دوستت بفرست</p>'+btn('share','فرستادن لینک','gold')+btn('copy','کپی لینک'):'<p>در جست‌وجوی حریف…</p>')+
+    (responseMs!=null?'<small>پاسخ سرور • '+fa(responseMs)+' میلی‌ثانیه</small>':'')+
+    (q.typicalWait!=null?'<p>انتظار معمول میزهای اخیر · '+fa(q.typicalWait)+' ثانیه</p>':'')+
+    (q.listed?'<p>میز عمومی</p>':'')+
+    (q.room?'<output>'+esc(q.room)+'</output>'+(q.qr?.length?btn('qr','نمایش کد تصویری'):'')+(q.game!=='JARIME'?'<p>نوبت '+fa(q.turnSeconds||30)+' ثانیه</p>':'')+'<p>لینک یا کد رو برای دوستت بفرست</p>'+btn('share','فرستادن لینک','gold')+btn('copy','کپی لینک'):'<p>در جست‌وجوی حریف…</p>')+
     (q.host?btn('kb:people','دعوت از دوستان'):'')+
     (teams?'<p>هم‌تیمی خودت رو انتخاب کن</p>':'')+
     '<div class="chips">'+q.players.map((n,i)=>teams&&i?btn('partner'+i,esc(n),q.partner===i?'chosen':''):'<b>'+esc(n)+'</b>').join('')+
@@ -311,27 +366,69 @@ const winner=b=>lines.find(l=>b[l[0]]!=='.' && [...l].every(i=>b[i]===b[l[0]]))
 function game(m){
   const b=m.scene.dooz, win=winner(b), r=m.result
   const status=r?(local?(!r.winners.length?'مساوی شد':esc(m.players[r.winners[0]].name)+' برد'):r.inactive!=null?'پایان بازی':!r.winners.length?'مساوی شد':r.winners.includes(m.seat)?'بردی!':'حریفت برد'):
-    local?m.breakMillis?(win?esc(m.players[b[win[0]]==='X'?0:1].name)+' برد':'مساوی شد'):'نوبت '+(m.turn?'○ ':'× ')+esc(m.players[m.turn].name):!ready?'اتصال مجدد…':m.paused?'منتظر بازگشت '+esc(m.paused):m.breakMillis?fa(m.scene.text):
+    local?m.breakMillis?(win?esc(m.players[b[win[0]]==='X'?0:1].name)+' برد':'مساوی شد'):'نوبت '+(m.turn?'○ ':'× ')+esc(m.players[m.turn].name):!ready?'اتصال مجدد…':m.holding?'مکث توافقی':m.paused?'منتظر بازگشت '+esc(m.paused):m.breakMillis?fa(m.scene.text):
     (m.turn===m.seat?'نوبت تو':'نوبت حریف')+' · '+fa(m.seconds)+' ثانیه'
-  return '<section class="center gridGame'+(local?' practice':'')+'"><div class="row">'+m.players.map((p,i)=>'<div class="player '+(!r && m.turn===i?'active':'')+'">'+avatar(p.avatar,i?'owl':'fox')+'<span class="name">'+(i===m.seat&&!m.shared&&!local?'تو':esc(p.name))+'</span>'+(local?'<strong>'+fa(m.tally.wins[i])+'</strong>':'')+'<b class="'+(i?'o':'x')+'">'+(i?'○':'×')+'</b></div>').join(local?'<small class="drawCount">🤝<br><b>'+fa(m.tally.draws)+'</b><br>مساوی</small>':'')+'</div>'+
-    '<p>'+(local?m.goal>1?'تا '+fa(m.goal)+' برد':'':m.scene.table.map(fa).join(' · '))+'</p><h2 class="turn" role="status">'+status+'</h2>'+(!local&&!r?'<progress max="'+(m.paused?60:m.missed?20:30)+'" value="'+m.seconds+'"></progress>':'')+'<div class="board">'+(win?'<svg class="victory" viewBox="0 0 300 300"><line x1="'+(50+win[0]%3*100)+'" y1="'+(50+Math.floor(win[0]/3)*100)+'" x2="'+(50+win[2]%3*100)+'" y2="'+(50+Math.floor(win[2]/3)*100)+'"/></svg>':'')+
+  return '<section class="center gridGame'+(local?' practice':'')+'"><div class="row">'+m.players.map((p,i)=>'<div class="player '+(!r && m.turn===i?'active':'')+'">'+avatar(p.avatar,i?'owl':'fox')+'<span class="name">'+esc(p.frame||'')+(i===m.seat&&!m.shared&&!local?'تو':esc(p.name))+'</span>'+(local?'<strong>'+fa(m.tally.wins[i])+'</strong>':'')+'<b class="'+(i?'o':'x')+'">'+(i?'○':'×')+'</b></div>').join(local?'<small class="drawCount">🤝<br><b>'+fa(m.tally.draws)+'</b><br>مساوی</small>':'')+'</div>'+
+    '<p>'+(local?m.goal>1?'تا '+fa(m.goal)+' برد':'':m.scene.table.map(fa).join(' · '))+'</p><h2 class="turn" role="status">'+status+'</h2>'+(!local&&!r?'<progress max="'+(m.paused?60:m.missed?Math.min(m.turnSeconds||30,20):m.turnSeconds||30)+'" value="'+m.seconds+'"></progress>':'')+'<div class="board">'+(win?'<svg data-trim="'+esc(m.players[b[win[0]]==='X'?0:1]?.trim||'')+'" class="victory" viewBox="0 0 300 300"><line x1="'+(50+win[0]%3*100)+'" y1="'+(50+Math.floor(win[0]/3)*100)+'" x2="'+(50+win[2]%3*100)+'" y2="'+(50+Math.floor(win[2]/3)*100)+'"/></svg>':'')+
     [...b].map((c,i)=>'<button aria-label="خانه '+fa(i+1)+' '+c+'" data-action="cell'+i+'" class="'+(win?.includes(String(i))?'win':'')+'" '+
-      (c!=='.'||r||m.offline&&(m.breakMillis||m.turn!==m.seat)||(!local&&(!ready||pending||m.paused||m.breakMillis||!m.scene.moves.some(x=>x.key===String(i))))?'disabled':'')+'>'+(c==='.'?'':'<i class="'+c.toLowerCase()+'"></i>')+'</button>').join('')+'</div>'+
-    (!local&&!r?btn('doozChat',icon('help')+esc(m.chat.at(-1)||'یه چیزی بگو…')):'')+(r?btn('brag','پز بده!')+'<p>'+fa(r.reason||'')+(r.delta!=null?' · تغییر رتبه '+fa(r.delta):'')+'</p>'+
-      (local||r.replay?(r.requested?.includes(m.seat)?'<p>منتظر پاسخ حریف</p>':btn('again','دوباره بازی کنیم','gold')):'')+btn('leave','بازگشت'):
+      (c!=='.'||r||m.offline&&(m.breakMillis||m.turn!==m.seat)||(!local&&(!ready||pending||m.paused||m.breakMillis||!m.scene.moves.some(x=>x.key===String(i))))?'disabled':'')+'>'+(c==='.'?'':'<i data-trim="'+esc(m.players[c==='X'?0:1]?.trim||'')+'" class="'+c.toLowerCase()+'"></i>')+'</button>').join('')+'</div>'+
+    (!local&&!r?btn('doozChat',icon('help')+esc(m.chat.at(-1)||'یه چیزی بگو…')):'')+(r?btn('brag','پز بده!')+'<p>'+fa(r.reason||'')+(r.receipt?'<br>'+fa(esc(r.receipt)):'')+(r.delta!=null?' · تغییر رتبه '+fa(r.delta):'')+'</p>'+
+      (local||r.replay&&!r.proposal?(r.requested?.includes(m.seat)?'<p>منتظر پاسخ حریف</p>':btn('again','دوباره بازی کنیم','gold')):'')+btn('leave','بازگشت'):
       btn(local?'leave':'resign',local?'پایان بازی':'تسلیم','plain'))+'</section>'
 }
 function resultText(m){
   return m.result.winners.length?'برنده · '+m.result.winners.map(i=>m.players[i]?.name).join(' و '):m.result.reason||'مساوی'
 }
+let updateAvailable=false
+function offerUpdate(){
+  if(updateAvailable&&!local&&!state.match&&!state.queue&&document.body.classList.contains('home')&&!main.querySelector('[data-action="updateNow"]')){
+    main.querySelector('header')?.insertAdjacentHTML('afterend',btn('updateNow','نسخهٔ جدید آماده‌ست · به‌روزرسانی','gold'))
+  }
+}
 function draw(){
   if(local?.loading)return
   const m=local||state.match, table=state.standings?.table
-  if(m?.result)remember(m.id,m.game||'DOOZ',resultText(m),!local)
+  let bar=document.getElementById('table-controls')
+  const controls=local?{}:m?.controls||{}
+  let nextMenu=document.getElementById('next-game')
+  const result=m?.result
+  if(local||!Object.keys(result?.rematches||{}).length)nextMenu?.remove()
+  else{
+    if(!nextMenu){
+      nextMenu=document.createElement('details')
+      nextMenu.id='next-game'
+      document.body.append(nextMenu)
+    }
+    const proposal=result.proposal
+    const html='<summary>'+(proposal?'پیشنهاد • '+fa(result.rematches[proposal]):'تغییر بازی، هدف یا تیم')+'</summary>'+
+      (proposal?((result.requested.includes(m.seat)?'منتظر بقیه':btn('rematch-'+proposal,'قبول پیشنهاد'))+btn('rematch-cancel','لغو پیشنهاد')):
+        Object.entries(result.rematches).map(([k,v])=>btn('rematch-'+k,fa(v))).join(''))
+    if(nextMenu.dataset.html!==html){nextMenu.innerHTML=html;nextMenu.dataset.html=html;nextMenu.open=!!proposal}
+  }
+  if(!controls.no&&!controls.resume&&!controls.return)bar?.remove()
+  else {
+    if(!bar){
+      bar=document.createElement('div')
+      bar.id='table-controls'
+      document.body.append(bar)
+    }
+    const html=Object.entries(controls).map(([key,title])=>btn('table-'+key,esc(title))).join('')
+    if(bar.dataset.html!==html){bar.dataset.html=html;bar.innerHTML=html}
+  }
+  const prize=m?.result?.winners?.some(i=>m.players?.[i]?.winx==='winxGold')
+  const trophy=document.getElementById('goldVictory')
+  if(!prize)trophy?.remove()
+  else if(!trophy){
+    const fx=document.createElement('div')
+    fx.id='goldVictory'
+    fx.textContent='✨ 🏆 ✨'
+    document.body.append(fx)
+  }
+  if(m?.result)remember(m.id,m.game||'DOOZ',resultText(m),!local,session?.seed)
   tune(m?'':'kalamz_music_menu.mp3')
   document.body.classList.toggle('home',!m&&!state.queue&&!table)
   const header='<header><img src="/play/icon-180.png" alt=""><b>کی بُرد؟</b>'+(!m&&!state.queue&&!table?btn('join',icon('join')+'ورود به میز','joinTop'):'')+
-    (m||state.queue?'':btn('account',(user?avatar(user.avatar):icon('account'))+(user?'<i class="presence '+(ready?'live':'')+'" aria-label="'+(ready?'آنلاین':'در انتظار اتصال')+'"></i>':'')+'<span class="name">'+esc(user?.displayName||'ورود و ثبت‌نام')+'</span>'))+'</header>'
+    (m||state.queue?'':btn('account',(user?avatar(state.wallet?.rare||user.avatar):icon('account'))+(user?'<i class="presence '+(ready?'live':'')+'" aria-label="'+(ready?'آنلاین':'در انتظار اتصال')+'"></i>':'')+'<span class="name">'+esc(user?(state.wallet?.wearing||'')+user.displayName:'ورود و ثبت‌نام')+'</span>'))+'</header>'
   if(m && (!local||m.offline) && m.game!=='DOOZ'){
     main.dataset.key=''
     cards.render(main,m,title(m),m.offline||ready,!m.offline&&!!pending)
@@ -351,6 +448,7 @@ function draw(){
   const prev=[...old].map(el=>[el.parentElement.dataset.action,el])
   main.innerHTML=(m?'<header class="gridTitle"><b>دوز</b>'+(!local?'<small>'+(m.ranked?'رتبه‌دار':'دوستانه')+'</small>':'')+'</header>':header)+(m?game(m):state.queue?waiting(state.queue):table?
     '<article><h2>برترین‌های '+(state.standings.overall?'کلی':esc(library().find(x=>x.game===state.standings.game)?.title))+'</h2><div class="chips">'+btn('season',state.standings.lifetime?'این فصل':'همیشگی')+btn('friendsOnly',state.standings.friends?'همه':'دوستان')+'</div>'+(table.mine?.position?'<p>رتبهٔ تو '+fa(table.mine.position)+' · جزو '+fa(Math.ceil(table.mine.position*100/Math.max(1,table.qualified)))+'٪ برتر</p>':'')+'<ol>'+table.rows.map(row=>'<li class="'+(row.self?'live':'')+'">'+fa(row.position)+' · '+esc(row.name)+'<b>'+fa(row.score.elo)+'</b></li>').join('')+'</ol>'+(!table.rows.length?'هنوز رتبه‌ای ثبت نشده':'')+btn('back','بازگشت')+'</article>':lobby())
+  offerUpdate()
   if(sameBoard)main.querySelector('.board')?.classList.add('stable')
   for(const [key,el] of prev){
     const piece=main.querySelector('[data-action="'+key+'"] i')
@@ -359,11 +457,13 @@ function draw(){
 }
 
 function account(){
-  modal(user?esc(user.displayName):'ورود به بازی',
+  modal(user?esc((state.wallet?.wearing||'')+user.displayName):'ورود به بازی',
     (!user?btn('guest','ادامه به‌عنوان مهمان','gold'):'<p>'+fa(Object.values(state.ratings??{}).reduce((sum,r)=>sum+r.games,0))+' بازی · '+fa(state.wallet?.coins??0)+' سکه</p>')+
+    (user?.isGuest?'<p>برای حفظ دسترسی به حساب مهمان، قبل از خروج یا پاک کردن داده‌های مرورگر حساب بساز.</p>':'')+
     (!user||user.isGuest?btn('login','ورود با حساب قبلی')+btn('register','ساخت حساب'):'')+
-    btn('kb:profile','حساب من · مدیریت آواتار')+(user?btn('kb:career','کارنامه'):'')+btn('kb:ranks','رتبه‌بندی')+(user&&!user.isGuest?btn('kb:shop','فروشگاه'):'')+btn('kb:teams','تیم‌کشی')+btn('kb:banks','بانک محتوا')+btn('kb:guide','راهنمای بازی‌ها')+btn('preferences','تنظیمات')+(user?btn('logout','خروج از حساب'):''))
+    (user&&!user.isGuest?btn('recoveryKey','ساخت کد بازیابی'):'')+btn('kb:profile','حساب من · مدیریت آواتار')+(user?btn('kb:career','کارنامه'):'')+btn('kb:ranks','رتبه‌بندی')+(user&&!user.isGuest?btn('kb:shop','فروشگاه'):'')+btn('kb:teams','تیم‌کشی')+btn('kb:cup','جام دوستان')+btn('kb:banks','بانک محتوا')+btn('kb:guide','راهنمای بازی‌ها')+btn('preferences','تنظیمات')+(user?btn('logout','خروج از حساب'):''))
 }
+let turnSeconds=30
 function settings(){
   const choices=modes.filter(x=>x.game===picked.game)
   const sizes=[...new Set(choices.map(x=>x.size))]
@@ -390,7 +490,7 @@ function settings(){
       btn(practice?'startPractice':'startPhone','شروع '+esc(picked.title),'gold')+'</section>')
     return
   }
-  modal(esc(picked.title)+' · '+(mode==='phone'?'همین گوشی':mode==='practice'?'ربات آفلاین':mode==='bots'?'بازی با ربات':mode==='host'?'میز خصوصی':'حریف‌یابی'),
+  modal(esc(picked.title)+' · '+(mode==='phone'?'همین گوشی':mode==='practice'?'ربات آفلاین':mode==='bots'?'بازی با ربات':mode==='host'?'ساخت میز':'حریف‌یابی'),
     (variants.length>1?'<p>مدل بازی</p>'+chips(variants.map(v=>btn('variant-'+v,esc(choices.find(x=>x.variant===v).label),v===picked.variant?'chosen':''))):'')+
     '<p>'+esc(partyHints[picked.game]||picked.hint)+'</p>'+
     '<p>'+(picked.game==='HOKM'?'مدل حکم':'تعداد بازیکن‌ها')+'</p>'+chips(sizes.filter(n=>choices.some(x=>x.size===n&&x.variant===picked.variant)).map(n=>{
@@ -398,8 +498,9 @@ function settings(){
       return btn('size-'+n,fa(n)+' نفر '+esc(label),n===picked.size?'chosen':'')
     }))+
     (picked.goals.length>1?'<p>'+(picked.game==='JARIME'?'تعداد بسته‌های ورق':picked.game==='HOKM'&&picked.size===3?'سقف بدهی':picked.game==='DOOZ'?'تا چند برد؟':'تا چند امتیاز؟')+'</p>'+chips(picked.goals.map(n=>btn('goal'+n,goalLabel(picked,n),n===goal?'chosen':''))):'')+
+    (mode==='host'&&picked.game!=='JARIME'?'<p>زمان نوبت میز دوستانه</p>'+chips([15,30,45,60].map(n=>btn('timer-'+n,fa(n)+' ثانیه',turnSeconds===n?'chosen':''))):'')+
     (mode==='host'&&picked.teams?chips([btn('teams','انتخاب هم‌تیمی',manual?'chosen':''),btn('random','تیمی تصادفی',!manual?'chosen':'')]):'')+
-    (mode==='bots'?btn('startBots','شروع بازی با ربات','gold'):mode==='host'?btn('create','ساخت اتاق و دعوت','gold'):btn('queue','حریف تصادفی · دوستانه','gold')+(picked.party?'':btn('ranked',user.isGuest?'ثبت‌نام برای بازی رتبه‌دار' :'بازی رتبه‌دار'))))
+    (mode==='bots'?btn('startBots','شروع بازی با ربات','gold'):mode==='host'?btn('create','ساخت اتاق و دعوت','gold')+btn('listed','ساخت میز عمومی'):btn('queue','حریف تصادفی · دوستانه','gold')+(picked.party?'':btn('ranked',user.isGuest?'ثبت‌نام برای بازی رتبه‌دار' :'بازی رتبه‌دار'))))
 }
 function startLocal(tally={wins:[0,0],draws:0}){
   disconnect()
@@ -427,8 +528,27 @@ function play(i){
   draw()
 }
 async function action(key){
+  if(key.startsWith('rematch-')&&state.match?.result)return send('REMATCH',{id:state.match.id,value:key.slice(8)})
+  if(key.startsWith('timer-')){turnSeconds=Number(key.slice(6));return settings()}
+  if(key==='qr'){
+    const rows=state.queue?.qr||[]
+    const path=rows.flatMap((row,y)=>[...row].map((v,x)=>v==='1'?'M'+x+' '+y+'h1v1h-1z':'')).join('')
+    return modal('ورود به میز','<svg viewBox="-4 -4 37 37" width="222" shape-rendering="crispEdges"><rect x="-4" y="-4" width="37" height="37" fill="white"/><path fill="black" d="'+path+'"/></svg>')
+  }
+  if(key==='updateNow'){
+    if(!local&&!state.match&&!state.queue)location.reload()
+    return
+  }
+  if(key==='logout'&&user?.isGuest&&!confirm('با خروج، دسترسی به حساب مهمان رو از دست می‌دی. خارج می‌شی؟'))return
+  if(key.startsWith('slots:')||key.startsWith('dropSlot:')){
+    const [op,game,seed]=key.split(':')
+    if(op==='dropSlot'&&confirm('این ذخیره حذف بشه؟')&&!removeSlot(game,Number(seed)))notify('حذف انجام نشد')
+    return modal('پنج ذخیرهٔ آخر',slots(game).map(x=>'<article>'+esc(x.config.title)+' · '+(x.savedAt?new Date(x.savedAt).toLocaleString('fa-IR'):'قدیمی')+btn('resume:'+game+':'+x.seed,'ادامه','gold')+btn('dropSlot:'+game+':'+x.seed,'حذف','danger')+'</article>').join('')||'ذخیره‌ای نداری')
+  }
   if(key.startsWith('resume:')){
-    const data=read('resume.'+key.slice(7))
+    const [,game,seed]=key.split(':')
+    const data=slots(game).find(x=>!seed||x.seed===Number(seed))
+    if(data?.group!=null)group=data.group
     if(!data)return
     picked=data.config;custom=data.custom;goal=data.goal;mode=data.mode
     return begin(data.couch,data)
@@ -451,8 +571,9 @@ async function action(key){
     if(k==='stats')return showStats(modal,library,esc,fa)
     try{return await pages.act(k,arg)}catch(e){return notify(e.message)}
   }
-  const phrases=['سلام! 👋','آفرین!','بازی خوبی بود','دوباره؟','خوش گذشت!','👏','😄','🤝']
-  if(key==='doozChat')return modal('گفتگو',state.match.chat.map(x=>'<p>'+esc(x)+'</p>').join('')+'<div class="chips">'+phrases.map((x,i)=>btn('say'+i,x)).join('')+'</div>'+btn('blockD','مسدود کردن حریف')+btn('reportD','گزارش رفتار آزاردهنده'))
+  const phrases=['سلام! 👋','آفرین!','بازی خوبی بود','دوباره؟','خوش گذشت!','👏','😄','🤝',...(state.match?.reactions||[])]
+  if(key.startsWith('table-') && state.match?.controls?.[key.slice(6)]){dialog.close();return send('CONTROL',{id:state.match.id,value:key.slice(6)})}
+  if(key==='doozChat')return modal('گفتگو',Object.entries(state.match.controls||{}).map(([k,v])=>btn('table-'+k,esc(v))).join('')+state.match.chat.map(x=>'<p>'+esc(x)+'</p>').join('')+'<div class="chips">'+phrases.map((x,i)=>btn('say'+i,x)).join('')+'</div>'+btn('blockD','مسدود کردن حریف')+btn('reportD','گزارش رفتار آزاردهنده'))
   if(key==='blockD'||key==='reportD'||key.startsWith('say')){
     const m=state.match
     if(!m)return
@@ -461,6 +582,14 @@ async function action(key){
     return key.startsWith('say')?send('QUICK',{id:m.id,value:phrases[+key.slice(3)]}):send(key==='blockD'?'BLOCK':'REPORT',{id:m.id,target:m.players[1-m.seat].username,value:key==='blockD'?'':'رفتار آزاردهنده'})
   }
   if(key==='home')return window.scrollTo({top:0,behavior:'smooth'})
+  if(key==='findGame'){
+    const games=catalog(modes.filter(x=>x.preferred),'all')
+    modal('جست‌وجوی بازی','<input id="gameQuery" placeholder="نام بازی" autocomplete="off"><section id="gameMatches"></section>')
+    const input=dialog.querySelector('#gameQuery')
+    const norm=s=>s.replace(/[ي]/g,'ی').replace(/ك/g,'ک').replace(/[‌\s]/g,'').toLowerCase()
+    input.oninput=()=>{dialog.querySelector('#gameMatches').innerHTML=games.filter(g=>norm(g.title+' '+g.game).includes(norm(input.value))).map(g=>btn('select-'+g.game,esc(g.title))).join('')||'بازی پیدا نشد'}
+    input.oninput();input.focus();return
+  }
   if(key==='recent')return gameMenu(read('recent'))
   if(key==='shuffle')return gameMenu(randomGames[Math.floor(Math.random()*randomGames.length)].game)
   if(key==='season'||key==='friendsOnly'){
@@ -512,7 +641,8 @@ async function action(key){
     return modal('دعوت به میز '+invite,btn('accept','بازی در مرورگر','gold')+'<a href="kibord://join/'+invite+'">باز کردن در اپ اندروید</a>')
   }
   if(key==='accept')key='join'
-  if(['host','quick','join','rank'].includes(key)&&!ready){
+  if(key.startsWith('who-'))return identityMove(key.slice(4))
+  if(['who','host','quick','join','rank'].includes(key)&&!ready){
     afterLogin=key
     if(!user)return account()
     stopped=false
@@ -527,13 +657,20 @@ async function action(key){
     case 'intro':return modal('روش بازی','<p>بازی رو انتخاب کن و میز بساز یا وارد صف شو. برای بازی کردن کارت، یک بار انتخابش کن و دوباره لمسش کن یا به وسط میز بکش. در دوز هر نفر به نوبت یک خانهٔ خالی رو انتخاب می‌کنه. سه مهرهٔ هم‌شکل کنار هم در یک ردیف، ستون یا قطر برنده‌ست. برای بازی با دوستت میز بساز و لینک یا کدش رو بفرست.</p>')
     case 'install':return modal('نصب روی گوشی','<p>در سافاری آیفون روی اشتراک‌گذاری بزن. «افزودن به صفحهٔ اصلی» رو انتخاب کن و افزودن رو بزن.</p><p lang="en" dir="ltr">Share → Add to Home Screen → Add</p>')
     case 'account':afterLogin='';return account()
+    case 'who':return identityMenu()
     case 'guest':case 'logout':return login(key)
+    case 'recoveryKey':case 'recover':{
+      const issue=key==='recoveryKey'
+      return modal(issue?'ساخت کد بازیابی':'تغییر رمز','<form data-kind="'+key+'">'+
+        (issue?'<p>ساخت کد تازه کد قبلی رو باطل می‌کنه.</p>':'<p>کد یک‌بارمصرفی رو که از حساب گرفتی وارد کن. همهٔ نشست‌ها بسته می‌شن.</p><input name="username" autocomplete="username" placeholder="نام کاربری" required><input dir="ltr" name="code" autocomplete="off" placeholder="کد بازیابی" required>')+
+        '<input type="password" dir="ltr" name="password" autocomplete="'+(issue?'current':'new')+'-password" placeholder="'+(issue?'رمز فعلی':'رمز تازه')+'" required><button>'+(issue?'ساخت کد':'تغییر رمز')+'</button></form>')
+    }
     case 'login':case 'register':{
       const reg=key==='register'
       return modal(reg?'ساخت حساب':'ورود','<form data-kind="'+key+'">'+
         (reg?'<input name="displayName" aria-label="نام نمایشی" placeholder="نام نمایشی" required>':'')+
         '<input name="username" autocomplete="username" dir="ltr" autocapitalize="none" placeholder="نام کاربری" aria-label="نام کاربری" required>'+
-        (reg?'<small id="avail"></small>':'')+'<input name="password" dir="ltr" type="password" autocomplete="'+(reg?'new':'current')+'-password" aria-label="رمز عبور" placeholder="رمز عبور" required><button class="gold">'+(reg?'ثبت‌نام':'ورود')+'</button></form>')
+        (reg?'<small id="avail"></small>':'')+'<input name="password" dir="ltr" type="password" autocomplete="'+(reg?'new':'current')+'-password" aria-label="رمز عبور" placeholder="رمز عبور" required><button class="gold">'+(reg?'ثبت‌نام':'ورود')+'</button></form>'+(reg?'':btn('recover','رمز رو فراموش کردی؟')))
     }
     case 'startBots':
       if(!ready){
@@ -546,7 +683,11 @@ async function action(key){
       return send('HOST',{game:picked.game,variant:picked.variant,size:picked.size,goal,value:'bots'})
     case 'bots':case 'host':case 'quick':dialog.close();mode=key;return settings()
     case 'ranked':if(user.isGuest){afterLogin='quick';return action('register')}
-    case 'queue':case 'create':dialog.close();return send(key==='create'?'HOST':'QUEUE',{game:picked.game,variant:picked.variant,size:picked.size,goal,ranked:key==='ranked',value:key==='create'&&picked.teams&&manual?'teams':''})
+      dialog.close();return send('QUEUE',{game:picked.game,variant:picked.variant,size:picked.size,goal,ranked:true})
+    case 'listed':
+      if(!confirm('نام و میزت برای بقیه دیده می‌شه و همه می‌تونن وارد بشن. میز عمومی بسازم؟'))return
+      dialog.close();return send('HOST',{game:picked.game,variant:picked.variant,size:picked.size,goal,turnSeconds,listed:true,value:picked.teams&&manual?'teams':''})
+    case 'queue':case 'create':dialog.close();return send(key==='create'?'HOST':'QUEUE',{game:picked.game,variant:picked.variant,size:picked.size,goal,turnSeconds:key==='create'?turnSeconds:30,ranked:false,value:key==='create'&&picked.teams&&manual?'teams':''})
     case 'join':return modal('ورود به میز','<form data-kind="join"><input id="code" name="code" aria-label="کد شش‌حرفی" autocomplete="off" placeholder="ABCDEF" required value="'+invite+'"><button class="gold">پیوستن</button></form>'+(invite?'<a href="kibord://join/'+invite+'">باز کردن در اپ اندروید</a>':''))
     case 'rank':return (dialog.close(),send('RANK',{game:picked.game,lifetime:true}))
     case 'back':return send('OPEN')
@@ -578,7 +719,18 @@ dialog.addEventListener('submit',e=>{
   e.preventDefault()
   const kind=e.target.dataset.kind,data=Object.fromEntries(new FormData(e.target))
   if(kind==='group'){group=+data.count;away=data.where==='away';tab=away?'online':'offline';dialog.close();return draw()}
-  if(['search','teams','bank','delete'].includes(kind))return pages.submit(kind,data)
+  if(['search','teams','bank','delete','cup'].includes(kind))return pages.submit(kind,data)
+  if(kind==='recoveryKey'||kind==='recover'){
+    const button=e.target.querySelector('button')
+    if(button.disabled)return
+    button.disabled=true
+    const issue=kind==='recoveryKey'
+    request(issue?'me/recovery':'auth/recover',data).then(result=>{
+      if(!button.isConnected)return
+      modal(issue?'کد بازیابی':'رمز تغییر کرد',issue?'<p>این کد یک‌بارمصرف رو جای امن نگه دار. تا ۱۸۰ روز اعتبار داره و دوباره نمایش داده نمی‌شه.</p><code dir="ltr" style="user-select:all;overflow-wrap:anywhere">'+esc(result.code)+'</code>':'<p>با رمز جدید وارد شو و کد تازه بگیر.</p>'+btn('login','ورود'))
+    }).catch(err=>{button.disabled=false;notify(err.message)})
+    return
+  }
   if(kind!=='join')return login(kind,data)
   const code=data.code.trim().toUpperCase().split('?ROOM=').pop()
   if(!valid(code))return notify('کد باید شش حرف انگلیسی باشه')
@@ -593,17 +745,24 @@ async function boot(){
   try{modes=await request('web/modes')}catch{notify('برای ذخیرهٔ بازی‌ها یک بار با اینترنت وارد شو')}
   if(local)return
   try{user=navigator.onLine?await request('web/session'):null}catch{user=null}
+  bankOwner(user)
   if(local)return
   draw()
-  if(user){afterLogin=invite?'join':'';connect()}
+  if(user){afterLogin=invite?'join':valid(identityInvite)||identityInvite==='NEW'?'who':'';connect()}
+  else if(valid(identityInvite)||identityInvite==='NEW')action('who')
   else if(invite)action('join')
 }
 boot()
 if('serviceWorker' in navigator){
+  let controlled=!!navigator.serviceWorker.controller
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    document.body.classList.add('cached')
+    if(controlled){updateAvailable=true;offerUpdate()}
+    controlled=true
+  })
   navigator.serviceWorker.register('/play/sw.js').then(reg=>{
     const report=()=>{if(!local&&!state.match&&reg.active?.state==='activated')document.body.classList.add('cached')}
     navigator.serviceWorker.ready.then(report)
-    navigator.serviceWorker.addEventListener('controllerchange',()=>document.body.classList.add('cached'))
     const worker=reg.installing
     worker?.addEventListener('statechange',()=>{
       if(worker.state==='redundant'&&!local)notify('دانلود کامل نشد. برای بازی آفلاین دوباره با اینترنت وارد شو.')

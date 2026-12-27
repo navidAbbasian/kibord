@@ -1,5 +1,8 @@
 export function read(k,d=null){try{return JSON.parse(localStorage.getItem('kb.'+k))??d}catch{return d}}
 export function save(k,value){try{if(value==null)localStorage.removeItem('kb.'+k);else localStorage.setItem('kb.'+k,JSON.stringify(value));return true}catch{return false}}
+let owner=''
+export function bankOwner(user){owner=user&&!user.isGuest?user.id:''}
+const bankKey=id=>owner?'personal.'+owner+'.'+id:'bank.'+id
 export const banks={kalamz:'kalamz',dor:'words',gandegoo:'gandegoo',NAMES:'esmfamil',esm_famil_sorati:'esmfamilsorati',
   sedasazi:'sedasazi',taboo:'taboo',SPY:'spy',forehead:'forehead',esm_ramz:'esmramz',proverb:'proverbs',
   INFILTRATOR:'nofoozi',who_am_i:'whoami'}
@@ -23,7 +26,7 @@ export function merge(id,source,items){
 }
 export async function sourceFor(id){
   const res=await globalThis.caches?.match(path(id),{cacheName:'kb-approved'}).catch(()=>null)||await fetch(path(id))
-  return merge(id,await res.json(),read('bank.'+id,[]))
+  return merge(id,await res.json(),read(bankKey(id),[]))
 }
 export async function updateBanks(){
   const cache=await caches.open('kb-approved')
@@ -36,10 +39,10 @@ export async function updateBanks(){
 }
 export function studio({btn,modal,notify,fa,esc,request,library}){
   let current,index=-1
-  const list=()=>modal('بانک محتوا','<p>کلمه‌ها روی همین گوشی می‌مونن. فقط پیشنهادهای انتخابی برای بررسی فرستاده می‌شن.</p>'+btn('kb:update','دریافت آخرین بانک‌ها','gold')+library().filter(g=>banks[g.game]).map(g=>btn('kb:bank:'+g.game,esc(g.title)+' · '+fa(read('bank.'+g.game,[]).length))).join(''))
+  const list=()=>modal('بانک محتوا','<p>ذخیره روی حساب اختیاریه. فقط پیشنهادهای منتخب برای بررسی عمومی فرستاده می‌شن. واژه‌های قدیمی دستگاه در حالت بدون حساب در دسترس هستن.</p>'+btn('kb:update','دریافت آخرین بانک‌ها','gold')+library().filter(g=>banks[g.game]).map(g=>btn('kb:bank:'+g.game,esc(g.title)+' · '+fa(read(bankKey(g.game),[]).length))).join(''))
   async function editor(id,at=-1){
     current=id;index=at
-    const items=read('bank.'+id,[]),item=items[index]||{},grouped=groupIds.includes(id)
+    const items=read(bankKey(id),[]),item=items[index]||{},grouped=groupIds.includes(id)
     const source=grouped?await sourceFor(id):[]
     const levels={dor:[1,2,3],gandegoo:[20,40,60],sedasazi:[2,4,6]}[id]
     const extra=id==='taboo'?5:id==='INFILTRATOR'?1:0
@@ -50,13 +53,14 @@ export function studio({btn,modal,notify,fa,esc,request,library}){
       '<input required name="text" maxlength="'+(id==='gandegoo'?300:['NAMES','kalamz','who_am_i'].includes(id)?30:100)+'" placeholder="متن جدید">'+
       Array.from({length:extra},(_,j)=>'<input required name="extra'+j+'" maxlength="100" placeholder="'+(extra===1?'واژهٔ مشابه':'ممنوعه '+fa(j+1))+'">').join('')+
       '<button class="gold">'+(at<0?'افزودن':'ثبت ویرایش')+'</button></form>'+
+      (owner?'<div class="chips">'+btn('kb:uploadBank','ذخیره روی حساب')+btn('kb:pullBank','دریافت از حساب')+'</div>':'')+
       items.map((x,i)=>'<article>'+esc(x.text)+'<div class="chips">'+btn('kb:edit:'+i,'ویرایش')+btn('kb:del:'+i,'حذف')+btn('kb:offer:'+i,'پیشنهاد به بانک')+'</div></article>').join('')+btn('kb:banks','همهٔ بانک‌ها'))
     const form=document.querySelector('form[data-kind=bank]')
     form.elements.text.value=item.text||''
     item.extra?.forEach((x,i)=>form.elements['extra'+i].value=x)
   }
   function submit(d){
-    const key='bank.'+current,items=read(key,[]),extra=Object.keys(d).filter(k=>k.startsWith('extra')).map(k=>d[k].trim())
+    const key=bankKey(current),items=read(key,[]),extra=Object.keys(d).filter(k=>k.startsWith('extra')).map(k=>d[k].trim())
     const text=d.text.trim(),title=d.category?.trim()||''
     if(!text||extra.includes('')||new Set([text,...extra]).size!==extra.length+1||current==='proverb'&&text.split(/\s+/).length<3)return notify('متن کامل و واژه‌های متفاوت بنویس')
     const group=title?'custom-'+Date.now():d.group||''
@@ -67,7 +71,24 @@ export function studio({btn,modal,notify,fa,esc,request,library}){
     editor(current)
   }
   return {submit,async act(k,arg){
-    const key='bank.'+current,items=read(key,[])
+    const key=bankKey(current),items=read(key,[])
+    if(owner&&(k==='uploadBank'||k==='pullBank')){
+      const upload=k==='uploadBank',id=current,revKey=key+'.revision'
+      const game=({NAMES:'esm_famil',SPY:'spy',INFILTRATOR:'nofoozi'})[id]||id
+      if(upload&&!confirm('تغییرات این دستگاه با واژه‌های حساب ادغام بشه؟'))return
+      const result=await request('content/personal',{game,revision:read(key+".base")?read(revKey,0):0,...(upload?{items,base:read(key+".base",[])}:{})})
+      if(key!==bankKey(current))return
+      if(!upload){
+        if(!result.revision)return notify('هنوز روی حساب ذخیره‌ای نداری')
+        if(!confirm(fa(result.items.length)+' مورد روی حساب داری. واژه‌های محلی این بازی جایگزین بشن؟'))return
+      }
+      if(JSON.stringify(items)!==JSON.stringify(read(key,[])))return notify('ویرایش محلی تغییر کرده. دوباره همگام کن')
+      if(!save(key+'.base',result.items))return notify('فضای ذخیره‌سازی کافی نیست')
+      if(!save(key,result.items.map(x=>({extra:[],level:0,title:'',group:'',...x}))))return notify('فضای ذخیره‌سازی کافی نیست')
+      if(!save(revKey,result.revision))return notify('شمارهٔ نسخه ذخیره نشد')
+      await editor(id);notify(upload?'روی حساب ذخیره شد':'نسخهٔ حساب دریافت شد')
+      return
+    }
     if(k==='banks')return list()
     if(k==='bank')return editor(arg)
     if(k==='edit')return editor(current,+arg)

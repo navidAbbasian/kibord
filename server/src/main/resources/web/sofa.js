@@ -67,7 +67,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
   const buttons=new Map()
   let serial=0
   function persist(){
-    if(!restoring&&!finished&&active)checkpoint({...saveInfo,events,seed,seen:seenBefore,left:finish?remaining:null})
+    if(!restoring&&!finished&&active)checkpoint({...saveInfo,events,seed,seen:seenBefore,left:finish?remaining:null},notify)
   }
   function fields(){
     return [...screen.querySelectorAll('input,select')].map(e=>e.type==='checkbox'?e.checked:e.value)
@@ -184,7 +184,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     sound('kalamz_game_over.wav',100)
     const best=winners??range(names.length).filter(i=>scores[i]===Math.max(...scores))
     const verdict=best.length===names.length?'مساوی شد!':best.map(i=>names[i]).join(' و ')+' برد!'
-    if(!restoring)remember(String(seed),id,verdict)
+    if(!restoring)remember(String(seed),id,verdict,false,seed)
     page(()=>symbol('🏆')+note('پایان بازی')+title(best.length===names.length?'مساوی شد!':best.map(i=>names[i]).join(' و ')+' برد!')+
       note(detail)+'<div class="standings">'+range(names.length).sort((a,b)=>scores[b]-scores[a]).map(i=>'<div>'+name(i)+'<b>'+fa(scores[i])+'</b></div>').join('')+'</div>'+
       button('پز بده!',()=>shareWin(config.title,verdict,notify))+go('دوباره بازی کنیم',setup)+button('برگشت به بازی‌ها',exit),true)
@@ -769,7 +769,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       window.removeEventListener('deviceorientation',orientation);throw error
     }
   }
-  return {stop(){
+  return {get seed(){return seed},stop(){
     dead=true;portrait();stop();lock?.release()
     document.removeEventListener('visibilitychange',visibility)
     window.removeEventListener('deviceorientation',orientation)

@@ -37,7 +37,7 @@ export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots
   const view=ms=>JSON.parse(core.view(seat,ms))
   function later(fn,ms){clearTimeout(job);job=setTimeout(()=>{if(!dead)fn()},ms)}
   function persist(){
-    if(!dead&&!frame?.result)checkpoint({...saveInfo,time,seed,steps})
+    if(!dead&&!frame?.result)checkpoint({...saveInfo,time,seed,steps},notify)
   }
   function show(){
     if(dead)return
@@ -96,7 +96,7 @@ export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots
     until=performance.now()+core.pause
     show()
   }
-  return {start(){
+  return {seed,start(){
     if(clock)clockJob=setInterval(()=>{
       charge()
       if(frame?.result)return clearInterval(clockJob)

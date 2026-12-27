@@ -1,13 +1,34 @@
 import {read,save} from './studio.js'
-export function checkpoint(data){
-  if(save('resume.'+data.config.game,data))save('lastPending',data.config.game)
+let warned=false
+export function slots(game){
+  const current=read('resume.'+game)
+  if(!current)return []
+  const {older=[],...head}=current
+  return [head,...older]
 }
-export function clearPending(game){
-  save('resume.'+game,null)
-  if(read('lastPending')===game)save('lastPending',null)
+function replaceSlots(game,entries){
+  const [head,...older]=entries
+  if(!save('resume.'+game,head?{...head,older}:null))return false
+  if(!head&&read('lastPending')===game)save('lastPending',null)
+  return true
 }
-export function remember(id,game,result,online=false){
-  if(!online)clearPending(game)
+export function checkpoint(data,notify){
+  const game=data.config.game
+  const rest=slots(game).filter(x=>x.seed!==data.seed).slice(0,4)
+  if(replaceSlots(game,[{...data,savedAt:Date.now()},...rest])){
+    save('lastPending',game)
+    warned=false
+  }else if(!warned){
+    warned=true
+    notify?.('بازی ذخیره نشد. فضای مرورگر رو بررسی کن.')
+  }
+}
+export function removeSlot(game,seed){
+  const all=slots(game), rest=all.filter(x=>x.seed!==seed)
+  return rest.length===all.length||replaceSlots(game,rest)
+}
+export function remember(id,game,result,online=false,seed){
+  if(!online&&seed!=null)removeSlot(game,seed)
   const rows=read('scores',[])
   if(rows.some(r=>r.id===id))return
   const summary={id,game,result,online,date:Date.now()}

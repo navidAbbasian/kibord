@@ -87,7 +87,7 @@ function die(d,x,y,size,value,elapsed,angle=0,used=false,ludo=false,glow=''){
   const r=size/2
   if(glow){ctx.shadowColor=glow;ctx.shadowBlur=14}
   box(-r,-r+size*.09,size,size,r*.32,'#0004')
-  box(-r,-r,size,size,r*.32,shade(0,-r,size,'#fffefa',ludo?'#e1ddcd':'#f6dfb4'),'#b9a784',size*.022)
+  box(-r,-r,size,size,r*.32,shade(0,-r,size,'#fffefa',({trimAmber:'#ffd681',trimIce:'#91eafa'})[ctx.canvas.dataset.trim]||(ludo?'#e1ddcd':'#f6dfb4')),'#b9a784',size*.022)
   ctx.shadowBlur=0
   if(!face)text('؟',0,0,size*.58,glow)
   else {
@@ -110,11 +110,14 @@ function bgHit(x,y,s){
   for(let i=0;i<12;i++)if(x>=column(i)&&x<column(i)+col)return y<H/2?13+i:12-i
   return null
 }
+function boardTone(canvas){
+  return ({trimAmber:'#ffd681',trimIce:'#91eafa'})[canvas.dataset.trim]
+}
 function backgammon(canvas,s,selected,elapsed){
   const b=s.bg,c=s.cube
   const d=surface(canvas,W,H),{box,dot,text,shade,path,ctx}=d
   const gold='#ffda8b',glow='#ffd56a'
-  box(1,1,W-2,H-2,6,'#193f3b','#457d72',1.5)
+  box(1,1,W-2,H-2,6,'#193f3b',boardTone(canvas)||'#457d72',1.5)
   box(6.48,top,W-12.96,bottom-top,1,shade(0,top,bottom-top,'#c5975b','#e2b779'))
   box(167.4,top,25.2,bottom-top,0,'#133531')
   function piece(x,y,white,n=0,ring=0){
@@ -122,7 +125,7 @@ function backgammon(canvas,s,selected,elapsed){
     const g=ctx.createRadialGradient(x-4,y-5,0,x,y,r)
     g.addColorStop(0,white?'#fff':'#484848');g.addColorStop(1,white?'#dedede':'#181818')
     dot(x,y+1.6,r,'#0005');dot(x,y,r,g,white?'#ccc':'#444',.8)
-    dot(x,y,r*.62,null,white?'#cfcfcf':'#444',1.2)
+    dot(x,y,r*.62,null,boardTone(canvas)||(white?'#cfcfcf':'#444'),1.2)
     if(n>0)text(n,x,y,12,white?'#222':'white')
     if(ring)dot(x,y,r+2,null,glow,ring)
   }
@@ -237,12 +240,14 @@ function pieces(canvas,s,elapsed,legal,now){
   const moving=elapsed<duration,hit=captured&&elapsed<duration+480
   const groups=new Map(),taps=[]
   ctx.save();ctx.scale(unit,unit)
+  const trim=boardTone(canvas)
+  if(trim){ctx.strokeStyle=trim;ctx.lineWidth=.18;ctx.strokeRect(0,0,360/unit,360/unit)}
   function token(i,x,y,r){
     const paint=paints[i]
     dot(x,y+r*.18,r,'#0003')
     const grad=ctx.createRadialGradient(x-.3*r,y-.35*r,0,x-.3*r,y-.35*r,1.4*r)
     grad.addColorStop(0,'#fff');grad.addColorStop(.4,paint);grad.addColorStop(1,'#0009')
-    dot(x,y,r,paint);dot(x,y,r,grad,'#ffffffdc',r*.16)
+    dot(x,y,r,paint);dot(x,y,r,grad,trim||'#ffffffdc',r*.16)
     dot(x-r*.32,y-r*.36,r*.22,'#ffffffb0')
   }
   g.tokens.forEach((steps,i)=>{
@@ -296,7 +301,7 @@ export function boardDesk({btn,esc,fa,avatar,modal,move}){
       const color=g?colors[j].toLowerCase():i?'black':'white'
       const score=g?g.tokens[j].filter(t=>t===56).length+' از ۴':(c.length-(i?c.scoreBlack:c.scoreWhite))+' مانده'
       return '<div class="'+color+'Seat '+(match.turn===i?'current':'')+'">'+avatar(p.avatar,'owl')+
-        '<b>'+esc(match.offline?p.name:i===match.seat?'شما':p.name)+'</b><small><i class="'+color+'"></i>'+fa(score)+'</small></div>'
+        '<b>'+esc((p.frame||'')+(match.offline?p.name:i===match.seat?'شما':p.name))+'</b><small><i class="'+color+'"></i>'+fa(score)+'</small></div>'
     }).join('')+'</div>'
   }
   function layout(match){
@@ -319,6 +324,7 @@ export function boardDesk({btn,esc,fa,avatar,modal,move}){
     m=match;s=m.scene
     const canvas=el.querySelector('.boardInput'),buttons=el.querySelector('.boardButtons')
     const dice=el.querySelector('.dieButton'),g=s.ludo
+    for(const node of [canvas,dice])if(node)node.dataset.trim=m.players[m.appearanceSeat??m.turn]?.trim||''
     if(!old)rolled=moved=-2000
     if(!old||old.seq!==m.seq)selected=s.moves.some(a=>a.from===25)?25:null
     if(old&&s.proof&&old.scene.proof?.commitment!==s.proof.commitment)rolled=performance.now()

@@ -39,6 +39,11 @@ internal fun ResultBanner(gameTitle: String, players: List<Person>, me: Int, win
         translationY = -28.dp.toPx()*(1-progress.value)
     }.background(Color(0xFF102E35), RoundedCornerShape(20.dp)).padding(14.dp),
         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(7.dp)) {
+        if (winners.any { players.getOrNull(it)?.winx=="winxGold" })
+            Text("✨ 🏆 ✨",fontSize=24.sp,modifier=Modifier.graphicsLayer {
+                scaleX=.3f+progress.value*.7f
+                scaleY=scaleX
+            })
         Text(title, color=gold, fontSize=21.sp, fontWeight=FontWeight.Black)
         players.indices.sortedBy { when (it) { inactive -> -1; in winners -> 0; else -> 1 } }.forEach { i ->
             val (role,ink) = when {
@@ -51,7 +56,7 @@ internal fun ResultBanner(gameTitle: String, players: List<Person>, me: Int, win
             Row(Modifier.fillMaxWidth().background(ink.copy(.09f),RoundedCornerShape(14.dp)).padding(8.dp),
                 verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
                 PlayerAvatar(players[i].avatar,Modifier.size(34.dp),i%5)
-                Text(players[i].name + if (me == i) " (تو)" else "",Modifier.weight(1f),color=Color.White,fontWeight=FontWeight.Bold)
+                Text(players[i].frame + players[i].name + if (me == i) " (تو)" else "",Modifier.weight(1f),color=Color.White,fontWeight=FontWeight.Bold)
                 Text(role,color=ink,fontWeight=FontWeight.Black)
             }
         }

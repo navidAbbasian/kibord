@@ -60,6 +60,12 @@ internal val presetArt = mapOf(
 
 @Composable
 internal fun PlayerAvatar(key: String, modifier: Modifier, fallback: Int = 4) {
+    if (key=="rareNova") {
+        androidx.compose.foundation.layout.Box(modifier,contentAlignment=Alignment.Center) {
+            androidx.compose.material3.Text("🐉")
+        }
+        return
+    }
     val res=presetArt[key]
     val source=LocalPhotos.current
     val clip=modifier.clip(CircleShape)

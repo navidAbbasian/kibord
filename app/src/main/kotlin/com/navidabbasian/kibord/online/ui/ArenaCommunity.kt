@@ -16,6 +16,7 @@ import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import com.navidabbasian.kibord.protocol.*
 import kotlin.math.ceil
+import com.navidabbasian.kibord.core.cards.*
 
 @Composable
 internal fun Career(user: UserDto,data: ArenaState,ready: Boolean,send: (Command)->Unit) {
@@ -25,6 +26,11 @@ internal fun Career(user: UserDto,data: ArenaState,ready: Boolean,send: (Command
         ProfilePortrait(user.avatar)
         Caption(wallet.wearing+" "+user.displayName,true)
         Caption("${wallet.played.toPersianDigits()} بازی · ${wallet.won.toPersianDigits()} برد")
+        Caption("سطح ${(wallet.xp/100+1).toPersianDigits()} · ${wallet.xp.toPersianDigits()} تجربه",true)
+        LinearProgressIndicator(progress={wallet.xp%100/100f},modifier=Modifier.fillMaxWidth(),color=brandAccent)
+        Caption("هفت روز اخیر · ${wallet.weeklyPlayed.toPersianDigits()} بازی انسانی · ${wallet.weeklyWins.toPersianDigits()} برد")
+        Caption(if(wallet.weeklyWins>=3) "چالش سه برد کامل شد" else "تا سه برد هفتگی · ${(3-wallet.weeklyWins).toPersianDigits()} برد دیگه")
+        wallet.highlights.forEach { Caption(it.toPersianDigits()) }
         if (wallet.won>0) Caption(if (wallet.won>=10) "🏅 ده برد" else "🌟 اولین برد")
         if (wallet.streak>=3) Caption("🔥 سه روز پیاپی")
         data.ratings.forEach { (kind,r) ->
@@ -60,6 +66,16 @@ internal fun Career(user: UserDto,data: ArenaState,ready: Boolean,send: (Command
 
 @Composable
 internal fun Shop(wallet: Wallet,ready: Boolean,send: (Command)->Unit) {
+    var purchase by remember { mutableStateOf<Pair<String,String>?>(null) }
+    purchase?.let { (item,label) ->
+        val price=ArenaWire.frames[item] ?: ArenaWire.skins.getValue(item)
+        AlertDialog(onDismissRequest={purchase=null},title={Text("خرید و استفاده")},
+            text={Text("$label · ${price.toPersianDigits()} سکه‏\nموجودی بعد از خرید · ${(wallet.coins-price).toPersianDigits()} سکه")},
+            confirmButton={TextButton(enabled=ready && item !in wallet.items && wallet.coins>=price,onClick={
+                purchase=null
+                send(Command(Op.BUY,value=item))
+            }){Text("خرید")}},dismissButton={TextButton(onClick={purchase=null}){Text("لغو")}})
+    }
     ArenaPanel {
         Caption("جایزهٔ روزانه",true)
         Caption("${wallet.streak.toPersianDigits()} روز پیاپی · هر سه روز ۵۰ سکهٔ اضافه")
@@ -84,17 +100,31 @@ internal fun Shop(wallet: Wallet,ready: Boolean,send: (Command)->Unit) {
                 send(Command(Op.WEAR,value=if (wallet.wearing=="🏆") "" else "🏆"))
             }
         }
-        ArenaWire.frames.forEach { (item,price) ->
+        val labels=mapOf("rareNova" to "آواتار اژدها","clapFire" to "واکنش آتش","decoStar" to "برچسب تشویق","winxGold" to "جلوهٔ پیروزی","trimAmber" to "کهربا • صفحه، مهره، تاس، قاب و دوز","trimIce" to "یخی • صفحه، مهره، تاس، قاب و دوز","feltSpring" to "میز نوروز","backSpring" to "پشت کارت نوروز","feltYalda" to "میز یلدا","backYalda" to "پشت کارت یلدا","feltRuby" to "میز یاقوت","feltIris" to "میز زنبق","backRuby" to "پشت کارت یاقوت","backIris" to "پشت کارت زنبق")
+        (ArenaWire.frames + ArenaWire.skins).forEach { (item,price) ->
+            if(item=="feltRuby") Caption("طرح میز و پشت کارت در نوبت تو برای همه دیده می‌شه",true)
             val owned = item in wallet.items
-            val active = item==wallet.wearing
+            val active = item in listOf(wallet.wearing,wallet.felt,wallet.back,wallet.trim,wallet.rare,wallet.clap,wallet.deco,wallet.winx)
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                Text(item,Modifier.weight(1f),style=MaterialTheme.typography.headlineMedium)
+                if(item in ArenaWire.extras) Text(ArenaWire.extras.getValue(item),modifier=Modifier.weight(.7f)) else if(item.startsWith("trim")) androidx.compose.foundation.Canvas(Modifier.size(48.dp)) {
+                    drawCircle(requireNotNull(trimTone(item)),size.width*.35f)
+                } else if(item in labels)CompositionLocalProvider(
+                    LocalFeltSkin provides (item.takeIf { it.startsWith("felt") } ?: wallet.felt),
+                    LocalBackSkin provides (item.takeIf { it.startsWith("back") } ?: wallet.back)
+                ){
+                    Box(Modifier.size(72.dp,60.dp),contentAlignment=Alignment.Center){
+                        FeltBoard(false,Modifier.fillMaxSize())
+                        DeskBack(24.dp)
+                    }
+                }
+                Text(labels[item] ?: item,Modifier.weight(1f),style=if(item in labels) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.headlineMedium)
                 Small(when {
-                    active -> "برداشتن نشان"
+                    active -> "برداشتن"
                     owned -> "انتخاب"
-                    else -> "خرید · ${price.toPersianDigits()} سکه"
+                    else -> "خرید و استفاده · ${price.toPersianDigits()} سکه"
                 },ready && (owned || wallet.coins>=price)) {
-                    send(Command(if (owned) Op.WEAR else Op.BUY,value=if(active) "" else item))
+                    if(!owned) purchase=item to (labels[item] ?: item)
+                    else send(Command(Op.WEAR,value=if(active) ArenaWire.slot(item).takeUnless { it=="badge" }.orEmpty() else item))
                 }
             }
         }
@@ -104,6 +134,24 @@ internal fun Shop(wallet: Wallet,ready: Boolean,send: (Command)->Unit) {
 @Composable
 internal fun People(data: ArenaState,ready: Boolean,send: (Command)->Unit) {
     val people = data.contacts
+    if(data.watching.isNotEmpty())ArenaPanel {
+        data.watching.forEach { Caption(it,true) }
+        Small("خروج از تماشا",ready){send(Command(Op.WATCH))}
+    }else data.watchable.forEach { name ->
+        Small("تماشای میز • $name",ready){send(Command(Op.WATCH,target=name))}
+    }
+    ArenaPanel {
+        Small(if(people.hidden)"نمایش وضعیت آنلاین" else "مخفی کردن وضعیت آنلاین",ready){
+            send(Command(Op.PRIVACY,value=if(people.hidden)"show" else "hide"))
+        }
+        if(people.recent.isNotEmpty())Caption("هم‌بازی‌های اخیر",true)
+        people.recent.forEach { p -> Small(p.frame+p.name,ready){send(Command(Op.SEARCH,target=p.username))} }
+    }
+    if(data.cup.isNotEmpty() || data.cupOptions.isNotEmpty())ArenaPanel {
+        if(data.cup.isEmpty())Caption("جام آنلاین • ۳، ۷ یا ۱۵ دوست آماده را به جمع ثابت اضافه کن")
+        data.cup.forEach { Caption(it) }
+        data.cupOptions.forEach { (key,title) -> Small(title,ready) { send(Command(Op.CUP,value=key)) } }
+    }
     var search by rememberSaveable { mutableStateOf("") }
     var selected by remember { mutableStateOf<Person?>(null) }
     ArenaPanel {
@@ -112,7 +160,7 @@ internal fun People(data: ArenaState,ready: Boolean,send: (Command)->Unit) {
             modifier=Modifier.fillMaxWidth(),shape=kiShape(16.dp))
         Action("جست‌وجو",ready && search.trim().length>=3,true) { send(Command(Op.SEARCH,target=search)) }
         data.found?.let { p ->
-            AvatarCaption(p.avatar,"${p.name} · ${p.username}",true)
+            AvatarCaption(p.avatar,"${p.frame}${p.name} · ${p.username}",true)
             if (people.friends.none { it.username==p.username } && p.username !in people.outgoing &&
                 people.requests.none { it.username==p.username })
                 Small("درخواست دوستی",ready) { send(Command(Op.FRIEND,target=p.username)) }
@@ -122,7 +170,7 @@ internal fun People(data: ArenaState,ready: Boolean,send: (Command)->Unit) {
     if (people.requests.isNotEmpty()) ArenaPanel {
         Caption("درخواست‌های دوستی",true)
         people.requests.forEach { p ->
-            AvatarCaption(p.avatar,"${p.name} · ${p.username}",false)
+            AvatarCaption(p.avatar,"${p.frame}${p.name} · ${p.username}",false)
             Wrap {
                 Small("قبول",ready) { send(Command(Op.ACCEPT,target=p.username)) }
                 Small("رد",ready) { send(Command(Op.REMOVE,target=p.username)) }
@@ -135,8 +183,12 @@ internal fun People(data: ArenaState,ready: Boolean,send: (Command)->Unit) {
         if (people.friends.isEmpty()) Caption("دوستت رو با نام کاربری پیدا کن. وقتی دوست شدید از اتاق خصوصی دعوتش کن.")
         else Caption("از «با دوست‌ها بازی کن» یه میز بساز و از همون‌جا دعوت بفرست.")
         people.friends.forEach { p ->
-            AvatarCaption(p.avatar,"${p.name} · ${p.username} · ${p.status}",true)
+            AvatarCaption(p.avatar,"${p.frame}${p.name} · ${p.username} · ${p.status}",true)
+            if (p.duelWins+p.duelLosses>0) Caption("رودررو در دوز و تخته · ${p.duelWins.toPersianDigits()} برد · ${p.duelLosses.toPersianDigits()} باخت")
             Wrap {
+                Small(if(p.grouped)"حذف از جمع ثابت" else "افزودن به جمع ثابت",ready) {
+                    send(Command(Op.GROUP,target=p.username,value=if(p.grouped)"remove" else "add"))
+                }
                 Small("حذف از دوستان",ready) {send(Command(Op.REMOVE,target=p.username))}
                 Small("گزارش یا مسدود کردن") {selected=p}
             }

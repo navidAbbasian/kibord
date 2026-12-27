@@ -167,6 +167,7 @@ fun BackgammonBoard(
     val barEntry = state.phase == BgPhase.MOVING && state.turn != null && state.bar(state.turn!!) > 0
     val trayEntry = state.phase == BgPhase.MOVING && state.turn != null &&
         state.bar(state.turn!!) == 0 && state.isEntering(state.turn!!)
+    val trim = com.navidabbasian.kibord.core.cards.LocalDieTone.current
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -185,13 +186,14 @@ fun BackgammonBoard(
     ) {
         val geo = BgBoardGeometry(size)
         drawFrameAndField(geo)
+        trim?.let { drawRect(it, style = Stroke(width = 4.dp.toPx())) }
         for (abs in 1..24) drawPointTriangle(geo, abs, destsAbs.contains(abs))
-        drawBar(geo, state, whiteColor, blackColor, barEntry)
+        drawBar(geo, state, whiteColor, blackColor, barEntry, trim)
         drawPipPills(geo, state)
         drawTrays(geo, state, offIsDest, trayEntry, whiteColor, blackColor)
         if (showCube) drawCube(geo, cubeValue, cubeOwner, crawford, cubeGlow)
         for (abs in 1..24) {
-            drawCheckers(geo, abs, state, sourcesAbs.contains(abs), selectedAbs == abs, whiteColor, blackColor)
+            drawCheckers(geo, abs, state, sourcesAbs.contains(abs), selectedAbs == abs, whiteColor, blackColor, trim)
         }
     }
 }
@@ -271,7 +273,7 @@ private fun DrawScope.drawBar(
     state: BgState,
     whiteColor: Color,
     blackColor: Color,
-    entrySelectable: Boolean,
+    entrySelectable: Boolean, trim: Color?,
 ) {
     drawRect(
         color = BarWood,
@@ -311,7 +313,7 @@ private fun DrawScope.drawBar(
                 center = Offset(geo.barCx, size.height * 0.36f - i * 2f * r * 0.62f),
                 radius = r,
                 color = blackColor,
-                countLabel = if (i == shown - 1 && blackWaiting > 3) blackWaiting else 0,
+                trim = trim, countLabel = if (i == shown - 1 && blackWaiting > 3) blackWaiting else 0,
             )
         }
     }
@@ -322,7 +324,7 @@ private fun DrawScope.drawBar(
                 center = Offset(geo.barCx, size.height * 0.64f + i * 2f * r * 0.62f),
                 radius = r,
                 color = whiteColor,
-                countLabel = if (i == shown - 1 && whiteWaiting > 3) whiteWaiting else 0,
+                trim = trim, countLabel = if (i == shown - 1 && whiteWaiting > 3) whiteWaiting else 0,
             )
         }
     }
@@ -528,6 +530,7 @@ private fun DrawScope.drawCheckers(
     isSelected: Boolean,
     whiteColor: Color,
     blackColor: Color,
+    trim: Color?,
 ) {
     val point = state.pointAt(abs)
     val owner = point.owner ?: return
@@ -548,7 +551,7 @@ private fun DrawScope.drawCheckers(
             center = Offset(cx, cy),
             radius = r,
             color = color,
-            countLabel = if (isLast && point.count > 5) point.count else 0,
+            trim = trim, countLabel = if (isLast && point.count > 5) point.count else 0,
         )
         if (isLast && (isSource || isSelected)) {
             drawCircle(
@@ -565,9 +568,9 @@ private fun DrawScope.drawCheckers(
  * یک مهره به سبک عکس مرجع: سایه‌ی نرم، بدنه، حلقه‌ی هم‌مرکز داخلی
  * و برق نور بالا-چپ (برای مهره‌ی سیاه پررنگ‌تر تا حجم بگیرد).
  */
-private fun DrawScope.drawChecker(center: Offset, radius: Float, color: Color, countLabel: Int = 0) {
+private fun DrawScope.drawChecker(center: Offset, radius: Float, color: Color, trim: Color?, countLabel: Int = 0) {
     val isDarkChecker = (color.red + color.green + color.blue) / 3f < 0.5f
-    val ring = if (isDarkChecker) BgCheckerBlackRing else BgCheckerWhiteRing
+    val ring = trim ?: if (isDarkChecker) BgCheckerBlackRing else BgCheckerWhiteRing
     // سایه‌ی نرم زیر مهره
     drawCircle(color = Color.Black.copy(alpha = 0.30f), radius = radius, center = center + Offset(0f, radius * 0.13f))
     // بدنه با نور ملایم از بالا-چپ

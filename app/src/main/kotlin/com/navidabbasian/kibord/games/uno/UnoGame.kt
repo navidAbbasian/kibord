@@ -40,6 +40,7 @@ fun UnoGame(
 ) {
     val state by viewModel.uiState.collectAsState()
     ApplyPlayChoice { mode,count ->
+        if(viewModel.uiState.value.stage.name!="Setup" ) return@ApplyPlayChoice
         if(count in 2..4) viewModel.setPlayers(count)
         if(mode==PlayMode.LAN) viewModel.chooseNetworkMode()
     }

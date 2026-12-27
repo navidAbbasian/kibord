@@ -1,6 +1,7 @@
 package com.navidabbasian.kibord.core.cards
 
 import com.navidabbasian.kibord.online.ui.LocalSeatAvatars
+import com.navidabbasian.kibord.online.ui.LocalSeatFrames
 import com.navidabbasian.kibord.online.ui.PlayerAvatar
 
 import androidx.compose.animation.core.*
@@ -88,7 +89,7 @@ private fun Seat(d:DeskState,seat:Int,m:DeskMotion,compact:Boolean,modifier:Modi
     Column(modifier.onGloballyPositioned { m.chairs[seat]=it.centerOnScreen() },horizontalAlignment=Alignment.CenterHorizontally) {
         val avatar:@Composable ()->Unit={
             PlayerAvatar(LocalSeatAvatars.current.getOrNull(seat).orEmpty(),fallback=(seat+2).mod(4),modifier=Modifier.size(if(compact) 32.dp else 42.dp)
-                .border(2.5.dp,if(current) FeltGold else shade,CircleShape))
+                .border(2.5.dp,LocalMarks.current.getOrNull(seat) ?: (if(current) FeltGold else shade),CircleShape))
         }
         val badge:@Composable ()->Unit={
             Row(Modifier.background(if(current) FeltGold else shade,RoundedCornerShape(16.dp))
@@ -106,7 +107,10 @@ private fun Seat(d:DeskState,seat:Int,m:DeskMotion,compact:Boolean,modifier:Modi
             avatar()
             badge()
         }
-        if (bubble.isNullOrBlank() || !compact) BackFan(count?:3,w)
+        if (bubble.isNullOrBlank() || !compact) {
+            val skin = com.navidabbasian.kibord.online.ui.LocalSeatBacks.current.getOrNull(seat)
+            androidx.compose.runtime.CompositionLocalProvider(LocalBackSkin provides skin.orEmpty()) { BackFan(count?:3,w) }
+        }
         if (!bubble.isNullOrBlank()) DeskText(bubble.toPersianDigits(),11,FeltGold,
             Modifier.background(shade,RoundedCornerShape(10.dp)).padding(horizontal=7.dp,vertical=2.dp),lines=2)
     }
@@ -329,9 +333,9 @@ internal fun DeskStage(d:DeskState,m:DeskMotion,caption:String,modifier:Modifier
             .onGloballyPositioned { m.chairs[d.me]=it.centerOnScreen() }
             .background(shade,CircleShape).border(1.4.dp,if(myTurn) FeltGold else FeltMuted.copy(.28f),CircleShape)
             .padding(horizontal=7.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
-            PlayerAvatar(LocalSeatAvatars.current.getOrNull(d.me).orEmpty(),Modifier.size(if(compact) 30.dp else 36.dp).border(2.dp,if(myTurn) FeltGold else shade,CircleShape))
+            PlayerAvatar(LocalSeatAvatars.current.getOrNull(d.me).orEmpty(),Modifier.size(if(compact) 30.dp else 36.dp).border(2.dp,LocalMarks.current.getOrNull(d.me) ?: (if(myTurn) FeltGold else shade),CircleShape))
             if (hit == null) {
-                DeskText(caption,13,if(myTurn) FeltGold else FeltCream,Modifier.padding(horizontal=9.dp).widthIn(max=224.dp),lines=2)
+                DeskText(LocalSeatFrames.current.getOrNull(d.me).orEmpty()+caption,13,if(myTurn) FeltGold else FeltCream,Modifier.padding(horizontal=9.dp).widthIn(max=224.dp),lines=2)
             } else {
                 val count = hit.count.toPersianDigits()
                 val message = if (myTurn) "$count کارت جریمه گرفتی" else d.names[hit.seat]+" $count کارت جریمه گرفت"

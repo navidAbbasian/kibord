@@ -56,6 +56,7 @@ data class ExchangeFx(
 )
 
 /** وضعیت رابط کاربری حکم */
+@kotlinx.serialization.Serializable
 data class HokmUiState(
     val stage: HokmStage = HokmStage.Setup,
     val variant: HokmVariant = HokmVariant.FOUR,
@@ -65,28 +66,28 @@ data class HokmUiState(
     val playerName: String = "",
     val game: HokmState? = null,
     /** آس‌کِشی برای حاکم اول و تعداد کارت‌های رو‌شده تا این لحظه */
-    val aceDeal: AceDeal? = null,
-    val aceRevealed: Int = 0,
+    @kotlinx.serialization.Transient val aceDeal: AceDeal? = null,
+    @kotlinx.serialization.Transient val aceRevealed: Int = 0,
     /** کارت‌های میز دارند به سمت برنده جمع می‌شوند */
-    val sweeping: Boolean = false,
+    @kotlinx.serialization.Transient val sweeping: Boolean = false,
     /** پیام گذرای وسط میز (مثلاً اعلام حکم یا وصول طلب) */
-    val notice: String? = null,
+    @kotlinx.serialization.Transient val notice: String? = null,
     /** دوئل پایانی مردابادی: نگاشتِ صندلی دوئل → صندلی اصلی */
     val duelSeats: List<Int>? = null,
     /** وضعیت نهایی مردابادی، منجمد هنگام شروع دوئل (برای صفحه‌ی برنده) */
     val mordabadiGame: HokmState? = null,
     /** درخواست کارت از بدهکار انسانی که خال را ندارد */
-    val debtorPick: DebtorPick? = null,
+    @kotlinx.serialization.Transient val debtorPick: DebtorPick? = null,
     /** مردابادی: بنر «وصول طلب‌ها» ابتدای فاز وصول */
-    val collectionBanner: Boolean = false,
+    @kotlinx.serialization.Transient val collectionBanner: Boolean = false,
     /** مردابادی: تبادلِ در حال پخش (کارت‌های در حال پرواز) */
-    val exchangeFx: ExchangeFx? = null,
+    @kotlinx.serialization.Transient val exchangeFx: ExchangeFx? = null,
     /** مردابادی: کارتی که همین الان به دست بازیکن رسیده — چند لحظه برجسته می‌ماند */
-    val receivedCard: Card? = null,
+    @kotlinx.serialization.Transient val receivedCard: Card? = null,
     /** بازی چندگوشی است؟ */
     val netMode: Boolean = false,
     /** صندلی‌های میز چندگوشی (اندازه = تعداد بازیکن) */
-    val netSeats: List<HokmNetSeat> = emptyList(),
+    @kotlinx.serialization.Transient val netSeats: List<HokmNetSeat> = emptyList(),
     /** صندلی اصلیِ خودم: در محلی ۰، در چندگوشی صندلی‌ای که میزبان داده */
     val mySeat: Int = 0,
 ) {
@@ -998,4 +999,14 @@ class HokmViewModel(application: Application) : AndroidViewModel(application) {
         private const val KEY_TARGET = "hokm_target"
         private const val KEY_DEBT_LIMIT = "hokm_debt_limit"
     }
+    init {
+        com.navidabbasian.kibord.core.session.LocalTable.attach(
+            getApplication(),viewModelScope,"hokm",_uiState,HokmUiState.serializer(),
+            { !it.netMode && it.stage==HokmStage.Playing && it.game!=null }
+        ) { saved ->
+            _uiState.value=saved
+            drive()
+        }
+    }
+
 }

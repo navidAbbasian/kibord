@@ -88,8 +88,11 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
     var page by remember(d.me,d.game) { mutableIntStateOf(0) }
     var filter by remember(d.me,d.game) { mutableIntStateOf(-1) }
     var old by remember(d.game,d.me) { mutableStateOf(d) }
+    var manualOrder by remember(d.game,d.me){mutableStateOf(emptyList<String>())}
+    var arranging by remember(d.game,d.me,d.turn,d.phase){mutableStateOf(false)}
     val active=d.hand.find { it.key==selected }
     val normal=when {
+        arranging -> "دو کارت رو بزن تا جاشون عوض بشه"
         d.status.isNotBlank() -> d.status
         d.turn==d.me -> "نوبت توئه"
         else -> "نوبت "+d.names.getOrNull(d.turn).orEmpty()
@@ -115,7 +118,20 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
             val base=handLayout(usable,d.hand.size,d.uno)
             val large=d.uno && d.hand.size>base.pageSize
             val chosenFilter=filter.takeIf { f->large && d.hand.any { (it.suit?.ordinal?:it.hue?.ordinal?:4)==f } }?:-1
-            val list=if(chosenFilter<0) d.hand else d.hand.filter { (it.suit?.ordinal?:it.hue?.ordinal?:4)==chosenFilter }
+            val ctx=androidx.compose.ui.platform.LocalContext.current
+            val byRank=remember { ctx.getSharedPreferences("cardDisplay",0).getBoolean("rank",false) }
+            val sorted=remember(d.hand,byRank) {
+                if(byRank && d.hand.all { it.tile>=0 }) d.hand.sortedWith(compareBy<DeskCard> { it.tile%13 }.thenBy { it.tile })
+                else d.hand
+            }
+            val ordered=remember(sorted,manualOrder){
+                if(manualOrder.isEmpty())sorted else sorted.sortedBy { card ->
+                    manualOrder.indexOf(card.key).takeIf { it>=0 } ?: Int.MAX_VALUE
+                }
+            }
+            val compactHand=remember {ctx.getSharedPreferences("cardDisplay",0).getBoolean("compactHand",false)}
+            val fastLift=remember {ctx.getSharedPreferences("cardDisplay",0).getBoolean("fastLift",false)}
+            val list=if(chosenFilter<0) ordered else ordered.filter { (it.suit?.ordinal?:it.hue?.ordinal?:4)==chosenFilter }
             val compact=maxHeight<580.dp
             val grid=handLayout(usable,list.size,d.uno,compact)
             val hasPanel=d.turn==d.me && (d.phase==DeskPhase.BID || d.phase==DeskPhase.BURY || d.actions.isNotEmpty())
@@ -146,7 +162,7 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
             val stageWidth=minOf(width,(stage*.86f+52.dp).coerceAtLeast(308.dp))
             val cardSpace=maxHeight-control-hud-footer-labelHeight-rowGap*grid.rows-10.dp-stage
             val heightLimit=(cardSpace/(1.42f*grid.rows)).coerceAtLeast(36.dp)
-            val spec=grid.copy(width=minOf(grid.width,heightLimit))
+            val spec=grid.copy(width=minOf(grid.width,heightLimit)*(if(compactHand).87f else 1f))
             val last=(list.lastIndex.coerceAtLeast(0))/spec.pageSize
             val current=page.coerceIn(0,last)
             val rows=remember(list,current,spec.pageSize,spec.columns) {
@@ -202,7 +218,15 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                         .pointerInput(selected) { detectTapGestures { selected=null } },action)
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         if(labelHeight>0.dp) Row(Modifier.fillMaxWidth().height(labelHeight).padding(horizontal=13.dp),verticalAlignment=Alignment.CenterVertically) {
-                            DeskText("دست تو",13)
+                            DeskText(if(arranging)"پایان چیدمان" else "دست تو",13,modifier=Modifier.clickable{
+                                arranging=!arranging;selected=null
+                            })
+                            if(d.hand.size>1)IconButton(onClick={arranging=!arranging;selected=null},modifier=Modifier.size(32.dp)){
+                                Icon(if(arranging)Icons.Default.Check else Icons.Default.Shuffle,"چیدمان دستی",tint=FeltGold)
+                            }
+                            if(arranging && manualOrder.isNotEmpty())IconButton(onClick={manualOrder=emptyList();selected=null},modifier=Modifier.size(32.dp)){
+                                Icon(Icons.Default.Refresh,"ترتیب پیش‌فرض",tint=FeltGold)
+                            }
                             Spacer(Modifier.weight(1f))
                             if(last>0) {
                                 IconButton(onClick={selected=null;page=current-1},enabled=current>0,modifier=Modifier.size(40.dp)) {
@@ -232,7 +256,19 @@ internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Un
                                 row.forEachIndexed { index,c ->
                                     key(c.key) {
                                         val offset=if(spec.rows==1) index-(row.size-1)*.5f else 0f
-                                        TouchCard(c,d,m,spec.width,offset,c.key==selected,play) { key ->
+                                        TouchCard(c,d,m,spec.width,offset,c.key==selected,arranging,fastLift,{ tapped ->
+                                            if(!arranging)play(tapped)
+                                            else if(selected==null)selected=tapped
+                                            else {
+                                                val first=selected
+                                                manualOrder=ordered.map { when(it.key){
+                                                    first->tapped
+                                                    tapped->first ?: tapped
+                                                    else->it.key
+                                                } }
+                                                selected=null
+                                            }
+                                        }) { key ->
                                             selected=null
                                             latestAction(key)
                                         }
@@ -305,16 +341,16 @@ private fun DeskControls(d:DeskState,action:(String)->Unit) {
 }
 
 @Composable
-private fun TouchCard(c:DeskCard,d:DeskState,m:DeskMotion,w:Dp,offset:Float,chosen:Boolean,
+private fun TouchCard(c:DeskCard,d:DeskState,m:DeskMotion,w:Dp,offset:Float,chosen:Boolean,arranging:Boolean,fastLift:Boolean,
                       onTap:(String)->Unit,onDrop:(String)->Unit) {
     val marked=c.key in d.marked
     val lifted=chosen || marked
-    val tilt by animateFloatAsState(if(lifted) 0f else offset*1.6f,tween(160),label="tilt")
+    val tilt by animateFloatAsState(if(lifted) 0f else offset*1.6f,tween(if(fastLift)95 else 160),label="tilt")
     val lift by animateDpAsState(if(lifted) (-13).dp else (offset*offset*.68f).dp,
-        spring(dampingRatio=.68f,stiffness=650f),label="lift")
+        spring(dampingRatio=.68f,stiffness=if(fastLift)1200f else 650f),label="lift")
     val allowed=c.key in d.legal
-    val interactive=d.enabled&&allowed
-    val dragEnabled=interactive&&d.phase==DeskPhase.PLAY
+    val interactive=arranging || d.enabled&&allowed
+    val dragEnabled=!arranging && interactive&&d.phase==DeskPhase.PLAY
     val drop by rememberUpdatedState(onDrop)
     val covered by remember(m,c.key) { derivedStateOf { m.covered(c.key) } }
     val gesture=if(!dragEnabled) Modifier else Modifier.pointerInput(c.key,d.turn,w) {

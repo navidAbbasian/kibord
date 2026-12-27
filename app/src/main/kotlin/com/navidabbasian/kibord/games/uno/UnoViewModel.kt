@@ -47,6 +47,7 @@ private val BOT_NAMES = listOf(
     "سارا", "نیما", "مهسا", "رضا", "شبنم", "پیمان", "غزل", "بابک", "ترانه", "امید", "نگار", "کاوه",
 )
 
+@kotlinx.serialization.Serializable
 data class UnoUiState(
     val stage: UnoStage = UnoStage.Setup,
     val playerName: String = "",
@@ -56,18 +57,18 @@ data class UnoUiState(
     /** اسم صندلی‌های ۱ به بعد (بازی محلی) */
     val botNames: List<String> = listOf("سارا", "نیما", "مهسا"),
     val game: UnoState? = null,
-    val thinkingSeat: Int? = null,
+    @kotlinx.serialization.Transient val thinkingSeat: Int? = null,
     /** پیام گذرای رویدادها */
-    val toast: String? = null,
-    val toastId: Int = 0,
-    val handAnim: UnoHandAnim? = null,
-    val dealing: Boolean = false,
+    @kotlinx.serialization.Transient val toast: String? = null,
+    @kotlinx.serialization.Transient val toastId: Int = 0,
+    @kotlinx.serialization.Transient val handAnim: UnoHandAnim? = null,
+    @kotlinx.serialization.Transient val dealing: Boolean = false,
     /** بعد از رویت خلاصه‌ی دست آخر، صفحه‌ی برنده (هر گوشی برای خودش) */
     val showFinal: Boolean = false,
     /** بازی چندگوشی است؟ */
     val netMode: Boolean = false,
     /** صندلی‌های میز چندگوشی (اندازه = تعداد بازیکن) */
-    val netSeats: List<UnoNetSeat> = emptyList(),
+    @kotlinx.serialization.Transient val netSeats: List<UnoNetSeat> = emptyList(),
     /** صندلی خودم: در محلی ۰، در چندگوشی صندلی‌ای که میزبان داده */
     val mySeat: Int = UNO_HUMAN,
 ) {
@@ -723,6 +724,16 @@ class UnoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** بسته شدن صفحه یا کشته شدن اپ: شبکه جمع می‌شود */
+    init {
+        com.navidabbasian.kibord.core.session.LocalTable.attach(
+            getApplication(),viewModelScope,"uno",_uiState,UnoUiState.serializer(),
+            { !it.netMode && it.stage==UnoStage.Playing && it.game!=null }
+        ) { saved ->
+            _uiState.value=saved
+            runBots()
+        }
+    }
+
     override fun onCleared() {
         botJob?.cancel()
         session.release()

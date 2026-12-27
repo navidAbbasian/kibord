@@ -102,6 +102,7 @@ fun LudoGame(
 ) {
     val state by viewModel.uiState.collectAsState()
     ApplyPlayChoice { mode,count ->
+        if(viewModel.uiState.value.stage.name!="Setup" ) return@ApplyPlayChoice
         if(mode!=PlayMode.LAN || count>0) LudoColor.entries.forEachIndexed { index,color ->
             viewModel.setSeatKind(color,when {
                 index>=count.coerceIn(2,4) -> LudoSeatKind.EMPTY

@@ -122,6 +122,21 @@ class AccountViewModel internal constructor(
         }
     }
 
+    suspend fun recovery(issue:Boolean,password:String,username:String,code:String):String =
+        backend.recovery(if(issue)requireNotNull(token) else null,
+            com.navidabbasian.kibord.protocol.RecoveryRequest(password,username.trim(),code.trim())).code
+
+    suspend fun personalBank(owner:String,data:com.navidabbasian.kibord.protocol.PersonalBank):com.navidabbasian.kibord.protocol.PersonalBank {
+        check(current.value.user?.id==owner && current.value.user?.isGuest==false)
+        val result=try { backend.personal(requireNotNull(token),data) }
+        catch(e:ApiFailure) {
+            if(e.status==409)throw IllegalStateException("نسخهٔ حساب تغییر کرده. اول نسخهٔ حساب رو دریافت کن.")
+            throw e
+        }
+        check(current.value.user?.id==owner)
+        return result
+    }
+
     suspend fun proposeContent(data: com.navidabbasian.kibord.protocol.BankProposal) =
         backend.propose(requireNotNull(token),data)
 

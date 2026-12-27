@@ -37,6 +37,7 @@ private val BOT_NAMES = listOf(
     "کامران", "سهراب", "نرگس", "بهرام", "مهتاب", "فرهاد", "شیرین", "داریوش", "پریسا", "کیوان", "لاله", "آرش",
 )
 
+@kotlinx.serialization.Serializable
 data class ShelemUiState(
     val stage: ShelemStage = ShelemStage.Setup,
     val playerName: String = "",
@@ -48,17 +49,17 @@ data class ShelemUiState(
     /** کارت‌های انتخاب‌شده برای خواباندن (فقط وقتی خودم حاکمم) */
     val selectedDiscards: Set<Card> = emptySet(),
     /** انیمیشن پخش کارت در جریان است؛ ورودی‌ها قفل */
-    val dealing: Boolean = false,
+    @kotlinx.serialization.Transient val dealing: Boolean = false,
     /** حباب اعلام شرط هر صندلی در دور شرط‌بندی: «۱۲۰» یا «پاس» */
-    val bidBubbles: Map<Int, String> = emptyMap(),
+    @kotlinx.serialization.Transient val bidBubbles: Map<Int, String> = emptyMap(),
     /** صندلی رباتی که الان دارد فکر می‌کند (برای نشانگر) */
-    val thinkingSeat: Int? = null,
+    @kotlinx.serialization.Transient val thinkingSeat: Int? = null,
     /** بعد از پایان مسابقه: صفحه‌ی برنده نشان داده شود (بعد از دیدن خلاصه‌ی دست آخر) */
     val showFinal: Boolean = false,
     /** بازی چندگوشی است؟ */
     val netMode: Boolean = false,
     /** صندلی‌های میز چندگوشی (۴ تا؛ میزبان ۰ و یارش ۲) */
-    val netSeats: List<ShelemNetSeat> = emptyList(),
+    @kotlinx.serialization.Transient val netSeats: List<ShelemNetSeat> = emptyList(),
     /** صندلی خودم: در محلی ۰، در چندگوشی صندلی‌ای که میزبان داده */
     val mySeat: Int = SHELEM_HUMAN,
 ) {
@@ -630,4 +631,14 @@ class ShelemViewModel(application: Application) : AndroidViewModel(application) 
     companion object {
         const val GAME_ID = "shelem"
     }
+    init {
+        com.navidabbasian.kibord.core.session.LocalTable.attach(
+            getApplication(),viewModelScope,"shelem",_uiState,ShelemUiState.serializer(),
+            { !it.netMode && it.stage==ShelemStage.Playing && it.game!=null }
+        ) { saved ->
+            _uiState.value=saved
+            runBots()
+        }
+    }
+
 }

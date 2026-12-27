@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.hub
 
+import androidx.core.content.edit
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -31,6 +32,8 @@ import com.navidabbasian.kibord.core.ui.theme.kiShape
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import com.navidabbasian.kibord.online.AccountViewModel
 import com.navidabbasian.kibord.protocol.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
 import kotlinx.coroutines.*
 
 internal val Bank.info get() = playCatalog.first { it.id==game }
@@ -44,7 +47,15 @@ private val Bank.tiers get() = when(this) {
 @Composable
 internal fun ContentStudioSection(account: AccountViewModel, connected: Boolean) {
     val context = LocalContext.current
-    val store = remember { CustomContentStore(context) }
+    val identity by account.state.collectAsState()
+    val owner=identity.user?.takeUnless { it.isGuest }?.id
+    androidx.compose.runtime.key(owner) { BankEditorScope(account,connected,owner) }
+}
+
+@Composable
+private fun BankEditorScope(account:AccountViewModel,connected:Boolean,owner:String?) {
+    val context=LocalContext.current
+    val store=remember(owner){CustomContentStore(context,owner)}
     var selected by rememberSaveable { mutableStateOf<Bank?>(null) }
     var all by remember { mutableStateOf<Map<Bank,List<BankItem>>>(emptyMap()) }
     var status by remember { mutableStateOf("") }
@@ -100,6 +111,8 @@ internal fun ContentStudioSection(account: AccountViewModel, connected: Boolean)
     }
 
     val mine=all[bank].orEmpty()
+    val versions=remember { context.getSharedPreferences("privateBanks",0) }
+    var syncing by remember(bank,owner) { mutableStateOf<Boolean?>(null) }
     val stock by produceState<Map<String,String>?>(null,bank) {
         value=withContext(Dispatchers.IO) {
             if(bank.grouped) bank.categories(ContentBank.official(context,bank.file)) else emptyMap()
@@ -121,7 +134,37 @@ internal fun ContentStudioSection(account: AccountViewModel, connected: Boolean)
         Text("محتوای من · "+mine.size.toPersianDigits(),fontWeight=FontWeight.Bold)
         Text("ذخیره روی همین گوشی برای بازی‌های بعدی. فقط مواردی که خودت پیشنهاد بدی برای بررسی فرستاده می‌شن.",
             style=MaterialTheme.typography.bodySmall)
-        Button(onClick={ editing=-1 },enabled=stock!=null,modifier=Modifier.fillMaxWidth()) {
+        if(owner!=null) Row {
+            TextButton(enabled=!busy,onClick={syncing=true}) { Text("ذخیره روی حساب") }
+            TextButton(enabled=!busy,onClick={syncing=false}) { Text("دریافت از حساب") }
+        }
+        if(owner!=null) syncing?.let { upload ->
+            AlertDialog(onDismissRequest={ syncing=null },title={Text(if(upload) "ذخیره روی حساب" else "دریافت از حساب")},
+                text={Text(if(upload) "تغییرات این گوشی با نسخهٔ حساب ادغام بشه؟"
+                    else "نسخهٔ حساب جایگزین موارد این گوشی بشه؟")},
+                dismissButton={TextButton(onClick={syncing=null}){Text("لغو")}},
+                confirmButton={TextButton(onClick={
+                    syncing=null
+                    busy=true
+                    scope.launch {
+                        try {
+                            val key=owner+"."+bank.game
+                            val base=if(upload) Json.decodeFromString<List<BankItem>>(versions.getString("$key.base","[]") ?: "[]") else null
+                            val result=account.personalBank(owner,PersonalBank(bank.game,if(base!=null && !versions.contains("$key.base"))0 else versions.getInt(key,0),if(upload) mine else null,base))
+                            if(result.revision==0) status="هنوز روی حساب ذخیره‌ای نداری."
+                            else {
+                                save(requireNotNull(result.items))
+                                versions.edit { putInt(key,result.revision).putString("$key.base",Json.encodeToString(result.items)) }
+                                status=if(upload) "روی حساب ذخیره شد." else "نسخهٔ حساب دریافت شد."
+                            }
+                        } catch(e:CancellationException){ throw e }
+                        catch(e:IllegalStateException){status="وضعیت حساب یا نسخهٔ بانک تغییر کرده. نسخهٔ حساب رو بررسی کن."}
+                        catch(_:Exception){status="انتقال انجام نشد. اتصال و محتوای بانک رو بررسی کن."}
+                        finally { busy=false }
+                    }
+                }){Text("تأیید")}})
+        }
+        Button(onClick={ editing=-1 },enabled=!busy && stock!=null,modifier=Modifier.fillMaxWidth()) {
             Text("افزودن "+bank.prompt)
         }
         if(status.isNotBlank()) Text(status,modifier=Modifier.padding(vertical=6.dp))
@@ -141,8 +184,8 @@ internal fun ContentStudioSection(account: AccountViewModel, connected: Boolean)
                                 else sending=if(item.title.isNotEmpty()) mine.filter { it.group==item.group } else listOf(item)
                             }) { Text(if(item.title.isNotEmpty()) "پیشنهاد دسته" else "پیشنهاد به بانک") }
                             Spacer(Modifier.weight(1f))
-                            IconButton(onClick={ editing=i }) { Icon(Icons.Default.Edit,"ویرایش") }
-                            IconButton(onClick={
+                            IconButton(enabled=!busy,onClick={ editing=i }) { Icon(Icons.Default.Edit,"ویرایش") }
+                            IconButton(enabled=!busy,onClick={
                                 val group=mine.filter { it.group==item.group }
                                 deleting=if(bank==Bank.GANDEGOO && item.title.isNotBlank() && group.count { it.level==item.level }==1)
                                     group else listOf(item)

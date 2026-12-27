@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.hub
 
+import androidx.core.net.toUri
 import com.navidabbasian.kibord.games.uno.ui.UnoCardGuide
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -50,6 +51,9 @@ fun HubShell(invitation:String?,consume:()->Unit,onOpenGame:(String)->Unit) {
 private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invitation:String?,consume:()->Unit) {
     val application=LocalContext.current.applicationContext as Application
     val state by account.state.collectAsStateWithLifecycle()
+    androidx.compose.runtime.SideEffect {
+        com.navidabbasian.kibord.core.content.CustomContentStore.activeOwner=state.user?.takeUnless { it.isGuest }?.id
+    }
     val user=state.user
     val vm=if(user!=null) viewModel<ArenaViewModel>(key="arena-"+user.id) { account.createArena(user.id) } else null
     if(vm!=null) LifecycleStartEffect(vm) {
@@ -59,11 +63,14 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
     val ui=vm?.state?.collectAsStateWithLifecycle()?.value?:ArenaUi()
     val data=ui.data
     val send:(Command)->Unit={ vm?.send(it) }
+    var cupOpen by rememberSaveable { mutableStateOf(false) }
+    if(cupOpen) FriendCup { cupOpen=false }
     var page by rememberSaveable { mutableStateOf(Page.MAIN) }
     var tab by rememberSaveable { mutableStateOf(HubTab.HOME) }
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     var selected by rememberSaveable { mutableStateOf("uno") }
     val game=playCatalog.find { it.id==selected } ?: playCatalog.first()
+    var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(Category.ALL) }
     var count by rememberSaveable { mutableIntStateOf(0) }
     var away by rememberSaveable { mutableStateOf(false) }
@@ -136,7 +143,7 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             BackHeader("حساب من",::back)
             AccountContent(state,account::login,account::register,account::checkUsername,account::guest,
-                onLogout={vm?.leave();account.logout();home()},account::restore,account::clearError,::home,::home)
+                onLogout={vm?.leave();account.logout();home()},account::restore,account::clearError,::home,::home,account)
         }
         return
     }
@@ -223,15 +230,26 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
                         }
                     }
                     else -> {
+                        if(active==null && data.latestBuild>com.navidabbasian.kibord.BuildConfig.VERSION_CODE){
+                            GameModeRow("نسخهٔ جدید آماده است",data.releaseNotes.ifBlank { "مشاهدهٔ تغییرات و دریافت به‌روزرسانی" },Icons.Default.Refresh,true){
+                                val link="https://github.com/navidAbbasian/kibord/releases/latest".toUri()
+                                runCatching { application.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,link)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                                    .onFailure { android.widget.Toast.makeText(application,"مرورگر در دسترس نیست",android.widget.Toast.LENGTH_SHORT).show() }
+                            }
+                        }
                         val invite=data.invitations.firstOrNull()
                         val tables=tab==HubTab.TABLES
-                        val filtered=playCatalog.filter { it.tabModes(category,count,away).isNotEmpty() }
+                        val filtered=playCatalog.filter { it.tabModes(category,count,away).isNotEmpty() &&
+                            (tables || bankKey(it.title).replace("‌","").contains(bankKey(query).replace("‌",""))) }
                         when {
                             active!=null && (tables || category!=Category.OFFLINE) -> {
                                 val match=data.match
                                 val opponents=match?.players?.filterIndexed { i,_->i!=match.seat }?.joinToString(" و ") { it.name }
                                 val status=when {
                                     match?.result!=null -> "نتیجهٔ بازی"
+                                    !ui.connected -> "در حال اتصال دوباره به میز…"
+                                    match?.paused!=null -> "میز در مکث • "+match.paused.orEmpty()
                                     match==null -> "منتظر بازیکن‌ها"
                                     match.seat==match.turn -> "نوبت توئه"
                                     else -> "بازی در جریان"
@@ -258,7 +276,14 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
                                     Small("رد دعوت",ui.ready) { send(Command(Op.DECLINE,value=inv.code)) }
                                 }
                             }
-                            if(invite==null && active==null) Caption("فعلاً میز باز یا دعوتی نداری.")
+                            if(active==null) {
+                                Small("به‌روزرسانی میزهای عمومی",ui.ready){send(Command(Op.OPEN))}
+                                for(room in data.publicTables) ArenaPanel {
+                                    AvatarCaption(room.avatar,room.host+" · "+room.game.tableTitle(room.variant,room.size),true)
+                                    Small("ورود به میز عمومی",ui.ready){show(Page.ROOM);send(Command(Op.JOIN,value=room.code))}
+                                }
+                                if(invite==null && data.publicTables.isEmpty()) Caption("فعلاً میز باز یا دعوتی نداری.")
+                            }
                             GameModeRow("ورود به میز","با کد میز یا وای‌فای نزدیک",Icons.Default.Key,true) { sheet=Sheet.JOIN }
                             GameModeRow("ساخت میز خصوصی","بازی رو انتخاب کن و دوست‌هات رو دعوت کن",Icons.Default.GroupAdd,true) { sheet=Sheet.TOGETHER }
                             if(recent.isNotEmpty()) {
@@ -266,9 +291,13 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
                                 GameGrid(recent) { pick(it) }
                             }
                         } else {
+                            OutlinedTextField(query,{query=it.take(40)},singleLine=true,modifier=Modifier.fillMaxWidth(),
+                                label={Text("جست‌وجوی بازی")},trailingIcon={
+                                    if(query.isNotBlank()) TextButton(onClick={query=""}) { Text("پاک کن") }
+                                })
                             if(filtered.isEmpty()) {
                                 Caption("بازی مناسب این فیلتر پیدا نشد.")
-                                Small("همهٔ بازی‌ها") { category=Category.ALL;count=0;away=false }
+                                Small("همهٔ بازی‌ها") { category=Category.ALL;count=0;away=false;query="" }
                             } else GameGrid(filtered,away || category==Category.ONLINE) { pick(it,count) }
                             if (category!=Category.ONLINE) GameModeRow("تیم‌کشی","هم‌تیمی‌ها رو تصادفی انتخاب کن",Icons.Default.Shuffle,true) { onOpenGame(Routes.TEAM_PICKER) }
                         }
@@ -281,7 +310,7 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
         sheet?.let { panel ->
             val dismiss={sheet=null}
             val title=when(panel) {
-                Sheet.MENU -> user?.displayName?:"حساب من"
+                Sheet.MENU -> user?.let { data.wallet.wearing + it.displayName } ?: "حساب من"
                 Sheet.GAME -> game.title
                 Sheet.RULES -> "راهنمای "+game.title
                 Sheet.GROUP -> "چند نفرید؟"
@@ -305,6 +334,7 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
                         if(user!=null) GameModeRow("کارنامه","نتیجهٔ بازی‌ها و رتبهٔ من",Icons.Default.Insights,true) { show(Page.PROFILE) }
                         GameModeRow("رتبه‌بندی","برترین بازیکن‌ها و دوستان",Icons.Default.EmojiEvents,true) { show(Page.RANK) }
                         if(user?.isGuest==false) GameModeRow("فروشگاه","جایزهٔ روزانه، مأموریت‌ها و نشان‌ها",Icons.Default.Storefront,true) { show(Page.SHOP) }
+                        GameModeRow("جام دوستان","قرعه‌کشی و ثبت برنده‌ها روی این دستگاه",Icons.Default.Shuffle,true) { dismiss();cupOpen=true }
                         GameModeRow("تیم‌کشی","تقسیم بازیکن‌ها به تیم‌ها",Icons.Default.Shuffle,true) { dismiss();onOpenGame(Routes.TEAM_PICKER) }
                         GameModeRow("بانک محتوا","کلمه‌ها، سؤال‌ها و دسته‌های من",Icons.Default.LibraryBooks,true) { show(Page.BANK) }
                         GameModeRow("راهنمای بازی‌ها","قوانین و نکته‌ها",Icons.AutoMirrored.Filled.MenuBook,true) { show(Page.GUIDE) }
@@ -319,15 +349,43 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
                     Sheet.GROUP -> GroupPicker(count,away) { n,remote ->
                         count=n;away=remote;category=Category.ALL;dismiss()
                     }
-                    Sheet.GAME -> ModePicker(game,group,away,if(tab==HubTab.TABLES) Category.ALL else category,{sheet=Sheet.RULES}) { launch(game,it,group) }
+                    Sheet.GAME -> {
+                        ModePicker(game,group,away,if(tab==HubTab.TABLES) Category.ALL else category,{sheet=Sheet.RULES}) { launch(game,it,group) }
+                        if(game.id=="who_am_i")Action("چند گوشی با آیفون • اتاق مرورگر"){
+                            val link="${com.navidabbasian.kibord.online.Endpoints.api}/play/?who=NEW".toUri()
+                            runCatching { application.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,link)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                                .onFailure { android.widget.Toast.makeText(application,"مرورگر در دسترس نیست",android.widget.Toast.LENGTH_SHORT).show() }
+                        }
+                        if(PlayMode.PHONE in game.modes() || game.id in com.navidabbasian.kibord.core.session.LocalTable.games)
+                            SavedRounds(game.id) { launch(game,if(PlayMode.PHONE in game.modes())PlayMode.PHONE else PlayMode.BOT) }
+                    }
                     Sheet.RULES -> {
                         val guide=gameGuides.find { it.gameId==game.id }
                         Action("انتخاب روش بازی") { sheet=Sheet.GAME }
                         Caption(game.tagline)
                         if (game.id == "uno") UnoCardGuide()
-                        guide?.steps?.forEach { (heading,explanation) ->
-                            SectionTitle(heading)
-                            Text(explanation,Modifier.fillMaxWidth(),color=c.onSurfaceVariant)
+                        val steps=guide?.steps.orEmpty()
+                        var step by rememberSaveable(game.id){ mutableIntStateOf(0) }
+                        var all by rememberSaveable(game.id){ mutableStateOf(false) }
+                        if (steps.isNotEmpty()) {
+                            if(!all) {
+                                Caption("مرحلهٔ ${(step+1).toPersianDigits()} از ${steps.size.toPersianDigits()}")
+                                LinearProgressIndicator(progress={ (step+1f)/steps.size },modifier=Modifier.fillMaxWidth())
+                            }
+                            steps.forEachIndexed { index,(heading,explanation) ->
+                                if (all || index==step) {
+                                    SectionTitle(heading)
+                                    Text(explanation,Modifier.fillMaxWidth(),color=c.onSurfaceVariant)
+                                }
+                            }
+                            if(!all) Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                                TextButton(enabled=step>0,onClick={step--}) { Text("قبلی") }
+                                Button(onClick={if(step<steps.lastIndex) step++ else sheet=Sheet.GAME}) {
+                                    Text(if(step<steps.lastIndex)"بعدی" else "شروع بازی")
+                                }
+                            }
+                            TextButton(onClick={all=!all}){ Text(if(all)"آموزش مرحله‌ای" else "همهٔ قوانین") }
                         }
                         guide?.tips?.forEach { Text("• $it",Modifier.fillMaxWidth(),color=c.onSurface) }
                     }

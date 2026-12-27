@@ -91,6 +91,7 @@ fun LudoDie(
     val scale = (0.74f + 0.26f * p) * bounce.value
     val empty = value == null && !tumbling
 
+    val bodyTone=com.navidabbasian.kibord.core.cards.LocalDieTone.current
     Canvas(
         modifier = modifier
             .size(size)
@@ -127,7 +128,7 @@ fun LudoDie(
         )
         drawRoundRect(
             brush = Brush.linearGradient(
-                colors = listOf(Color(0xFFFFFFFE), Color(0xFFF3F0E7), Color(0xFFD8D4C6)),
+                colors = listOf(Color(0xFFFFFFFE), bodyTone ?: Color(0xFFF3F0E7), bodyTone ?: Color(0xFFD8D4C6)),
                 start = Offset.Zero,
                 end = Offset(s, s),
             ),

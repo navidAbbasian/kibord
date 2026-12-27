@@ -163,10 +163,15 @@ internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:
                                 val stock=STOCK+seat
                                 val reveal=REVEAL+seat
                                 Box(Modifier.size(small,small*1.42f).zone(stock),contentAlignment=Alignment.Center) {
-                                    DeskBack(small,Modifier.offset(y=2.dp))
-                                    DeskBack(small,Modifier.clickable(enabled=current && active && card==null && !game.placed) {
-                                        latest("draw")
-                                    })
+                                    val back=com.navidabbasian.kibord.online.ui.LocalSeatBacks.current.getOrNull(seat)
+                                    androidx.compose.runtime.CompositionLocalProvider(
+                                        com.navidabbasian.kibord.core.cards.LocalBackSkin provides back.orEmpty()
+                                    ) {
+                                        DeskBack(small,Modifier.offset(y=2.dp))
+                                        DeskBack(small,Modifier.clickable(enabled=current && active && card==null && !game.placed) {
+                                            latest("draw")
+                                        })
+                                    }
                                     val lift=when(align) {
                                         Alignment.BottomCenter -> Modifier.offset(y=(-6).dp)
                                         Alignment.TopCenter -> Modifier.offset(y=6.dp)

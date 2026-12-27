@@ -67,11 +67,27 @@ internal class PublicTable(private val g:GameView) {
     }.toMap() else emptyMap()
 }
 
+internal val LocalSeatBacks = androidx.compose.runtime.compositionLocalOf { emptyList<String>() }
+internal val LocalSeatFrames = androidx.compose.runtime.compositionLocalOf { emptyList<String>() }
+
 @Composable
-internal fun ArenaCardDesk(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(String,String)->Unit) {
+internal fun ArenaCardDesk(g:GameView,mayPlay:Boolean,modifier:Modifier,canVote:Boolean,play:(String,String)->Unit) {
     val seats=g.scene.hokm?.seats ?: g.players.indices.toList()
-    CompositionLocalProvider(LocalSeatAvatars provides seats.map { g.players[it].avatar }) {
-        CardDeskContent(g,mayPlay,modifier,play)
+    var displayed by remember(g.id) { mutableIntStateOf(g.turn) }
+    val hold=g.breakMillis>0 || g.paused!=null || g.scene.fineTable?.ballot!=null
+    if(!hold) SideEffect { displayed=g.turn }
+    val owner = g.players.getOrNull(g.appearanceSeat ?: if(hold) displayed else g.turn)
+    CompositionLocalProvider(
+        com.navidabbasian.kibord.core.cards.LocalFeltSkin provides owner?.felt.orEmpty(),
+        com.navidabbasian.kibord.core.cards.LocalBackSkin provides owner?.back.orEmpty(),
+        com.navidabbasian.kibord.core.cards.LocalMarks provides seats.map { com.navidabbasian.kibord.core.cards.trimTone(g.players[it].trim) },
+        LocalSeatAvatars provides seats.map { g.players[it].avatar },
+        LocalSeatBacks provides seats.map { g.players[it].back },
+        LocalSeatFrames provides seats.map { g.players[it].frame }) {
+        if(g.game.traditional) com.navidabbasian.kibord.hub.OnlineTraditional(
+            g,mayPlay && g.scene.moves.isNotEmpty(),modifier,canVote
+        ) { play(it,"") }
+        else CardDeskContent(g,mayPlay,modifier,play)
     }
 }
 
@@ -79,7 +95,7 @@ internal fun ArenaCardDesk(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(St
 private fun CardDeskContent(g:GameView,mayPlay:Boolean,modifier:Modifier,play:(String,String)->Unit) {
     val scene=g.scene
     val keys=scene.moves.map { it.key }
-    val names=g.players.map { it.name }
+    val names=g.players.map { it.frame + it.name }
     if (scene.hasReport) {
         Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) { CardReport(g) }
         return
@@ -271,7 +287,7 @@ private fun OnlineHokmDesk(g: GameView, h: HokmView, mayPlay: Boolean, modifier:
     val me = h.seats.indexOf(g.seat)
     val seat = me.coerceAtLeast(0)
     val turn = h.seats.indexOf(g.turn)
-    val names = h.seats.map { g.players[it].name }
+    val names = h.seats.map { g.players[it].let { p -> p.frame + p.name } }
     val collect = h.phase == HokmPhase.COLLECTION && !h.giving
     val phase = when {
         h.draft != null -> DeskPhase.WAIT
@@ -359,7 +375,7 @@ internal val Scene.hasReport get() = hokmReport != null || !shelem?.history.isNu
 
 @Composable
 internal fun CardReport(g: GameView) {
-    val names=g.players.map { it.name }
+    val names=g.players.map { it.frame + it.name }
     g.scene.hokmReport?.let { HokmScores(it,names,g.seat) }
     g.scene.shelem?.let { ShelemReport(it.history,g.seat,names,g.goal) }
 }

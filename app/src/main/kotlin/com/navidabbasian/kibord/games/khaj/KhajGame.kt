@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import com.navidabbasian.kibord.core.session.*
+import kotlinx.serialization.json.Json
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.navidabbasian.kibord.core.cards.*
@@ -26,6 +28,12 @@ class KhajModel : ViewModel() {
         private set
     var reviewing by mutableStateOf(false)
         private set
+    fun restore(game:KhajState) {
+        this.game=game
+        players=game.hands.size
+        reviewing=game.points.isNotEmpty() && game.winner==null
+        started=true
+    }
     fun continuePlay() { reviewing = false }
     fun play(card: Card, take: List<Card>) {
         if (reviewing) return
@@ -38,6 +46,12 @@ class KhajModel : ViewModel() {
 
 @Composable
 fun KhajGame(onExit: () -> Unit, model: KhajModel = viewModel()) {
+    val app=androidx.compose.ui.platform.LocalContext.current.applicationContext
+    LaunchedEffect(model) {
+        if(LocalTable.consume("khaj")) SessionStore.load(app,"session_khaj")?.let {
+            runCatching { Json.decodeFromString(KhajState.serializer(),it) }.getOrNull()?.let(model::restore)
+        }
+    }
     if (!model.started) {
         DeskSetup(GameKind.KHAJ,model.name,{model.name=it.take(14)},model::restart,null) {
             DeskOption("چند نفره؟",listOf("۲ نفر","۴ نفر · تیمی"),if (model.players==4) 1 else 0) {
@@ -49,6 +63,11 @@ fun KhajGame(onExit: () -> Unit, model: KhajModel = viewModel()) {
         return
     }
     val game = model.game
+    LaunchedEffect(game) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            SessionStore.save(app,"session_khaj",Json.encodeToString(KhajState.serializer(),game))
+        }
+    }
     val four = game.hands.size == 4
     val names = listOf(model.name.ifBlank { "تو" }) + if (four) listOf("نیما","سارا","رضا") else listOf("ربات")
     var last by remember(game) { mutableStateOf(game.lastPlay) }

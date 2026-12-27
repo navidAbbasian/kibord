@@ -13,9 +13,9 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** Personal entries live outside the replaceable download cache. */
-class CustomContentStore(context: Context) {
+class CustomContentStore(context: Context, private val owner:String?=activeOwner) {
     private val app = context.applicationContext
-    private val prefs = context.applicationContext.getSharedPreferences("kibord_custom_content",Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences(owner?.let { "kibord_private_$it" } ?: "kibord_custom_content",Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
 
     fun getJson(gameKey: String) = prefs.getString(gameKey,"").orEmpty()
@@ -39,6 +39,7 @@ class CustomContentStore(context: Context) {
     }.getOrDefault(emptyList())
 
     suspend fun importDorWords() {
+        if(owner!=null)return
         if (prefs.getBoolean("imported_dor",false)) return
         val old = SettingsRepository(app).dorCustomWordsJson.first()
         val words = runCatching { json.decodeFromString<List<DorWord>>(old) }.getOrDefault(emptyList())
@@ -59,5 +60,7 @@ class CustomContentStore(context: Context) {
         prefs.edit { putString("items_"+bank.game,json.encodeToString(items)) }
     }
 
-    companion object { const val PANTOMIME = "pantomime_categories" }
+    companion object {
+        @Volatile var activeOwner:String?=null
+        const val PANTOMIME = "pantomime_categories" }
 }

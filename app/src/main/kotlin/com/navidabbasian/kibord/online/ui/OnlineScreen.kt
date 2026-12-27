@@ -57,6 +57,9 @@ fun OnlineScreen(onHome: () -> Unit, arenaOpen: Boolean, onArena: (Boolean) -> U
 @Composable
 private fun OnlineContent(account: AccountViewModel,onHome: () -> Unit, arenaOpen: Boolean, onArena: (Boolean) -> Unit) {
     val state by account.state.collectAsStateWithLifecycle()
+    androidx.compose.runtime.SideEffect {
+        com.navidabbasian.kibord.core.content.CustomContentStore.activeOwner=state.user?.takeUnless { it.isGuest }?.id
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (!arenaOpen && (state.user != null || state.retryRestore)) account.restore()
     }
@@ -75,7 +78,7 @@ private fun OnlineContent(account: AccountViewModel,onHome: () -> Unit, arenaOpe
     AccountContent(
         state, onLogin = account::login, onRegister = account::register, onCheck = account::checkUsername,
         onGuest = account::guest, onLogout = account::logout, onRetry = account::restore,
-        onEdit = account::clearError, onHome = onHome, onArena = { managing=false; onArena(true) },
+        onEdit = account::clearError, onHome = onHome, onArena = { managing=false; onArena(true) },recoveryAccount=account,
     )
 }
 
@@ -91,6 +94,7 @@ internal fun AccountContent(
     onEdit: () -> Unit,
     onHome: () -> Unit,
     onArena: () -> Unit = {},
+    recoveryAccount:AccountViewModel?=null,
 ) {
     val user = state.user
     var switchGuest by remember(user?.id) { mutableStateOf(false) }
@@ -163,6 +167,8 @@ internal fun AccountContent(
                         onCancelSwitch = if (switchGuest) ({ switchGuest = false; onEdit() }) else null
                     )
                 }
+                if(recoveryAccount!=null && state.busy==null && (form || user?.isGuest==false))
+                    RecoveryControl(recoveryAccount,!form)
             }
         }
     }

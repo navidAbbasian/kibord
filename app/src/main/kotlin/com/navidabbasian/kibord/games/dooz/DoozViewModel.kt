@@ -35,8 +35,10 @@ enum class DoozPhase { Setup, NetEntry, NetJoin, NetLobby, Play, SeriesOver }
 enum class DoozSoundEvent { TAP, ROUND_WIN, DRAW, SERIES_WIN }
 
 /** نتیجه‌ی دستِ تمام‌شده: برنده (null = مساوی) و خط برنده */
+@kotlinx.serialization.Serializable
 data class DoozRoundResult(val winner: DoozMark?, val line: List<Int>?)
 
+@kotlinx.serialization.Serializable
 data class DoozUiState(
     val phase: DoozPhase = DoozPhase.Setup,
     val mode: DoozMode = DoozMode.PVP,
@@ -44,7 +46,8 @@ data class DoozUiState(
     val targetWins: Int = 3,
     /** اسم بازیکن‌ها: [0] = ❌ ، [1] = ⭕ (در شبکه: میزبان، مهمان) */
     val names: List<String> = listOf("", ""),
-    val board: DoozBoard = DoozBoard(),
+    @kotlinx.serialization.Transient val board: DoozBoard = DoozBoard(),
+    val savedPattern:String = ".........",
     val turn: DoozMark = DoozMark.X,
     /** چه کسی این دست را شروع کرده — برای تعیین شروع‌کننده‌ی دست بعد */
     val roundStarter: DoozMark = DoozMark.X,
@@ -55,7 +58,7 @@ data class DoozUiState(
     val roundResult: DoozRoundResult? = null,
     /** پس از مکث کوتاه، کارت نتیجه‌ی دست نشان داده می‌شود */
     val resultShown: Boolean = false,
-    val botThinking: Boolean = false,
+    @kotlinx.serialization.Transient val botThinking: Boolean = false,
     /** آخرین خانه‌ی پرشده (برای انیمیشن) */
     val lastMove: Int? = null,
     val seriesWinner: DoozMark? = null,
@@ -580,4 +583,15 @@ class DoozViewModel(application: Application) : AndroidViewModel(application) {
         private const val KEY_NAME_X = "dooz_name_x"
         private const val KEY_NAME_O = "dooz_name_o"
     }
+    init {
+        com.navidabbasian.kibord.core.session.LocalTable.attach(
+            getApplication(),viewModelScope,"dooz",_uiState,DoozUiState.serializer(),
+            { !it.isNetGame && it.phase==DoozPhase.Play }, { it.copy(savedPattern=it.board.pattern()) }
+        ) { saved ->
+            _uiState.value=saved
+            _uiState.value=saved.copy(board=DoozBoard.of(saved.savedPattern),resultShown=saved.roundResult!=null)
+            if(saved.roundResult==null) maybeBotMove()
+        }
+    }
+
 }

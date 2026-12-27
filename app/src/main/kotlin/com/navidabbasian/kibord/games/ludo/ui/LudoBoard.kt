@@ -188,6 +188,7 @@ fun LudoBoard(
     val tapToken by rememberUpdatedState(onTapToken)
     val tapCtx = rememberUpdatedState(TapCtx(game, legalTokens, skip))
 
+    val trim = com.navidabbasian.kibord.core.cards.LocalDieTone.current
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -211,6 +212,7 @@ fun LudoBoard(
         drawBoardBase(px, game)
         drawTrackAndColumns(px, game)
         drawCenter(px)
+        trim?.let { drawRect(it, style = Stroke(width = px.cell * .18f)) }
 
         val tokens = layoutTokens(game, px, skip)
 
@@ -233,7 +235,7 @@ fun LudoBoard(
                     center = t.center,
                 )
             }
-            drawToken(t.color, t.center, px.cell * 0.38f * t.scale, dim = false)
+            drawToken(t.color, t.center, px.cell * 0.38f * t.scale, dim = false, trim = trim)
         }
 
         // مهره‌ی زده‌شده: تا مهره‌ی مهاجم برسد سر جایش است، بعد «پوف» می‌شود
@@ -241,9 +243,9 @@ fun LudoBoard(
             if (capturedKey != null && capturedKey in skip) {
                 val center = px.center(LudoGeometry.track[cap.trackIndex])
                 if (animActive) {
-                    drawToken(cap.color, center, px.cell * 0.38f, dim = false)
+                    drawToken(cap.color, center, px.cell * 0.38f, dim = false, trim = trim)
                 } else if (poofActive) {
-                    drawPoof(cap.color, center, px.cell, poof.value)
+                    drawPoof(cap.color, center, px.cell, poof.value, trim)
                 }
             }
         }
@@ -266,7 +268,7 @@ fun LudoBoard(
                 radius = px.cell * 0.3f * (1f - 0.3f * hop),
                 center = Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t + px.cell * 0.08f),
             )
-            drawToken(anim.move.color, pos, px.cell * 0.38f * (1f + 0.25f * hop), dim = false)
+            drawToken(anim.move.color, pos, px.cell * 0.38f * (1f + 0.25f * hop), dim = false, trim = trim)
         }
     }
 }
@@ -450,7 +452,7 @@ private fun DrawScope.drawCenter(px: BoardPx) {
 }
 
 /** یک مهره‌ی گرد براق با لبه‌ی تیره */
-private fun DrawScope.drawToken(color: LudoColor, center: Offset, radius: Float, dim: Boolean) {
+private fun DrawScope.drawToken(color: LudoColor, center: Offset, radius: Float, dim: Boolean, trim: Color?) {
     val paint = color.paint()
     val alpha = if (dim) 0.5f else 1f
     drawCircle(Color.Black.copy(alpha = 0.22f * alpha), radius = radius, center = center + Offset(0f, radius * 0.18f))
@@ -465,7 +467,7 @@ private fun DrawScope.drawToken(color: LudoColor, center: Offset, radius: Float,
         alpha = alpha,
     )
     drawCircle(
-        color = lerp(paint, Color.Black, 0.45f).copy(alpha = 0.9f * alpha),
+        color = (trim ?: lerp(paint, Color.Black, 0.45f)).copy(alpha = 0.9f * alpha),
         radius = radius,
         center = center,
         style = Stroke(width = radius * 0.16f),
@@ -478,9 +480,9 @@ private fun DrawScope.drawToken(color: LudoColor, center: Offset, radius: Float,
 }
 
 /** پوف: حلقه‌ی گشادشونده، مهره‌ی کوچک‌شونده و چند ذره‌ی پخش‌شونده */
-private fun DrawScope.drawPoof(color: LudoColor, center: Offset, cell: Float, t: Float) {
+private fun DrawScope.drawPoof(color: LudoColor, center: Offset, cell: Float, t: Float, trim: Color?) {
     val paint = color.paint()
-    drawToken(color, center, cell * 0.38f * (1f - t), dim = false)
+    drawToken(color, center, cell * 0.38f * (1f - t), dim = false, trim = trim)
     drawCircle(
         color = Color.White.copy(alpha = (1f - t) * 0.9f),
         radius = cell * (0.25f + 0.65f * t),

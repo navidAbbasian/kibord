@@ -107,12 +107,16 @@ class MainActivity : ComponentActivity() {
         soundManager.startBackgroundMusic(MusicTrack.HUB)
     }
 
+    private var stopFrames:(()->Unit)?=null
     override fun onResume() {
+        if(android.os.Build.VERSION.SDK_INT>=24 && getSharedPreferences("cardDisplay",0).getBoolean("metrics",false))
+            stopFrames=FrameReport.observe(window)
         super.onResume()
         soundManager.resumeBackgroundMusic()
     }
 
     override fun onPause() {
+        stopFrames?.invoke();stopFrames=null
         super.onPause()
         soundManager.pauseBackgroundMusic()
     }

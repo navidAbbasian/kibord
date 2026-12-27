@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.navidabbasian.kibord.games.backgammon.*
+import com.navidabbasian.kibord.core.cards.*
 import com.navidabbasian.kibord.games.dooz.DoozBoardCanvas
 import com.navidabbasian.kibord.games.dooz.engine.DoozBoard
 import com.navidabbasian.kibord.protocol.*
@@ -86,10 +87,16 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                     Icon(Icons.AutoMirrored.Outlined.Chat,"گفتگو و بازیکن‌ها",tint=scheme.onSurface)
                 }
             }
+            if(playing && ("no" in g.controls || "return" in g.controls || g.holding)) {
+                Wrap { g.controls.forEach { (key,title) ->
+                    Small(title,ready) { send(Command(Op.CONTROL,id=g.id,value=key)) }
+                } }
+            }
             if (isBoard && playing) BoardPlayers(g)
             if (playing) {
                 val label=when {
                     notice!=null -> notice
+                    g.holding -> "مکث توافقی"
                     g.paused!=null -> "فرصت برگشت ${g.paused}"
                     g.breakMillis>0 && scene.seven?.gift!=null -> scene.seven!!.gift!!.let {
                         g.players[it.from].name+" به "+g.players[it.to].name+" هدیه داد"
@@ -113,8 +120,8 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                 }
                 val time = when {
                     g.paused!=null -> 60f
-                    g.missed > 0 -> 20f
-                    else -> 30f
+                    g.missed > 0 -> minOf(20,g.turnSeconds).toFloat()
+                    else -> g.turnSeconds.toFloat()
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
                     val cardNotice = if (g.game.cardTable) g.automatic?.let { actor ->
@@ -132,9 +139,7 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                     color=when { g.seconds<=5 -> scheme.error; wood -> LineBlue; g.game.cardTable -> FeltGold; else -> brandAccent },
                     trackColor=scheme.onSurface.copy(alpha=.12f))
             }
-            if(g.game.traditional && playing)
-                com.navidabbasian.kibord.hub.OnlineTraditional(g,mayPlay && scene.moves.isNotEmpty(),Modifier.weight(1f),canVote) { play(it,"") }
-            else if(g.game.cardTable && playing) key(g.id) { ArenaCardDesk(g,mayPlay,Modifier.weight(1f),play) }
+            if(g.game.cardTable && playing) key(g.id) { ArenaCardDesk(g,mayPlay,Modifier.weight(1f),canVote,play) }
             else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter) {
                 val boardWidth=when {
                     !playing -> 158.dp
@@ -169,7 +174,25 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                             }
                             if (r.inactive!=null) Caption(if (g.ranked) "فقط بازیکن غایب ۲۰ امتیاز از دست داد" else "جریمهٔ غیبت فقط برای همین بازی ثبت شد")
                             else Caption("$change  ·  ${r.coins.toPersianDigits()} سکه")
-                            if (r.replay) Action(when {
+                            if(r.receipt.isNotBlank())Caption(r.receipt.toPersianDigits())
+                            if(r.rematches.isNotEmpty()) {
+                                var choosing by remember(g.id){mutableStateOf(false)}
+                                if(r.proposal.isNotEmpty()){
+                                    Caption("پیشنهاد • "+r.rematches[r.proposal].orEmpty())
+                                    if(g.seat !in r.requested) Action("قبول پیشنهاد",ready){
+                                        send(Command(Op.REMATCH,id=g.id,value=r.proposal))
+                                    }
+                                    Small("لغو پیشنهاد",ready){send(Command(Op.REMATCH,id=g.id,value="cancel"))}
+                                }else {
+                                    Small("تغییر بازی، هدف یا تیم",ready){choosing=!choosing}
+                                    if(choosing)Wrap {
+                                        r.rematches.forEach { (key,title) ->
+                                            Small(title.toPersianDigits(),ready){send(Command(Op.REMATCH,id=g.id,value=key))}
+                                        }
+                                    }
+                                }
+                            }
+                            if (r.replay && r.proposal.isEmpty()) Action(when {
                                 g.seat in r.requested -> "منتظر بقیه…"
                                 r.requested.isNotEmpty() -> "قبول بازی دوستانه"
                                 else -> "بازی دوباره · دوستانه"
@@ -177,11 +200,14 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
                             Action("برگشت به بازی‌ها",click=back)
                         }
                     }
+                    CompositionLocalProvider(LocalDieTone provides trimTone(g.players.getOrNull(g.appearanceSeat ?: g.turn)?.trim,true),
+                        LocalMarks provides g.players.map { trimTone(it.trim) }) {
                     when {
                         g.game.cardTable -> Unit
                         wood -> ArenaBackgammon(g,mayPlay,boardWidth) { play(it,"") }
                         scene.ludo!=null -> ArenaLudo(g,mayPlay,boardWidth) { play(it,"") }
                         else -> ArenaCardsAndGrid(g,mayPlay,play)
+                    }
                     }
                 }
             }
@@ -197,9 +223,12 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
             onDismissRequest={menu=false},title={Text("گفتگو و بازیکن‌ها")},
             text={
                 Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Wrap { g.controls.forEach { (key,title) ->
+                        Small(title,ready) { send(Command(Op.CONTROL,id=g.id,value=key));menu=false }
+                    } }
                     g.chat.forEach { Caption(it) }
                     Wrap {
-                        ArenaWire.phrases.forEach { phrase ->
+                        (ArenaWire.phrases+g.reactions).forEach { phrase ->
                             Small(phrase,ready) { send(Command(Op.QUICK,id=g.id,value=phrase)); menu=false }
                         }
                     }

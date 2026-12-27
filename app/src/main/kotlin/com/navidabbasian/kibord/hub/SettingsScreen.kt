@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.hub
 
+import androidx.core.content.edit
 import com.navidabbasian.kibord.core.ui.components.KiPill
 import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import com.navidabbasian.kibord.core.ui.theme.kiSkin
@@ -157,6 +158,28 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
             )
         }
 
+        item {
+            val ctx=LocalContext.current
+            val prefs=remember { ctx.getSharedPreferences("cardDisplay",0) }
+            val light=remember { androidx.compose.runtime.mutableStateOf(prefs.getBoolean("light",false)) }
+            listOf("reduceMotion" to "حرکت کمتر کارت‌ها","metrics" to "سنجش محلی فریم از بازگشت بعدی","compactHand" to "کارت‌های کوچک‌تر","fastLift" to "انتخاب سریع‌تر کارت").forEach { (key,title)->
+                val setting=remember(key){androidx.compose.runtime.mutableStateOf(prefs.getBoolean(key,false))}
+                BlobToggleRow("♧",title,setting.value,2){
+                    setting.value=it
+                    prefs.edit { putBoolean(key,it) }
+                }
+            }
+            val rank=remember { androidx.compose.runtime.mutableStateOf(prefs.getBoolean("rank",false)) }
+            BlobToggleRow("◌","طرح سبک میز کارت",light.value,3) {
+                light.value=it
+                prefs.edit { putBoolean("light",it) }
+            }
+            BlobToggleRow("♠","مرتب‌سازی ورق بر اساس ارزش",rank.value,4) {
+                rank.value=it
+                prefs.edit { putBoolean("rank",it) }
+            }
+        }
+
         // ---- ظاهر: سه سنگریزه‌ی تم ----
         item {
             Text(
@@ -221,6 +244,7 @@ fun SettingsScreen(onOpenRoute: (String) -> Unit = {}) {
         }
         item {
             FeedbackSection()
+            Text(com.navidabbasian.kibord.FrameReport.summary().toPersianDigits(),color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         // ---- درباره: بلیت ----

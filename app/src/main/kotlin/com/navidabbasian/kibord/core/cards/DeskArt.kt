@@ -27,6 +27,8 @@ import com.navidabbasian.kibord.core.ui.theme.*
 import kotlin.math.*
 import kotlin.random.Random
 
+internal val LocalFeltSkin = compositionLocalOf { "" }
+internal val LocalBackSkin = compositionLocalOf { "" }
 private data class TableColors(
     val ink: Color, val blue: Color, val gold: Color, val muted: Color,
     val felt: List<Color>, val rail: List<Color>
@@ -131,9 +133,12 @@ internal fun DeskAvatar(index: Int, modifier: Modifier = Modifier) {
 @Composable
 internal fun FeltBoard(blue:Boolean,modifier:Modifier) {
     val table = tableColors
+    val skin = LocalFeltSkin.current
+    val ctx=LocalContext.current
     val flecks = remember {
+        val light=ctx.getSharedPreferences("cardDisplay",0).getBoolean("light",false)
         val rng = Random(31)
-        List(1700) { Offset(rng.nextFloat(),rng.nextFloat()) }
+        List(if(light) 0 else 1700) { Offset(rng.nextFloat(),rng.nextFloat()) }
     }
     // Keep the static rail and felt in their own display list while the cards move.
     Canvas(modifier.graphicsLayer { }) {
@@ -146,7 +151,11 @@ internal fun FeltBoard(blue:Boolean,modifier:Modifier) {
         oval(0f,Brush.linearGradient(table.rail))
         oval(8f,SolidColor(table.gold))
         oval(10f,SolidColor(Color(0xff573420)))
-        val tones = if (blue && table == patoghTable) listOf(Color(0xff336daa),Color(0xff204f7f),Color(0xff152e53))
+        val tones = if (skin=="feltRuby") listOf(Color(0xffa63659),Color(0xff751836),Color(0xff370e26))
+            else if (skin=="feltSpring") listOf(Color(0xff32ad92),Color(0xff197355),Color(0xff103934))
+            else if (skin=="feltYalda") listOf(Color(0xffcd6549),Color(0xff882037),Color(0xff35112c))
+            else if (skin=="feltIris") listOf(Color(0xff7959ce),Color(0xff523792),Color(0xff201940))
+            else if (blue && table == patoghTable) listOf(Color(0xff336daa),Color(0xff204f7f),Color(0xff152e53))
             else table.felt
         oval(11f, Brush.radialGradient(tones,center,max(size.width,size.height)*.53f))
         val inset=20f*d
@@ -162,13 +171,20 @@ internal fun FeltBoard(blue:Boolean,modifier:Modifier) {
 
 @Composable
 internal fun DeskBack(width:Dp,modifier:Modifier=Modifier) {
+    val ink = when(LocalBackSkin.current) {
+        "backRuby" -> Color(0xff951b45)
+        "backSpring" -> Color(0xff146d58)
+        "backYalda" -> Color(0xffbd3f2a)
+        "backIris" -> Color(0xff6041bd)
+        else -> Color(0xff23466b)
+    }
     val corner=RoundedCornerShape(width*.13f)
     Canvas(modifier.width(width).height(width*1.42f).shadow(3.dp,corner).background(FeltCream,corner)) {
         val w=size.width
         val h=size.height
         val b=w*.055f
         val gold=Color(0xffffce77)
-        drawRoundRect(Color(0xff23466b),Offset(b,b),Size(w-2*b,h-2*b),CornerRadius(b))
+        drawRoundRect(ink,Offset(b,b),Size(w-2*b,h-2*b),CornerRadius(b))
         val edge=Rect(b,b,w-b,h-b)
         clipRect(edge.left,edge.top,edge.right,edge.bottom) {
             for(i in -12..12) {

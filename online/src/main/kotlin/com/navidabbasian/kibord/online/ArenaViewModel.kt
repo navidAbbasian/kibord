@@ -16,7 +16,7 @@ data class ArenaUi(
     val data: ArenaState = ArenaState(),
     val connected: Boolean = false,
     val pending: Boolean = false,
-    val stopped: String? = null,
+    val stopped: String? = null, val latencyMs:Long?=null,
 ) {
     val ready get() = connected && !pending
 }
@@ -24,6 +24,7 @@ data class ArenaUi(
 class ArenaViewModel internal constructor(private val connect: () -> ArenaSocket?) : ViewModel() {
     private val current = MutableStateFlow(ArenaUi())
     val state = current.asStateFlow()
+    private var sent=0L
     private var connection: ArenaSocket? = null
     private var job: Job? = null
 
@@ -42,7 +43,12 @@ class ArenaViewModel internal constructor(private val connect: () -> ArenaSocket
                             current.value = ArenaUi(stopped = snapshot.note ?: "اتصال پایان یافت.")
                             return@launch
                         }
-                        current.value = ArenaUi(snapshot, connected = true)
+                        val elapsed=if(sent!=0L && snapshot.echo==sent){
+                            val ms=(System.nanoTime()-sent)/1000000
+                            sent=0L
+                            ms.coerceAtLeast(0)
+                        } else current.value.latencyMs
+                        current.value = ArenaUi(snapshot, connected = true,latencyMs=elapsed)
                         backoff = 750L
                         snapshot = socket.receive()
                     }
@@ -62,7 +68,8 @@ class ArenaViewModel internal constructor(private val connect: () -> ArenaSocket
     fun send(request: Command) {
         val ui = current.value
         if (!ui.ready) return
-        if (connection?.send(request) == true) current.value = ui.copy(pending = true)
+        sent=System.nanoTime()
+        if (connection?.send(request.copy(stamp=sent)) == true) current.value = ui.copy(pending = true)
         else connection?.close()
     }
 

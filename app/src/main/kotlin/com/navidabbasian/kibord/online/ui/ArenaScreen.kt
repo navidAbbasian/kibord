@@ -102,7 +102,7 @@ internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, e
     val ready = ui.ready
     val title = when {
         match != null -> match.game.title + if (match.ranked) " · رتبه‌دار" else " · دوستانه"
-        q != null -> if (q.room.isBlank()) "حریف‌یابی" else "اتاق خصوصی"
+        q != null -> if (q.room.isBlank()) "حریف‌یابی" else if(q.listed) "میز عمومی" else "اتاق خصوصی"
         ranking != null -> if (ranking.overall) "رتبه‌بندی کلی" else "برترین‌های "+ranking.game.title
         page == LobbyPage.GAME -> selected.title
         else -> page.title
@@ -148,6 +148,7 @@ internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, e
                         Icon(Icons.AutoMirrored.Filled.ArrowBack,"بازگشت",tint=MaterialTheme.colorScheme.onSurface)
                     }
                     Text(title,Modifier.weight(1f),fontSize=20.sp,fontWeight=FontWeight.Black,color=MaterialTheme.colorScheme.onSurface)
+                    if(ui.connected)ui.latencyMs?.let { Caption(it.toPersianDigits()+" م‌ث") }
                     if (ui.connected && !user.isGuest)
                         Caption("🪙 "+data.wallet.coins.toPersianDigits(),Modifier.padding(end=10.dp),true)
                 }
@@ -313,10 +314,20 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
         send(Command(Op.QUEUE,game,size,variant=variant,goal=goal))
     }
     val teams = game.hasTeams(size,variant) && data.manualTeams
+    var seconds by rememberSaveable(game){mutableStateOf(30)}
+    if(privateOnly!=false && game!=GameKind.JARIME){
+        Caption("زمان نوبت میز دوستانه")
+        Wrap { listOf(15,30,45,60).forEach { n ->
+            Small(n.toPersianDigits()+" ثانیه"+if(n==seconds)" ✓" else "",ready){seconds=n}
+        } }
+    }
     if(privateOnly!=false) GameModeRow("ساخت اتاق و دعوت",
         if (teams) "دعوت دوستان و انتخاب هم‌تیمی قبل از شروع" else "ورود با کد یا دعوت مستقیم",
         Icons.Default.GroupAdd,ready) {
-        send(Command(Op.HOST,game,size,variant=variant,goal=goal,value=if (teams) "teams" else ""))
+        send(Command(Op.HOST,game,size,turnSeconds=seconds,variant=variant,goal=goal,value=if (teams) "teams" else ""))
+    }
+    if(privateOnly!=false) GameModeRow("میز عمومی","نام و میزت برای بقیه دیده می‌شه و همه می‌تونن وارد بشن",Icons.Default.Public,ready) {
+        send(Command(Op.HOST,game,size,turnSeconds=seconds,variant=variant,goal=goal,value=if (teams) "teams" else "",listed=true))
     }
     if (!game.party) Small("جدول رتبه‌بندی",ready) { send(Command(Op.RANK,game)) }
     if (privateOnly!=true && game.hasTeams(size,variant)) Caption("در حریف‌یابی بعد از یک دقیقه، اگر دو نفر حاضر باشن بقیهٔ صندلی‌ها با ربات پر می‌شن و بازی بی‌رتبه می‌شه.")
@@ -366,14 +377,29 @@ private fun ArenaWaiting(q: QueueView,contacts: Contacts,ready: Boolean,send: (C
         if (q.room.isNotEmpty()) {
             SelectionContainer { Text(q.room,style=MaterialTheme.typography.headlineLarge,letterSpacing=5.sp,
                 color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Black) }
-            if(q.game==GameKind.DOOZ) {
+            if(q.game!=GameKind.JARIME)Caption("نوبت "+q.turnSeconds.toPersianDigits()+" ثانیه")
+            if(q.qr.isNotEmpty()){
+                var expanded by remember(q.room){ mutableStateOf(false) }
+                Small(if(expanded)"بستن کد تصویری" else "نمایش کد تصویری"){expanded=!expanded}
+                if(expanded)androidx.compose.foundation.Canvas(Modifier.size(176.dp)){
+                    drawRect(androidx.compose.ui.graphics.Color.White)
+                    val d=(size.width/37).toInt().coerceAtLeast(1)
+                    val pos=((size.width-29*d)/2).toInt()
+                    q.qr.forEachIndexed { y,row -> row.forEachIndexed { x,v ->
+                        if(v=='1')drawRect(androidx.compose.ui.graphics.Color.Black,
+                            androidx.compose.ui.geometry.Offset((pos+x*d).toFloat(),(pos+y*d).toFloat()),
+                            androidx.compose.ui.geometry.Size(d.toFloat(),d.toFloat()))
+                    } }
+                }
+            }
+            run {
                 val context=androidx.compose.ui.platform.LocalContext.current
                 Small("اشتراک لینک با آیفون یا اندروید") {
                     val share=android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                         type="text/plain"
-                        putExtra(android.content.Intent.EXTRA_TEXT,"https://play.filamid.ir/play/?room="+q.room)
+                        putExtra(android.content.Intent.EXTRA_TEXT,"${com.navidabbasian.kibord.online.Endpoints.api}/play/?room="+q.room)
                     }
-                    context.startActivity(android.content.Intent.createChooser(share,"دعوت به میز دوز"))
+                    context.startActivity(android.content.Intent.createChooser(share,"دعوت به میز بازی"))
                 }
             }
             if (q.teamToken.isNotEmpty()) PrivateTeams(q,ready,send)
@@ -392,6 +418,7 @@ private fun ArenaWaiting(q: QueueView,contacts: Contacts,ready: Boolean,send: (C
             if (q.ranked) Caption("اختلاف امتیاز تا "+q.window.toPersianDigits())
         }
         Caption("${q.ready.toPersianDigits()} نفر حاضر · ظرفیت ${q.size.toPersianDigits()} نفر")
+        q.typicalWait?.let { Caption("انتظار معمول میزهای اخیر · "+it.toPersianDigits()+" ثانیه") }
         Caption(formatMillisAsClock(q.elapsed*1000L),true)
         if (q.fill) Action(when {
             q.teamToken.isEmpty() -> "تکمیل با ربات · بدون رتبه"
@@ -402,6 +429,10 @@ private fun ArenaWaiting(q: QueueView,contacts: Contacts,ready: Boolean,send: (C
     }
     if (q.host && q.ready < q.size && contacts.friends.isNotEmpty()) ArenaPanel {
         Caption("دعوت دوست",true)
+        val group=contacts.friends.filter { it.grouped && it.status=="آنلاین" }.take(q.size-q.ready)
+        if(group.isNotEmpty()) Small("دعوت جمع ثابت · "+group.size.toPersianDigits()+" نفر",ready) {
+            group.forEach { send(Command(Op.INVITE,target=it.username)) }
+        }
         contacts.friends.forEach { person ->
             Small("${person.name} · ${person.status}",ready && person.status=="آنلاین") {
                 send(Command(Op.INVITE,target=person.username))

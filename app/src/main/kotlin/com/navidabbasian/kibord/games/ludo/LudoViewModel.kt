@@ -38,6 +38,7 @@ enum class LudoStage { Setup, NetEntry, NetJoin, NetLobby, Playing }
 enum class LudoSoundEvent { DICE, HOP, ENTER, CAPTURE, GOAL, SKIP, TURN, BONUS, WIN }
 
 /** تنظیم یک صندلی در صفحه‌ی شروع */
+@kotlinx.serialization.Serializable
 data class LudoSeatConfig(
     val kind: LudoSeatKind,
     val name: String,
@@ -61,6 +62,7 @@ data class LudoMoveAnim(
     val durationMs: Long get() = move.hops * LUDO_HOP_MS + (if (captured != null) LUDO_POOF_MS else 0L)
 }
 
+@kotlinx.serialization.Serializable
 data class LudoUiState(
     val stage: LudoStage = LudoStage.Setup,
     val seatConfigs: List<LudoSeatConfig> = defaultSeatConfigs(),
@@ -70,21 +72,21 @@ data class LudoUiState(
     /** هر پرتاب یکی بالا می‌رود تا انیمیشن تاس دوباره اجرا شود */
     val rollNonce: Int = 0,
     /** تاس در حال غلتیدن است */
-    val rolling: Boolean = false,
+    @kotlinx.serialization.Transient val rolling: Boolean = false,
     /** انیمیشن حرکت جاری */
-    val anim: LudoMoveAnim? = null,
+    @kotlinx.serialization.Transient val anim: LudoMoveAnim? = null,
     /** مهره‌های مجاز برای لمس (شماره‌ی مهره‌ی بازیکن نوبت) */
-    val legalTokens: Set<Int> = emptySet(),
+    @kotlinx.serialization.Transient val legalTokens: Set<Int> = emptySet(),
     /** مهره‌ای که به‌زودی خودکار حرکت می‌کند (تنها حرکت مجاز) */
-    val autoToken: Int? = null,
+    @kotlinx.serialization.Transient val autoToken: Int? = null,
     /** پیام کوتاه زیر صفحه */
-    val message: String? = null,
+    @kotlinx.serialization.Transient val message: String? = null,
     /** موتور مشغول است (انیمیشن، ربات، مکث) — دکمه‌ها قفل */
-    val busy: Boolean = false,
+    @kotlinx.serialization.Transient val busy: Boolean = false,
     /** بازی چندگوشی است؟ (لابی و بازی) */
     val netMode: Boolean = false,
     /** صندلی‌های میز چندگوشی به ترتیب رنگ */
-    val netSeats: List<LudoNetSeat> = List(4) { LudoNetSeat() },
+    @kotlinx.serialization.Transient val netSeats: List<LudoNetSeat> = List(4) { LudoNetSeat() },
     /** رنگ خودم در بازی چندگوشی (میزبان قرمز) */
     val myColor: LudoColor? = null,
 ) {
@@ -705,4 +707,20 @@ class LudoViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
         const val GAME_ID = "ludo"
     }
+    init {
+        com.navidabbasian.kibord.core.session.LocalTable.attach(
+            getApplication(),viewModelScope,"ludo",_uiState,LudoUiState.serializer(),
+            { !it.netMode && it.stage==LudoStage.Playing && it.game!=null }
+        ) { saved ->
+            _uiState.value=saved
+            runFlow {
+                when(saved.game?.phase) {
+                    LudoPhase.ROLLING -> onTurnStart(false)
+                    LudoPhase.PASSING,LudoPhase.MOVING -> resolveAfterRoll()
+                    else -> Unit
+                }
+            }
+        }
+    }
+
 }

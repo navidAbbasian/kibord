@@ -39,6 +39,7 @@ fun ShelemGame(
 ) {
     val state by viewModel.uiState.collectAsState()
     ApplyPlayChoice { mode,_ ->
+        if(viewModel.uiState.value.stage.name!="Setup" ) return@ApplyPlayChoice
         if(mode==PlayMode.LAN) viewModel.chooseNetworkMode()
     }
     val net by viewModel.net.collectAsState()

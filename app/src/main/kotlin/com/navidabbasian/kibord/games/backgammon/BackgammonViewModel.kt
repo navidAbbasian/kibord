@@ -57,22 +57,23 @@ val BG_CLOCK_MINUTES = listOf(0, 2, 5, 10)
  * وضعیت رابط کاربری تخته‌نرد — مبدأ و مقصدهای مجاز به شماره‌ی مطلق صفحه
  * ترجمه شده‌اند تا صفحه‌ی نقاشی مستقیم مصرف‌شان کند.
  */
+@kotlinx.serialization.Serializable
 data class BgUiState(
     val stage: BgStage = BgStage.VariantSelect,
     val variant: BgVariant? = null,
     val game: BgState? = null,
     /** مبدأ انتخاب‌شده از دید بازیکن نوبت — ۲۵ یعنی ورود از بار/بیرون */
-    val selectedSource: Int? = null,
+    @kotlinx.serialization.Transient val selectedSource: Int? = null,
     /** خانه‌های مطلقِ مبدأ مجاز */
-    val sourcesAbs: Set<Int> = emptySet(),
+    @kotlinx.serialization.Transient val sourcesAbs: Set<Int> = emptySet(),
     /** آیا ورود (بار یا مهره‌های بیرون) مبدأ مجاز است؟ */
-    val entryIsSource: Boolean = false,
+    @kotlinx.serialization.Transient val entryIsSource: Boolean = false,
     /** خانه‌های مطلقِ مقصد مجاز برای مبدأ انتخاب‌شده */
-    val destsAbs: Set<Int> = emptySet(),
+    @kotlinx.serialization.Transient val destsAbs: Set<Int> = emptySet(),
     /** آیا خارج‌کردن مهره مقصد مجاز مبدأ انتخاب‌شده است؟ */
-    val offIsDest: Boolean = false,
+    @kotlinx.serialization.Transient val offIsDest: Boolean = false,
     /** پیام رد شدن نوبت — null یعنی پیامی نیست */
-    val skipMessage: String? = null,
+    @kotlinx.serialization.Transient val skipMessage: String? = null,
     /** شمارنده‌ی پرتاب تاس — هر پرتاب تازه (محلی یا رسیده از میزبان) یکی بالا می‌رود
      *  تا انیمیشن غلت تاس حتی با اعداد تکراری دوباره اجرا شود */
     val rollNonce: Int = 0,
@@ -81,7 +82,7 @@ data class BgUiState(
     val netRole: BgNetRole = BgNetRole.NONE,
     val myName: String = "",
     /** عکس اتاق شبکه‌ای — اسم‌ها و وضعیت اتصال حریف */
-    val room: BgRoomSnapshot = BgRoomSnapshot(),
+    @kotlinx.serialization.Transient val room: BgRoomSnapshot = BgRoomSnapshot(),
     val connecting: Boolean = false,
     val connectError: String? = null,
     /** آدرس این گوشی برای اتصال دستی مهمان */
@@ -93,13 +94,13 @@ data class BgUiState(
     /** وضعیت مسابقه‌ی جاری: امتیازها، مکعب دوبل، کرافورد و بانک ساعت‌ها */
     val match: BgMatch = BgMatch(),
     /** زمانِ این گوشی (elapsedRealtime) در لحظه‌ای که بانک ساعت‌ها آخرین بار تسویه شد */
-    val clockStampMs: Long = 0L,
+    @kotlinx.serialization.Transient val clockStampMs: Long = 0L,
     /** انتخاب صفحه‌ی تنظیم: مسابقه تا چند امتیاز؟ */
     val matchLength: Int = 1,
     /** انتخاب صفحه‌ی تنظیم: ساعت هر بازیکن به دقیقه (صفر = بدون ساعت) */
     val clockMinutes: Int = 0,
     /** حباب‌های چت سریعِ زنده — هر بازیکن حداکثر یکی */
-    val chatBubbles: Map<BgPlayer, BgChatBubble> = emptyMap(),
+    @kotlinx.serialization.Transient val chatBubbles: Map<BgPlayer, BgChatBubble> = emptyMap(),
     /** پنل چت سریع باز است؟ */
     val chatOpen: Boolean = false,
     /** راهنمای یک‌باره‌ی «دست به مهره» ی روش ایرانی دیده شد؟ */
@@ -1092,6 +1093,19 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         /** حباب چت چند میلی‌ثانیه می‌ماند */
         const val CHAT_BUBBLE_MS = 3000L
     }
+    init {
+        com.navidabbasian.kibord.core.session.LocalTable.attach(
+            getApplication(),viewModelScope,"backgammon",_uiState,BgUiState.serializer(),
+            { !it.isNetPlay && it.stage==BgStage.Playing && it.game!=null && it.variant!=null }
+        ) { saved ->
+            _uiState.value=saved
+            engine=BgEngine(BgRules.of(requireNotNull(saved.variant)))
+            _uiState.value=saved.copy(clockStampMs=SystemClock.elapsedRealtime())
+            refreshMoves()
+            startClockTicker()
+        }
+    }
+
 }
 
 /** نام روش بازی برای گزارش‌گیری — رشته‌ی ثابت و مستقل از ترجمه */

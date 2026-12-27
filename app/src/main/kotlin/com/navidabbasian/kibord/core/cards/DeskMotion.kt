@@ -256,6 +256,8 @@ internal fun LayoutCoordinates.centerOnScreen()=positionInRoot()+Offset(size.wid
 
 @Composable
 internal fun DeskFlights(m:DeskMotion,handWidth:Dp) {
+    val context=androidx.compose.ui.platform.LocalContext.current
+    val reduced=remember { context.getSharedPreferences("cardDisplay",0).getBoolean("reduceMotion",false) }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         val density=LocalDensity.current
         for(f in m.flights) key(f) {
@@ -267,7 +269,7 @@ internal fun DeskFlights(m:DeskMotion,handWidth:Dp) {
             }
             if (t.value>0f || f.wait==0 || (f.hideKey==null && f.card!=null && !m.inFlight(f.card.key))) {
                 val v=t.value
-                val wave=sin(v*PI.toFloat())
+                val wave=if(reduced)0f else sin(v*PI.toFloat())
                 val pos=f.from+(f.to-f.from)*v-Offset(0f,with(density){ 22.dp.toPx() }*wave)
                 val w=f.startWidth+(f.endWidth-f.startWidth)*v
                 val mod=Modifier.flyAt(m,w) { pos }.graphicsLayer {

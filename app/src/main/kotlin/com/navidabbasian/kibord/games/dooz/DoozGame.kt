@@ -134,6 +134,7 @@ fun DoozGame(
 ) {
     val state by viewModel.uiState.collectAsState()
     ApplyPlayChoice { mode,_ ->
+        if(viewModel.uiState.value.phase.name!="Setup" ) return@ApplyPlayChoice
         if(mode!=PlayMode.LAN) viewModel.setMode(if(mode==PlayMode.BOT) DoozMode.BOT else DoozMode.PVP)
         if(mode==PlayMode.LAN) viewModel.chooseNetworkMode()
     }
@@ -754,12 +755,13 @@ internal fun DoozBoardCanvas(
     modifier: Modifier = Modifier,
 ) {
     val extras = kiExtras
-    val xColor = markColor(DoozMark.X)
-    val oColor = markColor(DoozMark.O)
+    val marks=com.navidabbasian.kibord.core.cards.LocalMarks.current
+    val xColor = marks.getOrNull(0) ?: markColor(DoozMark.X)
+    val oColor = marks.getOrNull(1) ?: markColor(DoozMark.O)
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (extras.isDark) 0.28f else 0.22f)
     val boardFill = extras.glassStrong
     val boardBorder = extras.glassBorderStrong
-    val lineColor = extras.gold
+    val lineColor = board.winner?.let { marks.getOrNull(it.mark.ordinal) } ?: extras.gold
 
     // پاپ فنری هر مهره: از صفر تا یک وقتی گذاشته می‌شود، برگشت به صفر وقتی صفحه پاک می‌شود
     val scales = List(9) { i ->

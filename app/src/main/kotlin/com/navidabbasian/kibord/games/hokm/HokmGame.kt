@@ -89,6 +89,7 @@ fun HokmGame(
 ) {
     val state by viewModel.uiState.collectAsState()
     ApplyPlayChoice { mode,count ->
+        if(viewModel.uiState.value.stage.name!="Setup" ) return@ApplyPlayChoice
         HokmVariant.entries.find { it.playerCount==count }?.let(viewModel::setVariant)
         if(mode==PlayMode.LAN) viewModel.chooseNetworkMode()
     }

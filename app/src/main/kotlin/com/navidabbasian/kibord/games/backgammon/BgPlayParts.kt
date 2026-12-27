@@ -180,6 +180,7 @@ internal fun BgCreamDie(
     hop: Float = 0f,
     modifier: Modifier = Modifier,
 ) {
+    val bodyTone=com.navidabbasian.kibord.core.cards.LocalDieTone.current ?: DieCream
     Canvas(
         modifier = modifier
             .size(sizeDp)
@@ -202,7 +203,7 @@ internal fun BgCreamDie(
         )
         drawRoundRect(
             brush = Brush.linearGradient(
-                colors = listOf(DieCream.lighten(0.15f), DieCream, DieCream.darken(0.10f)),
+                colors = listOf(bodyTone.lighten(0.15f), bodyTone, bodyTone.darken(0.10f)),
                 start = Offset.Zero,
                 end = Offset(s, s),
             ),

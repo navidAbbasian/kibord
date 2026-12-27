@@ -20,16 +20,27 @@ import com.navidabbasian.kibord.core.cards.*
 import com.navidabbasian.kibord.protocol.GameView
 import com.navidabbasian.kibord.core.util.toPersianDigits
 import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalContext
+import com.navidabbasian.kibord.core.session.*
+import kotlinx.serialization.json.Json
+
+@kotlinx.serialization.Serializable
+private data class LocalDeal(val bots:Boolean,val seven:WickedSeven?,val penalty:PenaltyTable?)
+private val dealFormat=Json { encodeDefaults=true;ignoreUnknownKeys=true }
 
 @Composable
 internal fun LocalCards(seven:Boolean, leave:()->Unit) {
     val choice=LocalPlayChoice.current
-    val bots=choice.mode==PlayMode.BOT
     val id=if(seven) "haft" else "jarime"
-    var count by remember { mutableIntStateOf(choice.count.takeIf { it>0 } ?: 4) }
-    var fine by remember { mutableIntStateOf(1) }
-    var decks by remember { mutableIntStateOf(0) }
-    var round by remember { mutableIntStateOf(0) }
+    val app=LocalContext.current.applicationContext
+    var saved by remember(id) { mutableStateOf(if(LocalTable.consume(id))runCatching {
+        dealFormat.decodeFromString(LocalDeal.serializer(),requireNotNull(SessionStore.load(app,"session_$id")))
+    }.getOrNull() else null) }
+    val bots=remember(id){saved?.bots ?: (choice.mode==PlayMode.BOT)}
+    var count by remember { mutableIntStateOf(saved?.seven?.seats ?: saved?.penalty?.seats ?: choice.count.takeIf { it>0 } ?: 4) }
+    var fine by remember { mutableIntStateOf(saved?.penalty?.fine ?: 1) }
+    var decks by remember { mutableIntStateOf(saved?.penalty?.decks ?: 0) }
+    var round by remember { mutableIntStateOf(if(saved==null)0 else 1) }
     var confirm by remember { mutableStateOf(false) }
     fun exit() { if(round==0) leave() else confirm=true }
     BackHandler { exit() }
@@ -61,14 +72,14 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
                 Text("جریمه از هر نفر • آخرین کارت محفوظ می‌مونه")
                 Segments(listOf("۱ کارت","۲ کارت","۳ کارت"),fine-1){fine=it+1}
             }
-            Button(onClick={round++},modifier=Modifier.fillMaxWidth()) { Text(if(bots) "بازی با ربات" else "شروع روی همین گوشی") }
+            Button(onClick={saved=null;round++},modifier=Modifier.fillMaxWidth()) { Text(if(bots) "بازی با ربات" else "شروع روی همین گوشی") }
             gameGuides.first { it.gameId==id }.steps.forEach { (title,text) ->
                 Text(title,fontWeight=FontWeight.Bold)
                 Text(text)
             }
         } else key(round) {
-            val a=remember { if(seven) WickedSeven(count) else null }
-            val b=remember { if(!seven) PenaltyTable(count,if(decks==0) (count+3)/4 else decks,fine) else null }
+            val a=remember { if(seven) saved?.seven ?: WickedSeven(count) else null }
+            val b=remember { if(!seven) saved?.penalty ?: PenaltyTable(count,if(decks==0) (count+3)/4 else decks,fine) else null }
             var tick by remember { mutableIntStateOf(0) }
             val received=remember { List(count) { mutableSetOf<String>() } }
             var covered by remember { mutableStateOf(!bots && seven) }
@@ -78,7 +89,7 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
             var review by remember { mutableStateOf(false) }
             var paying by remember { mutableStateOf<Int?>(null) }
             val outstanding=a?.debt ?: 0
-            var locked by remember { mutableStateOf(false) }
+            var locked by remember { mutableStateOf(b?.placed==true && b.ballot==null) }
             fun update() {
                 review=false
                 paying=turn.takeIf { outstanding>0 && a?.debt==0 }
@@ -91,6 +102,12 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
                 tick++
             }
             val revision=tick
+            LaunchedEffect(tick) {
+                val data=dealFormat.encodeToString(LocalDeal.serializer(),LocalDeal(bots,a,b))
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    SessionStore.save(app,"session_$id",data)
+                }
+            }
             LaunchedEffect(revision) {
                 if(locked && a!=null) {
                     delay(1750)
@@ -125,7 +142,7 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
                         if(b!=null) b.penalties.forEachIndexed { index,total ->
                             Text("نفر ${index+1}  •  $total جریمه".toPersianDigits())
                         }
-                        Button(onClick={round++}) { Text("دوباره") }
+                        Button(onClick={saved=null;round++}) { Text("دوباره") }
                         TextButton(onClick={round=0}) { Text("تغییر نفرات") }
                     }
                 } else if(covered) {
@@ -162,7 +179,7 @@ internal fun LocalCards(seven:Boolean, leave:()->Unit) {
 
 @Composable
 internal fun OnlineTraditional(g:GameView,active:Boolean,modifier:Modifier,socialEnabled:Boolean,play:(String)->Unit) {
-    val names=g.players.map { it.name }
+    val names=g.players.map { it.frame + it.name }
     key(g.id) {
         Box(modifier.fillMaxWidth()) {
             g.scene.seven?.let { SevenHand(it,active,names,g.seat,play=play) }

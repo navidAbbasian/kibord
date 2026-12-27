@@ -1,6 +1,9 @@
 package com.navidabbasian.kibord.online
 
 import com.navidabbasian.kibord.protocol.BankProposal
+import com.navidabbasian.kibord.protocol.PersonalBank
+import com.navidabbasian.kibord.protocol.RecoveryRequest
+import com.navidabbasian.kibord.protocol.RecoveryResult
 import com.navidabbasian.kibord.protocol.BankReceipt
 import com.navidabbasian.kibord.protocol.AuthResponse
 import com.navidabbasian.kibord.protocol.Avatar
@@ -27,6 +30,8 @@ internal interface OnlineBackend {
     suspend fun guest(): AuthResponse
     suspend fun me(token: String): UserDto
     suspend fun changeAvatar(token: String, key: String, jpeg: ByteArray?): UserDto = throw ApiFailure(404,null)
+    suspend fun recovery(token:String?,data:RecoveryRequest):RecoveryResult = throw ApiFailure(404,null)
+    suspend fun personal(token:String,data:PersonalBank):PersonalBank = throw ApiFailure(404,null)
     suspend fun propose(token: String, data: BankProposal): BankReceipt = throw ApiFailure(404,null)
     suspend fun avatarPhoto(token: String, key: String): ByteArray = throw ApiFailure(404,null)
 }
@@ -61,6 +66,10 @@ internal class AccountApi(
         return request("me/avatar/$choice", body=if (jpeg==null) "{}" else null, token=token, jpeg=jpeg)
     }
 
+    override suspend fun recovery(token:String?,data:RecoveryRequest):RecoveryResult =
+        request(if(token==null)"auth/recover" else "me/recovery",body=json.encodeToString(data),token=token)
+    override suspend fun personal(token:String,data:PersonalBank):PersonalBank =
+        request("content/personal",body=json.encodeToString(data),token=token)
     override suspend fun propose(token: String, data: BankProposal): BankReceipt =
         request("content/suggestions",body=json.encodeToString(data),token=token)
 

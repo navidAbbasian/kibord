@@ -14,6 +14,18 @@ const base='http://127.0.0.1:18462/play/'
  const tap=key=>p.locator('[data-action="'+key+'"]').last().click()
  const wait=async fn=>{for(let i=0;i<200;i++){if(fn())return;await p.waitForTimeout(100)}throw Error('timeout '+fn)}
  const shot=async n=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+n+'.png',fullPage:true})}
+ // Optional visual fixture. Actual ownership and wire data are tested in PostgresIntegrationTest.
+ const checkSkins=process.env.CHECK_SKINS==='1'
+ if(checkSkins) await p.addInitScript(()=>{
+   const W=window.WebSocket
+   window.WebSocket=class extends W{
+     set onmessage(fn){super.onmessage=e=>{
+        const state=JSON.parse(e.data)
+        if(state.match)for(const player of state.match.players){player.felt='feltRuby';player.back='backIris';player.frame='🌿'}
+        fn({data:JSON.stringify(state)})
+     }}
+   }
+ })
  await p.goto(base)
  await p.locator('.tile').first().waitFor()
  await shot('hub')
@@ -43,7 +55,13 @@ const base='http://127.0.0.1:18462/play/'
    await p.locator('.desk').waitFor()
    await p.waitForTimeout(100);await shot(key)
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow '+key)
-   if(['HOKM','KHAJ','UNO','HAFT','SHELEM'].includes(game)&&variant==='DEFAULT'){
+   if(checkSkins){
+   const felt=p.locator('.desk [data-felt="feltRuby"]').first()
+   await felt.waitFor({timeout:15000})
+   const paint=await felt.evaluate(x=>getComputedStyle(x,'::before').backgroundImage)
+   assert.ok(paint.includes('166, 54, 89'),key+paint)
+   assert.ok(await p.locator('.desk [data-back="backIris"]').count()>0)
+   }else if(['HOKM','KHAJ','UNO','HAFT','SHELEM'].includes(game)&&variant==='DEFAULT'){
      await wait(()=>state.match.scene.moves.length&&!state.match.breakMillis)
      await p.waitForTimeout(100)
      const seq=state.match.seq
@@ -57,7 +75,7 @@ const base='http://127.0.0.1:18462/play/'
      }else await p.locator('.trumps button,.controls button,.pot button').first().click()
      await wait(()=>state.match.seq>seq)
    }
-   if(game==='JARIME' && state.match.seat===0){
+   if(!checkSkins && game==='JARIME' && state.match.seat===0){
      await tap('desk:draw');await wait(()=>state.match.scene.fineTable.drawn&&!state.match.breakMillis)
      await tap('desk:put-1');await wait(()=>state.match.scene.fineTable.placed)
    }

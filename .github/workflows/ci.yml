@@ -33,7 +33,41 @@ jobs:
           TEST_DB_PASSWORD: local-ci-${{ github.run_id }}
         run: |
           chmod +x gradlew
-          ./gradlew :engine:test :protocol:test :server:test testDebugUnitTest --no-daemon
+          ./gradlew :engine:test :protocol:test :server:test :server:installDist testDebugUnitTest --no-daemon
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Browser and card tests on isolated arena
+        timeout-minutes: 12
+        env:
+          DB_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports[5432] }}/kibord_test
+          DB_USER: postgres
+          DB_PASSWORD: local-ci-${{ github.run_id }}
+          KIBORD_LOCAL_ARENA: "true"
+          APP_ENV: dev
+          PORT: "18462"
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium webkit
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          node server/src/test/card-faces.cjs
+          server/build/install/server/bin/server &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:18462/health
+          node server/src/test/parity-smoke.cjs
+          node server/src/test/parity-smoke.cjs --webkit
+          node server/src/test/friends-smoke.cjs
+          mkdir -p "$RUNNER_TEMP/compact"
+          SHOTS="$RUNNER_TEMP/compact/" node server/src/test/compact-layout.cjs
+          SHOTS="$RUNNER_TEMP/compact/skin-" node server/src/test/skin-layout.cjs
+      - name: Save compact layout screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compact-layout-ci-${{ github.run_id }}
+          path: ${{ runner.temp }}/compact/
+          if-no-files-found: ignore
       - name: Android lint
         run: |
           ./gradlew lintDebug --no-daemon || {

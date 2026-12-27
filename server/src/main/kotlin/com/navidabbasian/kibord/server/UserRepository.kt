@@ -20,6 +20,17 @@ interface UserRepository {
 }
 
 class PgUserRepository(private val ds: DataSource) : UserRepository {
+    internal fun prepareRecovery(user:User, digest:ByteArray) = ds.tx {
+        write("""update users set recovery_hash=?,recovery_until=now()+interval '180 days'
+            where id=? and not is_guest and auth_version=?""",digest,user.id,user.authVersion)==1
+    }
+
+    internal fun resetPassword(name:String,digest:ByteArray,hash:String):UUID? = ds.tx {
+        rows("""update users set password_hash=?,auth_version=auth_version+1,recovery_hash=null,recovery_until=null
+            where username=? and not is_guest and recovery_hash=? and recovery_until>now() returning id""",
+            hash,name,digest) { it.getObject(1,UUID::class.java) }.singleOrNull()
+    }
+
 
     override fun create(username: String, displayName: String, passwordHash: String?, isGuest: Boolean): User? {
         val id = UUID.randomUUID()
@@ -63,11 +74,11 @@ class PgUserRepository(private val ds: DataSource) : UserRepository {
     }
 
     override fun findByUsername(username: String): UserWithHash? = ds.connection.use { c ->
-        c.prepareStatement("select id, username, display_name, is_guest, password_hash, avatar from users where username = ?").use { ps ->
+        c.prepareStatement("select id, username, display_name, is_guest, password_hash, avatar, auth_version from users where username = ?").use { ps ->
             ps.setString(1, username)
             ps.executeQuery().use { rs ->
                 if (rs.next()) UserWithHash(
-                    User(rs.getObject(1, UUID::class.java), rs.getString(2), rs.getString(3), rs.getBoolean(4), rs.getString(6)),
+                    User(rs.getObject(1, UUID::class.java), rs.getString(2), rs.getString(3), rs.getBoolean(4), rs.getString(6), rs.getInt(7)),
                     rs.getString(5),
                 ) else null
             }
@@ -75,18 +86,18 @@ class PgUserRepository(private val ds: DataSource) : UserRepository {
     }
 
     override fun findById(id: UUID): User? = ds.connection.use { c ->
-        c.prepareStatement("select id, username, display_name, is_guest, avatar from users where id = ?").use { ps ->
+        c.prepareStatement("select id, username, display_name, is_guest, avatar, auth_version from users where id = ?").use { ps ->
             ps.setObject(1, id)
             ps.executeQuery().use { rs ->
-                if (rs.next()) User(rs.getObject(1, UUID::class.java), rs.getString(2), rs.getString(3), rs.getBoolean(4), rs.getString(5)) else null
+                if (rs.next()) User(rs.getObject(1, UUID::class.java), rs.getString(2), rs.getString(3), rs.getBoolean(4), rs.getString(5), rs.getInt(6)) else null
             }
         }
     }
 
     override fun changeAvatar(id: UUID, key: String, jpeg: ByteArray?) = ds.connection.use { c ->
         c.rows("""update users set avatar=?,avatar_photo=? where id=?
-            and (banned_until is null or banned_until<=now()) returning username,display_name,is_guest""",key,jpeg,id) {
-            User(id,it.getString(1),it.getString(2),it.getBoolean(3),key)
+            and (banned_until is null or banned_until<=now()) returning username,display_name,is_guest,auth_version""",key,jpeg,id) {
+            User(id,it.getString(1),it.getString(2),it.getBoolean(3),key,it.getInt(4))
         }.singleOrNull()
     }
 

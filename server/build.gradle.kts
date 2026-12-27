@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.serialization)
@@ -39,6 +41,28 @@ dependencies {
 }
 
 tasks.processResources {
+    // Stamp the packaged worker from the entire assembled web tree, including Android assets.
+    doLast {
+        val root = destinationDir.resolve("web")
+        val worker = root.resolve("sw.js")
+        // The copy task can reuse an existing output on incremental builds.
+        worker.writeText(worker.readText().replace(Regex("kibord-shell-[a-f0-9]{20}"),"kibord-shell-12"))
+        val hash = MessageDigest.getInstance("SHA-256")
+        root.walkTopDown().filter { it.isFile }.sortedBy { it.relativeTo(root).invariantSeparatorsPath }.forEach { file ->
+            val relative = file.relativeTo(root).invariantSeparatorsPath
+            hash.update("$relative\u0000${file.length()}\u0000".toByteArray())
+            file.inputStream().buffered().use { input ->
+                val buffer = ByteArray(32768)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    hash.update(buffer,0,count)
+                }
+            }
+        }
+        val stamp = hash.digest().take(10).joinToString("") { "%02x".format(it) }
+        worker.writeText(worker.readText().replace("kibord-shell-12","kibord-shell-$stamp"))
+    }
     from(rootProject.file("app/src/main/res/raw")) {
         include("*.ogg","*.wav","*.mp3")
         into("web/audio")

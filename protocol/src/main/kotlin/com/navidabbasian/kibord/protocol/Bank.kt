@@ -55,6 +55,7 @@ data class BankItem(val text: String, val extra: List<String> = emptyList(), val
     fun key() = group + "|" + bankKey(text)
 }
 
+@Serializable data class PersonalBank(val game:String, val revision:Int, val items:List<BankItem>? = null, val base:List<BankItem>? = null)
 @Serializable data class BankProposal(val game: String, val items: List<BankItem>)
 @Serializable data class BankReceipt(val status: String)
 

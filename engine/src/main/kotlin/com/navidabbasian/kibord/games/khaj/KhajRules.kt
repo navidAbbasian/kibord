@@ -21,8 +21,10 @@ data class KhajTally(val cards: Int, val clubs: Int, val surs: Int) {
     val total get() = cards + clubs + surs
 }
 
+@Serializable
 data class KhajCapture(val seat: Int, val cards: List<Card>)
 
+@Serializable
 data class KhajState(
     val hands: List<List<Card>>, val table: List<Card>, val stock: List<Card>, val turn: Int,
     val piles: List<List<Card>> = listOf(emptyList(), emptyList()),

@@ -6,7 +6,8 @@ private fun pack(count:Int, rng:Random) = List(count) {
     Suit.entries.flatMap { suit -> Rank.entries.map { Card(suit,it) } }
 }.flatten().shuffled(rng).toMutableList()
 
-class WickedSeven(val seats:Int, private val rng:Random=Random.Default) {
+@kotlinx.serialization.Serializable
+class WickedSeven(val seats:Int, @kotlinx.serialization.Transient private val rng:Random=Random.Default) {
     init { require(seats in 2..6) }
     private val stock=pack(1,rng)
     val hands=List(seats) { MutableList(7) { stock.removeLast() } }
@@ -90,10 +91,13 @@ class WickedSeven(val seats:Int, private val rng:Random=Random.Default) {
     }
 }
 
+@kotlinx.serialization.Serializable
 class PenaltyTable(val seats:Int, val decks:Int=(seats+3)/4, val fine:Int=1,
-                   private val rng:Random=Random.Default) {
+                   @kotlinx.serialization.Transient private val rng:Random=Random.Default) {
     init { require(seats in 2..10 && decks in 1..4 && fine in 1..3) }
-    private val stock=List(seats) { mutableListOf<Card>() }
+    private val stock=List(seats) { mutableListOf<Card>() }.also { piles ->
+        pack(decks,rng).forEachIndexed { index,c -> piles[index%seats].add(c) }
+    }
     val shown=List(seats) { mutableListOf<Card>() }
     val center=IntArray(decks*4)
     val penalties=IntArray(seats)
@@ -105,7 +109,7 @@ class PenaltyTable(val seats:Int, val decks:Int=(seats+3)/4, val fine:Int=1,
         private set
     var event="کارت بکش و جای درستش رو پیدا کن"
         private set
-    init { pack(decks,rng).forEachIndexed { index,c -> stock[index%seats].add(c) } }
+
     fun size(i:Int)=stock[i].size+shown[i].size
     private fun recycle(i:Int) {
         if(stock[i].isEmpty() && shown[i].size>1) {

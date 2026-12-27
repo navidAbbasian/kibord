@@ -28,6 +28,43 @@ class ContentLibrary(private val ds: DataSource? = null) {
     private fun digest(data: ByteArray) = MessageDigest.getInstance("SHA-256")
         .digest(data).joinToString("") { "%02x".format(it) }
 
+    internal fun sync(user:UUID,bank:Bank,input:PersonalBank):PersonalBank? = ds?.tx {
+        var items=input.items
+        var revision=input.revision
+        if(items!=null && input.base!=null){
+            val current=rows("select revision,payload::text from personal_banks where owner=? and game=? for update",user,bank.game) {
+                it.getInt(1) to Json.decodeFromString<List<BankItem>>(it.getString(2))
+            }.singleOrNull()
+            if(current!=null && revision!=current.first){
+                val base=input.base.orEmpty().associateBy { it.key() }
+                val ours=items.associateBy { it.key() }
+                val theirs=current.second.associateBy { it.key() }
+                val merged=mutableListOf<BankItem>()
+                for(key in ours.keys+theirs.keys){
+                    val item=when {
+                        ours[key]==theirs[key] || theirs[key]==base[key] -> ours[key]
+                        ours[key]==base[key] -> theirs[key]
+                        else -> return@tx null
+                    }
+                    if(item!=null)merged.add(item)
+                }
+                if(merged.size>1000)return@tx null
+                items=merged
+                revision=current.first
+            }
+        }
+        if(items!=null) {
+            val payload=Json.encodeToString(items)
+            val changed=if(revision==0)
+                write("insert into personal_banks(owner,game,revision,payload) values(?,?,1,?::jsonb) on conflict do nothing",user,bank.game,payload)
+            else write("update personal_banks set payload=?::jsonb,revision=revision+1 where owner=? and game=? and revision=?",payload,user,bank.game,revision)
+            if(changed!=1)return@tx null
+        }
+        rows("select revision,payload::text from personal_banks where owner=? and game=?",user,bank.game) {
+            PersonalBank(bank.game,it.getInt(1),Json.decodeFromString<List<BankItem>>(it.getString(2)))
+        }.singleOrNull() ?: PersonalBank(bank.game,0,emptyList())
+    }
+
     fun submit(user: UUID, bank: Bank, items: List<BankItem>): BankReceipt? {
         if (items.size !in 1..100 || items.any { bank.error(it)!=null } ||
             items.distinctBy { it.key() }.size != items.size) return null
@@ -85,6 +122,25 @@ internal fun Route.bankDownloads(deps: Deps) {
 }
 
 internal fun Route.bankSuggestions(deps: Deps) {
+    post("/content/personal") {
+        call.response.header(HttpHeaders.CacheControl,"private, no-store")
+        val id=UUID.fromString(call.principal<JWTPrincipal>()!!.subject)
+        if(!deps.contentLimiter.allow("private:$id"))return@post call.respond(HttpStatusCode.TooManyRequests)
+        if(!call.request.contentType().match(ContentType.Application.Json))return@post call.respond(HttpStatusCode.UnsupportedMediaType)
+        if(withContext(Dispatchers.IO){deps.users.findById(id)}?.isGuest!=false)return@post call.respond(HttpStatusCode.Forbidden)
+        val raw=withContext(Dispatchers.IO){call.receiveStream().use { it.readNBytes(524289) }}
+        if(raw.size>524288)return@post call.respond(HttpStatusCode.PayloadTooLarge)
+        val input=try { Json.decodeFromString<PersonalBank>(raw.decodeToString()) }
+            catch(_:IllegalArgumentException){return@post call.respond(HttpStatusCode.BadRequest)}
+        val bank=Bank.entries.find { it.game==input.game } ?: return@post call.respond(HttpStatusCode.BadRequest)
+        input.items?.let { items ->
+            if(items.size>1000 || items.any { bank.error(it)!=null } || items.distinctBy { it.key() }.size!=items.size)
+                return@post call.respond(HttpStatusCode.BadRequest,ErrorResponse("واژهٔ تکراری یا نامعتبر یا بیش از هزار مورد","invalid"))
+        }
+        val result=withContext(Dispatchers.IO){deps.library.sync(id,bank,input)}
+            ?:return@post call.respond(HttpStatusCode.Conflict,ErrorResponse("نسخهٔ حساب تغییر کرده. اول نسخهٔ حساب رو دریافت کن.","conflict"))
+        call.respond(result)
+    }
     post("/content/suggestions") {
         val user = UUID.fromString(call.principal<JWTPrincipal>()!!.subject)
         if (!deps.contentLimiter.allow(user.toString())) return@post call.respond(HttpStatusCode.TooManyRequests)

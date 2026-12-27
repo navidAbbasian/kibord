@@ -41,7 +41,7 @@ internal data class Award(val change: Int?, val coins: Int)
 internal data class Completed(
     val id: UUID, val kind: GameKind, val members: List<User?>, val ranked: Boolean, val period: Int,
     val winners: List<Int>, val abandoned: Set<Int>, val reason: String, val day: LocalDate, val replaced: Boolean = false,
-    val inactive: Int? = null, val variant:GameVariant=GameVariant.DEFAULT,
+    val inactive: Int? = null, val variant:GameVariant=GameVariant.DEFAULT,val cupId:UUID?=null,
 ) {
     val practice get() = members.any { it == null } || replaced
     init {
@@ -103,7 +103,12 @@ internal fun Connection.frequentPair(game: GameKind, users: List<User>): Boolean
     }
 }
 
-internal class ArenaStore(val ds: DataSource) {
+internal class ArenaStore(val ds: DataSource,private val epoch:UUID?=null) {
+    fun <T> authoritative(action:Connection.()->T):T=ds.tx {
+        if(epoch!=null && rows("select id from arena_epoch where singleton for share"){it.getObject(1)}.singleOrNull()!=epoch)
+            throw java.sql.SQLException("Arena owner changed")
+        action()
+    }
     private fun Connection.score(id: UUID, game: GameKind, period: Int): DoozScore = rows(
         """select elo,games,season from all_ratings where user_id=? and game=? and season between ? and ?
             order by season desc limit 1""", id,game.name, minOf(1,period),period,
@@ -126,12 +131,15 @@ internal class ArenaStore(val ds: DataSource) {
             id, kind.name, period, value.elo, value.games)
     }
 
-    fun settle(m: Completed): Map<UUID,Award> = ds.tx {
+    fun settle(m: Completed): Map<UUID,Award> = authoritative {
+        // Settlement and deletion commit together. Retried settlements reuse the same UUID.
+        write("delete from live_arena where id=?",m.id)
         val created = write("""insert into arena_matches(id,game,season,ranked,bots,reason,day)
             values(?,?,?,?,?,?,?) on conflict do nothing""",m.id,m.kind.name,m.period,m.ranked,m.practice,m.reason,m.day)
-        if (created == 0) return@tx rows("select user_id,change,coins from arena_players where match_id=?",m.id) {
+        if (created == 0) return@authoritative rows("select user_id,change,coins from arena_players where match_id=?",m.id) {
             it.getObject(1,UUID::class.java) to Award(it.getObject(2) as Int?,it.getInt(3))
         }.toMap()
+        advanceCup(m)
         val users = m.members.filterNotNull()
         users.sortedBy { it.id.toString() }.forEach { lock(it.id) }
         val awards = mutableMapOf<UUID,Award>()
@@ -227,35 +235,47 @@ internal class ArenaStore(val ds: DataSource) {
         val items = c.rows("select item,active from wardrobe where user_id=?",user.id) {
             it.getString(1) to it.getBoolean(2)
         }
+        fun worn(slot:String) = items.firstOrNull { it.second && ArenaWire.slot(it.first)==slot }?.first.orEmpty()
         val record = c.rows("""select count(*),count(*) filter(where won) from arena_players p
             join arena_matches m on p.match_id=m.id where p.user_id=? and (m.reason <> '$AFK_REASON' or p.abandoned)""",user.id) {
             it.getInt(1) to it.getInt(2)
         }.single()
+        val weekly = c.rows("""select count(*),count(*) filter(where won) from arena_players p
+            join arena_matches m on p.match_id=m.id where p.user_id=? and m.day between ? and ?
+            and not m.bots and not p.abandoned and m.reason <> ?""",
+            user.id,day.minusDays(6),day,AFK_REASON) { it.getInt(1) to it.getInt(2) }.single()
+        val xp = c.rows("""select coalesce(sum(case when won then 15 else 5 end),0)
+            from arena_players p join arena_matches m on p.match_id=m.id
+            where p.user_id=? and not m.bots and not p.abandoned and m.reason<>?""",user.id,AFK_REASON) { it.getInt(1) }.single()
         Wallet(c.balance(user.id), c.earned(user.id,day,"daily")>0, c.streak(user.id,day),
-            items.map { it.first },items.firstOrNull { it.second }?.first.orEmpty(),
-            if (user.isGuest) emptyList() else c.missions(user.id,day),record.first,record.second)
+            items.map { it.first },worn("badge"),
+            if (user.isGuest) emptyList() else c.missions(user.id,day),record.first,record.second,worn("felt"),worn("back"),weekly.first,weekly.second,xp,if(user.isGuest)emptyList() else c.highlights(user.id,day,xp),worn("trim"),worn("rare"),worn("clap"),worn("deco"),worn("winx"))
     }
 
     fun shop(user: User, op: Op, item: String, day: LocalDate = today()) = ds.tx {
         require(!user.isGuest)
         val id = user.id
         lock(id)
+        val slot = ArenaWire.slot(item)
+        fun equip() {
+            write("update wardrobe set active=false where user_id=? and slot=? and active",id,slot)
+            if (item !in listOf("", "felt", "back","trim","rare","clap","deco","winx"))
+                require(write("update wardrobe set active=true where user_id=? and item=? and slot=?",id,item,slot)==1)
+        }
         when (op) {
             Op.DAILY -> {
                 if (credit(id,"daily",day.toString(),20,day) && streak(id,day)%3 == 0)
                     credit(id,"streak",day.toString(),50,day)
             }
             Op.BUY -> {
-                val price = requireNotNull(ArenaWire.frames[item])
-                if (write("insert into wardrobe(user_id,item) values(?,?) on conflict do nothing",id,item) == 1) {
+                val price = requireNotNull(ArenaWire.frames[item] ?: ArenaWire.skins[item])
+                if (write("insert into wardrobe(user_id,item,slot) values(?,?,?) on conflict do nothing",id,item,slot) == 1) {
                     require(balance(id) >= price)
                     check(credit(id,"buy",item,-price,day))
+                    equip()
                 }
             }
-            Op.WEAR -> {
-                write("update wardrobe set active=false where user_id=? and active",id)
-                if (item.isNotEmpty()) require(write("update wardrobe set active=true where user_id=? and item=?",id,item)==1)
-            }
+            Op.WEAR -> equip()
             else -> error("unknown shop request")
         }
         Unit
@@ -271,7 +291,8 @@ internal class ArenaStore(val ds: DataSource) {
         ), ranked as (
             select *,rank() over(order by elo desc) as place,
             row_number() over(order by elo desc,user_id) as row_no,count(*) over() as total from totals
-        ) select display_name,elo,games,place,total,user_id,avatar from ranked join users on id=user_id
+        ) select coalesce((select item from wardrobe where user_id=ranked.user_id and active and slot='badge'),'')||display_name,elo,games,place,total,user_id,
+          coalesce((select item from wardrobe where user_id=ranked.user_id and active and slot='rare'),avatar) from ranked join users on id=user_id
           where row_no<=100 or user_id=? order by row_no"""
         var total = 0
         val rows = c.rows(sql,period,req.overall,req.game.name,!req.friends,user.id,user.id,user.id,user.id) {
@@ -282,7 +303,10 @@ internal class ArenaStore(val ds: DataSource) {
             val score = if (!req.overall) c.score(user.id,req.game,period) else c.rows(
                 "select coalesce(sum(elo),0),coalesce(sum(games),0) from all_ratings where user_id=? and season=?",
                 user.id,period) { DoozScore(it.getInt(1),it.getInt(2)) }.single()
-            DoozRank(user.displayName,score,null,true,user.avatar)
+            val worn=c.rows("select slot,item from wardrobe where user_id=? and active",user.id) {
+                it.getString(1) to it.getString(2)
+            }.toMap()
+            DoozRank(worn["badge"].orEmpty()+user.displayName,score,null,true,worn["rare"] ?: user.avatar)
         }
         Standings(req.game,req.lifetime,req.friends,req.overall,DoozTable(req.lifetime,rows.take(100),mine,total))
     }

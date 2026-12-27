@@ -4,10 +4,8 @@ import com.navidabbasian.kibord.games.backgammon.engine.*
 import com.navidabbasian.kibord.games.dooz.engine.*
 import com.navidabbasian.kibord.games.ludo.engine.*
 import com.navidabbasian.kibord.protocol.*
-import java.security.SecureRandom
-import kotlin.random.asKotlinRandom
 
-internal val shuffle = SecureRandom().asKotlinRandom()
+internal val shuffle: kotlin.random.Random = Draws.random
 
 internal abstract class Round {
     open val breakMillis get() = 0
@@ -28,7 +26,7 @@ internal abstract class Round {
     open fun practiceBot() = bot()
     fun stepBot(practice: Boolean = false): String {
         val (key, input) = if (practice) practiceBot() else bot()
-        act(turn, key, if (key == "roll") FairRoll.nonce() else input)
+        act(turn, key, if (key == "roll") Draws.nonce() else input)
         return key
     }
     protected fun options(seat: Int, produce: () -> List<Choice>) =
@@ -106,7 +104,7 @@ internal class GridRound(private val goal: Int = 1) : Round() {
 
 /** Commit before seeing the roller's nonce. Only the previous secret is revealed. */
 internal class Dice : DiceRoller {
-    private var secret = FairRoll.nonce()
+    private var secret = Draws.nonce()
     var commitment = FairRoll.commit(secret)
         private set
     var proof: RollProof? = null
@@ -115,7 +113,7 @@ internal class Dice : DiceRoller {
 
     fun prepare(nonce: String, count: Int) {
         proof = FairRoll.reveal(secret, nonce, count)
-        secret = FairRoll.nonce()
+        secret = Draws.nonce()
         commitment = FairRoll.commit(secret)
         index = 0
     }

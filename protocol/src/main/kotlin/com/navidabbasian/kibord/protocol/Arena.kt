@@ -100,7 +100,7 @@ fun GameKind.tableTitle(variant: GameVariant, size: Int) =
 
 @Serializable enum class Op {
     OPEN, QUEUE, HOST, JOIN, CANCEL, FILL, PLAY, RESIGN, LEAVE, AGAIN, RANK, FRIEND, ACCEPT, REMOVE, BLOCK,
-    UNBLOCK, INVITE, DECLINE, QUICK, REPORT, DAILY, BUY, WEAR, SEARCH, DELETE, PARTNER
+    UNBLOCK, INVITE, DECLINE, QUICK, REPORT, DAILY, BUY, WEAR, SEARCH, DELETE, PARTNER, GROUP, CONTROL, CUP, PRIVACY, WATCH, REMATCH
 }
 
 @Serializable data class Command(
@@ -108,6 +108,7 @@ fun GameKind.tableTitle(variant: GameVariant, size: Int) =
     val id: String = "", val seq: Int = 0, val value: String = "", val target: String = "",
     val lifetime: Boolean = false, val friends: Boolean = false, val overall: Boolean = false,
     val variant: GameVariant = GameVariant.DEFAULT, val goal: Int = game.defaultGoal(size),
+    val listed:Boolean = false, val turnSeconds:Int=30, val stamp:Long=0,
 )
 
 @Serializable data class Choice(val key: String, val label: String, val from: Int? = null, val to: Int? = null)
@@ -177,18 +178,19 @@ object FairRoll {
     val fineTable: com.navidabbasian.kibord.core.cards.PenaltyFace? = null,
     val ability: String = "",
 )
-@Serializable data class Person(val username: String, val name: String, val status: String = "", val frame: String = "", val avatar: String = "")
+@Serializable data class Person(val username: String, val name: String, val status: String = "", val frame: String = "", val avatar: String = "", val felt:String = "", val back:String = "", val duelWins:Int = 0, val duelLosses:Int = 0, val grouped:Boolean = false,val trim:String="",val winx:String="")
 @Serializable data class QueueView(
     val game: GameKind, val size: Int, val ranked: Boolean, val elapsed: Int, val ready: Int, val window: Int,
     val room: String = "", val host: Boolean = false, val fill: Boolean = false, val players: List<String> = emptyList(),
     val variant: GameVariant = GameVariant.DEFAULT, val goal: Int = game.defaultGoal(size),
     val avatars: List<String> = emptyList(),
     val teamToken: String = "",
+    val listed:Boolean = false, val turnSeconds:Int=30,val qr:List<String> = emptyList(), val typicalWait:Int? = null,
     val partner: Int = -1, // Index in players, or -1 for a bot.
 )
 @Serializable data class Finish(
     val winners: List<Int>, val reason: String, val delta: Int?, val coins: Int, val requested: List<Int>,
-    val replay: Boolean, val inactive: Int? = null,
+    val replay: Boolean, val inactive: Int? = null, val receipt:String="", val rematches:Map<String,String> = emptyMap(),val proposal:String="",
 )
 @Serializable data class GameView(
     val id: String, val game: GameKind, val ranked: Boolean, val players: List<Person>, val seat: Int, val turn: Int,
@@ -197,18 +199,21 @@ object FairRoll {
     val variant: GameVariant = GameVariant.DEFAULT, val breakMillis: Int = 0,
     val goal: Int = game.defaultGoal(players.size),
     val missed: Int = 0, val automatic: Int? = null,
+    val controls:Map<String,String> = emptyMap(), val holding:Boolean=false, val turnSeconds:Int=30,val appearanceSeat:Int?=null, val reactions:List<String> = emptyList(),
 )
 @Serializable data class Mission(val title: String, val done: Int, val goal: Int, val reward: Int)
 @Serializable data class Wallet(
     val coins: Int = 0, val claimed: Boolean = false, val streak: Int = 0,
     val items: List<String> = emptyList(), val wearing: String = "", val missions: List<Mission> = emptyList(),
-    val played: Int = 0, val won: Int = 0,
+    val played: Int = 0, val won: Int = 0, val felt:String = "", val back:String = "",
+    val weeklyPlayed:Int = 0, val weeklyWins:Int = 0, val xp:Int = 0, val highlights:List<String> = emptyList(),val trim:String="", val rare:String="",val clap:String="",val deco:String="",val winx:String="",
 )
 @Serializable data class Invite(val host: String, val code: String, val game: GameKind,
     val variant: GameVariant = GameVariant.DEFAULT, val size: Int = game.defaultSeats, val goal: Int = game.defaultGoal(size), val avatar: String = "")
 @Serializable data class Contacts(
     val friends: List<Person> = emptyList(), val requests: List<Person> = emptyList(),
     val blocked: List<Person> = emptyList(), val outgoing: List<String> = emptyList(),
+    val recent:List<Person> = emptyList(), val hidden:Boolean=false,
 )
 @Serializable data class Standings(
     val game: GameKind, val lifetime: Boolean, val friends: Boolean, val overall: Boolean, val table: DoozTable,
@@ -226,11 +231,23 @@ object FairRoll {
     val extraUno: Boolean = false,
     val modernCards:Boolean=false,
     val fineVotes:Boolean=false,
+    val publicTables:List<Invite> = emptyList(),
+    val latestBuild:Int=0, val releaseNotes:String="", val echo:Long=0, val watching:List<String> = emptyList(), val watchable:List<String> = emptyList(),
+    val cup:List<String> = emptyList(), val cupOptions:Map<String,String> = emptyMap(),
 )
 
 object ArenaWire {
     val phrases = listOf("سلام! 👋", "آفرین!", "بازی خوبی بود", "دوباره؟", "خوش گذشت!", "👏", "😄", "🤝")
     val reasons = listOf("نام نامناسب", "عکس نامناسب", "رفتار آزاردهنده", "تبانی", "تقلب", "ترک عمدی")
+    val extras = mapOf("rareNova" to "🐉", "clapFire" to "🔥 چه بازی‌ای!", "decoStar" to "🌟 👏 🌟", "winxGold" to "✨ 🏆 ✨")
+    val skins = mapOf("rareNova" to 150,"clapFire" to 20,"decoStar" to 30,"winxGold" to 90,"feltRuby" to 85,"feltIris" to 120,"backRuby" to 40,"backIris" to 65,"feltSpring" to 95,"backSpring" to 55,"feltYalda" to 105,"backYalda" to 60,"trimAmber" to 70,"trimIce" to 70)
+    fun slot(item:String) = when {
+        item.take(4) in listOf("rare","clap","deco","winx") -> item.take(4)
+        item.startsWith("trim") -> "trim"
+        item.startsWith("felt") -> "felt"
+        item.startsWith("back") -> "back"
+        else -> "badge"
+    }
     val frames = mapOf("🌿" to 25, "🎯" to 50, "🦊" to 75, "⚡" to 120, "👑" to 200)
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     fun encode(command: Command) = json.encodeToString(Command.serializer(), command)

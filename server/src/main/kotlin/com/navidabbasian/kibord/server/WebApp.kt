@@ -64,7 +64,7 @@ internal fun Route.webApp(deps:Deps) {
     get("/api/v1/web/modes") { call.respond(webModes) }
     get("/") { call.respondRedirect("/play/") }
     get("/api/v1/web/avatars/{key}") {
-        val id=call.browserToken()?.let(deps.jwt::userIdOf)
+        val id=deps.validUser(call.browserToken())?.id
             ?: return@get call.respond(HttpStatusCode.Unauthorized)
         val key=call.parameters["key"].orEmpty()
         val jpeg=if (Avatar.isPhoto(key)) withContext(Dispatchers.IO) {
@@ -77,8 +77,7 @@ internal fun Route.webApp(deps:Deps) {
     }
     get("/api/v1/web/session") {
         call.response.header("Cache-Control","no-store")
-        val id=call.browserToken()?.let(deps.jwt::userIdOf)
-        val user=id?.let { withContext(Dispatchers.IO) { deps.users.findById(it) } }
+        val user=deps.validUser(call.browserToken())
         if(user==null) call.respond(HttpStatusCode.NoContent) else call.respond(user.toDto())
     }
     post("/api/v1/web/logout") {
@@ -86,6 +85,10 @@ internal fun Route.webApp(deps:Deps) {
         call.sessionCookie("",0)
         call.respond(HttpStatusCode.NoContent)
     }
+    staticShell()
+}
+
+internal fun Route.staticShell(){
     staticResources("/play","web") {
         modify { _,call ->
             call.response.header("Cache-Control","no-cache")

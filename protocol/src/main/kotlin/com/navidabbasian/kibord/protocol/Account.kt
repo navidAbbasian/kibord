@@ -8,3 +8,6 @@ import kotlinx.serialization.Serializable
 @Serializable data class AuthResponse(val token: String, val user: UserDto)
 @Serializable data class ErrorResponse(val error: String, val code: String)
 @Serializable data class AvailabilityResponse(val available: Boolean)
+
+@Serializable data class RecoveryRequest(val password:String,val username:String="",val code:String="")
+@Serializable data class RecoveryResult(val code:String="")

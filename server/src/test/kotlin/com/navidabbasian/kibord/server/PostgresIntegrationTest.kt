@@ -42,6 +42,22 @@ class PostgresIntegrationTest {
         return PgUserRepository(ds)
     }
 
+    @Test fun recoveryExpiresAndConcurrentUseSucceedsOnce() {
+        val users=repo()
+        val user=users.create("restoreme","نام","hash",false)!!
+        val digest=ByteArray(32){ it.toByte() }
+        assertTrue(users.prepareRecovery(user,digest))
+        ds.tx { write("update users set recovery_until=now()-interval '1 second' where id=?",user.id) }
+        assertNull(users.resetPassword(user.username,digest,"expired"))
+        assertTrue(users.prepareRecovery(user,digest))
+        val workers=java.util.concurrent.Executors.newFixedThreadPool(2)
+        try {
+            val results=(1..2).map { workers.submit<UUID?> { users.resetPassword(user.username,digest,"next") } }
+            assertEquals(listOf(user.id),results.mapNotNull { it.get() })
+            assertFalse(users.prepareRecovery(user,digest))
+        } finally { workers.shutdownNow() }
+    }
+
     @Test fun approvalControlsPublication() {
         val user=repo().create("author","آزمایش","hash",false)!!
         val library=ContentLibrary(ds)
@@ -382,6 +398,28 @@ class PostgresIntegrationTest {
         assertNotNull(store.settle(match.copy(id=UUID.randomUUID()))[a.id]!!.change)
     }
 
+    @Test fun privateBanksAreIsolatedAndRejectStaleWrites() {
+        val users=repo()
+        val a=users.create("alpha","alpha","hash",false)!!
+        val b=users.create("beta","beta","hash",false)!!
+        val library=ContentLibrary(ds)
+        val bank=Bank.KALAMZ
+        val read=PersonalBank(bank.game,0)
+        val update=read.copy(items=listOf(BankItem("باران")))
+        assertEquals(1,library.sync(a.id,bank,update)?.revision)
+        assertNull(library.sync(a.id,bank,update))
+        assertEquals(emptyList<BankItem>(),library.sync(b.id,bank,read)?.items)
+        assertEquals(update.items,library.sync(a.id,bank,read)?.items)
+        assertEquals(2,library.sync(a.id,bank,update.copy(revision=1,items=emptyList()))?.revision)
+        val sun=BankItem("خورشید")
+        val cloud=BankItem("ابر")
+        library.sync(a.id,bank,read.copy(revision=2,items=listOf(sun)))
+        val merged=library.sync(a.id,bank,read.copy(revision=2,base=emptyList(),items=listOf(cloud)))
+        assertEquals(setOf(sun,cloud),merged!!.items!!.toSet())
+        assertNull(library.sync(a.id,bank,read.copy(revision=2,base=emptyList(),items=listOf(sun.copy(level=1)))))
+        assertEquals(merged,library.sync(a.id,bank,read))
+    }
+
     @Test fun ledgerMissionsSeasonsShopAndReports() {
         val users = repo()
         val store = ArenaStore(ds)
@@ -396,6 +434,9 @@ class PostgresIntegrationTest {
         assertEquals(paid[a.id],paid[people[2].id])
         assertEquals(-20,paid[b.id]!!.change)
         assertEquals(35,store.wallet(a).coins)
+        assertEquals(15,store.wallet(a).xp)
+        assertEquals(1,store.wallet(a).weeklyWins)
+        assertEquals(1,store.wallet(a).weeklyPlayed)
         assertEquals(1,store.wallet(a).played)
         repeat(9) { store.settle(ranked.copy(id=UUID.randomUUID())) }
         assertEquals(4,store.ranking(a,Command(Op.RANK,GameKind.HOKM)).table.qualified)
@@ -409,6 +450,10 @@ class PostgresIntegrationTest {
         }
         assertEquals(295,store.wallet(a).coins)
         repeat(2) { store.shop(a,Op.BUY,"👑") }
+        assertEquals("👑",store.wallet(a).wearing)
+        store.shop(a,Op.WEAR,"")
+        store.shop(a,Op.BUY,"👑") // duplicate delivery must not undo removal
+        assertEquals("",store.wallet(a).wearing)
         store.shop(a,Op.WEAR,"👑")
         assertEquals("👑",store.wallet(a).wearing)
         assertEquals(95,store.wallet(a).coins)
@@ -416,6 +461,16 @@ class PostgresIntegrationTest {
             store.settle(ranked.copy(id=UUID.randomUUID(),members=listOf(a,null,null,null),ranked=false))
         }
         assertEquals(100,store.wallet(a).coins)
+        store.shop(a,Op.BUY,"backRuby")
+        assertEquals("backRuby",store.wallet(a).back)
+        assertEquals("👑",store.wallet(a).wearing)
+        assertTrue(runCatching { store.shop(a,Op.WEAR,"backIris") }.isFailure)
+        assertTrue(runCatching { store.shop(a,Op.BUY,"feltRuby") }.isFailure)
+        assertEquals("backRuby",store.wallet(a).back)
+        assertEquals(60,store.wallet(a).coins)
+        store.shop(a,Op.WEAR,"back")
+        assertEquals("",store.wallet(a).back)
+        assertEquals("👑",store.wallet(a).wearing)
         people.drop(1).forEach { store.community(it,a,Command(Op.REPORT,value=ArenaWire.reasons.first())) }
         assertTrue(store.allowed(a.id))
         ds.connection.use { it.write("update reports set confirmed=true") }
@@ -426,6 +481,233 @@ class PostgresIntegrationTest {
     }
 
     private fun ArenaService.Client.snapshot() = requireNotNull(previous)
+
+    @Test fun equippedSkinsReachEveryPlayerAndSurviveReconnect() {
+        val users=repo()
+        val store=ArenaStore(ds)
+        val arena=ArenaService(store,users) { 0L }
+        val host=ArenaService.Client(users.create("host","host","hash",false)!!)
+        val friend=ArenaService.Client(users.create("friend","friend","hash",false)!!)
+        repeat(21) { store.shop(host.user,Op.DAILY,"",today().minusDays(20L-it)) }
+        arena.open(host)
+        arena.open(friend)
+        for(item in listOf("feltRuby","backIris","🌿","trimIce","clapFire","decoStar","rareNova","winxGold")) arena.command(host,Command(Op.BUY,value=item))
+        val mine=store.ranking(host.user,Command(Op.RANK,GameKind.UNO))
+        assertEquals("🌿host",mine.table.mine?.name)
+        assertEquals("rareNova",mine.table.mine?.avatar)
+        arena.command(host,Command(Op.HOST,GameKind.UNO,2))
+        val room=host.snapshot().queue!!.room
+        arena.command(friend,Command(Op.JOIN,value=room))
+        fun checkOwner(client:ArenaService.Client) {
+            val owner=client.snapshot().match!!.players.single { it.username=="host" }
+            assertEquals("feltRuby",owner.felt)
+            assertEquals("backIris",owner.back)
+            assertEquals("trimIce",owner.trim)
+            assertEquals("rareNova",owner.avatar)
+            assertEquals("winxGold",owner.winx)
+            assertEquals("🌿",owner.frame)
+        }
+        checkOwner(host)
+        checkOwner(friend)
+        arena.close(friend)
+        val back=ArenaService.Client(friend.user)
+        arena.open(back)
+        checkOwner(back)
+        val match=requireNotNull(host.previous?.match)
+        arena.command(host,Command(Op.RESIGN,id=match.id))
+        val proposed=Command(Op.REMATCH,id=match.id,value="DOOZ-1")
+        arena.command(host,proposed)
+        assertEquals("DOOZ-1",back.snapshot().match!!.result!!.proposal)
+        arena.command(back,proposed)
+        assertEquals(GameKind.DOOZ,host.snapshot().match!!.game)
+    }
+
+    @Test fun observersNeedUnanimousConsentAndReceiveNoSeat() {
+        val users=repo()
+        val arena=ArenaService(ArenaStore(ds),users){1000L}
+        val (a,b,visitor)=List(3){ ArenaService.Client(users.create("watch$it","watch$it","hash",false)!!) }
+        listOf(a,b,visitor).forEach(arena::open)
+        arena.command(a,Command(Op.FRIEND,target="watch2"))
+        arena.command(visitor,Command(Op.ACCEPT,target="watch0"))
+        arena.command(a,Command(Op.HOST,turnSeconds=45))
+        val room=a.snapshot().queue!!
+        assertEquals(29,room.qr.size)
+        arena.command(b,Command(Op.JOIN,value=room.room))
+        val game=a.snapshot().match!!
+        assertEquals(45,game.seconds)
+        val toggle=Command(Op.CONTROL,id=game.id,value="spectate")
+        arena.command(a,toggle)
+        arena.command(visitor,Command(Op.WATCH,target="watch0"))
+        assertTrue(visitor.snapshot().watching.isEmpty())
+        arena.command(b,toggle)
+        arena.command(visitor,Command(Op.WATCH,target="watch0"))
+        val view=visitor.snapshot()
+        assertTrue(view.watching.isNotEmpty())
+        assertNull(view.match)
+        arena.command(b,toggle)
+        assertTrue(visitor.snapshot().watching.isEmpty())
+        arena.command(a,Command(Op.PRIVACY,value="hide"))
+        assertEquals("آفلاین",visitor.snapshot().contacts.friends.single().status)
+    }
+
+    @Test fun manyTablesRestartAndSettleOnce() {
+        val users=repo()
+        val store=ArenaStore(ds)
+        val arena=ArenaService(store,users){0L}
+        val tables=List(16) { i ->
+            List(2){j->ArenaService.Client(users.create("load${i}_$j","test","hash",false)!!)}
+        }
+        tables.flatten().forEach(arena::open)
+        val workers=java.util.concurrent.Executors.newFixedThreadPool(4)
+        try {
+            tables.map { players->workers.submit {
+                val (a,b)=players
+                arena.command(a,Command(Op.HOST,GameKind.UNO,2))
+                arena.command(b,Command(Op.JOIN,value=a.snapshot().queue!!.room))
+            }}.forEach { it.get() }
+        }finally{workers.shutdownNow()}
+        val before=tables.flatten().associate { it.id to it.snapshot().match!! }
+        assertEquals(16,before.values.map { it.id }.distinct().size)
+        val next=ArenaService(store,users){100000L}
+        next.restore()
+        for(pair in tables){
+            val peers=pair.map { ArenaService.Client(it.user) }
+            peers.forEach(next::open)
+            peers.forEach { p->
+                val expected=before.getValue(p.id)
+                val view=p.snapshot().match!!
+                assertEquals(expected.id,view.id)
+                assertEquals(expected.scene,view.scene)
+            }
+            val a=peers.first()
+            val resign=Command(Op.RESIGN,id=a.snapshot().match!!.id)
+            next.command(a,resign)
+            next.command(a,resign)
+        }
+        next.shutdown()
+        assertEquals(16,ds.tx {rows("select count(*) from arena_matches"){it.getInt(1)}.single()})
+        assertEquals(0,ds.tx {rows("select count(*) from live_arena"){it.getInt(1)}.single()})
+    }
+
+    @Test fun staleWriterCannotCheckpointOrAward() {
+        repo()
+        val epoch=java.util.UUID.randomUUID()
+        ds.tx { write("insert into arena_epoch(id) values(?)",epoch) }
+        val store=ArenaStore(ds,epoch)
+        store.authoritative { write("update arena_epoch set id=?",java.util.UUID.randomUUID()) }
+        val error=runCatching { store.authoritative { error("stale writer reached mutation") } }.exceptionOrNull()
+        assertTrue(error is java.sql.SQLException)
+    }
+
+    @Test fun cupOnlyAdvancesFromItsVerifiedMatches() {
+        val users=repo()
+        val store=ArenaStore(ds)
+        val arena=ArenaService(store,users){1000L}
+        val all=List(4) { ArenaService.Client(users.create("cup$it","cup$it","hash",false)!!) }
+        all.forEach(arena::open)
+        val host=all.first()
+        all.drop(1).forEach {
+            arena.command(host,Command(Op.FRIEND,target=it.user.username))
+            arena.command(it,Command(Op.ACCEPT,target=host.user.username))
+            arena.command(host,Command(Op.GROUP,target=it.user.username,value="add"))
+            arena.command(it,Command(Op.CUP,value="accept"))
+        }
+        arena.command(host,Command(Op.CUP,value="DOOZ"))
+        val first=requireNotNull(store.cup(host.id))
+        fun playRound(cup:Cup) {
+            for(pair in cup.current.chunked(2)){
+                val (a,b)=pair.map { name->all.single { it.user.username==name } }
+                arena.command(a,Command(Op.CUP,value="ready"))
+                arena.command(b,Command(Op.CUP,value="ready"))
+                val id=a.snapshot().match!!.id
+                arena.command(a,Command(Op.RESIGN,id=id))
+                listOf(a,b).forEach { arena.command(it,Command(Op.LEAVE,id=id)) }
+                assertEquals(cup.id,store.cup(b.id)!!.id)
+            }
+        }
+        playRound(first)
+        val final=store.cup(host.id)!!
+        assertEquals(2,final.current.size)
+        playRound(final)
+        val champion=store.cup(host.id)!!
+        assertTrue(champion.done)
+        assertEquals(first.current.last(),champion.current.single())
+        all.forEach { assertEquals(champion,store.cup(it.id)) }
+    }
+
+    @Test fun restartRestoresRoomThenRestoresTheSameMatch() {
+        val users=repo()
+        var t=0L
+        fun service()=ArenaService(ArenaStore(ds),users){t}
+        val host=users.create("host","host","hash",false)!!
+        val peer=users.create("peer","peer","hash",false)!!
+        val first=service()
+        val h=ArenaService.Client(host)
+        first.open(h)
+        first.command(h,Command(Op.HOST))
+        val room=h.snapshot().queue!!.room
+        first.shutdown()
+        t=500000
+        val second=service()
+        second.restore()
+        val a=ArenaService.Client(host)
+        val b=ArenaService.Client(peer)
+        second.open(a)
+        assertEquals(room,a.snapshot().queue!!.room)
+        second.open(b)
+        second.command(b,Command(Op.JOIN,value=room))
+        val before=a.snapshot().match!!
+        second.command(a,Command(Op.CONTROL,id=before.id,value="pause"))
+        assertTrue("yes" in b.snapshot().match!!.controls)
+        second.command(b,Command(Op.CONTROL,id=before.id,value="yes"))
+        assertTrue(a.snapshot().match!!.holding)
+        t+=42000
+        second.command(a,Command(Op.CONTROL,id=before.id,value="resume"))
+        assertEquals(before.seconds,a.snapshot().match!!.seconds)
+        second.command(a,Command(Op.CONTROL,id=before.id,value="cover"))
+        second.command(b,Command(Op.CONTROL,id=before.id,value="yes"))
+        assertTrue("return" in a.snapshot().match!!.controls)
+        second.command(a,Command(Op.CONTROL,id=before.id,value="return"))
+        second.shutdown()
+        t+=700000
+        val third=service()
+        third.restore()
+        val c=ArenaService.Client(host)
+        third.open(c)
+        assertNotNull(c.snapshot().match!!.paused)
+        third.open(ArenaService.Client(peer))
+        val after=c.snapshot().match!!
+        assertEquals(before.id,after.id)
+        assertEquals(before.scene,after.scene)
+        assertEquals(before.seconds,after.seconds)
+        assertEquals(null,after.paused)
+    }
+
+    @Test fun onlyExplicitlyListedRoomsAreDiscoverableAndBlocksApply() {
+        val users=repo()
+        val arena=ArenaService(ArenaStore(ds),users) { 0L }
+        val host=ArenaService.Client(users.create("host","host","hash",false)!!)
+        val friend=ArenaService.Client(users.create("friend","friend","hash",false)!!)
+        val other=ArenaService.Client(users.create("other","other","hash",false)!!)
+        listOf(host,friend,other).forEach(arena::open)
+        fun rooms(c:ArenaService.Client):List<Invite>{
+            arena.command(c,Command(Op.OPEN))
+            return c.snapshot().publicTables
+        }
+        arena.command(host,Command(Op.HOST))
+        assertTrue(rooms(friend).isEmpty())
+        arena.command(host,Command(Op.CANCEL))
+        arena.command(host,Command(Op.BLOCK,target="other"))
+        arena.command(host,Command(Op.HOST,listed=true))
+        val code=rooms(friend).single().code
+        assertTrue(rooms(other).isEmpty())
+        arena.command(friend,Command(Op.JOIN,value=code))
+        assertNotNull(host.snapshot().match)
+        assertEquals("1",arena.activity()["activeTables"])
+        assertEquals("2",arena.activity()["playingUsers"])
+        assertEquals("0",arena.activity()["waitingUsers"])
+        assertTrue(rooms(other).isEmpty())
+    }
 
     @Test fun inviteWithoutCodeThenChatRejoinAndRejectStaleAction() {
         val users = repo()
@@ -440,6 +722,9 @@ class PostgresIntegrationTest {
         assertEquals("alex",b.snapshot().contacts.requests.single().username)
         arena.command(b,Command(Op.ACCEPT,target="alex"))
         assertEquals("آنلاین",a.snapshot().contacts.friends.single().status)
+        arena.command(a,Command(Op.GROUP,target="bob",value="add"))
+        assertTrue(a.snapshot().contacts.friends.single().grouped)
+        assertFalse(b.snapshot().contacts.friends.single().grouped)
         arena.command(a,Command(Op.HOST,GameKind.LUDO))
         arena.command(a,Command(Op.INVITE,target="bob"))
         val invite = b.snapshot().invitations.single()

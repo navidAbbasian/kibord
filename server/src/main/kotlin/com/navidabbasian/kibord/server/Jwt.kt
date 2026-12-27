@@ -16,6 +16,7 @@ class JwtService(private val config: ServerConfig) {
         return JWT.create()
             .withIssuer(config.jwtIssuer)
             .withSubject(user.id.toString())
+            .withClaim("version",user.authVersion)
             .withClaim("un", user.username)
             .withClaim("guest", user.isGuest)
             .withIssuedAt(Date(now))

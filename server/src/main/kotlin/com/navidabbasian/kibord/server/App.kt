@@ -28,6 +28,9 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
+import io.ktor.server.response.header
+import com.navidabbasian.kibord.protocol.RecoveryRequest
+import com.navidabbasian.kibord.protocol.RecoveryResult
 import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
@@ -55,7 +58,7 @@ class Deps(
     val users: UserRepository,
     val jwt: JwtService = JwtService(config),
     val authLimiter: RateLimiter = RateLimiter(limit = 10, windowMs = 60_000),
-    val guestLimiter: RateLimiter = RateLimiter(limit = 5, windowMs = 60_000),
+    val guestLimiter: RateLimiter = RateLimiter(limit = 15, windowMs = 60_000),
     val dooz: DoozService = DoozService(MemoryDoozStore()),
     val arena: ArenaService? = null,
     val deleteLimiter: RateLimiter = RateLimiter(4, 60_000),
@@ -81,6 +84,18 @@ private fun RoutingCall.clientIp(): String =
 internal suspend fun RoutingCall.fail(status: HttpStatusCode, code: String, message: String) =
     respond(status, ErrorResponse(error = message, code = code))
 
+internal suspend fun Deps.validUser(token:String?):User? {
+    val claims=token?.let { runCatching { jwt.verifier.verify(it) }.getOrNull() } ?: return null
+    return validAccount(claims.subject,claims.getClaim("version").asInt())
+}
+
+private suspend fun Deps.validAccount(subject:String?,version:Int?):User? {
+    val id=runCatching { UUID.fromString(subject) }.getOrNull() ?: return null
+    return withContext(Dispatchers.IO) { users.findById(id) }?.takeIf { it.authVersion==(version ?: 0) }
+}
+
+private fun recoveryDigest(code:String)=java.security.MessageDigest.getInstance("SHA-256").digest(code.toByteArray())
+
 fun Application.module(deps: Deps) {
     install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true; encodeDefaults = true }) }
     install(CallLogging)
@@ -100,21 +115,23 @@ fun Application.module(deps: Deps) {
             authHeader { call ->
                 val request = call.request
                 val path = request.local.uri.substringBefore('?')
-                val webWrite = path == "/api/v1/content/suggestions" || path.startsWith("/api/v1/me/avatar/")
+                val webWrite = path == "/api/v1/identity" || path == "/api/v1/me/recovery" || path == "/api/v1/content/personal" || path == "/api/v1/content/suggestions" || path.startsWith("/api/v1/me/avatar/")
                 if (webWrite && request.local.method == io.ktor.http.HttpMethod.Post && request.headers["X-KiBord-Web"] == "1") {
                     if (call.webOrigin()) call.browserToken()?.let { io.ktor.http.auth.HttpAuthHeader.Single("Bearer",it) } else null
                 } else request.headers["Authorization"]?.let { io.ktor.http.auth.parseAuthorizationHeader(it) }
             }
             verifier(deps.jwt.verifier)
-            validate { cred -> if (runCatching { UUID.fromString(cred.payload.subject) }.isSuccess) JWTPrincipal(cred.payload) else null }
+            validate { cred -> deps.validAccount(cred.payload.subject,cred.payload.getClaim("version").asInt())?.let { JWTPrincipal(cred.payload) } }
             challenge { _, _ -> call.respond(HttpStatusCode.Unauthorized, ErrorResponse("ورود لازم است", "unauthorized")) }
         }
     }
 
+    val identityRooms=IdentityRooms()
     val timer = launch(Dispatchers.IO) {
         while (isActive) {
             delay(500)
             try {
+                identityRooms.clean()
                 deps.dooz.tick()
                 deps.arena?.tick()
             } catch (e: SQLException) {
@@ -125,7 +142,7 @@ fun Application.module(deps: Deps) {
             }
         }
     }
-    monitor.subscribe(ApplicationStopping) { timer.cancel() }
+    monitor.subscribe(ApplicationStopping) { timer.cancel(); deps.arena?.shutdown() }
 
     routing {
         webApp(deps)
@@ -135,7 +152,7 @@ fun Application.module(deps: Deps) {
                 if (db) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable,
                 mapOf(
                     "arena" to if (deps.arena == null) "0" else "2",
-                    "avatars" to "1", "turns" to "2", "collection" to "2", "unoPenalty" to "1",
+                    "release" to "1.7.0", "avatars" to "1", "turns" to "2", "collection" to "2", "unoPenalty" to "1",
                     "modernCards" to if (deps.arena == null) "0" else "1",
                     "unoModes" to if (deps.arena == null) "0" else "2",
                     "variants" to if (deps.arena == null) "0" else "1",
@@ -144,7 +161,7 @@ fun Application.module(deps: Deps) {
                     "status" to if (db) "ok" else "degraded",
                     "db" to db.toString(),
                     "online" to deps.connections.count().toString(),
-                ),
+                ) + deps.arena?.activity().orEmpty(),
             )
         }
 
@@ -174,6 +191,21 @@ fun Application.module(deps: Deps) {
                         deps.users.register(username, Validation.displayName(req.displayName, username), hash,guest)
                     } ?: return@post call.fail(HttpStatusCode.Conflict, "taken", "این یوزرنیم قبلاً گرفته شده")
                     call.signedIn(deps,user,HttpStatusCode.Created)
+                }
+
+                post("/recover") {
+                    if(!deps.authLimiter.allow("recover:"+call.clientIp()))return@post call.respond(HttpStatusCode.TooManyRequests)
+                    val users=deps.users as? PgUserRepository ?: return@post call.respond(HttpStatusCode.NotFound)
+                    val req=call.receive<RecoveryRequest>()
+                    Validation.password(req.password)?.let { return@post call.fail(HttpStatusCode.BadRequest,"bad_password",it) }
+                    val name=Validation.normalizeUsername(req.username)
+                    if(!req.code.matches(Regex("[a-f0-9]{32}")) || Validation.username(name)!=null)
+                        return@post call.fail(HttpStatusCode.BadRequest,"invalid","نام یا کد بازیابی معتبر نیست")
+                    val hash=withContext(Dispatchers.Default){PasswordHasher.hash(req.password)}
+                    val id=withContext(Dispatchers.IO){users.resetPassword(name,recoveryDigest(req.code),hash)}
+                        ?:return@post call.fail(HttpStatusCode.BadRequest,"invalid","نام یا کد بازیابی معتبر نیست")
+                    deps.connections.revoke(id)
+                    call.respond(RecoveryResult())
                 }
 
                 post("/login") {
@@ -206,6 +238,35 @@ fun Application.module(deps: Deps) {
             authenticate("auth") {
                 avatarRoutes(deps)
                 bankSuggestions(deps)
+                post("/identity") {
+                    val id=UUID.fromString(call.principal<JWTPrincipal>()!!.subject)
+                    if(!deps.moves.allow(id.toString()))return@post call.respond(HttpStatusCode.TooManyRequests)
+                    val player=withContext(Dispatchers.IO){deps.users.findById(id)}
+                        ?: return@post call.respond(HttpStatusCode.Unauthorized)
+                    if(deps.arena?.allowed(id)==false)return@post call.respond(HttpStatusCode.Forbidden)
+                    val action=call.receive<IdentityAction>()
+                    val result=try{identityRooms.act(player,action)}catch(_:IllegalArgumentException){
+                        return@post call.fail(HttpStatusCode.Conflict,"room","اتاق یا مرحله تغییر کرده. کد میز رو بررسی کن.")
+                    }
+                    call.response.headers.append("Cache-Control","private, no-store")
+                    call.respond(result)
+                }
+                post("/me/recovery") {
+                    val id=UUID.fromString(call.principal<JWTPrincipal>()!!.subject)
+                    if(!deps.authLimiter.allow("recovery:$id"))return@post call.respond(HttpStatusCode.TooManyRequests)
+                    val users=deps.users as? PgUserRepository ?: return@post call.respond(HttpStatusCode.NotFound)
+                    val req=call.receive<RecoveryRequest>()
+                    val name=call.principal<JWTPrincipal>()!!.payload.getClaim("un").asString()
+                    val account=withContext(Dispatchers.IO){users.findByUsername(name)}
+                    val stored=account?.passwordHash ?: return@post call.respond(HttpStatusCode.Forbidden)
+                    if(account.user.id!=id || !withContext(Dispatchers.Default){PasswordHasher.verify(req.password,stored)})
+                        return@post call.fail(HttpStatusCode.Forbidden,"invalid","رمز فعلی درست نیست")
+                    val code=java.util.HexFormat.of().formatHex(ByteArray(16).also(guestRandom::nextBytes))
+                    if(!withContext(Dispatchers.IO){users.prepareRecovery(account.user,recoveryDigest(code))})
+                        return@post call.respond(HttpStatusCode.Conflict)
+                    call.response.header("Cache-Control","no-store")
+                    call.respond(RecoveryResult(code))
+                }
                 get("/me") {
                     val id = UUID.fromString(call.principal<JWTPrincipal>()!!.subject)
                     val user = withContext(Dispatchers.IO) { deps.users.findById(id) }
@@ -221,8 +282,7 @@ fun Application.module(deps: Deps) {
                 val token = if(web) {
                     if(call.webOrigin()) call.browserToken() else null
                 } else call.request.headers["Authorization"]?.removePrefix("Bearer ")?.trim()
-                val id = token?.let(deps.jwt::userIdOf)
-                val user = id?.let { withContext(Dispatchers.IO) { deps.users.findById(it) } }
+                val user = deps.validUser(token)
                 if (user == null) {
                     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized"))
                     return@webSocket
@@ -276,10 +336,7 @@ fun Application.module(deps: Deps) {
         webSocket("/ws/v1") {
             val token = call.request.headers["Authorization"]?.removePrefix("Bearer ")?.trim()
                 ?: call.request.queryParameters["token"]
-            val userId = token?.let(deps.jwt::userIdOf)
-            val user = userId?.let { id -> withContext(Dispatchers.IO) {
-                if (deps.arena?.allowed(id) == false) null else deps.users.findById(id)
-            } }
+            val user = deps.validUser(token)?.takeUnless { withContext(Dispatchers.IO) { deps.arena?.allowed(it.id)==false } }
             if (user == null) {
                 close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized"))
                 return@webSocket

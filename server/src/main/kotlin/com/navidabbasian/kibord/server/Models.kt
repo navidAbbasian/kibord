@@ -10,6 +10,7 @@ data class User(
     val displayName: String,
     val isGuest: Boolean,
     val avatar: String = "",
+    val authVersion:Int = 0,
 )
 
 /** کاربر + هش رمز (فقط برای ورود) */

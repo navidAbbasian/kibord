@@ -152,12 +152,14 @@ internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:
                         val edge=if(end) small*2+12.dp else layout.sideWidth.dp
                         val dy=(maxHeight/maxOf(sides,3))*row
                         val shape=RoundedCornerShape(12.dp)
+                        val trim=LocalMarks.current.getOrNull(seat)
                         val highlight=hovering==seat || motion?.to==seat && !flying
                         Column(Modifier.align(align).offset(y=dy)
                             .padding(if(end) PaddingValues(vertical=4.dp) else PaddingValues(horizontal=4.dp))
                             .width(edge)
                             .background(if(current) FeltGold else FeltInk.copy(.91f),shape)
-                            .border(if(highlight) 3.dp else 1.dp,if(highlight) Color.Cyan else if(current) FeltCream else FeltMuted.copy(.46f),shape)
+                            .border(if(highlight) 3.dp else if(trim!=null) 2.dp else 1.dp,
+                                if(highlight) Color.Cyan else trim ?: if(current) FeltCream else FeltMuted.copy(.46f),shape)
                             .padding(vertical=3.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                             DeskText(names[seat],11,if(current) FeltInk else FeltCream)
                             val face=if(flying && motion?.to==seat) before.shown[seat] else game.shown[seat]

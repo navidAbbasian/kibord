@@ -550,7 +550,7 @@ html[data-tone] .home dialog:has(.tableSetup) button.chosen{color:white;backgrou
 .swatch.feltYalda,.desk [data-felt=feltYalda]:before{background:radial-gradient(#cd6549,#882037,#35112c)}
 .backSpring,[data-back=backSpring]{--ink:#146d58}
 .backYalda,[data-back=backYalda]{--ink:#bd3f2a}
-.swatch.backSpring,.swatch.backYalda,.desk [data-back=backSpring] .back,.desk [data-back=backYalda] .back,.swatch.backRuby,.swatch.backIris,.desk [data-back=backRuby] .back,.desk [data-back=backIris] .back,.felt[data-back=backRuby] .back,.felt[data-back=backIris] .back{background:repeating-linear-gradient(45deg,transparent 0 5px,#ffffff20 5px 6px),repeating-linear-gradient(-45deg,var(--ink) 0 5px,#ffffff30 5px 6px),var(--ink)}
+.paper.flying.back:is([data-back=backSpring],[data-back=backYalda],[data-back=backRuby],[data-back=backIris]),.swatch.backSpring,.swatch.backYalda,.desk [data-back=backSpring] .back,.desk [data-back=backYalda] .back,.swatch.backRuby,.swatch.backIris,.desk [data-back=backRuby] .back,.desk [data-back=backIris] .back,.felt[data-back=backRuby] .back,.felt[data-back=backIris] .back{background:repeating-linear-gradient(45deg,transparent 0 5px,#ffffff20 5px 6px),repeating-linear-gradient(-45deg,var(--ink) 0 5px,#ffffff30 5px 6px),var(--ink)}
 
 html[data-light-desk="1"] .desk .felt::before,html[data-light-desk="1"] .desk .paper{box-shadow:none;filter:none}
 html[data-light-desk="1"] .desk .chair{backdrop-filter:none}
@@ -562,6 +562,7 @@ html[data-fast-lift="1"] .desk .held{transition-duration:95ms}
 [data-trim=trimAmber],.swatch.trimAmber{--trim:#ed9229}
 [data-trim=trimIce],.swatch.trimIce{--trim:#279bdc}
 .swatch:is(.trimAmber,.trimIce){background:var(--trim);border-radius:50%}
+.desk .fine .stack[data-trim^=trim]{outline:2px solid var(--trim);outline-offset:-2px}
 .desk .chair[data-trim^=trim] img{outline:2px solid var(--trim);outline-offset:-2px}
 .gridGame .board i[data-trim^=trim]{color:var(--trim)}
 .gridGame .board .victory[data-trim^=trim]{stroke:var(--trim)}

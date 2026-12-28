@@ -246,7 +246,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       const i=(j+(m.shared?0:m.seat))%n
       const pos=j===0?'south':j<=sides?'west':j<n-sides?'north':'east'
       const top=f.drawn&&f.turn===i?f.drawn:null
-      return '<div data-back="'+esc(m.players[i]?.back||'')+'" class="stack '+pos+(m.turn===i?' active':'')+'" data-seat="'+i+'"><b>'+name(i)+'</b><div>'+
+      return '<div data-trim="'+esc(m.players[i]?.trim||'')+'" data-back="'+esc(m.players[i]?.back||'')+'" class="stack '+pos+(m.turn===i?' active':'')+'" data-seat="'+i+'"><b>'+name(i)+'</b><div>'+
         (enabled&&f.turn===i&&!f.drawn?act('draw',card(),'deck'):'<span class="deck">'+card()+(top?'<span class="reveal">'+card(top)+'</span>':'')+'</span>')+
         act('put'+i,f.shown[i]?card(f.shown[i]):'＋','slot')+'</div></div>'
     }).join('')
@@ -378,7 +378,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       const index=Number(key.slice(4))
       if(index===selected)return choose(index)
       selected=index
-      root.querySelectorAll('.rack button').forEach((el,i)=>el.classList.toggle('picked',el.dataset.action==='desk:hand'+index))
+      root.querySelectorAll('.rack button').forEach(el=>lift(el,el.dataset.action==='desk:hand'+index))
     }else if(key.startsWith('give')){
       const dest=key.slice(4)
       const choices=legal(hand[selected]).filter(x=>x.key.split(':')[1]===dest)
@@ -402,6 +402,9 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     const width=r=>Math.min(60,r.width||60)
     const start=fine&&!c?30:width(a),end=shrink?20:fine&&!c?30:width(b)
     el.style.setProperty('--w',start+'px')
+    const origin=from.closest?.('[data-back]')
+    el.dataset.back=origin?.dataset.back??m.players[displayedSeat]?.back??''
+    document.body.append(el)
     const back=flip?el.cloneNode(false):null
     if(back){
       wrap.innerHTML=card()
@@ -445,7 +448,8 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       else if(t.card)fly(source?.querySelector('.deck'),source?.querySelector('.reveal')||source?.querySelector('.deck'),t.card,0,750,true)
     }
     const held=[...root.querySelectorAll('.held')]
-    const deal=(!old||old.aces||old.breakMillis&&!m.breakMillis&&hand.length>old.scene.cards.length)
+    const priorHand=old?.scene.seven?.hand||(old?.scene.colors?.length?old.scene.colors:old?.scene.cards)||[]
+    const deal=!old||old.aces||Boolean(s.khaj&&old.breakMillis&&!m.breakMillis&&hand.length>priorHand.length)
     const stock=root.querySelector('.stock .paper')||mid
     const discard=root.querySelector('.discard .paper:last-child')
     const last=old?.scene.seven?.top||old?.scene.top
@@ -468,9 +472,8 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
         for(let i=0;i<3;i++)fly(stock,seatEl(seat),null,delay+i*130+seat*31,290,false,true)
       })
     }
-    if(previous.length&&!s.played.length&&old?.scene.played.length){
-      previous.forEach(({box,c},i)=>fly(box,seatEl(m.turn),c,25*i,330,false,true))
-    }
+    const collecting=previous.length&&!s.played.length&&old?.scene.played.length
+    if(collecting)previous.forEach(({box,c})=>fly(box,seatEl(m.turn),c,0,330,false,true))
     if(!old||old.aces||old.seq===m.seq||m.result)return
     const g=s.seven?.gift,x=s.hokm?.exchange
     if(g&&g.id!==old.scene.seven?.gift?.id)fly(seatEl(g.from),seatEl(g.to),[g.to,g.from].includes(m.seat)?g.card:null,360,990)
@@ -479,7 +482,13 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       fly(a,b,x.gave,0,800);fly(b,a,x.took,800,800)
       if([a,b].includes(seatEl(m.seat)))notify('وصول طلب · '+name(s.hokm.seats[x.collector])+' و '+name(s.hokm.seats[x.debtor]))
     }
-    if(s.hokm?.draft?.picked!=null)fly(mid,seatEl(s.hokm.seats[s.hokm.draft.picked]),s.hokm.draft.received)
+    if(s.hokm?.draft?.picked!=null&&old.scene.hokm?.draft?.picked==null){
+      const pick=s.hokm.seats[s.hokm.draft.picked]
+      const mine=pick===m.seat
+      const c=mine?s.hokm.draft.received:null
+      const target=c&&root.querySelector('[data-action="desk:hand'+hand.findIndex(h=>id(h)===id(c))+'"]')
+      fly(mid,target||seatEl(pick),c,170,570,!!c)
+    }
     if(s.unoPenalty){
       const p=s.unoPenalty,mine=p.seat===m.seat
       for(let i=0;i<p.count;i++){
@@ -491,7 +500,39 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     const before=old.scene.top||old.scene.seven?.top||old.scene.khaj?.last
     if(top&&(!before||id(top)!==id(before)))fly(dropped||seatEl(old.turn),root.querySelector('.discard')||mid,top,0,dropped?175:310,old.turn!==m.seat)
     else if(s.played.length&&s.played.length!==old.scene.played.length)fly(dropped||seatEl(old.turn),root.querySelector('[data-play="'+(s.played.length-1)+'"]')||mid,s.played.at(-1),0,dropped?175:310)
-    else if((s.top||s.seven)&&!g&&!s.unoPenalty)fly(stock,seatEl(old.turn))
+    if(deal||!old||(!s.top&&!s.seven)||s.unoPenalty||g)return
+    if(m.variant==='SEVEN_ZERO'&&top?.kind==='NUMBER'&&top.number===0&&(!before||id(top)!==id(before))){
+      const step=s.text.includes('↺')?-1:1
+      m.players.forEach((_,i)=>fly(seatEl(i),seatEl((i+step+m.players.length)%m.players.length),null,230,570))
+      return
+    }
+    const debt=old.scene.seven?.debt||0
+    if(debt&&!s.seven?.debt&&old.turn!==m.seat){
+      for(let i=0;i<debt;i++)fly(stock,seatEl(old.turn),null,i*115,510)
+      return
+    }
+    const added=hand.filter(c=>!priorHand.some(h=>id(h)===id(c))).slice(-12)
+    added.forEach((c,i)=>fly(stock,root.querySelector('[data-action="desk:hand'+hand.indexOf(c)+'"]')||seatEl(m.seat),c,55*i,410,true))
+    if(!added.length&&old.turn!==m.seat&&top&&before&&id(top)===id(before)&&!old.breakMillis&&!m.breakMillis)
+      fly(stock,seatEl(old.turn),null,0,335)
+  }
+  // Same damped spring used by TouchCard. CSS handles the independent tilt.
+  function lift(button,picked){
+    if(button.classList.contains('picked')===picked)return
+    const before=new DOMMatrixReadOnly(getComputedStyle(button).transform).m42
+    button.classList.toggle('picked',picked)
+    button.setAttribute('aria-pressed',String(picked))
+    button.liftAnimation?.cancel()
+    if(document.documentElement.dataset.reduceMotion==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    const end=picked?-13:Number(button.dataset.rest)
+    const w=Math.sqrt(document.documentElement.dataset.fastLift==='1'?1200:650)
+    const z=.68,d=w*Math.sqrt(1-z*z)
+    const frames=Array.from({length:25},(_,i)=>{
+      const t=i/60
+      const decay=Math.exp(-z*w*t)*(Math.cos(d*t)+z*w/d*Math.sin(d*t))
+      return {transform:'translateY('+(end+(before-end)*decay)+'px)'}
+    })
+    button.liftAnimation=button.animate(frames,{duration:400})
   }
   function rack(){
     if(!hand.length)return ''
@@ -595,6 +636,18 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       (report?'<article class="handReport">'+(s.khaj?'<div class="scoreFan">'+card()+card()+card({rank:'SEVEN',suit:'CLUBS'})+'</div><h2>پایان دست '+fa(Math.max(1,s.khaj.round-1))+'</h2>':'')+report+'</article>':'')+
       (m.result?'':(isBoard?boards.layout(m):(f?fineTable(f):table())+'<div class="controls">'+controls()+'</div>'+rack())+
         '<div class="bottom">'+(m.offline?'':act('chat',esc(m.chat.at(-1)||'یه چیزی بگو…'),'plain'))+btn('resign',m.offline?'پایان بازی':'تسلیم','plain')+'</div>')+'</section>'
+    const rows=el.querySelectorAll('.spread')
+    for(const row of rows){
+      const buttons=[...row.querySelectorAll('.held')]
+      buttons.forEach((button,i)=>{
+        const offset=rows.length===1?i-(buttons.length-1)/2:0
+        button.dataset.rest=String(offset*offset*.68)
+        button.style.setProperty('--rest',button.dataset.rest+'px')
+        button.style.setProperty('--tilt',offset*1.6+'deg')
+        button.setAttribute('aria-pressed',String(button.classList.contains('picked')))
+        button.classList.toggle('dim',enabled&&!button.classList.contains('legal')&&!arranging)
+      })
+    }
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
     const panel=el.querySelector('.controls')
     if(!reduced&&panel&&m.game==='SHELEM'&&previousPanel?.textContent!==panel.textContent){
@@ -686,7 +739,10 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     if(!drag.el&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<10)return
     if(!drag.el){
       root.querySelector('.pot')?.classList.add('drop')
-      drag.el=drag.source.querySelector('.paper:last-child,.reveal .paper').cloneNode(true)
+      drag.face=drag.source.querySelector('.reveal .paper')||drag.source.querySelector('.paper:last-child')
+      if(!drag.face){drag=null;return}
+      drag.el=drag.face.cloneNode(true)
+      drag.face.style.visibility='hidden'
       drag.el.classList.add('flying')
       document.body.append(drag.el)
     }
@@ -705,10 +761,16 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     if(!d?.el)return
     root.querySelector('.pot')?.classList.remove('drop')
     root.querySelector('.slot.hovering')?.classList.remove('hovering')
+    const rect=d.el.getBoundingClientRect()
+    d.face.style.removeProperty('visibility')
     d.el.remove()
-    if(e.type==='pointercancel'||!enabled||lastTurn!==d.turn)return
+    if(!enabled||lastTurn!==d.turn)return
+    if(e.type==='pointercancel'){
+      if(!s.fineTable)fly(rect,d.source,hand[+d.source.dataset.action.slice(9)],0,210)
+      return
+    }
     document.addEventListener('click',ev=>ev.stopImmediatePropagation(),{capture:true,once:true,signal:clickGuard()})
-    release={id:m.id,seq:m.seq,time:performance.now(),rect:{left:e.clientX,top:e.clientY,width:0,height:0}}
+    release={id:m.id,seq:m.seq,time:performance.now(),rect}
     const dest=document.elementFromPoint(e.clientX,e.clientY)
     if(s.fineTable){
       const slot=dest?.closest('.slot')
@@ -717,6 +779,9 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     }else if(dest?.closest('.felt')){
       selected=Number(d.source.dataset.action.slice(9))
       choose(selected)
+    }else{
+      release=null
+      fly(rect,d.source,hand[+d.source.dataset.action.slice(9)],0,210)
     }
   }
   function clickGuard(){

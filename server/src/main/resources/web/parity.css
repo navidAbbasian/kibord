@@ -672,3 +672,58 @@ html[data-tone] .home dialog[data-panel=modes] [data-action=close]{position:abso
 .room:is(.room-SPY,.room-esm_famil_sorati) .countGrid{width:min(100%,246px);gap:12px}
 .tableSetup[data-cover=JARIME] .setupLine .chips button{padding-inline:1px}
 .tableSetup[data-cover=JARIME] .setupLine .chips{display:flex;flex-wrap:wrap;gap:4px}
+
+/* Local and connected party rooms share Android's game colors. */
+.room-NAMES,.party.NAMES,.groupLobby.NAMES{--groupColor:#a67400;--groupText:#120f04}
+.room-MAFIA,.party.MAFIA,.groupLobby.MAFIA{--groupColor:#bf4929;--groupText:#fff}
+.room-INFILTRATOR,.party.INFILTRATOR,.groupLobby.INFILTRATOR{--groupColor:#3079ae;--groupText:#fff}
+.room-who_am_i,dialog[data-panel=identity]{--groupColor:#07847b;--groupText:white}
+:is(.room-NAMES,.room-MAFIA,.room-INFILTRATOR,.room-who_am_i) .roomBody button.primary,
+.party:is(.MAFIA,.INFILTRATOR,.NAMES) button.primary,
+html[data-tone] .home :is(.groupLobby,dialog[data-panel=identity]) button.gold{
+ background:var(--groupColor);color:var(--groupText)
+}
+.room-NAMES .letterBoard{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.room-NAMES .letterBoard button{background:var(--groupColor);color:var(--groupText);padding:4px;aspect-ratio:1;border-radius:13px;font-size:20px;min-height:44px}
+.room-NAMES .roomBody:has(.letterBoard) h2,.home .groupLobby h2{
+ width:fit-content;max-width:100%;margin:4px auto;padding:6px 12px;border-radius:12px;background:var(--groupColor);color:var(--groupText);font-size:21px
+}
+.home .groupLobby .chips{display:grid;gap:8px}
+.home .groupLobby .chips b{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:10px 14px;text-align:start;overflow-wrap:anywhere}
+.party .secretSeat{margin:8px 0;padding:12px;border-radius:22px;border:1px solid var(--line);background:var(--surface);text-align:center}
+.secretSeat summary{cursor:pointer;min-height:44px;line-height:44px;font-weight:bold;color:var(--primaryUi)}
+.secretSeat strong{display:block;color:var(--groupColor);font-size:clamp(25px,8vw,38px);overflow-wrap:anywhere}
+.secretSeat p{overflow-wrap:anywhere}
+.room:is(.room-INFILTRATOR,.room-MAFIA) .ticket{border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--groupColor);padding:26px 12px}
+.whoHero{font-size:48px;line-height:1.45;text-align:center}
+html[data-tone] .home dialog[data-panel=identity]{
+ width:min(100%,520px);height:100dvh;max-height:100dvh;max-width:100%;border-radius:0;margin:0 auto;
+ padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));text-align:center;overflow:auto
+}
+.home dialog[data-panel=identity]:before{display:none}
+.home dialog[data-panel=identity] h2{color:var(--groupColor)}
+.whoSeats{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;border:1px solid var(--line);padding:18px 10px;border-radius:22px}
+.whoSeats>div{display:grid;gap:4px;max-width:100%;overflow-wrap:anywhere}
+.whoSeats span{font-size:26px}
+.whoWrite{margin-top:clamp(0px,18svh,158px)}
+.home dialog .whoWrite label small{font-size:14px;font-weight:400}
+.home dialog .whoWrite [data-action=who-suggest]{color:var(--primaryUi)}
+.home dialog .whoWrite button:disabled{opacity:.45}
+html[data-tone=light] .home dialog[data-panel=identity]{background:#fffaf0}
+.home dialog .whoWrite label{display:grid;width:100%;grid-template-columns:minmax(0,1fr);text-align:center;color:var(--groupColor);font-weight:bold;font-size:20px}
+@media(prefers-reduced-motion:no-preference){
+ .secretSeat[open] strong,.whoWrite{animation:roomIn .26s cubic-bezier(.4,0,.2,1)}
+ html:is([data-style=classic],[data-style=retro]) .whoHero{animation:partyBob 3.2s linear infinite}
+}
+@keyframes partyBob{
+ 0%,100%{transform:rotate(5deg)}
+ 25%{transform:translateY(4px)}
+ 50%{transform:rotate(-5deg)}
+ 75%{transform:translateY(-4px)}
+}
+
+.room-NAMES .topicEntry,.party.NAMES .answers label{position:relative}
+.room-NAMES .topicEntry input,.party.NAMES .answers input{width:100%;padding-inline-start:61px;background:var(--surface)}
+.party.NAMES .answers span{inset-inline-start:58px}
+.topicInitial{position:absolute;inset-inline-start:7px;top:50%;transform:translateY(-50%);display:grid;place-items:center;
+ width:40px;height:40px;border-radius:11px;background:var(--groupColor);color:var(--groupText);font-weight:bold;font-style:normal;pointer-events:none}

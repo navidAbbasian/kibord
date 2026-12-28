@@ -13,8 +13,16 @@ export function partyDesk({avatar,btn,esc,fa,move,notify}){
       '<div class="participant'+(!m.result&&i===m.turn?' acting':'')+'">'+
       (p.avatar?avatar(p.avatar):'')+'<span><bdi>'+fa(i+1)+'</bdi> '+esc(p.frame)+
       '<bdi>'+esc(p.name)+'</bdi>'+(i===m.seat?' (تو)':'')+'</span></div>').join('')
+    const privateSeat=!m.result&&['MAFIA','INFILTRATOR'].includes(m.game)
+    const [role,...rest]=s.text.split('\n')
+    const word=m.game==='INFILTRATOR'
+    const [label,...extra]=role.split(' · ')
+    const secret=word?extra.join(' · '):label
+    const hint=word?'شاید کلمهٔ بقیه همین باشه، شاید هم تو نفوذی باشی.':extra.join(' · ')
+    const card=privateSeat?'<details class="secretSeat"><summary>'+(word?'واژهٔ تو':'نقش تو')+' · فقط خودت ببین 🤫</summary>'+
+      '<strong>'+fa(secret)+'</strong><p>'+fa(hint)+'</p></details>':''
     return '<article class="partyPanel"><div class="people">'+people+'</div>'+
-      '<div class="brief">'+fa(s.text)+'</div>'+
+      card+'<div class="brief">'+fa(privateSeat?rest.join('\n'):s.text)+'</div>'+
       (s.table.length?'<div class="discussion">'+fa(s.table.join('   ·   '))+'</div>':'')+'</article>'
   }
   function controls(m){
@@ -23,7 +31,7 @@ export function partyDesk({avatar,btn,esc,fa,move,notify}){
     if(s.inputs.length){
       const max=m.game==='NAMES'?24:30
       return '<form class="answers" autocomplete="off">'+s.inputs.map((label,i)=>
-        '<label><input placeholder=" " enterkeyhint="'+(i===s.inputs.length-1?'done':'next')+
+        '<label>'+(m.game==='NAMES'?'<i class="topicInitial" aria-hidden="true">'+esc(label.slice(0,1))+'</i>':'')+'<input placeholder=" " enterkeyhint="'+(i===s.inputs.length-1?'done':'next')+
         '" maxlength="'+max+'" spellcheck="false" autocorrect="off" autocomplete="off"><span>'+
         esc(label)+'</span></label>').join('')+
         '<button type="submit" class="primary">'+esc(s.moves[0].label)+'</button></form>'

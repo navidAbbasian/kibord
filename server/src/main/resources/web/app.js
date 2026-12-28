@@ -2,7 +2,7 @@ import {remember,stats as showStats,shareWin,slots,removeSlot} from './history.j
 import {tune,preferences,celebrate} from './feel.js'
 import {guides} from './guides.js'
 import {hub} from './hub.js'
-import {read,save,bankOwner} from './studio.js'
+import {read,save,bankOwner,sourceFor} from './studio.js'
 import {extras,tabs,catalog} from './catalog.js'
 import {rollNonce,verifyRoll} from './boards.js'
 let sentNonce=''
@@ -309,15 +309,30 @@ let identity=null,identityTimer,identityPending=false
 const identityInvite=(new URLSearchParams(location.search).get('who')||'').toUpperCase()
 function identityMenu(){
   const initial=valid(identityInvite)?identityInvite:''
-  modal('من کی‌ام؟ • چند گوشی','<p>با هم توی یک جمع بازی کنید. هر گوشی اینترنت می‌خواد و نیازی به وای‌فای مشترک نیست. اتاق بعد از یک ساعت بدون حرکت بسته می‌شه.</p>'+
+  modal('من کی‌ام؟ • چند گوشی','<div class="whoHero">🏷️</div><p>با هم توی یک جمع بازی کنید. هر گوشی اینترنت می‌خواد و نیازی به وای‌فای مشترک نیست. اتاق بعد از یک ساعت بدون حرکت بسته می‌شه.</p>'+
     '<input id="who-code" dir="ltr" maxlength="6" aria-label="کد اتاق" placeholder="ABCDEF" value="'+initial+'">'+btn('who-join','ورود به اتاق','gold')+
     btn('who-create','ساخت • ۱۰ سؤال')+btn('who-long','ساخت • ۲۰ سؤال'))
+  dialog.dataset.panel='identity'
 }
 async function identityMove(op){
   if(identityPending)return
   const previous=identity
   const code=document.getElementById('who-code')?.value.trim().toUpperCase()||previous?.code||''
   const word=document.getElementById('who-word')?.value.trim()||''
+  if(op==='suggest'){
+    const field=dialog.querySelector('#who-word')
+    if(!field)return
+    const before=field.value
+    try{
+      const data=await sourceFor('who_am_i')
+      const options=data.map(x=>x.word).filter(x=>x&&x.length<=30&&x!==before)
+      if(!field.isConnected||field.value!==before)return
+      if(!options.length)return notify('پیشنهاد تازه‌ای پیدا نشد')
+      field.value=options[Math.floor(Math.random()*options.length)]
+      field.dispatchEvent(new Event('input'))
+    }catch{notify('بانک کلمات در دسترس نیست')}
+    return
+  }
   if(op==='join'&&!valid(code))return notify('کد شش حرفی رو وارد کن')
   if(op==='word'&&!word)return notify('یه کلمه بنویس')
   if(op==='share'){
@@ -328,18 +343,25 @@ async function identityMove(op){
   clearTimeout(identityTimer)
   identityPending=true
   try{
-    const v=await request('identity',{op:op==='long'?'create':op,limit:op==='long'?20:10,code,word,round:previous?.round||0,remaining:previous?.remaining||0})
+    const v=await request('identity',{op:op==='long'?'create':op,limit:op==='long'?20:10,code,word:op==='word'?word:'',round:previous?.round||0,remaining:previous?.remaining||0})
     if(!dialog.open || identity!==previous || state.match)return
     identity=v
     if(op==='view'&&JSON.stringify(previous)===JSON.stringify(v))return
-    const names=v.names.map((n,i)=>'<p>'+esc(n)+' • '+fa(v.scores[i])+' امتیاز</p>').join('')
+    if(op==='view'&&previous?.phase==='write'&&v.phase==='write'&&v.target&&v.target===previous.target&&v.round===previous.round)return
+    const names='<div class="whoSeats">'+v.names.map((n,i)=>'<div><span>🏷️</span><b>'+esc(n)+'</b><small>'+fa(v.scores[i])+' امتیاز</small></div>').join('')+'</div>'
     const others=v.others.map(x=>'<p>'+esc(x)+'</p>').join('')
     const body=v.phase==='waiting'?names+btn('who-share','فرستادن لینک')+(v.host&&v.names.length>1?btn('who-start','شروع','gold'):'منتظر شروع بازی'):
-      v.phase==='write'?(v.target?'<label>برای '+esc(v.target)+' اسم بنویس<input id="who-word" maxlength="30"></label>'+btn('who-word','ثبت مخفیانه','gold'):'منتظر بقیه…'):
+      v.phase==='write'?(v.target?'<section class="whoWrite"><small>راند '+fa(v.round)+'</small><div class="whoHero">🤫</div><label>یواشکی برای '+esc(v.target)+' یه کلمه بنویس!<small>آدم معروف، شخصیت کارتونی یا هر اسمی که همه بشناسن</small><input id="who-word" autocomplete="off" placeholder="مثلاً فردوسی" maxlength="30"></label>'+btn('who-suggest','پیشنهاد از بانک محتوا','plain')+btn('who-word','فرستادم 🤐','gold')+'</section>':'منتظر بقیه…'):
       v.phase==='ask'?others+(v.answered?'منتظر بقیه…':'<p>هویت خودت رو با سؤال‌های بله یا نه پیدا کن. '+fa(v.remaining)+' سؤال باقی مونده.</p>'+btn('who-ask','یک سؤال پرسیدم')+btn('who-solved','حدس زدم','gold')+btn('who-pass','نمی‌دونم')):
       names+others+(v.host?btn('who-start','دور بعدی'):'')
     modal('من کی‌ام؟ • '+esc(v.code),body)
     dialog.dataset.panel='identity'
+    const input=dialog.querySelector('#who-word')
+    if(input){
+      const submit=dialog.querySelector('[data-action="who-word"]')
+      input.oninput=()=>{submit.disabled=!input.value.trim()}
+      input.oninput()
+    }
   }catch(e){if(op!=='view'||navigator.onLine)notify(e.message);if(op==='view'&&navigator.onLine)identity=null}
   finally{
     identityPending=false
@@ -377,7 +399,8 @@ function gameMenu(game){
 }
 function waiting(q){
   const teams=q.teamToken && q.host
-  return '<article><h2>'+title(q)+'</h2><p>'+goalLabel(q,q.goal)+' · '+fa(q.size)+' نفر · '+fa(q.elapsed)+' ثانیه</p>'+
+  const badge={MAFIA:'🌙',INFILTRATOR:'🥸',NAMES:'✍️'}[q.game]
+  return (badge?'<article class="groupLobby '+q.game+'"><div class="whoHero">'+badge+'</div><h2>لابی '+title(q):'<article><h2>'+title(q))+'</h2><p>'+goalLabel(q,q.goal)+' · '+fa(q.size)+' نفر · '+fa(q.elapsed)+' ثانیه</p>'+
     (responseMs!=null?'<small>پاسخ سرور • '+fa(responseMs)+' میلی‌ثانیه</small>':'')+
     (q.typicalWait!=null?'<p>انتظار معمول میزهای اخیر · '+fa(q.typicalWait)+' ثانیه</p>':'')+
     (q.listed?'<p>میز عمومی</p>':'')+

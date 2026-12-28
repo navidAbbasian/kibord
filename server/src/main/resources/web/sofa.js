@@ -653,7 +653,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     const alphabet=[...'ابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی'].filter(c=>c!=='‌')
     function choose(){
       page(()=>note('دور '+fa(round))+title(names[(round-1)%names.length]+'، حرف رو انتخاب کن')+
-        row(alphabet.map(c=>button(c,()=>{letter=c;forms=[];write(0)})).join(''))+
+        '<div class="letterBoard">'+alphabet.map(c=>button(c,()=>{letter=c;forms=[];write(0)})).join('')+'</div>'+
         note('موضوعات')+field('موضوع دلخواه')+row(source.map((x,i)=>'<label class="tag"><input type="checkbox" value="'+i+'" '+(i<6?'checked':'')+'>'+esc(x.word)+'</label>').join('')))
     }
     function write(i){
@@ -669,7 +669,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
           forms.push(values().map(t=>t.replaceAll('ي','ی').replaceAll('ك','ک').replace(/[‌ ]+/g,' ')))
           write(i+1)
         }
-        page(()=>timer+title('حرف «'+letter+'»')+columns.map(x=>field(esc(x))).join('')+go('استپ و ثبت پاسخ‌ها',save),true)
+        page(()=>timer+title('حرف «'+letter+'»')+columns.map(x=>'<div class="topicEntry"><i class="topicInitial" aria-hidden="true">'+esc(x.slice(0,1))+'</i>'+field(esc(x))+'</div>').join('')+go('استپ و ثبت پاسخ‌ها',save),true)
         clock(duration,save)
       })
     }

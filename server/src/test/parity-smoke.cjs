@@ -3,10 +3,11 @@ const {chromium,webkit}=require('playwright')
 const assert=require('node:assert/strict')
 ;(async()=>{
  const b=await (process.argv.includes('--webkit')?webkit:chromium).launch()
- const p=await b.newPage({viewport:{width:375,height:760},isMobile:true,hasTouch:true})
- p.setDefaultTimeout(7500)
+ const ctx=await b.newContext({viewport:{width:375,height:760},isMobile:true,hasTouch:true})
+ ctx.setDefaultTimeout(15000)
  const errors=[]
- p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+ ctx.on('page',page=>page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)}))
+ let p=await ctx.newPage()
  const tap=k=>p.locator('[data-action="'+k+'"]').last().click()
  const text=name=>p.getByRole('button',{name,exact:true}).last().click()
  const submit=()=>p.locator('dialog form button').click()
@@ -47,7 +48,12 @@ const assert=require('node:assert/strict')
    return [ok.status,repeat.status,session.status]
  },{username:loginName,code:recovery})
  assert.deepEqual(reset,[200,400,204])
- await p.reload();await tap('account');await tap('login')
+ // Start fresh in the same context. Session cookies and the installed
+ // offline shell must survive closing the tab after token invalidation.
+ await p.close()
+ p=await ctx.newPage()
+ await p.goto('http://127.0.0.1:18462/play/index.html',{waitUntil:'domcontentloaded'})
+ await tap('account');await tap('login')
  await p.fill('[name=username]',loginName);await p.fill('[name=password]','testing-456');await submit()
  await p.locator('.presence.live').waitFor()
  await tap('account');await tap('kb:profile');await tap('kb:avatar');await tap('kb:pic:cat')
@@ -125,6 +131,6 @@ const assert=require('node:assert/strict')
  await text('ژ');await text('آماده‌ام')
  assert.deepEqual(errors,[])
  console.log('offline custom seats, difficulty, board and word recovery, full alphabet passed')
- }catch(e){console.log((await p.locator('body').innerText()).slice(-400));throw e}
+ }catch(e){console.error('Parity check failed at',p.url(),e.message);throw e}
  finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

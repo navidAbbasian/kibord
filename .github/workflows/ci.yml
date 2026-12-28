@@ -47,7 +47,7 @@ jobs:
           APP_ENV: dev
           PORT: "18462"
         run: |
-          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright@1.56.1
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright@1.65.2
           "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium webkit
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           node server/src/test/card-faces.cjs

@@ -40,7 +40,9 @@ dependencies {
     testImplementation(libs.ktor.client.websockets)
 }
 
+val androidBuild = rootProject.file("app/build.gradle.kts")
 tasks.processResources {
+    inputs.file(androidBuild)
     // Stamp the packaged worker from the entire assembled web tree, including Android assets.
     doLast {
         val root = destinationDir.resolve("web")
@@ -51,6 +53,16 @@ tasks.processResources {
         check(declaration.findAll(template).count() == 1) { "Missing unique web cache version" }
         val normalized = template.replace(declaration, "const version='kibord-shell-0'")
         worker.writeText(normalized)
+        // Embed the loaded release in the module itself, even when served offline.
+        val android = androidBuild.readText()
+        val name = Regex("""(?m)^\s*versionName\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)" """.trimEnd()).find(android)!!.groupValues[1]
+        val code = Regex("""(?m)^\s*versionCode\s*=\s*(\d+)""").find(android)!!.groupValues[1]
+        val entry = root.resolve("app.js")
+        val marker = Regex("const webRelease='[0-9.]+', androidCode='[0-9]+', webBuild='[a-f0-9]+'")
+        val js = entry.readText()
+        check(marker.findAll(js).count()==1) { "Missing unique release marker" }
+        val module = js.replace(marker,"const webRelease='$name', androidCode='$code', webBuild='0'")
+        entry.writeText(module)
         val hash = MessageDigest.getInstance("SHA-256")
         root.walkTopDown().filter { it.isFile }.sortedBy { it.relativeTo(root).invariantSeparatorsPath }.forEach { file ->
             val relative = file.relativeTo(root).invariantSeparatorsPath
@@ -65,6 +77,8 @@ tasks.processResources {
             }
         }
         val stamp = hash.digest().take(10).joinToString("") { "%02x".format(it) }
+        entry.writeText(module.replace("webBuild='0'","webBuild='$stamp'"))
+        destinationDir.resolve("kibord-release.properties").writeText("name=$name\ncode=$code\nweb=$stamp\n")
         worker.writeText(normalized.replace(declaration, "const version='kibord-shell-$stamp'"))
     }
     from(rootProject.file("app/src/main/res/raw")) {

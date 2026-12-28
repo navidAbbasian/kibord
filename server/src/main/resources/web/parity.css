@@ -727,3 +727,8 @@ html[data-tone=light] .home dialog[data-panel=identity]{background:#fffaf0}
 .party.NAMES .answers span{inset-inline-start:58px}
 .topicInitial{position:absolute;inset-inline-start:7px;top:50%;transform:translateY(-50%);display:grid;place-items:center;
  width:40px;height:40px;border-radius:11px;background:var(--groupColor);color:var(--groupText);font-weight:bold;font-style:normal;pointer-events:none}
+
+.versions p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+.versions bdi,.versions code{direction:ltr;unicode-bidi:isolate;color:var(--uiInk);user-select:text}
+.versions .syncState{padding:14px;background:var(--tint);border-radius:16px}
+.versions .syncState[data-synced=false]{border:1px solid var(--primaryUi)}

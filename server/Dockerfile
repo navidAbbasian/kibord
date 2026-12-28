@@ -11,6 +11,7 @@ WORKDIR /src
 COPY gradlew gradle.properties ./
 COPY gradle ./gradle
 COPY settings.gradle.kts build.gradle.kts ./
+COPY app/build.gradle.kts ./app/build.gradle.kts
 COPY engine ./engine
 COPY protocol ./protocol
 COPY server ./server

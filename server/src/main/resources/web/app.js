@@ -6,6 +6,7 @@ import {read,save,bankOwner,sourceFor} from './studio.js'
 import {extras,tabs,catalog} from './catalog.js'
 import {rollNonce,verifyRoll} from './boards.js'
 let sentNonce=''
+const webRelease='0.0.0', androidCode='0', webBuild='0'
 import {cardDesk} from './cards.js'
 const main=document.querySelector('main'), dialog=document.querySelector('dialog'), toast=document.querySelector('#toast')
 // Keep text faces playable on a slow connection or failed sprite download.
@@ -507,12 +508,40 @@ function draw(){
   }
 }
 
+async function showVersions(){
+  modal('نسخهٔ وب و اندروید','<section class="versions">'+
+    '<p>وب در حال اجرا <bdi>'+webRelease+'</bdi></p><p>شناسهٔ بیلد وب <code>'+webBuild+'</code></p>'+
+    '<p class="androidRelease">اندروید مرجع این بیلد <bdi>'+webRelease+' ('+androidCode+')</bdi></p>'+
+    '<p class="syncState" role="status">بررسی نسخهٔ سرور…</p>'+
+    '<small>شمارهٔ اندروید از پروژه خوانده می‌شود. برای مقایسه با گوشی خودت، شمارهٔ نسخهٔ نصب‌شده رو از اطلاعات برنامه وارد کن.</small>'+
+    '<input aria-label="نسخهٔ نصب‌شدهٔ اندروید" placeholder="مثلاً 1.7.4" dir="ltr" maxlength="24" autocomplete="off">'+
+    '<p class="compareResult" aria-live="polite"></p>'+btn('versions','بررسی دوباره','plain')+'</section>')
+  const box=dialog.querySelector('.versions'),input=box.querySelector('input'),status=box.querySelector('.syncState')
+  input.oninput=()=>{
+    const version=input.value.trim().replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replaceAll('٫','.')
+    box.querySelector('.compareResult').textContent=!version?'':!/^\d+\.\d+\.\d+$/.test(version)?'شمارهٔ سه‌بخشی رو وارد کن':version===webRelease?'شمارهٔ نسخهٔ گوشی و وب یکسانه':'شمارهٔ نسخهٔ گوشی و وب فرق داره'
+  }
+  try{
+    const response=await fetch('/health',{cache:'no-store'})
+    if(!response.ok)throw Error()
+    const live=await response.json()
+    if(!dialog.open||!box.isConnected)return
+    if(!live.webBuild||!live.release||!live.androidCode)throw Error()
+    box.querySelector('.androidRelease').innerHTML='اندروید مرجع سرور <bdi>'+esc(live.release)+' ('+esc(live.androidCode)+')</bdi>'
+    status.dataset.synced=String(live.webBuild===webBuild&&live.release===webRelease&&live.androidCode===androidCode)
+    status.textContent=live.release!==webRelease||live.androidCode!==androidCode?'انتشار اندروید و وب فعلی متفاوته':live.webBuild!==webBuild?'شمارهٔ انتشار یکیه، ولی بیلد وب روی سرور فرق داره':'شمارهٔ انتشار یکیه و وب به‌روزه'
+    if(status.dataset.synced==='false'){
+      status.insertAdjacentHTML('beforeend','<br>بیلد روی سرور <code>'+esc(live.webBuild)+'</code>')
+      navigator.serviceWorker?.getRegistration().then(reg=>reg?.update()).catch(()=>{})
+    }
+  }catch{status.textContent='ارتباط با سرور برقرار نشد. وضعیت به‌روز بودن مشخص نیست.'}
+}
 function account(){
   modal(user?esc((state.wallet?.wearing||'')+user.displayName):'ورود به بازی',
     (!user?btn('guest','ادامه به‌عنوان مهمان','gold'):'<p>'+fa(Object.values(state.ratings??{}).reduce((sum,r)=>sum+r.games,0))+' بازی · '+fa(state.wallet?.coins??0)+' سکه</p>')+
     (user?.isGuest?'<p>برای حفظ دسترسی به حساب مهمان، قبل از خروج یا پاک کردن داده‌های مرورگر حساب بساز.</p>':'')+
     (!user||user.isGuest?btn('login','ورود با حساب قبلی')+btn('register','ساخت حساب'):'')+
-    (user&&!user.isGuest?btn('recoveryKey','ساخت کد بازیابی'):'')+btn('kb:profile','حساب من · مدیریت آواتار')+(user?btn('kb:career','کارنامه'):'')+btn('kb:ranks','رتبه‌بندی')+(user&&!user.isGuest?btn('kb:shop','فروشگاه'):'')+btn('kb:teams','تیم‌کشی')+btn('kb:cup','جام دوستان')+btn('kb:banks','بانک محتوا')+btn('kb:guide','راهنمای بازی‌ها')+btn('preferences','تنظیمات')+(user?btn('logout','خروج از حساب'):''))
+    (user&&!user.isGuest?btn('recoveryKey','ساخت کد بازیابی'):'')+btn('kb:profile','حساب من · مدیریت آواتار')+(user?btn('kb:career','کارنامه'):'')+btn('kb:ranks','رتبه‌بندی')+(user&&!user.isGuest?btn('kb:shop','فروشگاه'):'')+btn('kb:teams','تیم‌کشی')+btn('kb:cup','جام دوستان')+btn('kb:banks','بانک محتوا')+btn('kb:guide','راهنمای بازی‌ها')+btn('preferences','تنظیمات')+btn('versions','نسخهٔ وب و اندروید · <bdi>'+webRelease+'</bdi>')+(user?btn('logout','خروج از حساب'):''))
 }
 // Keep local defaults separate from queue sizes and explicit group filters.
 function openLocal(next){
@@ -682,6 +711,7 @@ async function action(key){
   }
   if(key==='group')return modal('چند نفرید؟','<form data-kind="group"><input type="number" value="'+(group||4)+'" min="2" max="99" name="count" required><select name="where"><option value="here">کنار هم</option><option value="away" '+(away?'selected':'')+'>از راه دور</option></select><button class="gold">پیدا کردن بازی</button></form>'+btn('resetGroup','حذف فیلتر جمع'))
   if(key==='resetGroup'){group=0;away=false;dialog.close();return draw()}
+  if(key==='versions')return showVersions()
   if(key==='preferences')return preferences(modal,btn)
   if(key==='feedback'){const text=dialog.querySelector('#feedback').value;if(text)return (navigator.share?navigator.share({text}):navigator.clipboard.writeText(text)).catch(()=>notify('ارسال لغو شد'))}
   if(key.startsWith('tab-')){
@@ -832,6 +862,7 @@ async function boot(){
   if(user){afterLogin=invite?'join':valid(identityInvite)||identityInvite==='NEW'?'who':'';connect()}
   else if(valid(identityInvite)||identityInvite==='NEW')action('who')
   else if(invite)action('join')
+  if(new URLSearchParams(location.search).get('version')==='1'&&!invite&&!identityInvite&&!state.match&&!state.queue)showVersions()
 }
 boot()
 if('serviceWorker' in navigator){

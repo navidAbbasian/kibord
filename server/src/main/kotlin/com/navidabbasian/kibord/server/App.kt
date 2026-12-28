@@ -145,6 +145,9 @@ fun Application.module(deps: Deps) {
     }
     monitor.subscribe(ApplicationStopping) { timer.cancel(); deps.arena?.shutdown() }
 
+    val releaseInfo = java.util.Properties().apply {
+        checkNotNull(Deps::class.java.getResourceAsStream("/kibord-release.properties")).use { load(it) }
+    }
     routing {
         webApp(deps)
         get("/health") {
@@ -154,7 +157,9 @@ fun Application.module(deps: Deps) {
                 mapOf(
                     "arena" to if (deps.arena == null) "0" else "2",
                     "rolloutCheck" to deps.rolloutCheck,
-                    "release" to "1.7.4", "avatars" to "1", "turns" to "2", "collection" to "2", "unoPenalty" to "1",
+                    "release" to releaseInfo.getProperty("name"),
+                    "androidCode" to releaseInfo.getProperty("code"),
+                    "webBuild" to releaseInfo.getProperty("web"), "avatars" to "1", "turns" to "2", "collection" to "2", "unoPenalty" to "1",
                     "modernCards" to if (deps.arena == null) "0" else "1",
                     "unoModes" to if (deps.arena == null) "0" else "2",
                     "variants" to if (deps.arena == null) "0" else "1",

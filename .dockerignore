@@ -4,6 +4,7 @@
 .git
 .idea
 app/**
+!app/build.gradle.kts
 !app/src/main/assets/*.json
 !app/src/main/res/raw/*.wav
 !app/src/main/res/raw/*.mp3

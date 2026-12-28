@@ -32,7 +32,12 @@ const assert=require('node:assert/strict')
    if(process.env.ONLY&&!process.env.ONLY.split(' ').includes(game))continue
    await tap('select-'+game)
    if(await p.locator('[data-action=practice]').count()){
-     await tap('practice');await tap('startPractice')
+     await tap('practice')
+     if(game==='BACKGAMMON'){
+       assert.equal(await p.locator('.boardChoice').count(),4)
+       await tap('variant-DEFAULT')
+     }
+     await tap('startPractice')
      await p.locator('.desk,.board').waitFor()
      await p.waitForTimeout(900)
      if(game==='JARIME'){
@@ -69,6 +74,7 @@ const assert=require('node:assert/strict')
      await tap('phone')
      await p.locator('.setupIntro').waitFor()
      if(await p.locator('.countGrid').count())await p.locator('.countGrid button').first().click()
+     for(let i=0;i<3&&await p.locator('.advance').isVisible();i++)await p.locator('.advance').click()
      await text('بزن بریم!')
      await p.waitForTimeout(300)
      if(game==='MAFIA'){await text('نمایش نقش');await fits('.ticket')}

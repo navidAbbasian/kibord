@@ -12,7 +12,11 @@ const assert=require('node:assert/strict')
  await p.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:90000})
  await p.context().setOffline(true)
  for(let n=2;n<=10;n++){
-  await tap('select-JARIME');await tap('phone');await tap('size-'+n)
+  await tap('select-JARIME');await tap('phone')
+  for(let size=4;size!==n;){
+   size+=Math.sign(n-size)
+   await tap('size-'+size)
+  }
   await tap('goal'+(n===4?1:n===6?2:n===10?3:4));await tap('startPhone')
   await p.locator('.fine').waitFor()
   for(const [width,height] of [[320,568],[375,760],[430,932]]){

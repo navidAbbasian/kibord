@@ -25,7 +25,25 @@ const assert=require('node:assert/strict')
    if(process.env.ONLY&&!process.env.ONLY.split(' ').includes(game))continue
    await tap('select-'+game)
    if(await p.locator('[data-action=practice]').count()){
-     await tap('practice');await tap('startPractice')
+     await tap('practice')
+     if(game==='UNO'){
+       assert.ok(await p.locator('[data-action="size-4"].chosen').isVisible())
+       assert.ok(await p.locator('[data-action="goal200"].chosen').isVisible())
+     }
+     if(['HAFT','JARIME'].includes(game)){
+       assert.equal(await p.locator('.seatCounter b').innerText(),'۴ نفر')
+       assert.ok(await p.locator('.quickRules h4').count()>2)
+     }
+     if(game==='BACKGAMMON'){
+       assert.equal(await p.locator('.boardChoice').count(),4)
+       for(const variant of ['DUTCH','HYPER','IRANI']){
+         await tap('variant-'+variant)
+         assert.ok(await p.locator('[data-action=startPractice]').isVisible())
+         await tap('boardVariants')
+       }
+       await tap('variant-DEFAULT')
+     }
+     await tap('startPractice')
      await p.locator('.desk,.board').waitFor()
      if(game==='LUDO')await tap('desk:board-roll')
      if(game==='DOOZ'){await tap('cell0');await p.waitForFunction(()=>document.querySelectorAll('.board i').length===2)}
@@ -37,11 +55,24 @@ const assert=require('node:assert/strict')
      await tap('phone')
      await p.locator('.setupIntro').waitFor()
      if(await p.locator('.countGrid').count())await p.locator('.countGrid button').first().click()
+     assert.ok(await p.locator('.setupIntro h2').isVisible(),game+' setup title')
+     if(game==='dor'){
+       await p.locator('.setupOption').nth(1).click()
+       await p.locator('.advance').click()
+       await p.locator('.entries input').first().fill('آبی')
+       await p.locator('.editCount').click()
+       assert.equal(await p.locator('.setupOption').nth(1).getAttribute('aria-pressed'),'true')
+       await p.locator('.advance').click()
+       assert.equal(await p.locator('.entries input').first().inputValue(),'آبی')
+     }
+     for(let i=0;i<3&&await p.locator('.advance').isVisible();i++)await p.locator('.advance').click()
      await text('بزن بریم!')
      await p.waitForTimeout(300)
      await shot('off'+game)
      if(['taboo','proverb','forehead'].includes(game)){
-       await text('شروع نوبت');await text(game==='taboo'?'درست گفت! ✅':game==='proverb'?'کامل کرد! ✅':'درست');await text('پایان نوبت');await text('ثبت امتیاز')
+       await text('شروع نوبت')
+       if(game!=='forehead')assert.equal(await p.locator('.dial .sweep').evaluate(el=>getComputedStyle(el).transitionDuration),'0.3s')
+       await text(game==='taboo'?'درست گفت! ✅':game==='proverb'?'کامل کرد! ✅':'درست');await text('پایان نوبت');await text('ثبت امتیاز')
      }
      if(game==='kalamz'){await text('نوشتن کلمه‌ها');await text('پیشنهاد از بانک');await text('ثبت و ادامه')}
      if(game==='esm_ramz'){assert.equal(await p.locator('.cipher').count(),0);await text('نمایش نقشه');await text('پنهان کردن نقشه');await text('پایان نوبت')}

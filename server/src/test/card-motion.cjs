@@ -28,7 +28,7 @@ const assert=require('node:assert/strict')
    }
   })
   await p.goto('http://127.0.0.1:18462/play/')
-  await tap('select-JARIME');await tap('phone');await tap('size-4');await tap('goal1');await tap('startPhone')
+  await tap('select-JARIME');await tap('phone');assert.equal(await p.locator('.seatCounter b').innerText(),'۴ نفر');await tap('goal1');await tap('startPhone')
   await tap('desk:draw')
   await p.waitForFunction(()=>window.samples.length>0)
   const draw=await p.evaluate(()=>window.samples.at(-1))

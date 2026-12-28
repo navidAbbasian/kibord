@@ -280,6 +280,20 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       forward.hidden=first||last
       next.hidden=!last
       picker.replaceChildren()
+      if(id==='sedasazi'&&panel==='timer'){
+        headingEl.textContent='چند راند؟'
+        intro.querySelector('.floatIcon').textContent='🔁'
+        intro.querySelector('p').textContent='در هر راند، هر تیم یک اجرا دارد'
+        const select=body.querySelector('select[name=rounds]')
+        for(const [n,title] of [[3,'کوتاه'],[5,'متوسط'],[7,'طولانی']]){
+          const choice=control('setupOption','',()=>{
+            select.value=String(n)
+            next.click()
+          })
+          choice.innerHTML='<b>'+fa(n)+'</b>'+title+'<br>'+fa(n*2)+' اجرا'
+          picker.append(choice)
+        }
+      }
       for(const label of labels){
         const select=label.querySelector('select')
         const key=select.name

@@ -771,3 +771,19 @@ html[data-tone=light] .home dialog[data-panel=identity]{background:#fffaf0}
  html[data-style] .room .roomBody .floatIcon:not(.blast *){animation:roomBob 3.2s ease-in-out infinite}
  html[data-style=patogh] .room .roomBody .floatIcon:not(.blast *){animation:none}
 }
+
+.aceRow{--w:min(15vw,64px)}
+.acePile{height:112px;display:grid;place-items:end center}
+.acePile .paper{grid-area:1/1}
+.acePile .back,.acePile .paper:not(:last-child){--w:min(14vw,60px)}
+.acePile .back{opacity:.55}
+.acePile .paper:not(:last-child):first-child{transform:translateY(-18px) rotate(-3deg)}
+.acePile .paper:not(:last-child):nth-child(2){transform:translateY(-12px)}
+.acePile .paper:not(:last-child):nth-child(3){transform:translateY(-6px) rotate(3deg)}
+.aceRow .crowned .paper:last-child{outline:2px solid #ffc653}
+.room-sedasazi .roomBody[data-step=timer] .setupPicker{grid-template-columns:repeat(3,1fr)}
+.room-sedasazi .roomBody[data-step=timer] .setupOption{display:block;background:#7845a7;color:white;padding:6px;aspect-ratio:1;border-radius:20px;line-height:1.35;font-size:13px}
+.room-sedasazi .setupOption b{display:block;font-size:28px}
+.room-sedasazi .roomBody[data-step=timer] h2{background:transparent;color:inherit;font-size:25px}
+.room-sedasazi .roomBody[data-step=timer] label{order:2}
+.room-sedasazi .roomBody[data-step=timer] :is(.primary,.editCount:last-child){order:3}

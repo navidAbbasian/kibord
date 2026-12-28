@@ -560,14 +560,26 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     const winner=m.aces.at(-1).index
     el.innerHTML='<section class="desk HOKM opening"><strong>👑</strong><h2>کی حاکم می‌شه؟</h2>'+
       '<small>کارت‌ها رو می‌کنیم · اولین آس، حاکم</small><div class="aceRow">'+
-      m.players.map((_,i)=>'<div>'+card()+'<b>'+name(i)+'</b></div>').join('')+
+      m.players.map((_,i)=>'<div><div class="acePile">'+card()+'</div><b>'+name(i)+'</b></div>').join('')+
       '</div><p role="status">داریم کارت می‌دیم…</p>'+btn('resign','پایان بازی','plain')+'</section>'
     const row=el.querySelector('.aceRow')
     m.aces.forEach((c,j)=>setTimeout(()=>{
       if(!row.isConnected)return
       const slot=row.children[c.index]
-      slot.firstElementChild.outerHTML=card(c)
-      slot.firstElementChild.animate([{transform:'rotateY(90deg)'},{transform:'rotateY(0deg)'}],165)
+      const pile=slot.firstElementChild
+      pile.querySelector('.back')?.remove()
+      if(pile.children.length===4)pile.firstElementChild.remove()
+      for(const previous of pile.children)previous.getAnimations().forEach(a=>a.cancel())
+      pile.insertAdjacentHTML('beforeend',card(c))
+      if(document.documentElement.dataset.reduceMotion!=='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        // Compose medium-bouncy spring, damping .5, stiffness 1500, initial scale .4.
+        const frames=Array.from({length:21},(_,i)=>{
+          const x=Math.sqrt(1500)*i/60,y=x*Math.sqrt(.75)
+          const scale=i===20?1:1-.6*Math.exp(-x/2)*(Math.cos(y)+Math.sin(y)/Math.sqrt(3))
+          return {opacity:Math.min(1,scale),transform:'scale('+scale+')'}
+        })
+        pile.lastElementChild.animate(frames,1000/3)
+      }
       if(c.rank==='ACE'){
         slot.classList.add('crowned')
         row.nextElementSibling.innerHTML=name(winner)+' آس آورد · حاکم شد 👑'

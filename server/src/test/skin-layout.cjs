@@ -19,7 +19,7 @@ const base='http://127.0.0.1:18462/play/'
    window.WebSocket=class extends W{
      set onmessage(fn){super.onmessage=e=>{
         const state=JSON.parse(e.data)
-        if(state.match)for(const player of state.match.players){player.felt='feltRuby';player.back='backIris';player.frame='🌿'}
+        if(state.match)for(const player of state.match.players){player.felt='feltRuby';player.back='backIris';player.trim='trimIce';player.frame='🌿'}
         fn({data:JSON.stringify(state)})
      }}
    }
@@ -55,6 +55,7 @@ const base='http://127.0.0.1:18462/play/'
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow '+key)
    const felt=p.locator('.desk [data-felt="feltRuby"]').first()
    await felt.waitFor({timeout:15000})
+   await p.locator('.desk [data-trim="trimIce"]').first().waitFor()
    const paint=await felt.evaluate(x=>getComputedStyle(x,'::before').backgroundImage)
    await shot(key)
    // Sample actual painted pixels, including overlapping layers. The felt should
@@ -77,6 +78,27 @@ const base='http://127.0.0.1:18462/play/'
    assert.ok(ratio>.015,key+' felt visibility '+ratio)
    assert.ok(paint.includes('166, 54, 89'),key+paint)
    assert.ok(await p.locator('.desk [data-back="backIris"]').count()>0)
+   // Exercise every stylesheet variant against the actual game markup, including
+   // the personal stock in Jarime and the shared stock in trick-taking games.
+   const testedStyles=await felt.evaluate(el=>{
+     const back=el.querySelector('[data-back] .back,.back')
+     if(!back)return []
+     const owner=back.closest('[data-back]')
+     if(!owner)return []
+     const old=[el.dataset.felt,owner.dataset.back]
+     try{
+       return ['Ruby','Iris','Spring','Yalda'].map(key=>{
+         el.dataset.felt='felt'+key
+         owner.dataset.back='back'+key
+         return [getComputedStyle(el,'::before').backgroundImage,getComputedStyle(back).background]
+       })
+     }finally{
+       el.dataset.felt=old[0]
+       owner.dataset.back=old[1]
+     }
+   })
+   assert.equal(new Set(testedStyles.map(x=>x[0])).size,4,key+' felt palette')
+   assert.equal(new Set(testedStyles.map(x=>x[1])).size,4,key+' card back palette')
    await tap('resign');await tap('confirm');await tap('leave')
    await wait(()=>!state.match)
    console.log(key,'passed')

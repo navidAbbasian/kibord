@@ -24,7 +24,7 @@ const assert=require('node:assert/strict')
     assert.match(a.user,/^social[0-9]+a$/)
     require('node:child_process').execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','-h',db.hostname,'-p',db.port,
       '-U',process.env.DB_USER,'-d',db.pathname.slice(1),'-c',
-      `insert into coin_ledger select id,'test','wardrobe',150,current_date from users where username='${a.user}'`],
+      `insert into coin_ledger select id,'test','wardrobe',3000,current_date from users where username='${a.user}'`],
       {env:{...process.env,PGPASSWORD:process.env.DB_PASSWORD}})
     await a.tapKey('account');await a.tapKey('logout')
     await a.locator('.presence.live').waitFor({state:'hidden'})
@@ -38,6 +38,19 @@ const assert=require('node:assert/strict')
       await a.locator('[data-action="kb:WEAR:"]').filter({hasText:'برداشتن نشان'}).waitFor()
       await a.locator('.badgeLine').filter({hasText:badge}).getByText('برداشتن نشان').waitFor()
     }
+    for(const item of ['🦊','⚡','👑','rareNova','clapFire','decoStar','winxGold','trimAmber','trimIce','feltRuby','backRuby','feltIris','backIris','feltSpring','backSpring','feltYalda','backYalda']){
+      a.once('dialog',d=>d.accept())
+      await a.tapKey('kb:BUY:'+item)
+      await a.locator('[data-action="kb:BUY:'+item+'"]').waitFor({state:'detached'})
+      const row=a.locator('.badgeLine').filter({has:a.locator('.swatch.'+(item.match(/^[a-z]/)?item:'none'))})
+      if(/^(felt|back|trim)/.test(item)){
+        await row.getByText('برداشتن',{exact:true}).waitFor()
+        const paint=await row.locator('.swatch').evaluate(el=>getComputedStyle(el).background)
+        assert.match(paint,/gradient|rgb\(/)
+      }
+    }
+    await a.tapKey('kb:WEAR:🎯')
+    await a.locator('.badgeLine').filter({hasText:'🎯'}).getByText('برداشتن نشان').waitFor()
     await a.tapKey('close')
     await a.reload({waitUntil:'domcontentloaded'})
     await a.locator('.presence.live').waitFor()

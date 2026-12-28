@@ -59,6 +59,9 @@ jobs:
           node server/src/test/parity-smoke.cjs
           node server/src/test/parity-smoke.cjs --webkit
           node server/src/test/friends-smoke.cjs
+          node server/src/test/card-motion.cjs
+          node server/src/test/card-motion.cjs --webkit
+          ONLY="BACKGAMMON LUDO" node server/src/test/board-smoke.cjs
           mkdir -p "$RUNNER_TEMP/compact"
           SHOTS="$RUNNER_TEMP/compact/" node server/src/test/game-menus.cjs --webkit
           SHOTS="$RUNNER_TEMP/compact/" node server/src/test/compact-layout.cjs

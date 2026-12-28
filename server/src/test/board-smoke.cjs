@@ -13,7 +13,30 @@ const base='http://127.0.0.1:18462/play/'
  p.on('websocket',ws=>ws.on('framereceived',({payload})=>{state=JSON.parse(payload);if(state.note)console.log(state.note)}))
  const tap=key=>p.locator('[data-action="'+key+'"]').last().click()
  const wait=async fn=>{for(let i=0;i<200;i++){if(fn())return;await p.waitForTimeout(100)}throw Error('timeout '+fn)}
+ const checkTrim=()=>p.waitForFunction(()=> {
+       const canvas=document.querySelector('.boardInput')
+       if(!canvas?.width||!canvas.height||!canvas.dataset.trim)return false
+       const rgb=canvas.dataset.trim==='trimIce'?[145,234,250]:[255,214,129]
+       const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data
+       let count=0
+       for(let i=0;i<pixels.length;i+=4){
+         if(Math.abs(pixels[i]-rgb[0])<8&&Math.abs(pixels[i+1]-rgb[1])<8&&Math.abs(pixels[i+2]-rgb[2])<8&&++count>=10)return true
+       }
+       return false
+     })
  const shot=async n=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+n+'.png',fullPage:true})}
+ await p.addInitScript(()=>{
+   const Native=window.WebSocket
+   window.WebSocket=class extends Native{
+     set onmessage(handler){
+       super.onmessage=event=>{
+         const next=JSON.parse(event.data),m=next.match
+         if(m)for(const player of m.players)player.trim=m.game==='LUDO'?'trimAmber':'trimIce'
+         handler({data:JSON.stringify(next)})
+       }
+     }
+   }
+ })
  await p.goto(base)
  await p.locator('.tile').first().waitFor()
  await shot('hub')
@@ -37,6 +60,7 @@ const base='http://127.0.0.1:18462/play/'
    assert(!state.match.ranked)
    if(boards.includes(x)){
      await p.locator('.boardInput').waitFor()
+     await checkTrim()
      if(!tested.has(game)){
        await shot(game)
        await wait(()=>state.match.turn===state.match.seat)
@@ -54,6 +78,7 @@ const base='http://127.0.0.1:18462/play/'
        }
        await p.reload()
        await p.locator('.boardInput').waitFor()
+       await checkTrim()
      }
    }
    tested.add(game)

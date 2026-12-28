@@ -3,6 +3,7 @@ const {webkit,chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 ;(async()=>{
+ assert.match(fs.readFileSync('server/build/resources/main/web/sw.js','utf8'),/const version='kibord-shell-[a-f0-9]{20}'/)
  const png='app/src/main/res/drawable-nodpi/card_faces.png'
  assert.deepEqual(fs.readFileSync(png),fs.readFileSync('server/build/resources/main/web/card_faces.png'))
  for(const engine of [webkit,chromium]){

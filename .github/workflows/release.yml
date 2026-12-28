@@ -60,6 +60,7 @@ jobs:
           "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium webkit
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           node server/src/test/card-faces.cjs
+          python3 server/src/test/standby.py
           server/build/install/server/bin/server &
           pid=$!
           trap 'kill "$pid" || true' EXIT
@@ -68,6 +69,7 @@ jobs:
           node server/src/test/parity-smoke.cjs --webkit
           node server/src/test/friends-smoke.cjs
           mkdir -p "$RUNNER_TEMP/compact"
+          SHOTS="$RUNNER_TEMP/compact/" node server/src/test/game-menus.cjs --webkit
           SHOTS="$RUNNER_TEMP/compact/" node server/src/test/compact-layout.cjs
           SHOTS="$RUNNER_TEMP/compact/skin-" node server/src/test/skin-layout.cjs
       - name: Save compact layout screenshots

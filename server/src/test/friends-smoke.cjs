@@ -17,6 +17,37 @@ const assert=require('node:assert/strict')
     return p
   }
   const a=await open('a'),c=await open('b')
+  // Only seed the isolated CI database, never accept a remote host.
+  if(process.env.KIBORD_LOCAL_ARENA==='true' && process.env.DB_URL){
+    const db=new URL(process.env.DB_URL.slice(5))
+    assert.equal(db.hostname,'127.0.0.1')
+    assert.match(a.user,/^social[0-9]+a$/)
+    require('node:child_process').execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','-h',db.hostname,'-p',db.port,
+      '-U',process.env.DB_USER,'-d',db.pathname.slice(1),'-c',
+      `insert into coin_ledger select id,'test','wardrobe',150,current_date from users where username='${a.user}'`],
+      {env:{...process.env,PGPASSWORD:process.env.DB_PASSWORD}})
+    await a.tapKey('account');await a.tapKey('logout')
+    await a.locator('.presence.live').waitFor({state:'hidden'})
+    await a.tapKey('account');await a.tapKey('login')
+    await a.fill('[name=username]',a.user);await a.fill('[name=password]','testing-123');await a.click('form button')
+    await a.locator('.presence.live').waitFor()
+    await a.tapKey('account');await a.tapKey('kb:shop')
+    for(const badge of ['🌿','🎯']){
+      a.once('dialog',d=>d.accept())
+      await a.tapKey('kb:BUY:'+badge)
+      await a.locator('[data-action="kb:WEAR:"]').filter({hasText:'برداشتن نشان'}).waitFor()
+      await a.locator('.badgeLine').filter({hasText:badge}).getByText('برداشتن نشان').waitFor()
+    }
+    await a.tapKey('close')
+    await a.reload({waitUntil:'domcontentloaded'})
+    await a.locator('.presence.live').waitFor()
+    await a.tapKey('account')
+    await a.locator('dialog').getByText(/🎯آزمون/).first().waitFor()
+    await a.tapKey('kb:ranks');await a.tapKey('kb:rank:overall')
+    await a.locator('.myRank').filter({hasText:'🎯آزمون'}).waitFor()
+    await a.tapKey('back')
+    console.log('badge switch, reconnect and unranked profile passed')
+  }
   await a.tapKey('select-who_am_i');await a.tapKey('who');await a.tapKey('who-create')
   await a.locator('[data-action=who-share]').waitFor()
   const pin=(await a.locator('dialog h2').innerText()).match(/[A-Z]{6}/)[0]
@@ -34,6 +65,8 @@ const assert=require('node:assert/strict')
   await a.tapKey('kb:FRIEND:'+c.user)
   await c.tapKey('kb:people');await c.tapKey('kb:ACCEPT:'+a.user)
   await c.locator('[data-action^="kb:BLOCK:"]').waitFor()
+  if(process.env.KIBORD_LOCAL_ARENA==='true' && process.env.DB_URL)
+    await c.locator('.contact').filter({hasText:'🎯آزمون'}).first().waitFor()
   await a.tapKey('kb:groupFriend:'+c.user)
   await a.locator('[data-action^="kb:ungroup:"]').waitFor()
   await a.tapKey('close');await c.tapKey('close')

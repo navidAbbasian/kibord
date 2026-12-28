@@ -10,7 +10,7 @@ const base='http://127.0.0.1:18462/play/'
  }
  try{
    for(let i=0;i<5;i++){
-     const p=await browsers[i%2].newPage({viewport:{width:375,height:760},isMobile:true,hasTouch:true})
+     const p=await browsers[i%2].newPage({viewport:process.env.PARITY_VIEW?{width:412,height:840}:{width:375,height:760},isMobile:true,hasTouch:true})
      p.setDefaultTimeout(7500)
      p.tapKey=k=>p.locator('[data-action="'+k+'"]').last().click()
      p.on('websocket',w=>w.on('framereceived',({payload})=>{p.state=JSON.parse(payload)}))
@@ -59,6 +59,17 @@ const base='http://127.0.0.1:18462/play/'
      const doctor=group.find(p=>role(p)==='پزشک')
      if(game==='MAFIA')assert(mafia&&doctor&&group.some(p=>role(p).startsWith('کارآگاه')))
      await host.locator('.participant').first().waitFor()
+     if(game==='MAFIA'||game==='INFILTRATOR'){
+       const secret=actor().locator('.secretSeat')
+       assert.equal(await secret.locator('strong').isVisible(),false)
+       await secret.locator('summary').click()
+       assert.ok(await secret.locator('strong').isVisible())
+       assert.ok(role(actor()).includes(await secret.locator('strong').innerText()))
+       await actor().waitForTimeout(320)
+       await shot(actor(),game+'Role')
+       await secret.locator('summary').click()
+       assert.equal(await secret.locator('strong').isVisible(),false)
+     }
      await shot(actor(),game)
      let step=0
      while(!view(host).result){
@@ -70,6 +81,7 @@ const base='http://127.0.0.1:18462/play/'
          const fields=p.locator('.answers input')
          await fields.first().waitFor()
          assert.equal(await fields.count(),s.inputs.length)
+         if(game==='NAMES')assert.equal(await p.locator('.topicInitial').count(),s.inputs.length)
          if(key==='submit'){
            const answer=s.text.match(/«(.)»/)[1]+'اب'
            if(seq===0){

@@ -482,6 +482,29 @@ class PostgresIntegrationTest {
 
     private fun ArenaService.Client.snapshot() = requireNotNull(previous)
 
+    @Test fun shopRolloutCanStopAndResumeWithoutRestartOrLostCoins() {
+        val users = repo()
+        val store = ArenaStore(ds)
+        var time = 0L
+        val arena = ArenaService(store, users) { time }
+        val host = ArenaService.Client(users.create("toggle", "toggle", "hash", false)!!)
+        repeat(3) { store.shop(host.user, Op.DAILY, "", today().minusDays(2L-it)) }
+        arena.open(host)
+        val before = store.wallet(host.user).coins
+        fun toggle(percent: Int) {
+            ds.tx { write("update feature_rollout set percent=? where feature='shop'",percent) }
+            time += 16000
+            arena.tick()
+            arena.command(host, Command(Op.BUY, value="🌿"))
+        }
+        toggle(0)
+        assertEquals(before, store.wallet(host.user).coins)
+        assertEquals("", store.wallet(host.user).wearing)
+        toggle(100)
+        assertEquals(before-25, store.wallet(host.user).coins)
+        assertEquals("🌿", store.wallet(host.user).wearing)
+    }
+
     @Test fun equippedSkinsReachEveryPlayerAndSurviveReconnect() {
         val users=repo()
         val store=ArenaStore(ds)

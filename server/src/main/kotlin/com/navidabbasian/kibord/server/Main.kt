@@ -31,13 +31,35 @@ fun main() {
     ds.use {
         // Keep a dedicated session for the single queue owner. Never return a locked session to the pool.
         java.sql.DriverManager.getConnection(config.dbUrl,config.dbUser,config.dbPassword).use { lease ->
-            check(lease.rows("select pg_try_advisory_lock(727275)") { it.getBoolean(1) }.single()){
-                "یک سرور میز از قبل فعال است"
+            val standby = System.getenv("KIBORD_STANDBY") == "true"
+            while (!lease.rows("select pg_try_advisory_lock(727275)") { it.getBoolean(1) }.single()) {
+                check(standby) { "یک سرور میز از قبل فعال است" }
+                // Do not open the listener or migrate until this instance owns the queue.
+                Thread.sleep(1000)
             }
             val deps = productionDeps(config,ds)
             log.info("سرور روی پورت {} بالا می‌آید", config.port)
             try {
-                embeddedServer(Netty, port = config.port, host = host) { module(deps) }.start(wait = true)
+                val engine = embeddedServer(Netty, port = config.port, host = host) { module(deps) }
+                val watchdog = kotlin.concurrent.thread(name = "arena-lease", isDaemon = true) {
+                    while (!Thread.currentThread().isInterrupted) {
+                        try {
+                            Thread.sleep(1000)
+                        } catch (_: InterruptedException) {
+                            return@thread
+                        }
+                        if (!runCatching { lease.isValid(3) }.getOrDefault(false)) {
+                            log.error("Arena lease lost, closing listener")
+                            engine.stop(0, 3000)
+                            return@thread
+                        }
+                    }
+                }
+                try {
+                    engine.start(wait = true)
+                } finally {
+                    watchdog.interrupt()
+                }
             } finally {
                 // Netty can release the waiting thread before ApplicationStopping runs.
                 // Flush under the same monitor while the lease and pool are still open.

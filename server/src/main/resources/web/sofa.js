@@ -120,6 +120,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     if(finish)tick()
   }
   function clock(n,done,each){
+    const wholeSeconds=['taboo','proverb','NAMES'].includes(id)
     let lastSecond=n
     clearInterval(interval)
     deadline=performance.now()+n*1000
@@ -132,7 +133,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
         const dial=t.closest('.dial')
         t.textContent=fa(Math.ceil(remaining))+(dial||screen.querySelector('.ring')?'':' ثانیه')
         t.classList.toggle('low',remaining<=(id==='kalamz'?10:5))
-        if(dial)dial.querySelector('.sweep').setAttribute('stroke-dashoffset',100*(1-remaining/n))
+        if(dial)dial.querySelector('.sweep').setAttribute('stroke-dashoffset',100*(1-(wholeSeconds?Math.ceil(remaining):remaining)/n))
       }
       if(bar){bar.max=n;bar.value=remaining}
       if(Math.ceil(remaining)!==lastSecond){lastSecond=Math.ceil(remaining);if(lastSecond<=5)sound('dor_countdown_beep.mp3',20)}
@@ -228,21 +229,80 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     }
     fields()
     const count=screen.querySelector('[name=count]')
-    if(!count)return
-    count.onchange=fields
-    if(!paired&&!['esm_famil_sorati','SPY','taboo','forehead','gandegoo'].includes(id))return
     const body=screen.querySelector('.roomBody')
+    const entry=body.querySelector('.entries')
+    const intro=body.querySelector('.setupIntro')
+    const headingEl=intro.querySelector('h2')
+    const next=body.querySelector('.primary')
+    // Keep controls in place: saved games replay their original field order.
+    const panels={
+      dor:['category','names','pro'],esm_famil_sorati:['category','names'],
+      forehead:['category','names','timer'],gandegoo:['pro','names'],
+      SPY:['seconds','names'],taboo:['timer','names'],kalamz:['names','words'],
+      proverb:['names','timer'],sedasazi:['names','timer'],esm_ramz:['names']
+    }[id]
+    if(count)count.onchange=fields
+    if(!panels)return
+    const defaultIcon=intro.querySelector('.floatIcon').textContent
+    const captions={names:paired?'تیم‌بندی':unit==='نفر'?'اسم بازیکن‌ها':'اسم تیم‌ها',
+      category:'دسته‌بندی',pro:'چطوری بازی کنیم؟',timer:'تنظیمات بازی',seconds:'چند دقیقه وقت؟',words:'تنظیمات بازی'}
+    const labels=[...body.querySelectorAll('label')]
+    const control=(cls,text,action)=>{
+      const el=document.createElement('button')
+      el.type='button';el.className=cls;el.textContent=text;el.onclick=action
+      return el
+    }
+    const picker=document.createElement('div')
+    picker.className='setupPicker'
+    const forward=control('advance primary','ادامه',()=>step(index+1))
+    next.before(picker,forward)
+    let index=-1
+    const back=control('editCount','برگشت',()=>step(index-1))
+    intro.before(back)
     const sizes=document.createElement('div')
-    sizes.className='countGrid'
-    const back=document.createElement('button')
-    back.type='button'
-    back.className='editCount'
-    function step(first){
+    if(count){sizes.className='countGrid';intro.after(sizes)}
+    function step(i){
+      index=i
+      const panel=panels[i]
+      const first=i<0,last=i===panels.length-1
+      body.dataset.step=panel||'count'
       body.classList.toggle('choosingCount',first)
       body.classList.toggle('editingTeams',!first)
-      screen.scrollTop=0
+      back.hidden=first||(!count&&i===0)
+      sizes.hidden=!first
+      headingEl.textContent=first||(!count&&i===0)||panel==='category'&&id==='forehead'?heading:captions[panel]
+      intro.querySelector('.floatIcon').textContent=({timer:'⏱️',seconds:'⏱️',pro:'🎛️'})[panel]||defaultIcon
+      if(panel==='names'&&paired)intro.querySelector('.floatIcon').textContent=''
+      intro.querySelector('p').textContent=first&&paired?'تیم‌های دو نفره، روبه‌روی هم بشینید.':
+        (first||(!count&&i===0))?help:''
+      if(panel==='category'&&id==='forehead')intro.querySelector('p').textContent='دستهٔ این دست رو انتخاب کن'
+      entry.hidden=panel!=='names'
+      forward.hidden=first||last
+      next.hidden=!last
+      picker.replaceChildren()
+      for(const label of labels){
+        const select=label.querySelector('select')
+        const key=select.name
+        const show=key===panel||(panel==='timer'&&['seconds','rounds'].includes(key))||(panel==='words'&&key==='seconds')
+        label.hidden=!show
+        if(!show||!['category','pro','seconds'].includes(panel))continue
+        label.hidden=true
+        for(const opt of select.options){
+          const prefix=panel==='category'?({'حیوانات':'🦁','غذا و خوراکی':'🍔','شغل‌ها':'👷','اشیای دور و بر':'🪑','جاها و مکان‌ها':'🏠','شخصیت و مشاهیر':'⭐','فیلم و کارتون':'🎬'})[opt.text]:''
+          const text=panel==='seconds'?fa(Number(opt.value)/60)+' دقیقه':(prefix?prefix+'  ':'')+opt.text
+          const item=control('setupOption',text,()=>{
+            select.value=opt.value
+            for(const b of picker.children)b.setAttribute('aria-pressed',String(b===item))
+          })
+          item.setAttribute('aria-pressed',String(opt.selected))
+          picker.append(item)
+        }
+      }
+      screen.scrollTop=body.scrollTop=0
+      if(!restoring&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        body.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.4,0,.2,1)'})
     }
-    back.onclick=()=>step(true)
+    if(!count)return step(0)
     for(const option of count.options){
       const n=Number(option.value)
       const choice=document.createElement('button')
@@ -252,13 +312,11 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       choice.onclick=()=>{
         count.value=option.value
         fields()
-        back.textContent='تغییر تعداد · '+fa(n)+' '+unit
-        step(false)
+        step(0)
       }
       sizes.append(choice)
     }
-    count.parentElement.before(sizes,back)
-    step(true)
+    step(-1)
   }
   function start(){
     const count=value('count')||min

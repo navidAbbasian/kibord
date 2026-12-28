@@ -1,5 +1,6 @@
 import {remember,stats as showStats,shareWin,slots,removeSlot} from './history.js'
 import {tune,preferences,celebrate} from './feel.js'
+import {guides} from './guides.js'
 import {hub} from './hub.js'
 import {read,save,bankOwner} from './studio.js'
 import {extras,tabs,catalog} from './catalog.js'
@@ -172,7 +173,8 @@ function playerField(i,label){
   return '<input data-pref="name'+i+'" maxlength="18" aria-label="'+label+'" placeholder="'+label+'" value="'+value+'">'
 }
 function setupHeading(game){
-  const symbols={BACKGAMMON:'🎲',LUDO:'🟢',DOOZ:'🎯'}
+  const symbols={BACKGAMMON:'🎲',LUDO:'🎯',DOOZ:'⭕'}
+  if(game==='LUDO'||game==='DOOZ')return '<div class="boardSymbol">'+symbols[game]+'</div><h3>'+esc(picked.title)+'</h3>'
   return symbols[game]?'<div class="boardSymbol">'+symbols[game]+'</div>':
     '<img class="modeCover" alt="" src="/play/banner_'+bannerName(game)+'.webp">'
 }
@@ -183,7 +185,7 @@ function localOptions(){
  return '<section class="localOptions">'+(game==='DOOZ'&&mode==='practice'?option('level','ربات چقدر زرنگ باشه؟',[['MEDIUM','معمولی'],['EASY','آسون'],['HARD','سخت']]):'')+
  (game==='BACKGAMMON'&&variant!=='IRANI'?option('minutes','زمان هر بازیکن',[0,2,5,10].map(n=>[n,n?fa(n)+' دقیقه':'بدون ساعت'])):'')+
  (game==='LUDO'?Array.from({length:4},(_,i)=>{const a=[['human','آدم'],['bot','ربات'],['empty','خالی']]
- const init=(size===2?i%2===1:i>=size)?2:i&&mode==='practice'?1:0
+ const init=(i>=size)?2:i&&mode==='practice'?1:0
  return '<div class="row">'+option('seat'+i,['قرمز','سبز','زرد','آبی'][i],[a[init],...a.filter((_,j)=>j!==init)])+playerField(i,'بازیکن '+fa(i+1))+'</div>'}).join(''):'')+'</section>'
 }
 dialog.addEventListener('input',e=>{if(e.target.dataset.pref)custom[e.target.dataset.pref]=e.target.value})
@@ -219,7 +221,7 @@ async function begin(couch,resume=null){
   const token=++version
   recentGame(picked.game)
   const config={...picked,group}
-  const choices=config.game==='LUDO'?Array.from({length:4},(_,i)=>({i,kind:custom['seat'+i]||((picked.size===2?i%2===1:i>=picked.size)?'empty':i&&couch==='bots'?'bot':'human')})).filter(x=>x.kind!=='empty'):null
+  const choices=config.game==='LUDO'?Array.from({length:4},(_,i)=>({i,kind:custom['seat'+i]||((i>=picked.size)?'empty':i&&couch==='bots'?'bot':'human')})).filter(x=>x.kind!=='empty'):null
   if(choices){
     if(choices.length<2||!choices.some(x=>x.kind==='human'))return notify('حداقل دو رنگ و یک بازیکن انسانی انتخاب کن')
     custom.colors=choices.map(x=>x.i).join('')
@@ -489,6 +491,33 @@ function account(){
     (!user||user.isGuest?btn('login','ورود با حساب قبلی')+btn('register','ساخت حساب'):'')+
     (user&&!user.isGuest?btn('recoveryKey','ساخت کد بازیابی'):'')+btn('kb:profile','حساب من · مدیریت آواتار')+(user?btn('kb:career','کارنامه'):'')+btn('kb:ranks','رتبه‌بندی')+(user&&!user.isGuest?btn('kb:shop','فروشگاه'):'')+btn('kb:teams','تیم‌کشی')+btn('kb:cup','جام دوستان')+btn('kb:banks','بانک محتوا')+btn('kb:guide','راهنمای بازی‌ها')+btn('preferences','تنظیمات')+(user?btn('logout','خروج از حساب'):''))
 }
+// Keep local defaults separate from queue sizes and explicit group filters.
+function openLocal(next){
+  mode=next
+  if(picked.party)return begin(mode)
+  if(!group&&['UNO','HAFT','JARIME'].includes(picked.game)){
+    const four=modes.find(x=>x.game===picked.game&&x.variant===picked.variant&&x.size===4)
+    if(four){picked=four;goal=four.defaultGoal}
+  }
+  const target={UNO:200,HOKM:7,SHELEM:1165,DOOZ:3}[picked.game]
+  if(picked.goals.includes(target))goal=target
+  return picked.game==='BACKGAMMON'?boardVariants():settings()
+}
+function boardVariants(){
+  const labels={
+    DEFAULT:['🏛️','تخته‌نرد کلاسیک','چیدمان معمولی، ۱۵ مهره برای هر نفر'],
+    DUTCH:['🌷','تخته‌نرد هلندی','صفحه خالیه، اول مهره‌ها رو وارد کن'],
+    HYPER:['⚡','هایپرگامون','فقط ۳ مهره برای هر نفر، سریع و کوتاه'],
+    IRANI:['🏺','تخته‌نرد ایرانی','بدون دوبل، دست به مهره']
+  }
+  const options=modes.filter(x=>x.game==='BACKGAMMON')
+  modal('تخته‌نرد','<section class="tableSetup variantPicker" data-cover="BACKGAMMON">'+
+    setupHeading('BACKGAMMON')+'<h3>تخته‌نرد</h3><p>کدوم روش رو بازی می‌کنی؟</p>'+
+    [...new Set(options.map(x=>x.variant))].map(v=>{
+      const [icon,title,desc]=labels[v]||['🎲',esc(options.find(x=>x.variant===v).label),'']
+      return btn('variant-'+v,'<i>'+icon+'</i><span>'+title+'<small>'+desc+'</small></span>','boardChoice')
+    }).join('')+btn('close','برگشت','plain')+'</section>')
+}
 let turnSeconds=30
 function settings(){
   const choices=modes.filter(x=>x.game===picked.game)
@@ -507,13 +536,19 @@ function settings(){
       return btn('variant-'+v,label+(game==='BACKGAMMON'?'<small>'+hints[v]+'</small>':''),v===variant?'chosen':'')
     }
     const sizeLine=counts.length<2?'':selection('چند نفرید؟',chips(counts.map(n=>btn('size-'+n,fa(n)+' نفر'+(game==='HOKM'?' · '+esc(choices.find(x=>x.size===n).label):''),n===size?'chosen':''))))
-    const models=variants.length<2?'':selection(game==='JARIME'?'جریمهٔ هر اشتباه':'مدل بازی',chips(variants.map(model)))
+    const models=game==='BACKGAMMON'?btn('boardVariants',esc(picked.label)+' · تغییر مدل','plain'):variants.length<2?'':selection(game==='JARIME'?'جریمهٔ هر اشتباه':'مدل بازی',chips(variants.map(model)))
     const goals=picked.goals.length<2?'':selection(game==='JARIME'?'تعداد دسته‌های ورق':game==='HOKM'&&size===3?'سقف بدهی':game==='DOOZ'?'تا چند برد؟':'تا چند امتیاز؟',chips(picked.goals.map(n=>btn('goal'+n,goalLabel(picked,n),n===goal?'chosen':''))))
-    modal(esc(picked.title)+(practice?' با ربات':''),
+    const simple=game==='HAFT'||game==='JARIME'
+    const rules=simple?'<div class="quickRules">'+guides[game.toLowerCase()].map((line,i,list)=>
+      i%2||i===list.length-1?'<p>'+esc(line)+'</p>':'<h4>'+esc(line)+'</h4>').join('')+'</div>':''
+    const counter=simple?'<div class="seatCounter">'+
+      (size>Math.min(...counts)?btn('size-'+(size-1),'−','plain'):'')+
+      '<b>'+fa(size)+' نفر</b>'+(size<Math.max(...counts)?btn('size-'+(size+1),'+','plain'):'')+'</div>':''
+    modal(esc(picked.title)+(practice&&!simple?' با ربات':''),
       '<section class="tableSetup" data-cover="'+game+'">'+setupHeading(game)+names+
-      '<div class="setupChoices">'+sizeLine+(game==='JARIME'?goals+models:models+goals)+'<p>'+esc(picked.hint)+'</p></div>'+
-      localOptions()+btn('setupGuide:'+game,'چطور بازی کنیم؟','plain')+
-      btn(practice?'startPractice':'startPhone','شروع '+esc(picked.title),'gold')+'</section>')
+      '<div class="setupChoices">'+(counter||sizeLine)+(['JARIME','SHELEM'].includes(game)?goals+models:models+goals)+(picked.hint?'<p>'+esc(picked.hint)+'</p>':'')+'</div>'+
+      localOptions()+(simple?'':btn('setupGuide:'+game,'چطور بازی کنیم؟','plain'))+
+      btn(practice?'startPractice':'startPhone',simple?(practice?'بازی با ربات':'شروع روی همین گوشی'):'شروع '+esc(picked.title),'gold')+rules+'</section>')
     return
   }
   modal(esc(picked.title)+' · '+(mode==='phone'?'همین گوشی':mode==='practice'?'ربات آفلاین':mode==='bots'?'بازی با ربات':mode==='host'?'ساخت میز':'حریف‌یابی'),
@@ -635,11 +670,8 @@ async function action(key){
   }
   if(key==='saveExit')return endSession(false)
   if(key==='reveal')return reveal?.()
-  if(key==='phone'){
-    mode='phone'
-    return picked.party?begin(mode):settings()
-  }
-  if(key==='practice'){mode='practice';return settings()}
+  if(key==='phone'||key==='practice')return openLocal(key)
+  if(key==='boardVariants'&&picked.game==='BACKGAMMON')return boardVariants()
   if(key==='startPhone'||key==='startPractice')return begin(mode==='practice'?'bots':'phone')
   if(local?.offline||local?.loading){
     if(key==='leave'||key==='confirm')return endSession()

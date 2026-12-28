@@ -522,7 +522,6 @@ html[data-tone] .home dialog:has(.tableSetup) button.chosen{color:white;backgrou
 .desk.practice.JARIME .fineActions{position:relative;min-height:44px;justify-content:center}
 .desk.practice.JARIME .fineActions:has([data-action="desk:takeStock"]) .chips{margin-right:0;max-width:60%}
 .desk.practice.JARIME .fine{height:calc(100svh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-.room .editingTeams .setupIntro h2{display:none}
 .room .editingTeams .setupIntro .floatIcon{font-size:32px}
 .room .editingTeams .editCount{align-self:center;min-height:36px;padding:4px 14px}
 .room .editingTeams .entries.teams{gap:4px}
@@ -594,3 +593,82 @@ html[data-tone] .home dialog[data-panel=modes] [data-action=close]{position:abso
 [data-plain-faces] .paper.face:not(.back),[data-plain-actions] .paper.actionFace:not(.back){background:#fffcf6;color:#17233a;display:grid;place-items:center}
 [data-plain-faces] .paper.face.tileY1:not(.back),[data-plain-faces] .paper.face.tileY2:not(.back){color:#be1832}
 [data-plain-faces] .paper.face:after,[data-plain-actions] .paper.actionFace:after{content:attr(aria-label);position:static;font:bold clamp(10px,calc(var(--w,52px)*.25),18px)/1.3 sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere;z-index:1}
+
+/* Local setup steps share the room's existing controls and focus order. */
+.roomBody[data-step] [hidden]{display:none!important}
+.roomBody[data-step] .setupIntro p,.roomBody[data-step] .setupPicker:empty{display:none}
+.roomBody[data-step] .setupIntro{display:grid;justify-items:center}
+.roomBody[data-step] .setupIntro .floatIcon{font-size:52px;line-height:1.35}
+.roomBody[data-step] .setupIntro h2{color:inherit;font-size:26px}
+.roomBody[data-step] .editCount{align-self:start;min-height:44px;background:var(--surface)}
+.roomBody[data-step] .primary{margin-top:auto}
+.roomBody[data-step] .setupPicker{display:grid;gap:12px}
+.roomBody[data-step=category] .setupOption{text-align:start}
+.roomBody[data-step] .setupOption[aria-pressed=true]{border:2px solid var(--primaryUi,#b93c1b);background:var(--tint)}
+.roomBody:is([data-step=seconds],[data-step=pro]) .setupPicker{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
+.roomBody:is([data-step=seconds],[data-step=pro]) .setupOption{aspect-ratio:1;font-size:18px;border-radius:22px}
+.roomBody[data-step] .setupOption:nth-child(1):is([aria-pressed=true]){background:#ffc653;color:#183343}
+.roomBody[data-step=timer] label,.roomBody[data-step=words] label{padding:10px 12px;border-radius:18px;background:var(--surface)}
+.room .countGrid button:nth-child(6){background:#356e9b;color:white}
+.room:is(.room-forehead,.room-taboo,.room-esm_famil_sorati) .countGrid button:first-child{background:#d33c17;color:white}
+.room:is(.room-forehead,.room-taboo,.room-esm_famil_sorati) .countGrid button:nth-child(2){background:#ffc653}
+.room-gandegoo .countGrid button:nth-child(n){background:#10857c;color:white}
+.room-SPY .countGrid button{border-radius:24px}
+.home dialog:has(.variantPicker)>:is(h2,button){display:none}
+.home dialog .variantPicker{text-align:center;gap:16px;padding-top:24px}
+.variantPicker h3{margin:0 auto;background:#cb651b;padding:6px 16px;color:white;font-size:26px;border-radius:14px}
+.home dialog .variantPicker .boardChoice{display:flex;align-items:center;text-align:start;gap:16px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--uiInk);font-size:18px}
+.variantPicker .boardChoice i{font-style:normal;font-size:36px}
+.variantPicker .boardChoice small{display:block;color:var(--softUi);font-size:14px;font-weight:400}
+@media(prefers-reduced-motion:no-preference){
+ .tableSetup{animation:roomIn .26s cubic-bezier(.4,0,.2,1)}
+ .room-kalamz .roomBody:not([data-step]) .floatIcon{animation:floatIcon .9s ease-in-out infinite alternate}
+ .room:is(.room-dor,.room-esm_famil_sorati) .standings{animation:floatIcon .8s ease-in-out infinite alternate}
+ .room-gandegoo .dial .sweep{transition:stroke-dashoffset .12s cubic-bezier(.4,0,.2,1)}
+ .room:is(.room-NAMES,.room-proverb,.room-taboo) .dial .sweep{transition:stroke-dashoffset .3s cubic-bezier(.4,0,.2,1)}
+}
+
+.roomBody[data-step] .setupIntro p:not(:empty){display:block;font-size:13px;margin:2px 0}
+.roomBody[data-step] .floatIcon:empty{display:none}
+.roomBody[data-step] .setupIntro .floatIcon{font-size:42px}
+.roomBody[data-step]:not([data-step=count]) .setupIntro h2,.tableSetup:is([data-cover=LUDO],[data-cover=DOOZ]) h3{margin:4px auto;padding:5px 14px;border-radius:11px;background:var(--stepColor,#307caf);color:white;font-size:23px}
+.room-gandegoo{--stepColor:#10857c}
+.room-taboo{--stepColor:#b93c1b}
+.tableSetup[data-cover=LUDO]{--stepColor:#648429}
+.roomBody[data-step] .setupOption[aria-pressed=true]{outline:3px solid var(--stepColor,#307caf);outline-offset:1px}
+.roomBody[data-step=seconds] .setupOption:nth-child(1),.roomBody[data-step=pro] .setupOption:nth-child(2){background:#ffc653;color:#183343}
+.roomBody[data-step=seconds] .setupOption:nth-child(2){background:#307caf;color:white}
+.roomBody[data-step=seconds] .setupOption:nth-child(3),.roomBody[data-step=pro] .setupOption:first-child{background:#7845a7;color:white}
+.roomBody[data-step=category] .setupOption{min-height:62px;font-size:17px}
+.roomBody[data-step] .entries.teams{gap:4px}
+.roomBody[data-step] .entries.teams input{min-height:54px}
+.tableSetup .seatCounter{display:flex;align-items:center;justify-content:center;gap:12px}
+.tableSetup .seatCounter button{width:52px;min-height:42px;margin:0;border:1px solid var(--line);border-radius:24px;color:var(--primaryUi);font-size:22px}
+.tableSetup:has(.quickRules) .gold{margin-top:0;position:static;border-radius:28px}
+.tableSetup:has(.quickRules) .modeCover{aspect-ratio:2}
+.tableSetup .quickRules h4{text-align:center;margin:14px auto 6px}
+.tableSetup .quickRules p{font-size:15px;line-height:1.75;color:inherit;text-align:start}
+.tableSetup .localOptions:empty{display:none}
+
+/* Match the identity colors in the Android party setup screens. */
+.room-proverb{--stepColor:#61822a}
+.room-sedasazi{--stepColor:#8350a7}
+.room-forehead{--stepColor:#cf681a}
+.roomBody[data-step] .primary{background:var(--stepColor,#307caf);color:white}
+.room:has([data-step]) header b{display:none}
+.room:has([data-step]) header{margin:0;padding:0}
+.roomBody[data-step] .setupIntro p:not(:empty){margin:6px auto;max-width:34em;line-height:1.55}
+.room:is(.room-SPY,.room-forehead,.room-taboo) .roomBody[data-step=count] h2{
+ margin:6px auto;padding:5px 14px;border-radius:11px;background:var(--stepColor,#307caf);color:white;font-size:23px
+}
+.room-sedasazi .roomBody[data-step=names] .setupIntro h2{color:inherit;background:transparent}
+.roomBody[data-step=names] .entries:not(.teams) input{border-inline-start:6px solid #d8441d}
+.roomBody[data-step=names] .entries:not(.teams) input:nth-child(even){border-inline-start-color:#ffc653}
+.room-esm_famil_sorati .countGrid button:nth-child(3){background:#56cfa7;color:#183343}
+.room-esm_famil_sorati .countGrid button:nth-child(4){background:#7845a7;color:white}
+.room-esm_famil_sorati .countGrid button:nth-child(5){background:#afbf3e}
+.room-esm_famil_sorati .countGrid button:nth-child(6){background:#ff985c;color:#183343}
+.room-esm_famil_sorati .countGrid button:nth-child(7){background:#356e9b;color:white}
+.room:is(.room-SPY,.room-esm_famil_sorati) .countGrid{width:min(100%,246px);gap:12px}
+.tableSetup[data-cover=JARIME] .setupLine .chips button{padding-inline:1px}
+.tableSetup[data-cover=JARIME] .setupLine .chips{display:flex;flex-wrap:wrap;gap:4px}

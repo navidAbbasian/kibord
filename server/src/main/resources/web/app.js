@@ -8,6 +8,9 @@ let sentNonce=''
 import {cardDesk} from './cards.js'
 const main=document.querySelector('main'), dialog=document.querySelector('dialog'), toast=document.querySelector('#toast')
 const paths={
+  robot:'M12 2v4M5 6h14v14H5zM2 11v5m20-5v5M9 11v1m6-1v1m-6 4h6',
+  book:'M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15',
+
   quick:'M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14M15 15l6 6M7 10h6m-3-3v6',
   host:'M4 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M10 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8M19 6v6m-3-3h6',
   join:'M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5',
@@ -341,11 +344,26 @@ function gameMenu(game){
   manual=true
   goal=picked.defaultGoal
   const one=tab!=='online'&&(picked.party||['DOOZ','BACKGAMMON','LUDO','HAFT','JARIME'].includes(game))
-  const offline=(one?btn('phone','همین گوشی · بدون اینترنت','gold'):'')+
-    (!picked.party&&tab!=='online'?btn('practice','با ربات · بدون اینترنت'):'')
-  modal(esc(picked.title),'<img class="cover" src="/play/banner_'+bannerName(game)+'.webp" alt="">'+
-    (tab!=='online'&&read('resume.'+game)?btn('resume:'+game,'ادامهٔ بازی ذخیره‌شده','gold')+btn('slots:'+game,'مدیریت ذخیره‌ها'):'')+btn('kb:guide:'+game,'روش بازی','plain')+offline+(game==='who_am_i'?btn('who','چند گوشی • با کد اتاق'):'')+(picked.onlyLocal||tab==='offline'?'':btn('bots','تمرین با ربات · اینترنتی')+btn('host',icon('host')+'بازی با دوست‌ها')+btn('quick',icon('quick')+'حریف‌یابی آنلاین','gold')+
-    btn('join',icon('join')+'ورود با کد')+(picked.party?'':btn('rank',icon('rank')+'برترین‌ها'))))
+  const row=(action,symbol,label,hint)=>btn(action,'<i>'+icon(symbol)+'</i><span>'+label+'<small>'+hint+'</small></span><b aria-hidden="true">‹</b>','modeRow')
+  const offline=(one?row('phone','local','همین گوشی','همه کنار هم، بدون اینترنت'):'')+
+    (!picked.party&&tab!=='online'?row('practice','robot','با ربات','تمرین روی گوشی، بدون اینترنت'):'')
+  const online=picked.onlyLocal||tab==='offline'?'':(
+    row('host','host','با دوست‌ها از راه دور','میز خصوصی آنلاین')+
+    row('quick','rank','حریف‌یابی آنلاین','حریف تصادفی یا رقابت رتبه‌دار')+
+    row('bots','robot','تمرین آنلاین','تمرین با ربات روی سرور')+
+    '<div class="chips">'+btn('join',icon('join')+'ورود با کد')+(picked.party?'':btn('rank',icon('rank')+'برترین‌ها'))+'</div>')
+  const saved=tab!=='online'&&read('resume.'+game)?
+    btn('resume:'+game,'ادامهٔ آخرین بازی','gold')+btn('slots:'+game,'مدیریت ذخیره‌ها','plain'):''
+  modal('<img src="/play/banner_'+bannerName(game)+'.webp" alt=""><span>'+esc(picked.title)+'<small>چطوری بازی کنیم؟</small></span>',
+    offline+(game==='who_am_i'?row('who','host','چند گوشی','اتاق مرورگر با لینک یا کد'):'')+online+
+    btn('kb:guide:'+game,icon('book')+'راهنمای بازی','plain')+saved)
+  dialog.dataset.panel='modes'
+  const close=dialog.querySelector('[data-action="close"]')
+  close.setAttribute('aria-label','بستن')
+  close.textContent='×'
+  dialog.querySelector('h2').tabIndex=-1
+  dialog.querySelector('h2').focus({preventScroll:true})
+  dialog.scrollTop=0
 }
 function waiting(q){
   const teams=q.teamToken && q.host

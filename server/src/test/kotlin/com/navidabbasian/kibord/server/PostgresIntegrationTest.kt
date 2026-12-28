@@ -42,6 +42,29 @@ class PostgresIntegrationTest {
         return PgUserRepository(ds)
     }
 
+    @Test fun reissuedRecoveryIsBoundToOneAccountAndClearedOnUse() {
+        val users = repo()
+        val account = users.create("recover_a", "الف", "before", false)!!
+        val other = users.create("recover_b", "ب", "unchanged", false)!!
+        val guest = users.create("recover_g", "مهمان", null, true)!!
+        val old = ByteArray(32) { 1 }
+        val fresh = ByteArray(32) { 2 }
+        assertFalse(users.prepareRecovery(guest, fresh))
+        assertTrue(users.prepareRecovery(account, old))
+        assertTrue(users.prepareRecovery(account, fresh))
+        assertNull(users.resetPassword(account.username, old, "unused"))
+        assertNull(users.resetPassword(other.username, fresh, "unused"))
+        assertEquals("unchanged", users.findByUsername(other.username)?.passwordHash)
+        assertEquals(account.id, users.resetPassword(account.username, fresh, "after"))
+        assertEquals(account.authVersion+1, users.findById(account.id)?.authVersion)
+        assertTrue(ds.tx {
+            rows("select recovery_hash is null and recovery_until is null from users where id=?",account.id) {
+                it.getBoolean(1)
+            }.single()
+        })
+        assertNull(users.resetPassword(account.username, fresh, "unused"))
+    }
+
     @Test fun recoveryExpiresAndConcurrentUseSucceedsOnce() {
         val users=repo()
         val user=users.create("restoreme","نام","hash",false)!!
@@ -481,6 +504,14 @@ class PostgresIntegrationTest {
     }
 
     private fun ArenaService.Client.snapshot() = requireNotNull(previous)
+
+    @Test fun rolloutProbePreservesExistingPartialAllocation() {
+        repo()
+        ds.tx { write("update feature_rollout set percent=37 where feature='shop'") }
+        val original = ds.tx { readRollout() }
+        assertEquals("off-on-restored",verifyRollout(ds))
+        assertEquals(original,ds.tx { readRollout() })
+    }
 
     @Test fun shopRolloutCanStopAndResumeWithoutRestartOrLostCoins() {
         val users = repo()

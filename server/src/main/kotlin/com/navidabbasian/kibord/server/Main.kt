@@ -11,7 +11,11 @@ fun productionDeps(config: ServerConfig, ds: javax.sql.DataSource): Deps {
     val users = PgUserRepository(ds)
     val epoch=java.util.UUID.randomUUID()
     ds.tx { write("insert into arena_epoch(id) values(?) on conflict(singleton) do update set id=excluded.id",epoch) }
-    return Deps(config, users, library = ContentLibrary(ds), dooz = DoozService(PgDoozStore(ds)), arena = ArenaService(ArenaStore(ds,epoch),users).apply { restore() })
+    val check = runCatching { verifyRollout(ds) }.getOrElse {
+        LoggerFactory.getLogger("kibord.server").warn("Rollout check unavailable", it)
+        "unavailable"
+    }
+    return Deps(config, users, rolloutCheck = check, library = ContentLibrary(ds), dooz = DoozService(PgDoozStore(ds)), arena = ArenaService(ArenaStore(ds,epoch),users).apply { restore() })
 }
 
 fun main() {

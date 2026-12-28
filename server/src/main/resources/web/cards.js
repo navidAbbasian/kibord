@@ -51,7 +51,17 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   const party=partyDesk({avatar,btn,esc,fa,move,notify})
   const boards=boardDesk({btn,esc,fa,avatar,modal,move})
   const cleanMotion=()=>document.querySelectorAll('.flying').forEach(el=>el.remove())
-  let displayedSeat
+  let displayedSeat, targetSeat
+  const flights=new Set()
+  function settleSkin(){
+    if(!m||flights.size||displayedSeat===targetSeat)return
+    displayedSeat=targetSeat
+    const desk=root.querySelector('.felt,.fine')
+    if(!desk)return
+    const owner=m.players[displayedSeat]
+    desk.dataset.felt=owner?.felt||''
+    if(desk.classList.contains('felt'))desk.dataset.back=owner?.back||''
+  }
   let arranging=false,manualOrder=[]
   let root,m,s,hand,selected,signature,lastTurn,enabled,connected,options=[],lastMotion,drag,bid=0,filter="",page=0
   const name=i=>esc(m.players[i]?.frame||'')+(i===m.seat&&!m.shared&&!m.offline?'تو':fa(m.players[i]?.name||'نفر '+(i+1)))
@@ -411,7 +421,13 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     if(landing)landing.animate([{opacity:0},{opacity:0}],{duration:delay+duration})
     const options={duration,delay,fill:'backwards',easing:'cubic-bezier(.4,0,.2,1)'}
     function travel(node,steps){
-      node.animate(steps,options).finished.then(()=>node.remove(),()=>node.remove())
+      const animation=node.animate(steps,options)
+      flights.add(animation)
+      const finish=()=>{
+        node.remove()
+        if(flights.delete(animation))settleSkin()
+      }
+      animation.finished.then(finish,finish)
     }
     if(back)travel(back,frames.map(f=>({...f,opacity:1-f.opacity})))
     travel(el,frames)
@@ -520,8 +536,12 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   function render(el,match,title,ready,busy){
     const old=m?.id===match.id?m:null
     root=el;m=match;s=m.scene;connected=ready
-    if(!old||(!m.breakMillis&&!m.paused&&!s.fineTable?.ballot))displayedSeat=m.turn
-    if(m.appearanceSeat!=null)displayedSeat=m.appearanceSeat
+    if(!old){
+      flights.clear()
+      displayedSeat=targetSeat=m.appearanceSeat??m.turn
+    }else if(!m.breakMillis&&!m.paused&&!s.fineTable?.ballot){
+      targetSeat=m.appearanceSeat??m.turn
+    }
     if(m.aces){enabled=false;signature=null;return revealHakem(el)}
     if(['NAMES','MAFIA','SPY','INFILTRATOR'].includes(m.game)){
       enabled=false
@@ -531,7 +551,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     party.reset()
     const f=s.fineTable, turn=m.id+'-'+m.seq
     if(turn!==lastTurn){selected=null;bid=0;lastTurn=turn;options=[]}
-    const key=JSON.stringify([turn,m.turn,s,m.chat,m.result,m.paused,ready,busy,!!m.breakMillis,m.breakMillis>2000&&!!f])
+    const key=JSON.stringify([turn,m.turn,targetSeat,s,m.chat,m.result,m.paused,ready,busy,!!m.breakMillis,m.breakMillis>2000&&!!f])
     const timer=m.result||m.offline&&!m.breakMillis?'':m.breakMillis&&!m.paused?fa(Math.ceil(m.breakMillis/1000))+' ثانیه مکث':f&&!f.ballot&&!m.paused?'':fa(m.seconds)+' ثانیه'
     if(key===signature){
       el.querySelector('time').textContent=timer
@@ -653,7 +673,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       }
     }
     if(isBoard&&!m.result)boards.mount(el,m,old,enabled)
-    else {boards.reset();if(!m.result)motion(old)}
+    else {boards.reset();if(!m.result)motion(old);settleSkin()}
   }
   document.addEventListener('pointerdown',e=>{
     if(arranging || !enabled || !e.isPrimary || e.button!==0)return
@@ -706,5 +726,5 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   }
   document.addEventListener('pointerup',end)
   document.addEventListener('pointercancel',end)
-  return {render,action,reset(){fineObserver.disconnect();party.reset();boards.reset();if(m){cleanMotion();drag=null;hand=null;s=null;options=[]}m=null;enabled=false;signature=lastMotion=null}}
+  return {render,action,reset(){flights.clear();fineObserver.disconnect();party.reset();boards.reset();if(m){cleanMotion();drag=null;hand=null;s=null;options=[]}m=null;enabled=false;signature=lastMotion=null}}
 }

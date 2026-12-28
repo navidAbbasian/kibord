@@ -233,7 +233,7 @@ internal fun ArenaRank(rank: Standings,ready: Boolean,send: (Command)->Unit) {
             if (table.mine!=null) FilterChip(rank.friends,{load(friends=!rank.friends)},{Text("دوستان")},enabled=ready)
         }
         table.mine?.let { mine ->
-            AvatarCaption(mine.avatar,"امتیاز تو  ${mine.score.elo.toPersianDigits()}",true)
+            AvatarCaption(mine.avatar,"${mine.name} · امتیاز تو  ${mine.score.elo.toPersianDigits()}",true)
             val place=mine.position
             if (place!=null) {
                 val percent=ceil(100.0*place/table.qualified.coerceAtLeast(1)).toInt()

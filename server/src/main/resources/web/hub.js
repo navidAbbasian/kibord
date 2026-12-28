@@ -75,7 +75,10 @@ export function hub({btn,avatar,esc,fa,modal,notify,request,library,status,send,
     const page=(i,t)=>b('lesson:'+id+'@'+i,t)
     const slides=count&&step>=0?'<article><small>مرحلهٔ '+fa(step+1)+' از '+fa(count)+'</small><progress max="'+count+'" value="'+(step+1)+'"></progress><h3>'+esc(clean[step*2])+'</h3><p>'+esc(clean[step*2+1]||'')+'</p><div class="chips">'+(step?page(step-1,'قبلی'):'')+(step+1<count?page(step+1,'بعدی'):btn('select-'+id,'شروع بازی','gold'))+page(-1,'همهٔ قوانین')+'</div></article>':clean.map(w=>w.length<36?'<b>'+esc(w)+'</b>':'<p>'+esc(w)+'</p>').join('')+(count?page(0,'آموزش مرحله‌ای'):'')
     const local=['NAMES','INFILTRATOR','MAFIA','who_am_i'].includes(id)
-    show('guide',name(id),slides+(local?'<article>در نسخهٔ آفلاین وب گوشی رو نوبتی به نفر بعد بده. برای مشاهدهٔ نقش‌ها حریم همدیگه رو رعایت کنید.</article>':'')+
+    const wallet=status().state.wallet||{}
+    const preview=['UNO','HOKM','KHAJ','SHELEM','HAFT','JARIME'].includes(id)?
+      '<details><summary>پیش‌نمایش میز و پشت کارت</summary><div class="guideTable swatch '+esc(wallet.felt||'')+(id==='SHELEM'?' blue':'')+'"><div class="swatch '+esc(wallet.back||'')+'">'+card()+'</div></div></details>':''
+    show('guide',name(id),preview+slides+(local?'<article>در نسخهٔ آفلاین وب گوشی رو نوبتی به نفر بعد بده. برای مشاهدهٔ نقش‌ها حریم همدیگه رو رعایت کنید.</article>':'')+
       (id==='UNO'?[
         ['DRAW_TWO','RED',null,'مثبت دو · نفر بعد خودکار ۲ کارت می‌گیره و نوبتش رد می‌شه.'],
         ['WILD_DRAW_FOUR',null,null,'مثبت چهار و تغییر رنگ · فقط وقتی رنگ فعال رو نداری می‌تونی بازیش کنی. رنگ بعدی رو انتخاب کن. نفر بعد ۴ کارت می‌گیره و نوبتش رد می‌شه.'],

@@ -585,3 +585,11 @@ html[data-tone] .home dialog[data-panel=modes] .plain{background:transparent;col
 html[data-tone] .home dialog[data-panel=modes] [data-action=close]{position:absolute;top:44px;left:16px;background:none;color:var(--uiInk);width:44px;height:44px;padding:0;border:0;margin:0;font:24px sans-serif}
 .home dialog[data-panel=modes] .gold{width:auto;border-radius:32px}
 .home dialog[data-panel=modes] h2[tabindex="-1"]:focus{outline:none}
+
+.guideTable.swatch{width:148px;height:172px;display:grid;place-items:center;margin:10px auto;border:5px solid #e5ba65;border-radius:50%;box-shadow:0 0 0 3px #643320;--w:44px}
+.guideTable.swatch:not([class*=felt]){background:radial-gradient(#168377,#064339)}
+.guideTable.swatch.blue:not([class*=felt]){background:radial-gradient(#29649b,#112c48)}
+.guideTable>.swatch{width:44px;height:62px;border:0}
+[data-plain-faces] .paper.face:not(.back),[data-plain-actions] .paper.actionFace:not(.back){background:#fffcf6;color:#17233a;display:grid;place-items:center}
+[data-plain-faces] .paper.face.tileY1:not(.back),[data-plain-faces] .paper.face.tileY2:not(.back){color:#be1832}
+[data-plain-faces] .paper.face:after,[data-plain-actions] .paper.actionFace:after{content:attr(aria-label);position:static;font:bold clamp(10px,calc(var(--w,52px)*.25),18px)/1.3 sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere;z-index:1}

@@ -84,6 +84,7 @@ internal fun DeskSystemBars() {
 @Composable
 internal fun CardDesk(d:DeskState,modifier:Modifier=Modifier,action:(String)->Unit) {
     val m=remember(d.game,d.me) { DeskMotion() }
+    TrackDeskMotion(m.flights.isNotEmpty())
     var selected by remember(d.game,d.me,d.turn,d.phase,d.hand,d.top,d.trick) { mutableStateOf<String?>(null) }
     var page by remember(d.me,d.game) { mutableIntStateOf(0) }
     var filter by remember(d.me,d.game) { mutableIntStateOf(-1) }

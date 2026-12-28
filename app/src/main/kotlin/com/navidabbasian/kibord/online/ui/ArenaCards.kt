@@ -1,6 +1,7 @@
 package com.navidabbasian.kibord.online.ui
 
 import androidx.compose.runtime.*
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,11 +74,21 @@ internal val LocalSeatFrames = androidx.compose.runtime.compositionLocalOf { emp
 @Composable
 internal fun ArenaCardDesk(g:GameView,mayPlay:Boolean,modifier:Modifier,canVote:Boolean,play:(String,String)->Unit) {
     val seats=g.scene.hokm?.seats ?: g.players.indices.toList()
-    var displayed by remember(g.id) { mutableIntStateOf(g.turn) }
+    val busy = remember(g.id) { mutableStateOf(false) }
+    var displayed by remember(g.id) { mutableIntStateOf(g.appearanceSeat ?: g.turn) }
     val hold=g.breakMillis>0 || g.paused!=null || g.scene.fineTable?.ballot!=null
-    if(!hold) SideEffect { displayed=g.turn }
-    val owner = g.players.getOrNull(g.appearanceSeat ?: if(hold) displayed else g.turn)
+    val target = g.appearanceSeat ?: g.turn
+    LaunchedEffect(g.id, target, hold, g.seq) {
+        if (!hold && displayed != target) {
+            // Deal and capture effects can wait for hand layout before adding flights.
+            repeat(3) { withFrameNanos { } }
+            snapshotFlow { busy.value }.first { !it }
+            displayed = target
+        }
+    }
+    val owner = g.players.getOrNull(displayed)
     CompositionLocalProvider(
+        LocalDeskBusy provides busy,
         com.navidabbasian.kibord.core.cards.LocalFeltSkin provides owner?.felt.orEmpty(),
         com.navidabbasian.kibord.core.cards.LocalBackSkin provides owner?.back.orEmpty(),
         com.navidabbasian.kibord.core.cards.LocalMarks provides seats.map { com.navidabbasian.kibord.core.cards.trimTone(g.players[it].trim) },

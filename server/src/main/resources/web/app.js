@@ -7,6 +7,14 @@ import {rollNonce,verifyRoll} from './boards.js'
 let sentNonce=''
 import {cardDesk} from './cards.js'
 const main=document.querySelector('main'), dialog=document.querySelector('dialog'), toast=document.querySelector('#toast')
+// Keep text faces playable on a slow connection or failed sprite download.
+for(const [file,flag] of [['card_faces','plainFaces'],['action_faces','plainActions']]){
+  const sprite=new Image()
+  const html=document.documentElement
+  html.dataset[flag]='1'
+  sprite.src='/play/'+file+'.png'
+  sprite.decode().then(()=>{delete html.dataset[flag]}).catch(()=>{})
+}
 const paths={
   robot:'M12 2v4M5 6h14v14H5zM2 11v5m20-5v5M9 11v1m6-1v1m-6 4h6',
   book:'M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15',
@@ -465,7 +473,7 @@ function draw(){
   const old=main.querySelectorAll('.board i')
   const prev=[...old].map(el=>[el.parentElement.dataset.action,el])
   main.innerHTML=(m?'<header class="gridTitle"><b>دوز</b>'+(!local?'<small>'+(m.ranked?'رتبه‌دار':'دوستانه')+'</small>':'')+'</header>':header)+(m?game(m):state.queue?waiting(state.queue):table?
-    '<article><h2>برترین‌های '+(state.standings.overall?'کلی':esc(library().find(x=>x.game===state.standings.game)?.title))+'</h2><div class="chips">'+btn('season',state.standings.lifetime?'این فصل':'همیشگی')+btn('friendsOnly',state.standings.friends?'همه':'دوستان')+'</div>'+(table.mine?.position?'<p>رتبهٔ تو '+fa(table.mine.position)+' · جزو '+fa(Math.ceil(table.mine.position*100/Math.max(1,table.qualified)))+'٪ برتر</p>':'')+'<ol>'+table.rows.map(row=>'<li class="'+(row.self?'live':'')+'">'+fa(row.position)+' · '+esc(row.name)+'<b>'+fa(row.score.elo)+'</b></li>').join('')+'</ol>'+(!table.rows.length?'هنوز رتبه‌ای ثبت نشده':'')+btn('back','بازگشت')+'</article>':lobby())
+    '<article><h2>برترین‌های '+(state.standings.overall?'کلی':esc(library().find(x=>x.game===state.standings.game)?.title))+'</h2><div class="chips">'+btn('season',state.standings.lifetime?'این فصل':'همیشگی')+btn('friendsOnly',state.standings.friends?'همه':'دوستان')+'</div>'+(table.mine?'<p class="myRank">'+esc(table.mine.name)+' · امتیاز تو '+fa(table.mine.score.elo)+(table.mine.position?'':' · '+fa(Math.max(0,10-table.mine.score.games))+' بازی تا ورود به جدول')+'</p>':'')+(table.mine?.position?'<p>رتبهٔ تو '+fa(table.mine.position)+' · جزو '+fa(Math.ceil(table.mine.position*100/Math.max(1,table.qualified)))+'٪ برتر</p>':'')+'<ol>'+table.rows.map(row=>'<li class="'+(row.self?'live':'')+'">'+fa(row.position)+' · '+esc(row.name)+'<b>'+fa(row.score.elo)+'</b></li>').join('')+'</ol>'+(!table.rows.length?'هنوز رتبه‌ای ثبت نشده':'')+btn('back','بازگشت')+'</article>':lobby())
   offerUpdate()
   if(sameBoard)main.querySelector('.board')?.classList.add('stable')
   for(const [key,el] of prev){

@@ -46,7 +46,11 @@ tasks.processResources {
         val root = destinationDir.resolve("web")
         val worker = root.resolve("sw.js")
         // The copy task can reuse an existing output on incremental builds.
-        worker.writeText(worker.readText().replace(Regex("kibord-shell-[a-f0-9]{20}"),"kibord-shell-12"))
+        val declaration = Regex("const version='kibord-shell-[a-f0-9]+'")
+        val template = worker.readText()
+        check(declaration.findAll(template).count() == 1) { "Missing unique web cache version" }
+        val normalized = template.replace(declaration, "const version='kibord-shell-0'")
+        worker.writeText(normalized)
         val hash = MessageDigest.getInstance("SHA-256")
         root.walkTopDown().filter { it.isFile }.sortedBy { it.relativeTo(root).invariantSeparatorsPath }.forEach { file ->
             val relative = file.relativeTo(root).invariantSeparatorsPath
@@ -61,7 +65,7 @@ tasks.processResources {
             }
         }
         val stamp = hash.digest().take(10).joinToString("") { "%02x".format(it) }
-        worker.writeText(worker.readText().replace("kibord-shell-12","kibord-shell-$stamp"))
+        worker.writeText(normalized.replace(declaration, "const version='kibord-shell-$stamp'"))
     }
     from(rootProject.file("app/src/main/res/raw")) {
         include("*.ogg","*.wav","*.mp3")

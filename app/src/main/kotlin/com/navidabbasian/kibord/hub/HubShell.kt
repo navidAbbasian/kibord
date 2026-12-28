@@ -1,6 +1,10 @@
 package com.navidabbasian.kibord.hub
 
 import androidx.core.net.toUri
+import com.navidabbasian.kibord.core.cards.DeskBack
+import com.navidabbasian.kibord.core.cards.FeltBoard
+import com.navidabbasian.kibord.core.cards.LocalBackSkin
+import com.navidabbasian.kibord.core.cards.LocalFeltSkin
 import com.navidabbasian.kibord.games.uno.ui.UnoCardGuide
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -243,7 +247,7 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
                         val filtered=playCatalog.filter { it.tabModes(category,count,away).isNotEmpty() &&
                             (tables || bankKey(it.title).replace("‌","").contains(bankKey(query).replace("‌",""))) }
                         when {
-                            active!=null && (tables || category!=Category.OFFLINE) -> {
+                            active!=null -> {
                                 val match=data.match
                                 val opponents=match?.players?.filterIndexed { i,_->i!=match.seat }?.joinToString(" و ") { it.name }
                                 val status=when {
@@ -255,7 +259,7 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
                                     else -> "بازی در جریان"
                                 }
                                 HomeHero(active,status,active.title+(opponents?.let { " با $it" }?:""),
-                                    if(match==null) "دیدن میز" else if(match.result!=null) "دیدن نتیجه" else "ادامهٔ بازی") { show(Page.ACTIVE) }
+                                    if(match==null) "دیدن میز" else if(match.result!=null) "دیدن نتیجه" else "بازگشت به میز فعال") { show(Page.ACTIVE) }
                             }
                             invite!=null && !tables && category!=Category.OFFLINE -> HomeHero(playCatalog.first { it.kind==invite.game },
                                 "دعوت از طرف "+invite.host,"یه دست "+invite.game.tableTitle(invite.variant,invite.size)+"؟","دیدن میز") { tab=HubTab.TABLES }
@@ -364,6 +368,21 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
                         val guide=gameGuides.find { it.gameId==game.id }
                         Action("انتخاب روش بازی") { sheet=Sheet.GAME }
                         Caption(game.tagline)
+                        if (game.category == Category.CARDS) {
+                            var preview by rememberSaveable(game.id) { mutableStateOf(false) }
+                            TextButton(onClick = { preview = !preview }) {
+                                Text(if (preview) "بستن پیش‌نمایش" else "پیش‌نمایش میز و پشت کارت")
+                            }
+                            if (preview) CompositionLocalProvider(
+                                LocalFeltSkin provides data.wallet.felt,
+                                LocalBackSkin provides data.wallet.back
+                            ) {
+                                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    FeltBoard(game.id == "shelem", Modifier.size(148.dp,172.dp))
+                                    DeskBack(44.dp)
+                                }
+                            }
+                        }
                         if (game.id == "uno") UnoCardGuide()
                         val steps=guide?.steps.orEmpty()
                         var step by rememberSaveable(game.id){ mutableIntStateOf(0) }

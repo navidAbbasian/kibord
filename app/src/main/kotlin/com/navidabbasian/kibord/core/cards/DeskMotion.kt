@@ -21,6 +21,19 @@ import com.navidabbasian.kibord.games.khaj.KhajView
 import kotlinx.coroutines.delay
 import kotlin.math.*
 
+// Shared by the regular desk and the penalty board. Observe only the
+// moving/idle boundary, never each animation frame in the parent.
+internal val LocalDeskBusy = compositionLocalOf<MutableState<Boolean>?> { null }
+
+@Composable
+internal fun TrackDeskMotion(moving: Boolean) {
+    val busy = LocalDeskBusy.current ?: return
+    DisposableEffect(busy, moving) {
+        busy.value = moving
+        onDispose { busy.value = false }
+    }
+}
+
 internal enum class CardGame(val title:String) { UNO("اونو"), HOKM("حکم"), SHELEM("شلم"), KHAJ("۷ خاج (۴ برگ)") }
 internal enum class DeskPhase { PLAY, TRUMP, BID, BURY, WAIT }
 internal data class Played(val seat:Int, val card:DeskCard)

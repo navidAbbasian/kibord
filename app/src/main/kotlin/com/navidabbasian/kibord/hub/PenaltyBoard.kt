@@ -102,6 +102,8 @@ internal fun PenaltyBoard(game:PenaltyFace,active:Boolean,names:List<String>,me:
             progress.animateTo(1f,tween(duration))
         }
     }
+    val moving by remember(progress) { derivedStateOf { progress.value < 1f } }
+    com.navidabbasian.kibord.core.cards.TrackDeskMotion(moving)
     val flying=motion?.card!=null && progress.value<1f
     val selecting=active && game.drawn!=null && !flying
     val card=game.drawn

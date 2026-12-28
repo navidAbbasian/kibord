@@ -299,8 +299,12 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
         }
       }
       screen.scrollTop=body.scrollTop=0
-      if(!restoring&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-        body.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.4,0,.2,1)'})
+      const root=document.documentElement.dataset
+      if(!restoring&&root.reduceMotion!=='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const patogh=root.style==='patogh'
+        body.animate(patogh?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'scale(.92)'},{opacity:1,transform:'none'}],
+          {duration:patogh?170:260,easing:'cubic-bezier(.4,0,.2,1)'})
+      }
     }
     if(!count)return step(0)
     for(const option of count.options){

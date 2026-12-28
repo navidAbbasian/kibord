@@ -61,7 +61,23 @@ function notify(text){
   area.textContent=text
   if(area===toast){clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.textContent='',4200)}
 }
+function dismissSheet(onClosed){
+  if(dialog.dataset.panel!=='modes')return dialog.close()
+  if(dialog.hasAttribute('data-leaving'))return
+  dialog.dataset.leaving=''
+  const motion=dialog.getAnimations().find(a=>a.animationName==='modeOut')
+  const finish=()=>{
+    if(!dialog.hasAttribute('data-leaving'))return
+    delete dialog.dataset.leaving
+    if(!dialog.open)return
+    dialog.close()
+    onClosed?.()
+  }
+  if(motion)motion.finished.then(finish,finish)
+  else finish()
+}
 function modal(title,content){
+  delete dialog.dataset.leaving
   dialog.dataset.panel=''
   dialog.innerHTML='<h2>'+title+'</h2>'+content+'<small role="alert"></small>'+btn('close','بستن','plain')
   if(!dialog.open) dialog.showModal()
@@ -232,8 +248,13 @@ async function begin(couch,resume=null){
   dialog.close()
   disconnect()
   local={loading:true}
-  document.body.classList.remove('home')
-  main.innerHTML='<p class="center">آماده‌سازی بازی…</p>'
+  const crossfade=config.party&&!resume&&document.startViewTransition&&
+    document.documentElement.dataset.reduceMotion!=='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  if(crossfade)main.inert=true
+  else{
+    document.body.classList.remove('home')
+    main.innerHTML='<p class="center">آماده‌سازی بازی…</p>'
+  }
   const shield=(name,open)=>{
     cards.reset()
     local={loading:true}
@@ -242,10 +263,16 @@ async function begin(couch,resume=null){
   }
   try{
     if(config.party){
-      main.classList.add('sofa')
       const module=await import('./sofa.js')
-      if(token!==version)return
-      session=await module.gather({resume,saveInfo,main,config,esc,fa,notify,exit:()=>endSession(),defer:()=>endSession(false)})
+      const mount=async()=>{
+        if(token!==version)return
+        document.body.classList.remove('home')
+        main.classList.add('sofa')
+        session=await module.gather({resume,saveInfo,main,config,esc,fa,notify,exit:()=>endSession(),defer:()=>endSession(false)})
+      }
+      if(crossfade)await document.startViewTransition(mount).updateCallbackDone
+      else await mount()
+      main.inert=false
     }else{
       const robots=couch==='bots'
       const bots=choices?.map(x=>x.kind==='bot')
@@ -261,7 +288,7 @@ async function begin(couch,resume=null){
     }
   }catch(error){
     console.error(error)
-    if(token===version){endSession(false);notify('فایل‌های بازی کامل نیست. یک بار با اینترنت بازش کن.')}
+    if(token===version){main.inert=false;endSession(false);notify('فایل‌های بازی کامل نیست. یک بار با اینترنت بازش کن.')}
   }
 }
 
@@ -723,7 +750,10 @@ async function action(key){
   }
   if(key==='saveExit')return endSession(false)
   if(key==='reveal')return reveal?.()
-  if(key==='phone'||key==='practice')return openLocal(key)
+  if(key==='phone'||key==='practice'){
+    if(dialog.open&&dialog.dataset.panel==='modes')return dismissSheet(()=>openLocal(key))
+    return openLocal(key)
+  }
   if(key==='boardVariants'&&picked.game==='BACKGAMMON')return boardVariants()
   if(key==='startPhone'||key==='startPractice')return begin(mode==='practice'?'bots':'phone')
   if(local?.offline||local?.loading){
@@ -762,7 +792,7 @@ async function action(key){
   }
   if(key.startsWith('goal')){goal=Number(key.slice(4));return settings()}
   switch(key){
-    case 'close':afterLogin='';dialog.close();break
+    case 'close':afterLogin='';dismissSheet();break
     case 'retry':stopped=false;connect();draw();break
     case 'help':return pages.act('guide')
     case 'intro':return modal('روش بازی','<p>بازی رو انتخاب کن و میز بساز یا وارد صف شو. برای بازی کردن کارت، یک بار انتخابش کن و دوباره لمسش کن یا به وسط میز بکش. در دوز هر نفر به نوبت یک خانهٔ خالی رو انتخاب می‌کنه. سه مهرهٔ هم‌شکل کنار هم در یک ردیف، ستون یا قطر برنده‌ست. برای بازی با دوستت میز بساز و لینک یا کدش رو بفرست.</p>')
@@ -825,7 +855,10 @@ document.addEventListener('click',e=>{
   const button=e.target.closest('[data-action]')
   if(button)action(button.dataset.action)
 })
-dialog.addEventListener('cancel',()=>afterLogin='')
+dialog.addEventListener('cancel',event=>{
+  afterLogin=''
+  if(dialog.dataset.panel==='modes'){event.preventDefault();dismissSheet()}
+})
 dialog.addEventListener('submit',e=>{
   e.preventDefault()
   const kind=e.target.dataset.kind,data=Object.fromEntries(new FormData(e.target))

@@ -35,6 +35,19 @@ const engine=process.argv.includes('--webkit')?webkit:chromium
    await tap('select-'+game)
    const dialog=p.locator('dialog[open]')
    await dialog.waitFor()
+   const travel=await dialog.evaluate(d=>{
+     const motion=d.getAnimations().find(a=>a.animationName==='modeIn')
+     if(!motion)return null
+     motion.pause()
+     const points=[0,50,100,150,250].map(t=>{
+       motion.currentTime=t
+       const rect=d.getBoundingClientRect()
+       return Math.round(100*(innerHeight-rect.top)/rect.height)
+     })
+     motion.finish()
+     return points
+   })
+   assert.deepEqual(travel,[0,42,72,90,100],game+' sheet travel')
    await p.waitForTimeout(380)
    const fits=await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.getBoundingClientRect().width<=innerWidth+1)
    assert.ok(fits,'overflow '+game)
@@ -54,7 +67,10 @@ const engine=process.argv.includes('--webkit')?webkit:chromium
     await dialog.locator('summary').filter({hasText:'پیش‌نمایش میز'}).click()
     await dialog.locator('.guideTable .back').waitFor()
    }
-   await dialog.evaluate(d=>d.close())
+   if(await dialog.getAttribute('data-panel')==='modes'){
+     await tap('close')
+     await dialog.waitFor({state:'hidden'})
+   }else await dialog.evaluate(d=>d.close())
   }
   const visible=await p.evaluate(async()=>{
     const {card}=await import('./cards.js')

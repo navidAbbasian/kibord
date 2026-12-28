@@ -732,3 +732,42 @@ html[data-tone=light] .home dialog[data-panel=identity]{background:#fffaf0}
 .versions bdi,.versions code{direction:ltr;unicode-bidi:isolate;color:var(--uiInk);user-select:text}
 .versions .syncState{padding:14px;background:var(--tint);border-radius:16px}
 .versions .syncState[data-synced=false]{border:1px solid var(--primaryUi)}
+
+/* Material sheet travel measured at 25 ms intervals, relative to each sheet's height. */
+.home dialog[data-leaving]{pointer-events:none}
+@keyframes hubFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+ html:not([data-reduce-motion="1"]) .home dialog[open]:has(.tableSetup){animation:hubFade .45s cubic-bezier(.4,0,.2,1)}
+ .home dialog[open]:has(.tableSetup)::backdrop{background:transparent}
+ .home dialog[open] .tableSetup{animation:none}
+ ::view-transition-old(root){animation:hubFade .45s cubic-bezier(.8,0,.6,1) reverse}
+ ::view-transition-new(root){animation:hubFade .45s cubic-bezier(.4,0,.2,1)}
+}
+@keyframes modeIn{
+ from{transform:translateY(100%)}10%{transform:translateY(80%)}20%{transform:translateY(58%)}
+ 30%{transform:translateY(39%)}40%{transform:translateY(28%)}50%{transform:translateY(18%)}
+ 60%{transform:translateY(10%)}70%{transform:translateY(5%)}80%{transform:translateY(2%)}to{transform:none}
+}
+@keyframes modeOut{
+ from{transform:none}12.5%{transform:translateY(12%)}25%{transform:translateY(29%)}
+ 37.5%{transform:translateY(56%)}50%{transform:translateY(75%)}62.5%{transform:translateY(86%)}
+ 75%{transform:translateY(95%)}to{transform:translateY(100%)}
+}
+@keyframes modeShadeOut{from{background-color:rgb(0 0 0 / 32%)}to{background-color:transparent}}
+@keyframes modeShade{from{background-color:transparent}to{background-color:rgb(0 0 0 / 32%)}}
+@keyframes phaseIn{from{opacity:0}}
+@keyframes phaseZoom{from{opacity:0;transform:scale(.92)}}
+@keyframes roomBob{
+ 0%,100%{transform:rotate(5deg)}25%{transform:translateY(3.8px)}
+ 50%{transform:rotate(-5deg)}75%{transform:translateY(-3.8px)}
+}
+@media (prefers-reduced-motion:no-preference){
+ html:not([data-reduce-motion="1"]) .home dialog[open][data-panel=modes]{animation:modeIn 250ms linear both}
+ html:not([data-reduce-motion="1"]) .home dialog[open][data-panel=modes][data-leaving]{animation:modeOut 200ms linear both}
+ html:not([data-reduce-motion="1"]) .home dialog[open][data-panel=modes]::backdrop{animation:modeShade 250ms cubic-bezier(.25,0,.2,1) both}
+ html:not([data-reduce-motion="1"]) .home dialog[open][data-panel=modes][data-leaving]::backdrop{animation:modeShadeOut 200ms cubic-bezier(.25,0,.2,1) both}
+ html[data-style] .roomBody:not(:has(.ring,.standings)){animation:phaseZoom 260ms cubic-bezier(.4,0,.2,1)}
+ html[data-style=patogh] .roomBody:not(:has(.ring,.standings)){animation:phaseIn 170ms cubic-bezier(.4,0,.2,1)}
+ html[data-style] .room .roomBody .floatIcon:not(.blast *){animation:roomBob 3.2s ease-in-out infinite}
+ html[data-style=patogh] .room .roomBody .floatIcon:not(.blast *){animation:none}
+}

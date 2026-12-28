@@ -33,6 +33,7 @@ const assert=require('node:assert/strict')
    await tap('select-'+game)
    if(await p.locator('[data-action=practice]').count()){
      await tap('practice')
+     await p.locator('.tableSetup').waitFor()
      if(game==='BACKGAMMON'){
        assert.equal(await p.locator('.boardChoice').count(),4)
        await tap('variant-DEFAULT')

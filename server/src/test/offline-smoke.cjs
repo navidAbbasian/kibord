@@ -26,6 +26,7 @@ const assert=require('node:assert/strict')
    await tap('select-'+game)
    if(await p.locator('[data-action=practice]').count()){
      await tap('practice')
+     await p.locator('.tableSetup').waitFor()
      if(game==='UNO'){
        assert.ok(await p.locator('[data-action="size-4"].chosen').isVisible())
        assert.ok(await p.locator('[data-action="goal200"].chosen').isVisible())

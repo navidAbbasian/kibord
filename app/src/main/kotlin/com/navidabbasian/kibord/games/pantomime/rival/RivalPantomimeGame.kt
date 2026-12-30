@@ -64,7 +64,7 @@ fun RivalPantomimeGame(
     LaunchedEffect(state.phase) {
         when (state.phase) {
             RivalPhase.TeamCount, RivalPhase.TeamNames -> sound?.switchMusic(MusicTrack.HUB)
-            else -> sound?.stopBackgroundMusic()
+            else -> sound?.playTableMusic()
         }
     }
 

@@ -50,7 +50,8 @@ internal fun BoardPlayers(g: GameView) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically) {
         g.players.forEachIndexed { index, p ->
-            val name = p.frame + p.name + if (index == g.seat) " (تو)" else ""
+            val clock=g.clocks.getOrNull(index)?.let { "%d:%02d".format(it/60,it%60).toPersianDigits()+" " }.orEmpty()
+            val name = clock+p.frame + p.name + if (index == g.seat) " (تو)" else ""
             val active = g.turn == index && g.result == null
             if (game != null) {
                 val color = game.activeColors[index]
@@ -160,9 +161,10 @@ internal fun ArenaBackgammon(g: GameView, enabled: Boolean, width: Dp, play: (St
     // A blocked roll can immediately pass the turn. Keep the last pair on its owner's side.
     val shown = if (board.phase==BgPhase.ROLLING && board.dice.isEmpty() && proof!=null && board.turn!=null)
         board.copy(dice=proof.dice,turn=board.turn?.opponent) else board
-    BgBoardWithDice(shown,proof?.commitment,Modifier.widthIn(max=width),animateRoll=fresh) {
+    BgBoardWithDice(shown,proof?.commitment,Modifier.widthIn(max=width),animateRoll=fresh,
+        reversed=g.seat==1,onRoll=if(actions.any { it.key=="roll" }) ({play("roll")}) else null) {
         key(g.seq,selected,enabled) {
-            BackgammonBoard(state=board,sourcesAbs=from,selectedAbs=selected,
+            BackgammonBoard(state=board,reverse=g.seat==1,sourcesAbs=from,selectedAbs=selected,
                 destsAbs=targets.mapNotNull { it.to }.toSet(),offIsDest=targets.any { it.to==0 },
                 cubeValue=cube.cubeValue,cubeOwner=cube.cubeOwner,crawford=cube.crawford,
                 showCube=board.rules.usesCube,cubeGlow=actions.any { it.key=="double" },onTapPoint=::hit,onTapEntry={ hit(25) },
@@ -175,6 +177,8 @@ internal fun ArenaBackgammon(g: GameView, enabled: Boolean, width: Dp, play: (St
         cube.doubleOfferedBy!=null -> "پیشنهاد کوبهٔ ${cube.cubeValue * 2}"
         board.openingTie -> "تاس‌ها برابر شدن، دوباره تاس بریز"
         board.phase==BgPhase.OPENING_ROLL -> "تاس شروع · عدد بزرگ‌تر شروع می‌کنه"
+        board.openingDieWhite!=null && board.phase!=BgPhase.OPENING_ROLL && selected==null ->
+            "سفید "+board.openingDieWhite+" · سیاه "+board.openingDieBlack+" · شروع با "+(if(board.turn==BgPlayer.WHITE)"سفید" else "سیاه")
         board.phase==BgPhase.MOVING && selected!=null -> "مقصد روشن رو لمس کن"
         board.phase==BgPhase.MOVING && enabled -> "مهره رو انتخاب کن، بعد مقصد روشن رو بزن"
         board.phase==BgPhase.MOVING -> "تاس باقی‌مانده  " + board.remainingDice.joinToString(" و ")
@@ -198,7 +202,7 @@ internal fun ArenaBackgammon(g: GameView, enabled: Boolean, width: Dp, play: (St
             confirmButton={ TextButton(onClick={showMoves=false}) { Text("بازگشت به تخته") } },
         )
     } else if (actions.isNotEmpty()) Wrap {
-        actions.forEach { move ->
+        actions.filterNot { it.key=="roll" }.forEach { move ->
             BgPillButton(move.label.toPersianDigits(), move.key=="roll" || move.key=="take") { play(move.key) }
         }
     }

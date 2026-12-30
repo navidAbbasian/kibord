@@ -98,25 +98,19 @@ internal fun pipPositions(value: Int): List<Offset> {
 internal fun BgBoardDice(rollKey: Any?, game: BgState, geo: BgBoardGeometry, animateRoll: Boolean) {
     data class Die(val value: Int, val used: Boolean, val x: Float, val y: Float, val rot: Float)
 
-    val dieS = geo.w * 0.075f
+    val dieS = geo.w * 0.097f
     val dice: List<Die> = when {
-        game.phase == BgPhase.OPENING_ROLL && game.openingDieWhite != null && game.openingDieBlack != null -> listOf(
-            Die(game.openingDieWhite!!, false, geo.rightHalfCx(), geo.h * 0.513f, -8f),
-            Die(game.openingDieBlack!!, false, geo.leftHalfCx(), geo.h * 0.513f, 12f),
+        game.openingDieWhite != null && game.openingDieBlack != null -> listOf(
+            Die(game.openingDieWhite!!, game.phase == BgPhase.MOVING && game.openingDieWhite !in game.remainingDice, geo.rightHalfCx(), geo.h * 0.57f, -8f),
+            Die(game.openingDieBlack!!, game.phase == BgPhase.MOVING && game.openingDieBlack !in game.remainingDice, geo.leftHalfCx(), geo.h * 0.43f, 12f),
         )
 
         game.dice.isNotEmpty() && game.turn != null -> {
             val cx = if (game.turn == BgPlayer.WHITE) geo.rightHalfCx() else geo.leftHalfCx()
-            val faces = if (game.dice.size == 2 && game.dice[0] == game.dice[1]) List(4) { game.dice[0] } else game.dice
+            val faces = game.dice.take(2)
             val remainingPool = game.remainingDice.toMutableList()
             val dx = geo.w * 0.058f
-            val positions = when (faces.size) {
-                4 -> listOf(
-                    Offset(cx - dx, geo.h * 0.452f), Offset(cx + dx, geo.h * 0.472f),
-                    Offset(cx - dx, geo.h * 0.556f), Offset(cx + dx, geo.h * 0.576f),
-                )
-                else -> listOf(Offset(cx - dx, geo.h * 0.482f), Offset(cx + dx, geo.h * 0.544f))
-            }
+            val positions = listOf(Offset(cx - dx, geo.h * 0.482f), Offset(cx + dx, geo.h * 0.544f))
             faces.mapIndexed { i, v ->
                 val used = game.phase == BgPhase.MOVING && !remainingPool.remove(v)
                 val p = positions.getOrElse(i) { positions.last() }
@@ -161,7 +155,7 @@ internal fun BgBoardDice(rollKey: Any?, game: BgState, geo: BgBoardGeometry, ani
             baseRotation = die.rot,
             tumbleRotation = dir * (1f - p) * (1f - p) * 540f,
             scale = (0.72f + 0.28f * p) * bounce.value,
-            hop = sin(p * Math.PI.toFloat()) * 20f,
+            hop = sin(p * Math.PI.toFloat()) * 20f + (if(game.openingDieWhite!=null) -dir * geo.h * .31f * (1f-p) else 0f),
             modifier = Modifier.offset(x = (die.x - dieS / 2f).dp, y = (die.y - dieS / 2f).dp)
                 .semantics { contentDescription = "تاس ${die.value.toPersianDigits()}" + if (die.used) "، مصرف‌شده" else "" },
         )

@@ -97,7 +97,7 @@ fun HokmGame(
     val sound = LocalSoundManager.current
     var pendingExit by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { sound?.stopBackgroundMusic() }
+    LaunchedEffect(Unit) { sound?.playTableMusic() }
     LaunchedEffect(Unit) {
         viewModel.soundEvents.collect { event ->
             when (event) {

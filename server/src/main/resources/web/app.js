@@ -1,5 +1,5 @@
 import {remember,stats as showStats,shareWin,slots,removeSlot} from './history.js'
-import {tune,preferences,celebrate} from './feel.js'
+import {sound,tune,musicSwitch,preferences,celebrate} from './feel.js'
 import {guides} from './guides.js'
 import {hub} from './hub.js'
 import {read,save,bankOwner,sourceFor} from './studio.js'
@@ -115,7 +115,7 @@ function disconnect(){
   old?.close()
 }
 function connect(){
-  if(!user || stopped || local || socket || navigator.onLine===false)return
+  if(!user || stopped || (local&&!Object.keys(state.openGames||{}).length) || socket || navigator.onLine===false)return
   clearTimeout(reconnect)
   const ws=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/v2?client=web&cards=1&boards=1&party=1&process='+processId+'&generation='+(++generation))
   let chain=Promise.resolve()
@@ -160,8 +160,12 @@ function connect(){
     const updatePanel=JSON.stringify([state.contacts,state.found,state.wallet,state.invitations,state.publicTables,state.cup,state.cupOptions,state.watchable,state.watching])!==JSON.stringify([next.contacts,next.found,next.wallet,next.invitations,next.publicTables,next.cup,next.cupOptions,next.watchable,next.watching])
     if(next.match && next.match.id!==state.match?.id)recentGame(next.match.game)
     const newInvite=next.invitations?.find(i=>!state.invitations?.some(x=>x.code===i.code))
+    const gamesChanged=JSON.stringify(next.openGames)!==JSON.stringify(state.openGames)
+    if(next.match?.game==='BACKGAMMON'&&!next.match.result&&next.match.id!==state.match?.id)
+      history.pushState({bg:next.match.id},'',location.href)
     state=next
-    if(updatePanel)pages.refresh()
+    if(local)return
+    if(updatePanel||gamesChanged)pages.refresh()
     if(next.match && invite){invite='';history.replaceState(null,'','/play/')}
     draw()
     if(next.note)notify(next.note)
@@ -200,7 +204,7 @@ function localOptions(){
  if(mode!=='practice'&&mode!=='phone'||picked.party)return ''
  const option=(key,label,items)=>'<label>'+label+' <select data-pref="'+key+'">'+items.map(([v,t])=>'<option value="'+v+'" '+(String(custom[key]??items[0][0])===String(v)?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'
  return '<section class="localOptions">'+(game==='DOOZ'&&mode==='practice'?option('level','ربات چقدر زرنگ باشه؟',[['MEDIUM','معمولی'],['EASY','آسون'],['HARD','سخت']]):'')+
- (game==='BACKGAMMON'&&variant!=='IRANI'?option('minutes','زمان هر بازیکن',[0,2,5,10].map(n=>[n,n?fa(n)+' دقیقه':'بدون ساعت'])):'')+
+ (game==='BACKGAMMON'?option('minutes','زمان هر بازیکن',[3,2].map(n=>[n,fa(n)+' دقیقه'])):'')+
  (game==='LUDO'?Array.from({length:4},(_,i)=>{const a=[['human','آدم'],['bot','ربات'],['empty','خالی']]
  const init=(i>=size)?2:i&&mode==='practice'?1:0
  return '<div class="row">'+option('seat'+i,['قرمز','سبز','زرد','آبی'][i],[a[init],...a.filter((_,j)=>j!==init)])+playerField(i,'بازیکن '+fa(i+1))+'</div>'}).join(''):'')+'</section>'
@@ -246,7 +250,7 @@ async function begin(couch,resume=null){
   }
   const saveInfo={config:picked,goal,custom,couch,mode,group}
   dialog.close()
-  disconnect()
+  if(!Object.keys(state.openGames||{}).length)disconnect()
   local={loading:true}
   const crossfade=config.party&&!resume&&document.startViewTransition&&
     document.documentElement.dataset.reduceMotion!=='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -268,6 +272,7 @@ async function begin(couch,resume=null){
         if(token!==version)return
         document.body.classList.remove('home')
         main.classList.add('sofa')
+        musicSwitch(true)
         session=await module.gather({resume,saveInfo,main,config,esc,fa,notify,exit:()=>endSession(),defer:()=>endSession(false)})
       }
       if(crossfade)await document.startViewTransition(mount).updateCallbackDone
@@ -284,6 +289,7 @@ async function begin(couch,resume=null){
       }})
       if(token!==version)return
       session=next
+      if(config.game==='BACKGAMMON')history.pushState({bg:'local'},'',location.href)
       session.start()
     }
   }catch(error){
@@ -324,6 +330,7 @@ function lobby(){
   const hero=tab==='all'&&games.length?btn(recent?'recent':'shuffle','<img alt="" src="/play/banner_'+(recent?bannerName(recent.game):'shuffle')+'.webp"><span><small>'+(recent?'آخرین بازی':'پیشنهاد کی بُرد؟')+'</small><b>'+(recent?'یه دست '+esc(recent.title)+'؟':'یه دست بازی کنیم؟')+'</b><strong>'+(recent?'دوباره بازی کن':'انتخاب تصادفی')+'</strong></span>','feature'):''
   const shelf=group=>'<div class="shelf">'+group.map(x=>btn('select-'+x.game,'<img alt="" src="/play/banner_'+bannerName(x.game)+'.webp">'+(['HAFT','JARIME'].includes(x.game)?'<i class="fresh">جدید</i>':'')+'<b>'+esc(x.title)+'<small>'+(x.range?fa(x.range)+' نفر':playerRange(x.game))+'</small></b>','tile')).join('')+'</div>'
   return '<section class="library">'+
+    Object.entries(state.openGames||{}).map(([id,label])=>btn('reopen:'+id,'بازگشت · '+esc(label),'gold')).join('')+
     (stopped?btn('retry','اتصال دوباره'):'')+
     (valid(invitation)?btn('invite'+invitation,'دعوت به میز '+invitation,'gold'):'')+
     '<div class="filters"><nav class="tabs">'+Object.entries(tabs).map(([k,t],i)=>btn('tab-'+k,icon(['host','quick','local','rank','join','account'][i])+t,k===tab?'chosen':'')).join('')+'</nav>'+btn('group',group?fa(group)+' نفر':'☷','filter')+'</div>'+(unfinished&&tab!=='online'?btn('resume:'+unfinished.game,'ادامهٔ '+esc(unfinished.title),'gold'):'')+hero+
@@ -398,6 +405,7 @@ async function identityMove(op){
 }
 dialog.addEventListener('close',()=>{clearTimeout(identityTimer);identity=null})
 function gameMenu(game){
+  turnSeconds=game==='BACKGAMMON'?180:30
   custom={}
   picked=modes.find(x=>x.game===game && x.preferred)||extras.find(x=>x.game===game)
   if(group)picked=modes.find(x=>x.game===game&&x.size===group&&x.variant===picked.variant)||picked
@@ -432,7 +440,7 @@ function waiting(q){
     (responseMs!=null?'<small>پاسخ سرور • '+fa(responseMs)+' میلی‌ثانیه</small>':'')+
     (q.typicalWait!=null?'<p>انتظار معمول میزهای اخیر · '+fa(q.typicalWait)+' ثانیه</p>':'')+
     (q.listed?'<p>میز عمومی</p>':'')+
-    (q.room?'<output>'+esc(q.room)+'</output>'+(q.qr?.length?btn('qr','نمایش کد تصویری'):'')+(q.game!=='JARIME'?'<p>نوبت '+fa(q.turnSeconds||30)+' ثانیه</p>':'')+'<p>لینک یا کد رو برای دوستت بفرست</p>'+btn('share','فرستادن لینک','gold')+btn('copy','کپی لینک'):'<p>در جست‌وجوی حریف…</p>')+
+    (q.room?'<output>'+esc(q.room)+'</output>'+(q.qr?.length?btn('qr','نمایش کد تصویری'):'')+(q.game==='BACKGAMMON'?'<p>زمان هر نفر '+fa(q.turnSeconds/60)+' دقیقه</p>':q.game!=='JARIME'?'<p>نوبت '+fa(q.turnSeconds||30)+' ثانیه</p>':'')+'<p>لینک یا کد رو برای دوستت بفرست</p>'+btn('share','فرستادن لینک','gold')+btn('copy','کپی لینک'):'<p>در جست‌وجوی حریف…</p>')+
     (q.host?btn('kb:people','دعوت از دوستان'):'')+
     (teams?'<p>هم‌تیمی خودت رو انتخاب کن</p>':'')+
     '<div class="chips">'+q.players.map((n,i)=>teams&&i?btn('partner'+i,esc(n),q.partner===i?'chosen':''):'<b>'+esc(n)+'</b>').join('')+
@@ -504,7 +512,12 @@ function draw(){
     document.body.append(fx)
   }
   if(m?.result)remember(m.id,m.game||'DOOZ',resultText(m),!local,session?.seed)
-  tune(m?'':'kalamz_music_menu.mp3')
+  musicSwitch(!!m)
+  tune(m?'kalamz_music_round1.wav':'kalamz_music_menu.mp3')
+  if(m?.game==='DOOZ'&&m.seq&&main.dataset.lastStone!==m.id+'-'+m.seq){
+    main.dataset.lastStone=m.id+'-'+m.seq
+    sound('desk_stone.wav')
+  }
   document.body.classList.toggle('home',!m&&!state.queue&&!table)
   const header='<header><img src="/play/icon-180.png" alt=""><b>کی بُرد؟</b>'+(!m&&!state.queue&&!table?btn('join',icon('join')+'ورود به میز','joinTop'):'')+
     (m||state.queue?'':btn('account',(user?avatar(state.wallet?.rare||user.avatar):icon('account'))+(user?'<i class="presence '+(ready?'live':'')+'" aria-label="'+(ready?'آنلاین':'در انتظار اتصال')+'"></i>':'')+'<span class="name">'+esc(user?(state.wallet?.wearing||'')+user.displayName:'ورود و ثبت‌نام')+'</span>'))+'</header>'
@@ -638,7 +651,7 @@ function settings(){
       return btn('size-'+n,fa(n)+' نفر '+esc(label),n===picked.size?'chosen':'')
     }))+
     (picked.goals.length>1?'<p>'+(picked.game==='JARIME'?'تعداد بسته‌های ورق':picked.game==='HOKM'&&picked.size===3?'سقف بدهی':picked.game==='DOOZ'?'تا چند برد؟':'تا چند امتیاز؟')+'</p>'+chips(picked.goals.map(n=>btn('goal'+n,goalLabel(picked,n),n===goal?'chosen':''))):'')+
-    (mode==='host'&&picked.game!=='JARIME'?'<p>زمان نوبت میز دوستانه</p>'+chips([15,30,45,60].map(n=>btn('timer-'+n,fa(n)+' ثانیه',turnSeconds===n?'chosen':''))):'')+
+    (mode==='host'&&picked.game==='BACKGAMMON'?'<p>زمان کل هر بازیکن</p>'+chips([120,180].map(n=>btn('timer-'+n,fa(n/60)+' دقیقه',turnSeconds===n?'chosen':''))):mode==='host'&&picked.game!=='JARIME'?'<p>زمان نوبت میز دوستانه</p>'+chips([15,30,45,60].map(n=>btn('timer-'+n,fa(n)+' ثانیه',turnSeconds===n?'chosen':''))):'')+
     (mode==='host'&&picked.teams?chips([btn('teams','انتخاب هم‌تیمی',manual?'chosen':''),btn('random','تیمی تصادفی',!manual?'chosen':'')]):'')+
     (mode==='bots'?btn('startBots','شروع بازی با ربات','gold'):mode==='host'?btn('create','ساخت اتاق و دعوت','gold')+btn('listed','ساخت میز عمومی'):btn('queue','حریف تصادفی · دوستانه','gold')+(picked.party?'':btn('ranked',user.isGuest?'ثبت‌نام برای بازی رتبه‌دار' :'بازی رتبه‌دار'))))
 }
@@ -667,7 +680,17 @@ function play(i){
   }
   draw()
 }
+window.addEventListener('popstate',()=>{
+  if(dialog.open)return dismissSheet()
+  if(local?.game==='BACKGAMMON'&&!local.result)return endSession(false)
+  if(!local&&state.match?.game==='BACKGAMMON'&&!state.match.result)action('minimize')
+})
 async function action(key){
+  if(key==='minimize'&&state.match&&!local)return send('CONTROL',{id:state.match.id,value:'minimize'})
+  if(key.startsWith('reopen:')&&!local){
+    dialog.close()
+    return send('CONTROL',{id:key.slice(7),value:'reopen'})
+  }
   if(key.startsWith('rematch-')&&state.match?.result)return send('REMATCH',{id:state.match.id,value:key.slice(8)})
   if(key.startsWith('timer-')){turnSeconds=Number(key.slice(6));return settings()}
   if(key==='qr'){

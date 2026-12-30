@@ -269,6 +269,7 @@ internal fun LayoutCoordinates.centerOnScreen()=positionInRoot()+Offset(size.wid
 
 @Composable
 internal fun DeskFlights(m:DeskMotion,handWidth:Dp) {
+    val audio=com.navidabbasian.kibord.core.audio.LocalSoundManager.current
     val context=androidx.compose.ui.platform.LocalContext.current
     val reduced=remember { context.getSharedPreferences("cardDisplay",0).getBoolean("reduceMotion",false) }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -277,6 +278,7 @@ internal fun DeskFlights(m:DeskMotion,handWidth:Dp) {
             val t=remember { Animatable(0f) }
             LaunchedEffect(f) {
                 delay(f.wait.toLong())
+                audio?.playCard(f.flip || f.card==null,m.flights.size>=5)
                 t.animateTo(1f,tween(f.duration,easing=FastOutSlowInEasing))
                 m.flights.remove(f)
             }

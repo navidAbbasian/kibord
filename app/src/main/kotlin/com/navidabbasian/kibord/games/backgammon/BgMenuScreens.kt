@@ -176,15 +176,14 @@ internal fun BgModeSelectScreen(
             label = { if (it == 1) "تک‌دست" else it.toPersianDigits() },
             onSelect = onMatchLength,
         )
-        // نرد ایرانی ساعت ندارد — وقت بازیکن‌ها آزاد است
-        if (state.variant != BgVariant.IRANI) {
+        run {
             Spacer(modifier = Modifier.height(12.dp))
             // ---- ساعت هر بازیکن ----
             BgOptionChips(
                 title = "زمان هر بازیکن",
                 options = BG_CLOCK_MINUTES,
                 selected = state.clockMinutes,
-                label = { if (it == 0) "بدون ساعت" else "${it.toPersianDigits()} دقیقه" },
+                label = { "${it.toPersianDigits()} دقیقه" },
                 onSelect = onClockMinutes,
             )
         }

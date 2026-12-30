@@ -81,7 +81,7 @@ fun EfsGame(
         when (state.phase) {
             EfsPhase.PlayerCount, EfsPhase.PlayerNames, EfsPhase.TopicSelect ->
                 sound?.switchMusic(MusicTrack.HUB)
-            else -> sound?.stopBackgroundMusic()
+            else -> sound?.playTableMusic()
         }
     }
 

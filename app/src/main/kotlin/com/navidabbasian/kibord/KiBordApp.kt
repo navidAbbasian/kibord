@@ -28,6 +28,9 @@ import com.navidabbasian.kibord.hub.LocalPlayChoice
 import com.navidabbasian.kibord.hub.PlayChoice
 import com.navidabbasian.kibord.hub.PlayMode
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -156,6 +159,7 @@ fun KiBordApp(invitation:String?=null,consume:()->Unit={}) {
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     NavHost(
         navController = navController,
         startDestination = Routes.HUB
@@ -291,6 +295,12 @@ fun KiBordApp(invitation:String?=null,consume:()->Unit={}) {
                 UnoGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
+    }
+    val entry by navController.currentBackStackEntryAsState()
+    val route=entry?.destination?.route
+    if(route!=null && route!=Routes.HUB && route!=Routes.TEAM_PICKER && route!=Routes.MORE_GAMES){
+        com.navidabbasian.kibord.core.audio.MusicButton(Modifier.align(Alignment.CenterStart))
+    }
     }
 }
 

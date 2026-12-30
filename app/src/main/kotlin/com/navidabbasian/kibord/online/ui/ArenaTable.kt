@@ -30,7 +30,23 @@ import com.navidabbasian.kibord.games.dooz.engine.DoozBoard
 import com.navidabbasian.kibord.protocol.*
 
 @Composable
-internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: ()->Unit, notice: String? = null) {
+internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: ()->Unit, notice: String? = null, navigateBack: ()->Unit = back) {
+    val audio=com.navidabbasian.kibord.core.audio.LocalSoundManager.current
+    var lastSeq by remember(g.id){mutableIntStateOf(g.seq)}
+    var previousRoll by remember(g.id){mutableStateOf(g.scene.proof?.commitment)}
+    LaunchedEffect(g.id){audio?.playTableMusic()}
+    LaunchedEffect(g.id,g.seq){
+        if(g.seq!=lastSeq){
+            when {
+                g.result!=null -> audio?.playGameOver()
+                g.scene.proof?.commitment!=previousRoll && g.scene.proof!=null -> audio?.playDice()
+                g.scene.bg!=null || g.scene.ludo!=null || g.game==GameKind.DOOZ -> audio?.playStone()
+                g.game.party -> audio?.playTurnStart()
+            }
+            previousRoll=g.scene.proof?.commitment
+            lastSeq=g.seq
+        }
+    }
     val scene=g.scene
     val playing=g.result==null
     val mine=g.turn==g.seat
@@ -61,7 +77,8 @@ internal fun ArenaTable(g: GameView,ready: Boolean,send: (Command)->Unit,back: (
         Column(Modifier.fillMaxSize().then(if (wood) Modifier.background(RoomBg) else if(g.game.cardTable) Modifier.background(felt) else Modifier)
             .statusBarsPadding().navigationBarsPadding().imePadding(),horizontalAlignment=Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically) {
-                IconButton(onClick=back) {
+                com.navidabbasian.kibord.core.audio.MusicButton()
+                IconButton(onClick=navigateBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack,"بازگشت",tint=scheme.onSurface)
                 }
                 Text(if (g.game==GameKind.HOKM) g.game.title else g.game.tableTitle(g.variant,g.players.size),Modifier.weight(1f),maxLines=2,overflow=TextOverflow.Ellipsis,fontSize=16.sp,fontWeight=FontWeight.Black,color=scheme.onSurface)

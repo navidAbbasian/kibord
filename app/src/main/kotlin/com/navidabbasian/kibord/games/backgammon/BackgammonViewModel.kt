@@ -51,7 +51,7 @@ data class BgChatBubble(val text: String, val id: Int)
 val BG_MATCH_LENGTHS = listOf(1, 3, 5, 7)
 
 /** گزینه‌های ساعت هر بازیکن (دقیقه) — صفر یعنی بدون ساعت */
-val BG_CLOCK_MINUTES = listOf(0, 2, 5, 10)
+val BG_CLOCK_MINUTES = listOf(2, 3)
 
 /**
  * وضعیت رابط کاربری تخته‌نرد — مبدأ و مقصدهای مجاز به شماره‌ی مطلق صفحه
@@ -98,7 +98,7 @@ data class BgUiState(
     /** انتخاب صفحه‌ی تنظیم: مسابقه تا چند امتیاز؟ */
     val matchLength: Int = 1,
     /** انتخاب صفحه‌ی تنظیم: ساعت هر بازیکن به دقیقه (صفر = بدون ساعت) */
-    val clockMinutes: Int = 0,
+    val clockMinutes: Int = 3,
     /** حباب‌های چت سریعِ زنده — هر بازیکن حداکثر یکی */
     @kotlinx.serialization.Transient val chatBubbles: Map<BgPlayer, BgChatBubble> = emptyMap(),
     /** پنل چت سریع باز است؟ */
@@ -154,7 +154,7 @@ data class BgUiState(
     /** ساعت‌ها باید این لحظه کم شوند؟ */
     val clocksTicking: Boolean
         get() = match.hasClocks && match.clockRunning != null && stage == BgStage.Playing &&
-            game?.phase != BgPhase.FINISHED && game?.phase != BgPhase.OPENING_ROLL && roomHealthy
+            game?.phase != BgPhase.FINISHED && roomHealthy
 
     /** زمان باقی‌مانده‌ی نمایشیِ یک بازیکن در لحظه‌ی [nowMs] (elapsedRealtime این گوشی) */
     fun clockRemaining(p: BgPlayer, nowMs: Long): Long =
@@ -268,10 +268,10 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
             myName = st.myName,
             matchLength = st.matchLength,
             // نرد ایرانی ساعت ندارد — وقت آزاد
-            clockMinutes = if (variant == BgVariant.IRANI) 0 else st.clockMinutes,
+            clockMinutes = st.clockMinutes,
             match = BgMatchRules.newMatch(
                 st.matchLength,
-                if (variant == BgVariant.IRANI) 0L else st.clockMinutes * 60_000L,
+                st.clockMinutes * 60_000L,
             ),
             clockStampMs = SystemClock.elapsedRealtime(),
         )
@@ -351,7 +351,7 @@ class BackgammonViewModel(application: Application) : AndroidViewModel(applicati
         // نرد ایرانی ساعت ندارد — وقت آزاد
         val match = BgMatchRules.newMatch(
             st.matchLength,
-            if (variant == BgVariant.IRANI) 0L else st.clockMinutes * 60_000L,
+            st.clockMinutes * 60_000L,
         )
         _uiState.value = st.copy(
             stage = BgStage.NetLobby,

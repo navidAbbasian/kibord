@@ -69,7 +69,7 @@ fun UnoGame(
     }
 
     LaunchedEffect(state.stage) {
-        if (state.stage != UnoStage.Playing) sound?.switchMusic(MusicTrack.HUB) else sound?.stopBackgroundMusic()
+        if (state.stage != UnoStage.Playing) sound?.switchMusic(MusicTrack.HUB) else sound?.playTableMusic()
     }
 
     KiBackground {

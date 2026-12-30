@@ -172,9 +172,8 @@ class BgMatchTest {
         assertFalse(BgMatchRules.isOutOfTime(m, BLACK))
     }
 
-    /** پایان وقت: دستِ جاری با مقدار مکعب به حریف می‌رسد، نه کل مسابقه */
     @Test
-    fun `clock - timeout loses the game at cube value`() {
+    fun `clock - timeout loses the match`() {
         val engine = BgEngine(BgRules.STANDARD)
         var m = BgMatchRules.newMatch(length = 5, clockTotalMs = 60_000)
         m = BgMatchRules.takeDouble(BgMatchRules.offerDouble(m, BLACK)) // مکعب ۲ مال سفید
@@ -184,12 +183,16 @@ class BgMatchTest {
         val (state, after) = BgMatchRules.concede(m, engine.createGame(), WHITE, BgGameEnd.TIMEOUT)
         assertEquals(BgPhase.FINISHED, state.phase)
         assertEquals(BLACK, state.winner)
-        assertEquals(2, after.scoreBlack)
-        assertNull(after.matchWinner)
+        assertEquals(5, after.scoreBlack)
+        assertEquals(BLACK, after.matchWinner)
         assertEquals(BgGameEnd.TIMEOUT, after.lastGameEnd)
-        // دست تازه ساعت‌ها را دوباره پر می‌کند
-        val next = BgMatchRules.beginGame(after)
-        assertEquals(60_000, next.clockWhiteMs)
+    }
+
+    @Test
+    fun `clock budgets carry over between games`() {
+        val m = BgMatchRules.newMatch(length = 5, clockTotalMs = 60_000).copy(clockWhiteMs = 12000)
+        val next = BgMatchRules.beginGame(BgMatchRules.recordGameResult(m, BLACK, 1))
+        assertEquals(12_000, next.clockWhiteMs)
         assertEquals(60_000, next.clockBlackMs)
     }
 

@@ -56,7 +56,7 @@ fun MafiaGame(
         when {
             state.localScreen != MfLocalScreen.IN_GAME -> sound?.switchMusic(MusicTrack.HUB)
             snapshot.phase == MfPhase.LOBBY -> sound?.switchMusic(MusicTrack.HUB)
-            else -> sound?.stopBackgroundMusic()
+            else -> sound?.playTableMusic()
         }
     }
 

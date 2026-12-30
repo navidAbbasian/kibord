@@ -69,8 +69,14 @@ const base='http://127.0.0.1:18462/play/'
        await p.waitForTimeout(1150)
        await shot(game+'Dice')
        if(game==='BACKGAMMON'){
-         await wait(()=>state.match.turn===state.match.seat)
-         if(state.match.scene.moves.some(x=>x.key==='roll'))await tap('desk:board-roll')
+         // Repeated ties and blocked rolls can require another throw.
+         for(let tries=0;tries<15;tries++){
+           await wait(()=>state.match.turn===state.match.seat)
+           if(!state.match.scene.moves.some(x=>x.key==='roll'))break
+           const before=state.match.seq
+           await tap('desk:board-roll')
+           await wait(()=>state.match.seq>before)
+         }
          await tap('desk:board-list')
          const seq=state.match.seq
          await p.locator('dialog [data-action^="desk:board-"]').first().click()

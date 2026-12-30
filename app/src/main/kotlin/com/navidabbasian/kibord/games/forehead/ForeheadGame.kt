@@ -76,7 +76,7 @@ fun ForeheadGame(
 
     LaunchedEffect(state.phase) {
         when (state.phase) {
-            FhPhase.Play -> sound?.stopBackgroundMusic()
+            FhPhase.Play -> sound?.playTableMusic()
             else -> sound?.switchMusic(MusicTrack.HUB)
         }
     }

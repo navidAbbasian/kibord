@@ -61,6 +61,21 @@ class SoundManager(context: Context) {
     }
 
     // ---- افکت‌های مشترک همه‌ی بازی‌ها ----
+    private val shuffle by lazy { load(R.raw.desk_shuffle) }
+    private val cardPlay by lazy { load(R.raw.desk_play) }
+    private val cardDraw by lazy { load(R.raw.desk_draw) }
+    private val stone by lazy { load(R.raw.desk_stone) }
+    private val dice by lazy { load(R.raw.desk_dice) }
+    private var cardAt=0L
+    fun playDice()=play(dice,.55f)
+    fun playStone()=play(stone,.55f)
+    fun playCard(draw:Boolean,deal:Boolean=false) {
+        val now=android.os.SystemClock.elapsedRealtime()
+        if(now<cardAt)return
+        cardAt=now+if(deal)470 else 85
+        play(if(deal)shuffle else if(draw)cardDraw else cardPlay,if(deal).34f else .48f)
+    }
+    fun playTableMusic()=switchMusic(MusicTrack.KALAMZ_ROUND_1)
     private var idTimerTickNormal = 0
     private var idTimerTickFast = 0
     private var idCountdownBeep = 0
@@ -117,6 +132,7 @@ class SoundManager(context: Context) {
         idDorTeamEliminated = load(R.raw.dor_team_eliminated)
         idDorGameOver = load(R.raw.dor_game_over)
         idDorCountdownBeep = load(R.raw.dor_countdown_beep)
+        listOf(shuffle,cardPlay,cardDraw,stone,dice)
     }
 
     private fun load(resId: Int): Int =

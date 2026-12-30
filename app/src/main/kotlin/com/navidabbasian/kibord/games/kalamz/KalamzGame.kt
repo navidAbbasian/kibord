@@ -54,7 +54,7 @@ fun KalamzGame(
             is GamePhase.CustomSettings,
             is GamePhase.WordEntry -> sound?.switchMusic(MusicTrack.HUB)
 
-            else -> sound?.stopBackgroundMusic()
+            else -> sound?.playTableMusic()
         }
     }
 

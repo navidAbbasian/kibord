@@ -70,10 +70,10 @@ fun BackgammonGame(
         viewModel.soundEvents.collect { event ->
             when (event) {
                 BgSoundEvent.DICE -> {
-                    sound?.playDorNextTurn()
+                    sound?.playDice()
                     sound?.vibrate(40)
                 }
-                BgSoundEvent.MOVE -> sound?.playButtonClick()
+                BgSoundEvent.MOVE -> sound?.playStone()
                 BgSoundEvent.HIT -> {
                     sound?.playWordSkip()
                     sound?.vibrate(80)
@@ -97,7 +97,7 @@ fun BackgammonGame(
         }
     }
 
-    LaunchedEffect(Unit) { sound?.stopBackgroundMusic() }
+    LaunchedEffect(Unit) { sound?.playTableMusic() }
 
     val leaveAndExit = {
         viewModel.backToVariants()
@@ -193,12 +193,12 @@ fun BackgammonGame(
 
                     // وسط بازی، یا دست تمام شده و پرده‌ی «دست بعدی» روی همین صفحه است
                     else -> {
-                        BackHandler { pendingExit = { leaveAndExit() } }
+                        BackHandler { if(state.isNetPlay) pendingExit = { leaveAndExit() } else onExitToHub() }
                         BgPlayScreen(
                             state = state,
                             game = game,
                             viewModel = viewModel,
-                            onRequestExit = { pendingExit = { leaveAndExit() } },
+                            onRequestExit = { if(state.isNetPlay) pendingExit = { leaveAndExit() } else onExitToHub() },
                         )
                     }
                 }

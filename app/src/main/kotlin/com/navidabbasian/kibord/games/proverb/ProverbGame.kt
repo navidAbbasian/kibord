@@ -59,7 +59,7 @@ fun ProverbGame(
     LaunchedEffect(state.phase) {
         when (state.phase) {
             PvPhase.TeamNames, PvPhase.Settings -> sound?.switchMusic(MusicTrack.HUB)
-            else -> sound?.stopBackgroundMusic()
+            else -> sound?.playTableMusic()
         }
     }
 

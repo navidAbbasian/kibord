@@ -120,10 +120,10 @@ fun LudoGame(
         viewModel.soundEvents.collect { event ->
             when (event) {
                 LudoSoundEvent.DICE -> {
-                    sound?.playDorNextTurn()
+                    sound?.playDice()
                     sound?.vibrate(35)
                 }
-                LudoSoundEvent.HOP -> sound?.playButtonClick()
+                LudoSoundEvent.HOP -> sound?.playStone()
                 LudoSoundEvent.ENTER -> sound?.playTurnStart()
                 LudoSoundEvent.CAPTURE -> {
                     sound?.playWordSkip()
@@ -140,7 +140,7 @@ fun LudoGame(
             }
         }
     }
-    LaunchedEffect(Unit) { sound?.stopBackgroundMusic() }
+    LaunchedEffect(Unit) { sound?.playTableMusic() }
 
     val leaveAndExit = {
         viewModel.backToSetup()

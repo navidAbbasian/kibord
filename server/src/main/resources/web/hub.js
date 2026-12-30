@@ -1,3 +1,4 @@
+import {slots} from './history.js'
 import {guides} from './guides.js'
 import {studio,read,save} from './studio.js'
 import {card} from './cards.js'
@@ -63,7 +64,7 @@ export function hub({btn,avatar,esc,fa,modal,notify,request,library,status,send,
   }
   function tables(){
     const {state}=status()
-    show('tables','میزها',btn('join','ورود با کد','gold')+(state.invitations||[]).map(i=>'<article>'+avatar(i.avatar)+esc(i.host)+' · '+name(i.game)+btn('invite'+i.code,'پیوستن')+b('DECLINE:'+i.code,'رد دعوت')+'</article>').join('')+
+    show('tables','میزها',slots('BACKGAMMON').map(x=>btn('resume:BACKGAMMON:'+x.seed,'ادامهٔ '+esc(x.config.title)+' · آفلاین','gold')).join('')+Object.entries(state.openGames||{}).map(([id,label])=>btn('reopen:'+id,esc(label),'gold')).join('')+btn('join','ورود با کد','gold')+(state.invitations||[]).map(i=>'<article>'+avatar(i.avatar)+esc(i.host)+' · '+name(i.game)+btn('invite'+i.code,'پیوستن')+b('DECLINE:'+i.code,'رد دعوت')+'</article>').join('')+
       (status().user?b('refreshTables','به‌روزرسانی میزهای عمومی')+(state.publicTables||[]).map(r=>'<article>'+avatar(r.avatar)+esc(r.host)+' · '+name(r.game)+' · '+fa(r.size)+' نفر'+btn('invite'+r.code,'ورود به میز عمومی')+'</article>').join(''):'')+
       '<p>برای ساخت میز خصوصی یا عمومی بازی رو انتخاب کن.</p>'+chips(library().filter(x=>!x.onlyLocal).map(x=>b('host:'+x.game,esc(x.title)))))
   }

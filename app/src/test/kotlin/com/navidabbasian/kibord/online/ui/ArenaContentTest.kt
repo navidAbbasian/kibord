@@ -131,7 +131,7 @@ class ArenaContentTest {
         tap("هلندی")
         rule.onNodeWithText("۵").performScrollTo().performClick()
         tap("ساخت اتاق و دعوت")
-        rule.runOnIdle { assertEquals(Command(Op.HOST,GameKind.BACKGAMMON,variant=GameVariant.DUTCH,goal=5),sent.single()) }
+        rule.runOnIdle { assertEquals(Command(Op.HOST,GameKind.BACKGAMMON,variant=GameVariant.DUTCH,goal=5,turnSeconds=180),sent.single()) }
     }
 
     @Test fun onlineMercilessMatchUsesModeAndSeatCount() {
@@ -424,8 +424,8 @@ class ArenaContentTest {
             dice=listOf(5,5),remainingDice=listOf(5,5,5))
         table(GameKind.BACKGAMMON,Scene("",bg=board,cube=BgMatchRules.newMatch(3)),seat=1)
         start()
-        rule.onAllNodesWithContentDescription("تاس ۵").assertCountEquals(3)
-        rule.onNodeWithContentDescription("تاس ۵، مصرف‌شده").assertIsDisplayed()
+        rule.onAllNodesWithContentDescription("تاس ۵").assertCountEquals(2)
+        rule.onNodeWithContentDescription("تاس ۵، مصرف‌شده").assertDoesNotExist()
         rule.onNodeWithText("تاس بریز").assertDoesNotExist()
     }
 
@@ -434,8 +434,9 @@ class ArenaContentTest {
             .copy(openingTie=true,openingDieWhite=2,openingDieBlack=2)
         table(GameKind.BACKGAMMON,Scene("",listOf(Choice("roll","تاس بریز")),bg=board,cube=BgMatchRules.newMatch(3)))
         start()
-        rule.onAllNodesWithContentDescription("تاس ۲").assertCountEquals(2)
-        rule.onNodeWithText("تاس بریز").performScrollTo().performClick()
+        rule.onAllNodesWithContentDescription("تاس ۲",useUnmergedTree=true).assertCountEquals(2)
+        rule.onNodeWithText("تاس بریز").assertDoesNotExist()
+        rule.onNodeWithContentDescription("پرتاب تاس تخته").performScrollTo().performClick()
         rule.runOnIdle { assertEquals(Command(Op.PLAY,id="m",seq=2,value="roll"),sent.single()) }
     }
 

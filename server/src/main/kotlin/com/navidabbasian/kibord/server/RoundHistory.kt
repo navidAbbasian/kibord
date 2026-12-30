@@ -82,7 +82,7 @@ internal data class TableRecord(
     val start:Long,val deadline:Long,val bot:Long,val vote:Long,
     val chat:List<Pair<String,String>>,val schema:Int=1,
     val friendsOnly:Boolean=false,val hold:Long=0,val votes:Set<Int> = emptySet(),
-    val proposal:String="",val expires:Long=0,val pauseUsed:Boolean=false,val cupId:String?=null,val turnSeconds:Int=30,val appearanceSeat:Int?=null
+    val proposal:String="",val expires:Long=0,val pauseUsed:Boolean=false,val cupId:String?=null,val turnSeconds:Int=30,val appearanceSeat:Int?=null,val bgMillis:List<Long> = emptyList()
 )
 @Serializable
 internal data class WaitingRecord(

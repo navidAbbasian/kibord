@@ -352,7 +352,7 @@ fun SpyGame(
     LaunchedEffect(state.phase) {
         when (state.phase) {
             SpyPhase.PlayerCount, SpyPhase.PlayerNames, SpyPhase.Settings -> sound?.switchMusic(MusicTrack.HUB)
-            else -> sound?.stopBackgroundMusic()
+            else -> sound?.playTableMusic()
         }
     }
 

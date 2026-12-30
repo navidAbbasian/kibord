@@ -410,7 +410,7 @@ fun EsmRamzGame(
     LaunchedEffect(state.phase::class) {
         when (state.phase) {
             ErPhase.TeamNames -> sound?.switchMusic(MusicTrack.HUB)
-            else -> sound?.stopBackgroundMusic()
+            else -> sound?.playTableMusic()
         }
     }
 

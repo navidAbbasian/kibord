@@ -52,7 +52,7 @@ fun EsmFamilGame(
         when {
             state.localScreen != EfLocalScreen.IN_GAME -> sound?.switchMusic(MusicTrack.HUB)
             snapshot.phase == EfPhase.LOBBY -> sound?.switchMusic(MusicTrack.HUB)
-            else -> sound?.stopBackgroundMusic()
+            else -> sound?.playTableMusic()
         }
     }
 

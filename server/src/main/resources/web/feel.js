@@ -38,6 +38,27 @@ export function sound(file='kalamz_button_click.wav',ms=0){
   const el=effects.get(file)
   el.volume=.45;el.currentTime=0;el.play().catch(()=>{})
 }
+export function musicSwitch(show){
+  let el=document.querySelector('#musicSwitch')
+  if(!show){el?.remove();return}
+  if(!el){
+    el=document.createElement('button')
+    el.id='musicSwitch'
+    let start,dragged=false
+    el.style.touchAction='none'
+    el.onpointerdown=e=>{start=e.clientY;dragged=false;el.setPointerCapture(e.pointerId)}
+    el.onpointermove=e=>{
+      if(!el.hasPointerCapture(e.pointerId)||Math.abs(e.clientY-start)<5)return
+      dragged=true
+      el.style.top=Math.min(92,Math.max(3,100*(e.clientY-18)/innerHeight))+'%'
+    }
+    el.onclick=()=>{if(dragged){dragged=false;return}pref.music=!pref.music;save('prefs',pref);tune(track);musicSwitch(true)}
+    document.body.append(el)
+  }
+  el.textContent=pref.music?'♫':'♫×'
+  el.setAttribute('aria-label','موسیقی بازی')
+  el.setAttribute('aria-pressed',String(pref.music))
+}
 export function tune(next){
   if(next!==track){music?.pause();track=next;music=null}
   if(!pref.music||!started||!track||document.hidden){music?.pause();return}

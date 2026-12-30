@@ -62,7 +62,7 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
     val vm=if(user!=null) viewModel<ArenaViewModel>(key="arena-"+user.id) { account.createArena(user.id) } else null
     if(vm!=null) LifecycleStartEffect(vm) {
         vm.start()
-        onStopOrDispose { vm.stop() }
+        onStopOrDispose { if(vm.state.value.data.openGames.isEmpty()) vm.stop() }
     }
     val ui=vm?.state?.collectAsStateWithLifecycle()?.value?:ArenaUi()
     val data=ui.data
@@ -157,7 +157,7 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
         return
     }
     LaunchedEffect(page,active,ui.ready) {
-        if(page==Page.ACTIVE && active==null && ui.ready) home()
+        if(page==Page.ACTIVE && active==null && ui.ready && data.openGames.isEmpty()) home()
     }
     val scroll=rememberScrollState()
     val otherScroll=rememberScrollState()
@@ -270,6 +270,18 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
                         }
                         if(tables) {
                             SectionTitle("میزهای من")
+                            val localBoard=playCatalog.first { it.id=="backgammon" }
+                            if(remember { com.navidabbasian.kibord.core.session.SessionStore.load(application,"session_backgammon")!=null }){
+                                Caption("تخته‌نرد روی همین گوشی")
+                                SavedRounds(localBoard.id){ launch(localBoard,PlayMode.PHONE) }
+                            }
+                            for((id,label) in data.openGames) ArenaPanel {
+                                Caption(label)
+                                Small("برگشت به بازی",ui.ready && data.queue==null) {
+                                    send(Command(Op.CONTROL,id=id,value="reopen"))
+                                    show(Page.ACTIVE)
+                                }
+                            }
                             for(inv in data.invitations) ArenaPanel {
                                 AvatarCaption(inv.avatar,inv.host+" به "+inv.game.tableTitle(inv.variant,inv.size)+" دعوتت کرده",true)
                                 Wrap {

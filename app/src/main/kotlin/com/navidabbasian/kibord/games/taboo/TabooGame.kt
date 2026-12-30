@@ -70,7 +70,7 @@ fun TabooGame(
     LaunchedEffect(state.phase) {
         when (state.phase) {
             TabooPhase.TeamCount, TabooPhase.TeamNames, TabooPhase.Settings -> sound?.switchMusic(MusicTrack.HUB)
-            else -> sound?.stopBackgroundMusic()
+            else -> sound?.playTableMusic()
         }
     }
 

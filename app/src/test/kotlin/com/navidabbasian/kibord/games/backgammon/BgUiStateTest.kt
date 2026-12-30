@@ -117,7 +117,7 @@ class BgUiStateTest {
     @Test fun clocksTickOnlyWhileGameIsLive() {
         assertTrue(clocked().clocksTicking)
         assertFalse("no runner", clocked(runner = null).clocksTicking)
-        assertFalse("opening roll", clocked(phase = BgPhase.OPENING_ROLL).clocksTicking)
+        assertTrue("opening roll uses the first player clock", clocked(phase = BgPhase.OPENING_ROLL).clocksTicking)
         assertFalse("finished", clocked(phase = BgPhase.FINISHED).clocksTicking)
         assertFalse("not playing stage", clocked().copy(stage = BgStage.ModeSelect).clocksTicking)
         assertFalse("no clocks", base().clocksTicking)

@@ -64,7 +64,7 @@ fun ShelemGame(
     }
 
     LaunchedEffect(state.stage) {
-        if (state.stage != ShelemStage.Playing) sound?.switchMusic(MusicTrack.HUB) else sound?.stopBackgroundMusic()
+        if (state.stage != ShelemStage.Playing) sound?.switchMusic(MusicTrack.HUB) else sound?.playTableMusic()
     }
 
     KiBackground {

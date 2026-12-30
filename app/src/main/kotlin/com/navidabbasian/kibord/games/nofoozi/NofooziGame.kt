@@ -56,7 +56,7 @@ fun NofooziGame(
         when {
             state.localScreen != NfLocalScreen.IN_GAME -> sound?.switchMusic(MusicTrack.HUB)
             snapshot.phase == NfPhase.LOBBY -> sound?.switchMusic(MusicTrack.HUB)
-            else -> sound?.stopBackgroundMusic()
+            else -> sound?.playTableMusic()
         }
     }
 

@@ -62,7 +62,7 @@ class BgEngine(
         val d1 = roller.roll()
         val d2 = roller.roll()
         val remaining = if (d1 == d2) List(4) { d1 } else listOf(d1, d2)
-        return state.copy(dice = listOf(d1, d2), remainingDice = remaining, phase = BgPhase.MOVING)
+        return state.copy(openingDieWhite = null, openingDieBlack = null, dice = listOf(d1, d2), remainingDice = remaining, phase = BgPhase.MOVING)
     }
 
     /** حرکت‌های آغازین قانونی این لحظه */
@@ -101,6 +101,7 @@ class BgEngine(
         if (state.phase == BgPhase.FINISHED) return state
         return state.copy(
             turn = p.opponent,
+            openingDieWhite = null, openingDieBlack = null,
             dice = emptyList(),
             remainingDice = emptyList(),
             phase = BgPhase.ROLLING,

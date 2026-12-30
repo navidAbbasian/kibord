@@ -787,3 +787,14 @@ html[data-tone=light] .home dialog[data-panel=identity]{background:#fffaf0}
 .room-sedasazi .roomBody[data-step=timer] h2{background:transparent;color:inherit;font-size:25px}
 .room-sedasazi .roomBody[data-step=timer] label{order:2}
 .room-sedasazi .roomBody[data-step=timer] :is(.primary,.editCount:last-child){order:3}
+
+.boardInput.blackView{transform:rotate(180deg)}
+.desk.BACKGAMMON .boardCanvas .bgRoll{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:29%;aspect-ratio:2;min-height:44px;background:transparent;box-shadow:none;padding:0;border:none}
+.boardCanvas .bgRoll canvas{inset:50% auto auto 50%;transform:translate(-50%,-50%);height:auto;pointer-events:none}
+@keyframes dicePulse{from{scale:.91}to{scale:1.08}}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-reduce-motion="1"]) .bgRoll canvas{animation:dicePulse .6s ease-in-out infinite alternate;transform-origin:0 0}
+}
+
+#musicSwitch{position:fixed;right:0;top:44%;z-index:5;width:34px;height:36px;min-height:0;padding:0;border-radius:20px 0 0 20px;background:#133337df;color:white;font-size:17px}
+#musicSwitch[aria-pressed=false]{color:#b4bdc4}

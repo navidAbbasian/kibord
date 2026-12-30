@@ -689,6 +689,39 @@ class PostgresIntegrationTest {
         all.forEach { assertEquals(champion,store.cup(it.id)) }
     }
 
+    @Test fun backgammonClockRunsOnlyForMoverAndSurvivesSwitchingTables() {
+        val users=repo()
+        var t=0L
+        val arena=ArenaService(ArenaStore(ds),users){t}
+        val seats=List(3){ ArenaService.Client(users.create("clock$it","c$it","hash",false)!!).also(arena::open) }
+        val a=seats[0]
+        fun join(b:ArenaService.Client, seconds:Int=180){
+            arena.command(a,Command(Op.HOST,GameKind.BACKGAMMON,turnSeconds=seconds))
+            arena.command(b,Command(Op.JOIN,value=a.snapshot().queue!!.room))
+        }
+        join(seats[1])
+        val first=a.snapshot().match!!
+        assertEquals(listOf(180,180),first.clocks)
+        t+=12000
+        arena.command(a,Command(Op.CONTROL,id=first.id,value="minimize"))
+        assertTrue(first.id in a.snapshot().openGames)
+        join(seats[2],120)
+        val second=a.snapshot().match!!
+        assertTrue(first.id!=second.id)
+        assertEquals(listOf(120,120),second.clocks)
+        t+=3000
+        arena.command(a,Command(Op.CONTROL,id=first.id,value="reopen"))
+        val now=a.snapshot()
+        assertTrue(second.id in now.openGames)
+        assertEquals(first.id,now.match!!.id)
+        assertEquals(listOf(165,180),now.match!!.clocks)
+        t+=165000
+        arena.tick()
+        val end=a.snapshot().match!!
+        assertEquals(listOf(1),end.result!!.winners)
+        assertEquals(0,end.seq)
+    }
+
     @Test fun restartRestoresRoomThenRestoresTheSameMatch() {
         val users=repo()
         var t=0L

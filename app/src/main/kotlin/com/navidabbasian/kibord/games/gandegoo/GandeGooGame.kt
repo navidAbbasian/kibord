@@ -71,7 +71,7 @@ fun GandeGooGame(
     LaunchedEffect(state.phase) {
         when (state.phase) {
             GgPhase.TeamCount, GgPhase.TeamNames, GgPhase.Mode, GgPhase.Setup -> sound?.switchMusic(MusicTrack.HUB)
-            else -> sound?.stopBackgroundMusic()
+            else -> sound?.playTableMusic()
         }
     }
 

@@ -92,9 +92,9 @@ object BgMatchRules {
             cubeOwner = null,
             crawford = crawford,
             doubleOfferedBy = null,
-            clockWhiteMs = m.clockTotalMs,
-            clockBlackMs = m.clockTotalMs,
-            clockRunning = null,
+            clockWhiteMs = if (m.gamesPlayed == 0) m.clockTotalMs else m.clockWhiteMs,
+            clockBlackMs = if (m.gamesPlayed == 0) m.clockTotalMs else m.clockBlackMs,
+            clockRunning = if (m.hasClocks) BgPlayer.WHITE else null,
             lastGameWinner = null,
             lastGamePoints = 0,
         )
@@ -149,7 +149,7 @@ object BgMatchRules {
         resultScore: Int,
         reason: BgGameEnd = BgGameEnd.BEAR_OFF,
     ): BgMatch {
-        val points = m.cubeValue * resultScore.coerceAtLeast(1)
+        val points = if (reason == BgGameEnd.TIMEOUT) m.away(winner) else m.cubeValue * resultScore.coerceAtLeast(1)
         val scoreWhite = m.scoreWhite + if (winner == BgPlayer.WHITE) points else 0
         val scoreBlack = m.scoreBlack + if (winner == BgPlayer.BLACK) points else 0
         return m.copy(

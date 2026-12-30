@@ -199,7 +199,7 @@ object FairRoll {
     val variant: GameVariant = GameVariant.DEFAULT, val breakMillis: Int = 0,
     val goal: Int = game.defaultGoal(players.size),
     val missed: Int = 0, val automatic: Int? = null,
-    val controls:Map<String,String> = emptyMap(), val holding:Boolean=false, val turnSeconds:Int=30,val appearanceSeat:Int?=null, val reactions:List<String> = emptyList(),
+    val controls:Map<String,String> = emptyMap(), val holding:Boolean=false, val turnSeconds:Int=30,val appearanceSeat:Int?=null, val reactions:List<String> = emptyList(), val clocks:List<Int> = emptyList(),
 )
 @Serializable data class Mission(val title: String, val done: Int, val goal: Int, val reward: Int)
 @Serializable data class Wallet(
@@ -234,6 +234,7 @@ object FairRoll {
     val publicTables:List<Invite> = emptyList(),
     val latestBuild:Int=0, val releaseNotes:String="", val echo:Long=0, val watching:List<String> = emptyList(), val watchable:List<String> = emptyList(),
     val cup:List<String> = emptyList(), val cupOptions:Map<String,String> = emptyMap(),
+    val openGames:Map<String,String> = emptyMap(),
 )
 
 object ArenaWire {

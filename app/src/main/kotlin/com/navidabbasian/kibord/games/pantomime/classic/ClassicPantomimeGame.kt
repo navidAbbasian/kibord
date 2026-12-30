@@ -71,7 +71,7 @@ fun ClassicPantomimeGame(
     LaunchedEffect(state.phase) {
         when (state.phase) {
             ClassicPhase.TeamNames, ClassicPhase.Rounds -> sound?.switchMusic(MusicTrack.HUB)
-            else -> sound?.stopBackgroundMusic()
+            else -> sound?.playTableMusic()
         }
     }
 

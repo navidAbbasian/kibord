@@ -3,6 +3,10 @@ package com.navidabbasian.kibord.games.backgammon
 import com.navidabbasian.kibord.core.ui.theme.kiRound
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import android.os.SystemClock
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.animation.core.*
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -187,9 +191,16 @@ internal fun BgPlayScreen(
             BgTurnLine(state = state, game = game, now = now)
 
             // ---- تخته + تاس‌های روی آن ----
-            BgBoardWithDice(game, state.rollNonce) {
+            BgBoardWithDice(game, state.rollNonce,
+                reversed=(state.myPlayer ?: game.turn)==BgPlayer.BLACK,
+                onRoll=when {
+                    state.skipMessage!=null || state.match.doubleOfferedBy!=null -> null
+                    game.phase==BgPhase.OPENING_ROLL && state.netRole!=BgNetRole.CLIENT -> viewModel::rollOpening
+                    game.phase==BgPhase.ROLLING && state.isMyTurn -> viewModel::rollDice
+                    else -> null
+                }) {
                 BackgammonBoard(
-                    state = game,
+                    state = game, reverse=(state.myPlayer ?: game.turn)==BgPlayer.BLACK,
                     sourcesAbs = state.sourcesAbs,
                     selectedAbs = state.selectedSource?.let { sel ->
                         if (sel == BgMove.ENTRY) null
@@ -527,8 +538,6 @@ private fun BgActionArea(state: BgUiState, game: BgState, viewModel: BackgammonV
             Spacer(modifier = Modifier.height(8.dp))
             if (state.netRole == BgNetRole.CLIENT) {
                 Text(text = "میزبان تاس شروع رو می‌ندازه…", color = TextDim, fontSize = 13.sp)
-            } else {
-                BgPillButton(text = "تاس بریز 🎲", primary = true, onClick = viewModel::rollOpening)
             }
         }
 
@@ -562,7 +571,7 @@ private fun BgActionArea(state: BgUiState, game: BgState, viewModel: BackgammonV
                             onClick = viewModel::offerDouble,
                         )
                     }
-                    BgPillButton(text = "تاس بریز 🎲", primary = true, onClick = viewModel::rollDice)
+
                 }
             } else {
                 Text(text = "منتظر تاسِ $turnName…", color = TextDim, fontSize = 14.sp)
@@ -632,14 +641,38 @@ internal fun BgBoardWithDice(
     rollKey: Any?,
     modifier: Modifier = Modifier,
     animateRoll: Boolean = true,
+    reversed: Boolean = false,
+    onRoll: (() -> Unit)? = null,
     board: @Composable () -> Unit,
 ) {
+    val showLast = onRoll != null && (game.dice.isNotEmpty() || game.openingTie)
+    var showingResult by remember(rollKey, showLast) { mutableStateOf(showLast && animateRoll) }
+    LaunchedEffect(rollKey, showLast) {
+        if (showingResult) { delay(1050); showingResult = false }
+    }
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val geo = BgBoardGeometry(Size(maxWidth.value, maxWidth.value / BG_BOARD_ASPECT))
-        board()
+        Box(Modifier.rotate(if(reversed) 180f else 0f)) { board() }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Box(Modifier.matchParentSize()) {
-                BgBoardDice(rollKey, game, geo, animateRoll)
+                Box(Modifier.matchParentSize().rotate(if(reversed) 180f else 0f)) {
+                    if (onRoll == null || showingResult) BgBoardDice(rollKey, game, geo, animateRoll)
+                }
+                if(onRoll!=null && !showingResult){
+                    val pulse by rememberInfiniteTransition(label="dice").animateFloat(
+                        .91f,1.08f,infiniteRepeatable(tween(600),RepeatMode.Reverse),label="roll")
+                    Row(Modifier.align(Alignment.Center).semantics { contentDescription="پرتاب تاس تخته" }.clickable(onClickLabel="تاس بریز",onClick=onRoll)
+                        .padding(5.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                        repeat(2) { i ->
+                            val last = (if(i==0) game.openingDieWhite else game.openingDieBlack) ?: game.dice.getOrNull(i)
+                            BgCreamDie(last ?: (if(i==0) 5 else 3), false, geo.w.dp*.107f,
+                                if(i==0) -8f else 9f, scale=pulse,
+                                modifier=if(last==null) Modifier else Modifier.semantics {
+                                    contentDescription="تاس ${last.toPersianDigits()}"
+                                })
+                        }
+                    }
+                }
             }
         }
     }

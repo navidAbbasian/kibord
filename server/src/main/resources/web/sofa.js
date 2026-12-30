@@ -348,7 +348,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       try{window.DeviceOrientationEvent?.requestPermission?.().catch(()=>{})}catch{}
       navigator.wakeLock?.request('screen').then(x=>dead?x.release():lock=x).catch(()=>{})
     }
-    tune(['dor','esm_famil_sorati'].includes(id)?'dor_background_music.mp3':'')
+    tune(['dor','esm_famil_sorati'].includes(id)?'dor_background_music.mp3':'kalamz_music_round1.wav')
     if(id==='gandegoo'||id==='sedasazi')return grid(value('pro'))
     if(id==='dor'||id==='esm_famil_sorati')return bomb(value('pro'))
     if(id==='esm_ramz')return cipher()

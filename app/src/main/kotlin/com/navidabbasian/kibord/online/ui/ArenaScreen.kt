@@ -118,7 +118,13 @@ internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, e
             else -> exit()
         }
     }
-    BackHandler(onBack=back)
+    val navigation:()->Unit = {
+        if(match!=null && match.result==null && match.game==GameKind.BACKGAMMON && minimize!=null && ready){
+            send(Command(Op.CONTROL,id=match.id,value="minimize"))
+            minimize()
+        } else back()
+    }
+    BackHandler(onBack=navigation)
     val scroll = rememberScrollState()
     LaunchedEffect(title,match?.result!=null) {
         resign=false
@@ -126,7 +132,7 @@ internal fun ArenaContent(user: UserDto, ui: ArenaUi, send: (Command) -> Unit, e
     }
     if (match != null) {
         key(match.id) {
-            ArenaTable(match,ready,send,back,if (ui.connected) data.note else "اتصال قطع شد. در حال برگشت به میز…")
+            ArenaTable(match,ready,send,back,if (ui.connected) data.note else "اتصال قطع شد. در حال برگشت به میز…",navigation)
         }
     } else LobbyTheme {
         val home = page==LobbyPage.HOME && ranking==null && q==null
@@ -314,11 +320,12 @@ internal fun Mode(game: GameKind,guest: Boolean,data: ArenaState,ready: Boolean,
         send(Command(Op.QUEUE,game,size,variant=variant,goal=goal))
     }
     val teams = game.hasTeams(size,variant) && data.manualTeams
-    var seconds by rememberSaveable(game){mutableStateOf(30)}
+    val isBg=game==GameKind.BACKGAMMON
+    var seconds by rememberSaveable(game){mutableStateOf(if(isBg)180 else 30)}
     if(privateOnly!=false && game!=GameKind.JARIME){
-        Caption("زمان نوبت میز دوستانه")
-        Wrap { listOf(15,30,45,60).forEach { n ->
-            Small(n.toPersianDigits()+" ثانیه"+if(n==seconds)" ✓" else "",ready){seconds=n}
+        Caption(if(isBg)"زمان کل هر بازیکن" else "زمان نوبت میز دوستانه")
+        Wrap { (if(isBg)listOf(120,180) else listOf(15,30,45,60)).forEach { n ->
+            Small((if(isBg)(n/60).toPersianDigits()+" دقیقه" else n.toPersianDigits()+" ثانیه")+if(n==seconds)" ✓" else "",ready){seconds=n}
         } }
     }
     if(privateOnly!=false) GameModeRow("ساخت اتاق و دعوت",
@@ -377,7 +384,7 @@ private fun ArenaWaiting(q: QueueView,contacts: Contacts,ready: Boolean,send: (C
         if (q.room.isNotEmpty()) {
             SelectionContainer { Text(q.room,style=MaterialTheme.typography.headlineLarge,letterSpacing=5.sp,
                 color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Black) }
-            if(q.game!=GameKind.JARIME)Caption("نوبت "+q.turnSeconds.toPersianDigits()+" ثانیه")
+            if(q.game==GameKind.BACKGAMMON)Caption("زمان هر نفر "+(q.turnSeconds/60).toPersianDigits()+" دقیقه") else if(q.game!=GameKind.JARIME)Caption("نوبت "+q.turnSeconds.toPersianDigits()+" ثانیه")
             if(q.qr.isNotEmpty()){
                 var expanded by remember(q.room){ mutableStateOf(false) }
                 Small(if(expanded)"بستن کد تصویری" else "نمایش کد تصویری"){expanded=!expanded}

@@ -1,3 +1,4 @@
+import {sound} from './feel.js'
 // The server supplies absolute points and legal actions. Canvas space is always LTR.
 const colors=['RED','GREEN','YELLOW','BLUE']
 const paints=['#e8505b','#3fb37a','#f4b53a','#4c8df5']
@@ -46,7 +47,10 @@ function surface(canvas,w,h){
   }
   function text(value,x,y,size,color){
     ctx.font='bold '+size+'px v,sans-serif';ctx.fillStyle=color
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(digits(value),x,y)
+    ctx.textAlign='center';ctx.textBaseline='middle'
+    if(canvas.classList.contains('blackView')){
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI);ctx.fillText(digits(value),0,0);ctx.restore()
+    }else ctx.fillText(digits(value),x,y)
   }
   function shade(x,y,height,...tones){
     const g=ctx.createLinearGradient(x,y,x,y+height)
@@ -113,10 +117,10 @@ function bgHit(x,y,s){
 function boardTone(canvas){
   return ({trimAmber:'#ffd681',trimIce:'#91eafa'})[canvas.dataset.trim]
 }
-function backgammon(canvas,s,selected,elapsed){
+function backgammon(canvas,s,selected,elapsed,showRoll){
   const b=s.bg,c=s.cube
   const d=surface(canvas,W,H),{box,dot,text,shade,path,ctx}=d
-  const gold='#ffda8b',glow='#ffd56a'
+  const gold='#ffda8b',glow='#00e6ff'
   box(1,1,W-2,H-2,6,'#193f3b',boardTone(canvas)||'#457d72',1.5)
   box(6.48,top,W-12.96,bottom-top,1,shade(0,top,bottom-top,'#c5975b','#e2b779'))
   box(167.4,top,25.2,bottom-top,0,'#133531')
@@ -136,7 +140,7 @@ function backgammon(canvas,s,selected,elapsed){
     const end=y+dir*(bottom-top)*.44, shadePoint=(j%2===0)===upper?'#155e58':'#f6e1b8'
     path([[x,y],[x+col,y],[x+col/2,end]],dest.has(i+1)?glow:shadePoint)
     dot(x+col/2,end,2.7,dest.has(i+1)?glow:shadePoint)
-    if(dest.has(i+1))dot(x+col/2,end-dir*13,6,'#ffe28e','#704015',1.5)
+    if(dest.has(i+1))dot(x+col/2,end-dir*13,6,glow,'#09284a',2)
   }
   b.points.forEach(({owner,count},i)=>{
     const up=i>=12,x=column(up?i-12:11-i)+col/2
@@ -152,7 +156,7 @@ function backgammon(canvas,s,selected,elapsed){
     const pip=b.points.reduce((v,p,i)=>v+(p.owner===side.toUpperCase()?p.count*(white?i+1:24-i):0),25*(bar+outside))
     box(18,y-11,42,22,11,'#10282b');text(pip,39,y,13,'white')
     const highlight=turn&&(dest.has(0)||outside&&sources.has(25))
-    box(267,y-12,84,24,3,'#082123',highlight?gold:null,2)
+    box(267,y-12,84,24,3,'#082123',highlight?glow:null,2)
     if(tray){
       for(let j=0;j<tray;j++)box(270+j*4,y-9,3,18,1,white?'#eee':'#545454')
       text(tray,340,y,12,'white')
@@ -168,17 +172,17 @@ function backgammon(canvas,s,selected,elapsed){
     text(c.cubeValue===1?64:c.cubeValue,180,y,12,gold)
     if(c.crawford)text('کرافورد',180,y+20,10,gold)
   }
-  const tied=b.phase==='OPENING_ROLL'&&b.openingDieWhite
+  const tied=b.openingDieWhite&&b.openingDieBlack
   const values=tied?[b.openingDieWhite,b.openingDieBlack]:b.dice.length?b.dice:b.phase==='ROLLING'?s.proof?.dice||[]:[]
-  const faces=!tied&&values.length===2&&values[0]===values[1]?[...values,...values]:values
+  const faces=showRoll?[]:values.slice(0,2)
   const right=(b.turn==='WHITE')===!!b.dice.length
   const pool=[...b.remainingDice]
   faces.forEach((v,i)=>{
     const idx=pool.indexOf(v)
     if(idx>=0)pool.splice(idx,1)
     const x=tied?(i?87:273):(right?273:87)+(i%2?1:-1)*W*.058
-    const y=H*(tied?.513:faces.length===4?[.452,.472,.556,.576][i]:[.482,.544][i])
-    die(d,x,y,27,v,elapsed,i%2?12:-8,b.phase==='MOVING'&&idx<0)
+    const y=H*(tied?.5+(i?-1:1)*(.07+.31*(1-rollProgress(Math.min(1,elapsed/650)))):[.482,.544][i])
+    die(d,x,y,35,v,elapsed,i%2?12:-8,b.phase==='MOVING'&&idx<0)
   })
 }
 
@@ -299,9 +303,11 @@ export function boardDesk({btn,esc,fa,avatar,modal,move}){
     return '<div class="boardSeats">'+match.players.map((p,i)=>{
       const j=g?colors.indexOf(g.seats.filter(a=>a.kind!=='EMPTY')[i].color):i
       const color=g?colors[j].toLowerCase():i?'black':'white'
+      const left=match.clocks?.[i]
+      const clock=left==null?'':'<span data-clock>'+fa(Math.floor(left/60)+':'+String(left%60).padStart(2,'0'))+'</span> · '
       const score=g?g.tokens[j].filter(t=>t===56).length+' از ۴':(c.length-(i?c.scoreBlack:c.scoreWhite))+' مانده'
       return '<div class="'+color+'Seat '+(match.turn===i?'current':'')+'">'+avatar(p.avatar,'owl')+
-        '<b>'+esc((p.frame||'')+(match.offline?p.name:i===match.seat?'شما':p.name))+'</b><small><i class="'+color+'"></i>'+fa(score)+'</small></div>'
+        '<b>'+esc((p.frame||'')+(match.offline?p.name:i===match.seat?'شما':p.name))+'</b><small><i class="'+color+'"></i>'+clock+fa(score)+'</small></div>'
     }).join('')+'</div>'
   }
   function layout(match){
@@ -327,10 +333,15 @@ export function boardDesk({btn,esc,fa,avatar,modal,move}){
     for(const node of [canvas,dice])if(node)node.dataset.trim=m.players[m.appearanceSeat??m.turn]?.trim||''
     if(!old)rolled=moved=-2000
     if(!old||old.seq!==m.seq)selected=s.moves.some(a=>a.from===25)?25:null
-    if(old&&s.proof&&old.scene.proof?.commitment!==s.proof.commitment)rolled=performance.now()
+    if(old&&s.proof&&old.scene.proof?.commitment!==s.proof.commitment){
+      rolled=performance.now()
+      sound('desk_dice.wav')
+    }else if(old&&old.seq!==m.seq)sound('desk_stone.wav')
     if(old&&g?.lastMove&&JSON.stringify(old.scene.ludo?.lastMove)!==JSON.stringify(g.lastMove))moved=performance.now()
     const flight=g?.lastMove?.move
     const duration=flight?(flight.to-flight.from)*130+(g.lastMove.captured?480:0):0
+    const flipped=!g&&m.seat===1
+    canvas.classList.toggle('blackView',flipped)
     if(dice)dice.onclick=()=>action('roll')
     canvas.onclick=e=>{
       if(!allowed)return
@@ -341,7 +352,7 @@ export function boardDesk({btn,esc,fa,avatar,modal,move}){
         if(token&&dist(token)<1)return action(token.key)
         return
       }
-      const hit=bgHit(x*W,y*H,s)
+      const hit=bgHit((flipped?1-x:x)*W,(flipped?1-y:y)*H,s)
       if(hit==='double')return action(hit)
       const target=selected!=null&&hit!=null&&s.moves.find(a=>a.from===selected&&a.to===hit)
       if(target)return action(target.key)
@@ -364,16 +375,27 @@ export function boardDesk({btn,esc,fa,avatar,modal,move}){
         taps=layer.taps
         animate ||= layer.active
         die(surface(dice,92,92),46,46,60,g.die??s.proof?.dice[0]??null,elapsed,0,false,true,paints[colors.indexOf(g.turn)])
-      }else backgammon(canvas,s,selected,elapsed)
+      }else backgammon(canvas,s,selected,elapsed,allowed&&s.moves.some(a=>a.key==="roll"))
       const state=[allowed,busy,selected].join('-')
       if(previous!==state){
         previous=state
+        const container=canvas.parentElement
+        container.querySelector('.bgRoll')?.remove()
+        if(!g&&allowed&&s.moves.some(a=>a.key==='roll')){
+          container.insertAdjacentHTML('beforeend',act('roll','<canvas width="200" height="100"></canvas>','bgRoll'))
+          const trigger=container.querySelector('.bgRoll')
+          trigger.setAttribute('aria-label','تاس بریز')
+          const surfaceDice=surface(trigger.querySelector('canvas'),100,50)
+          die(surfaceDice,27,25,40,s.bg.openingDieWhite||s.proof?.dice[0]||5,1500,-8)
+          die(surfaceDice,73,25,40,s.bg.openingDieBlack||s.proof?.dice[1]||3,1500,9)
+        }
         const moving=s.moves.some(a=>a.from!=null)
-        const hint=busy?'':!allowed?'':moving?(selected==null?'مهره رو انتخاب کن':'مقصد رو لمس کن'):
+        const opening=s.bg?.openingDieWhite&&s.bg?.openingDieBlack
+        const hint=opening&&selected==null?fa('سفید '+s.bg.openingDieWhite+' · سیاه '+s.bg.openingDieBlack+' · '+(s.bg.openingTie?'مساوی':'شروع با '+(s.bg.turn==='WHITE'?'سفید':'سیاه'))):busy?'':!allowed?'':moving?(selected==null?'مهره رو انتخاب کن':'مقصد رو لمس کن'):
           g&&!s.moves.some(a=>a.key==='roll')?'مهرهٔ روشن رو لمس کن':''
         buttons.innerHTML='<small>'+fa(esc(s.text.split('\n').at(-1)))+'</small>'+
           (hint?'<b>'+hint+'</b>':'')+(!allowed?'':moving?act('list','فهرست حرکت‌ها','plain'):
-            s.moves.map(a=>act(a.key,fa(esc(a.label)),a.key==='roll'?'gold':'')).join(''))
+            s.moves.filter(a=>g||a.key!=='roll').map(a=>act(a.key,fa(esc(a.label)),a.key==='roll'?'gold':'')).join(''))
       }
       if(animate)frame=requestAnimationFrame(paint)
     }

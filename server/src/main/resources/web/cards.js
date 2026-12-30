@@ -1,4 +1,4 @@
-import {celebrate} from './feel.js'
+import {celebrate,sound} from './feel.js'
 import {partyDesk} from './party.js'
 import {boardDesk} from './boards.js'
 const ranks='ACE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN JACK QUEEN KING'.split(' ')
@@ -117,7 +117,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     return (m.turn===m.seat&&!m.shared?'نوبت توئه':'نوبت '+name(m.turn))+(m.missed?' · یک غیبت':'')
   }
   function banner(title){
-    const t=m.result?'leave':'resign'
+    const t=m.result?'leave':m.game==='BACKGAMMON'?(m.offline?'saveExit':'minimize'):'resign'
     return '<div class="bar">'+btn(t,'→','plain arrow')+'<b>'+(m.game==='HOKM'?'حکم':title)+'</b><small>'+score()+'</small><small>'+(m.offline?'آفلاین':m.ranked?'رتبه‌دار':'دوستانه')+'</small>'+
       act('chat','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="گفتگو"><path d="M3 4h18v17l-5-5H3zM7 8h10M7 12h8"/></svg>','plain')+'</div>'
   }
@@ -441,6 +441,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     const dropped=release&&release.id===m.id&&release.seq+1===m.seq&&performance.now()-release.time<3500?release.rect:null
     if(dropped)release=null
     if(t&&t.id!==lastMotion){
+      sound(t.to!=null?'desk_play.wav':'desk_draw.wav')
       lastMotion=t.id
       const source=seatEl(t.actor)
       if(t.payers.length)t.payers.forEach((i,j)=>fly(seatEl(i)?.querySelector('.deck'),source?.querySelector('.deck'),null,j*822/t.payers.length,1028))
@@ -607,6 +608,10 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
     const key=JSON.stringify([turn,m.turn,targetSeat,s,m.chat,m.result,m.paused,ready,busy,!!m.breakMillis,m.breakMillis>2000&&!!f])
     const timer=m.result||m.offline&&!m.breakMillis?'':m.breakMillis&&!m.paused?fa(Math.ceil(m.breakMillis/1000))+' ثانیه مکث':f&&!f.ballot&&!m.paused?'':fa(m.seconds)+' ثانیه'
     if(key===signature){
+      if(s.bg&&m.clocks?.length)el.querySelectorAll('.boardSeats [data-clock]').forEach((node,i)=>{
+        const left=m.clocks[i]
+        node.textContent=fa(Math.floor(left/60)+':'+String(left%60).padStart(2,'0'))
+      })
       el.querySelector('time').textContent=timer
       const bar=el.querySelector('progress')
       if(bar)bar.value=m.seconds
@@ -633,6 +638,10 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
       queueMicrotask(()=>{if(enabled&&turn===lastTurn)move('penaltyDraw')})
     }
     const isBoard=!!(s.bg||s.ludo)
+    if(!isBoard&&!f&&!m.result){
+      if(!old||old.aces)sound('desk_shuffle.wav')
+      else if(old.seq!==m.seq)sound(hand.length>(old.scene.seven?.hand||((old.scene.colors||[]).length?old.scene.colors:old.scene.cards)||[]).length?'desk_draw.wav':'desk_play.wav')
+    }
     const report=summary()
     if(!old?.result&&m.result?.winners.includes(m.seat))celebrate()
     const prior=el.querySelector('.controls')

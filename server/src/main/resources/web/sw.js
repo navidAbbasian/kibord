@@ -1,10 +1,10 @@
 // Cache public resources only. A complete new set must install before replacing the old shell.
-const version='kibord-shell-14'
+const version='kibord-shell-15'
 const list=(words,pattern)=>words.split(' ').map(x=>pattern.replace('*',x))
 const files=[
   'index.html','card_faces.png','action_faces.png','app.js','party.js','boards.js','cards.js','app.css','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png',
   'vazirmatn_regular.ttf','vazirmatn_extrabold.ttf','offline.js','catalog.js','couch.js','sofa.js','studio.js','feel.js','history.js','hub.js','guides.js','parity.css','banner_shuffle.webp',
-  ...list('kalamz_button_click.wav kalamz_music_menu.mp3 dor_background_music.mp3 kalamz_music_round1.wav kalamz_music_round2.wav kalamz_music_round3.wav dor_countdown_beep.mp3 dor_explosion.mp3 kalamz_game_over.wav kalamz_correct_word.wav kalamz_word_skip.wav','audio/*'),
+  ...list('desk_dice.wav desk_draw.wav desk_play.wav desk_shuffle.wav desk_stone.wav kalamz_button_click.wav kalamz_music_menu.mp3 dor_background_music.mp3 kalamz_music_round1.wav kalamz_music_round2.wav kalamz_music_round3.wav dor_countdown_beep.mp3 dor_explosion.mp3 kalamz_game_over.wav kalamz_correct_word.wav kalamz_word_skip.wav','audio/*'),
   ...list('fox panda owl cat lion frog husky duck bear','avatar_*.webp'),
   ...list('backgammon dooz dor esm_famil esm_famil_sorati esm_ramz forehead gandegoo haft hokm jarime kalamz khaj ludo mafia nofoozi proverb sedasazi shelem spy taboo uno who_am_i','banner_*.webp'),
   ...list('esmfamil esmfamilsorati esmramz forehead gandegoo kalamz nofoozi proverbs sedasazi spy taboo whoami words','banks/*.json')

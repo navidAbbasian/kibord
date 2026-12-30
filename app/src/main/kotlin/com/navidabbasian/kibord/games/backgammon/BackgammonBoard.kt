@@ -42,7 +42,7 @@ internal val BgCheckerWhite = Color(0xFFECECEC)
 internal val BgCheckerWhiteRing = Color(0xFFCFCFCF)
 internal val BgCheckerBlack = Color(0xFF2B2B2B)
 internal val BgCheckerBlackRing = Color(0xFF444444)
-internal val BgGoldGlow = Color(0xFFFFD56A)
+internal val BgGoldGlow = Color(0xFF00E6FF)
 internal val BgCrawfordGold = Color(0xFFF2A93B)
 
 /** نسبت عرض به ارتفاع تخته — از عکس مرجع (۵۷۶ در ۶۸۰) */
@@ -54,7 +54,16 @@ internal const val BG_BOARD_ASPECT = 0.847f
  * و مکعب دوبل. همه‌چیز نسبتی است تا رابط بتواند تاس‌ها را هم روی همین
  * مختصات بنشاند.
  */
-internal class BgBoardGeometry(val size: Size) {
+private fun android.graphics.Canvas.boardText(reverse:Boolean,text:String,x:Float,y:Float,paint:android.graphics.Paint){
+    if(reverse){
+        save()
+        rotate(180f,x,y-paint.textSize*.35f)
+    }
+    drawText(text,x,y,paint)
+    if(reverse)restore()
+}
+
+internal class BgBoardGeometry(val size: Size,val reverse:Boolean=false) {
     val w = size.width
     val h = size.height
 
@@ -155,6 +164,7 @@ fun BackgammonBoard(
     cubeGlow: Boolean,
     /** روش‌های بدون دوبل (ایرانی): مکعب اصلاً نقاشی و لمس نمی‌شود */
     showCube: Boolean = true,
+    reverse:Boolean=false,
     whiteColor: Color = BgCheckerWhite,
     blackColor: Color = BgCheckerBlack,
     onTapPoint: (Int) -> Unit,
@@ -184,7 +194,7 @@ fun BackgammonBoard(
                 }
             },
     ) {
-        val geo = BgBoardGeometry(size)
+        val geo = BgBoardGeometry(size,reverse)
         drawFrameAndField(geo)
         trim?.let { drawRect(it, style = Stroke(width = 4.dp.toPx())) }
         for (abs in 1..24) drawPointTriangle(geo, abs, destsAbs.contains(abs))
@@ -313,7 +323,7 @@ private fun DrawScope.drawBar(
                 center = Offset(geo.barCx, size.height * 0.36f - i * 2f * r * 0.62f),
                 radius = r,
                 color = blackColor,
-                trim = trim, countLabel = if (i == shown - 1 && blackWaiting > 3) blackWaiting else 0,
+                reverse=geo.reverse, trim = trim, countLabel = if (i == shown - 1 && blackWaiting > 3) blackWaiting else 0,
             )
         }
     }
@@ -324,7 +334,7 @@ private fun DrawScope.drawBar(
                 center = Offset(geo.barCx, size.height * 0.64f + i * 2f * r * 0.62f),
                 radius = r,
                 color = whiteColor,
-                trim = trim, countLabel = if (i == shown - 1 && whiteWaiting > 3) whiteWaiting else 0,
+                reverse=geo.reverse, trim = trim, countLabel = if (i == shown - 1 && whiteWaiting > 3) whiteWaiting else 0,
             )
         }
     }
@@ -365,7 +375,7 @@ private fun DrawScope.drawPipPills(geo: BgBoardGeometry, state: BgState) {
             size = Size(pw, ph),
             cornerRadius = CornerRadius(ph / 2f, ph / 2f),
         )
-        drawContext.canvas.nativeCanvas.drawText(
+        drawContext.canvas.nativeCanvas.boardText(geo.reverse,
             text,
             left + pw / 2f,
             cy + paint.textSize * 0.35f,
@@ -420,7 +430,7 @@ private fun DrawScope.drawTrays(
                 isAntiAlias = true
                 isFakeBoldText = true
             }
-            drawContext.canvas.nativeCanvas.drawText(
+            drawContext.canvas.nativeCanvas.boardText(geo.reverse,
                 count.toPersianDigits(),
                 rect.left + rect.height * 0.42f,
                 rect.center.y + paint.textSize * 0.35f,
@@ -502,7 +512,7 @@ private fun DrawScope.drawCube(
         isAntiAlias = true
         isFakeBoldText = true
     }
-    drawContext.canvas.nativeCanvas.drawText(
+    drawContext.canvas.nativeCanvas.boardText(geo.reverse,
         shown.toPersianDigits(),
         c.x,
         c.y + paint.textSize * 0.35f,
@@ -517,7 +527,7 @@ private fun DrawScope.drawCube(
             isAntiAlias = true
             isFakeBoldText = true
         }
-        drawContext.canvas.nativeCanvas.drawText("کرافورد", c.x, c.y + s * 0.95f, tag)
+        drawContext.canvas.nativeCanvas.boardText(geo.reverse,"کرافورد", c.x, c.y + s * 0.95f, tag)
     }
 }
 
@@ -551,7 +561,7 @@ private fun DrawScope.drawCheckers(
             center = Offset(cx, cy),
             radius = r,
             color = color,
-            trim = trim, countLabel = if (isLast && point.count > 5) point.count else 0,
+            reverse=geo.reverse, trim = trim, countLabel = if (isLast && point.count > 5) point.count else 0,
         )
         if (isLast && (isSource || isSelected)) {
             drawCircle(
@@ -568,7 +578,7 @@ private fun DrawScope.drawCheckers(
  * یک مهره به سبک عکس مرجع: سایه‌ی نرم، بدنه، حلقه‌ی هم‌مرکز داخلی
  * و برق نور بالا-چپ (برای مهره‌ی سیاه پررنگ‌تر تا حجم بگیرد).
  */
-private fun DrawScope.drawChecker(center: Offset, radius: Float, color: Color, trim: Color?, countLabel: Int = 0) {
+private fun DrawScope.drawChecker(center: Offset, radius: Float, color: Color, trim: Color?, reverse:Boolean, countLabel: Int = 0) {
     val isDarkChecker = (color.red + color.green + color.blue) / 3f < 0.5f
     val ring = trim ?: if (isDarkChecker) BgCheckerBlackRing else BgCheckerWhiteRing
     // سایه‌ی نرم زیر مهره
@@ -600,7 +610,7 @@ private fun DrawScope.drawChecker(center: Offset, radius: Float, color: Color, t
             isAntiAlias = true
             isFakeBoldText = true
         }
-        drawContext.canvas.nativeCanvas.drawText(
+        drawContext.canvas.nativeCanvas.boardText(reverse,
             countLabel.toPersianDigits(),
             center.x,
             center.y + radius * 0.36f,

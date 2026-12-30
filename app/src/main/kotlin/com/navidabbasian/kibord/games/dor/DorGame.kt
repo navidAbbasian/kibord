@@ -85,7 +85,7 @@ fun DorGame(
         when (state.phase) {
             DorPhase.PlayerCount, DorPhase.PlayerNames, DorPhase.Categories, DorPhase.Mode ->
                 sound?.switchMusic(MusicTrack.HUB)
-            else -> sound?.stopBackgroundMusic()
+            else -> sound?.playTableMusic()
         }
     }
 

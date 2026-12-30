@@ -19,8 +19,8 @@ export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots
     else tally.draws++
   }
   for(const [actor,key,input] of steps)apply(actor,key,input)
-  const clock=game==='BACKGAMMON'&&variant!=='IRANI'?Number(custom.minutes||0)*60000:0
-  let time=resume?.time||[clock,clock],stamp=performance.now(),clockJob,timeout
+  const clock=game==='BACKGAMMON'?(Number(custom.minutes)===2?120000:180000):0
+  let time=resume?.time?.some(x=>x>0)?resume.time:[clock,clock],stamp=performance.now(),clockJob,timeout
   function charge(){
     const now=performance.now()
     if(frame&&!blocked&&!frame.result&&clock){
@@ -71,7 +71,7 @@ export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots
     const winners=won?won.split(',').map(Number):[]
     const result=won==null?null:{winners,reason:timeout!=null?'زمان '+people[timeout]+' تمام شد':winners.length?winners.map(i=>people[i]).join(' و ')+' برنده شد':'مساوی شد',replay:true,requested:[],coins:0}
     frame={id,game,players,seat,turn:core.turn,scene,goal,variant,seq,tally,chat:[],offline:true,shared:!robots,
-      seconds:0,breakMillis:ms,result,ranked:false}
+      clocks:clock?time.map(x=>Math.ceil(x/1000)):[],seconds:0,breakMillis:ms,result,ranked:false}
     stamp=performance.now()
     render(frame)
     if(result||ballot)return
@@ -101,9 +101,11 @@ export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots
       charge()
       if(frame?.result)return clearInterval(clockJob)
       if(timeout!=null)return show()
-      const el=document.querySelector('.turnline time')
       if(!blocked&&Math.floor(time[frame.turn]%1000)<250)persist()
-      if(el&&!blocked)el.textContent=time.map((x,i)=>people[i]+' '+Math.ceil(x/1000).toLocaleString('fa')).join(' · ')
+      document.querySelectorAll('.boardSeats [data-clock]').forEach((el,i)=>{
+        const sec=Math.ceil(time[i]/1000)
+        el.textContent=(Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')).replace(/\d/g,n=>'۰۱۲۳۴۵۶۷۸۹'[n])
+      })
     },250)
     until=performance.now()+core.pause;show()},act,stop(){dead=true;clearInterval(clockJob);clearTimeout(job)}}
 }

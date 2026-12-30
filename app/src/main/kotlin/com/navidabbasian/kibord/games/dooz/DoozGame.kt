@@ -166,7 +166,7 @@ fun DoozGame(
         }
     }
 
-    LaunchedEffect(Unit) { sound?.stopBackgroundMusic() }
+    LaunchedEffect(Unit) { sound?.playTableMusic() }
 
     KiBackground {
         ExitConfirmDialog(

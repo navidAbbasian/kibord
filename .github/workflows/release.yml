@@ -1,16 +1,24 @@
 name: Release
 
 on:
+  # Recover an interrupted run with gh workflow run release.yml --ref <tag>.
+  workflow_dispatch:
   push:
     tags:
       - '**'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
   release:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:16
@@ -37,7 +45,7 @@ jobs:
 
       - name: Unit tests
         env:
-          TEST_DB_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports[5432] }}/kibord_test
+          TEST_DB_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports['5432'] }}/kibord_test
           TEST_DB_USER: postgres
           TEST_DB_PASSWORD: local-ci-${{ github.run_id }}
         run: |
@@ -49,7 +57,7 @@ jobs:
       - name: Browser and card tests on isolated arena
         timeout-minutes: 12
         env:
-          DB_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports[5432] }}/kibord_test
+          DB_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports['5432'] }}/kibord_test
           DB_USER: postgres
           DB_PASSWORD: local-ci-${{ github.run_id }}
           KIBORD_LOCAL_ARENA: "true"
@@ -110,13 +118,33 @@ jobs:
           "$tools/apksigner" verify "dist/kibord-$tag.apk"
           keytool -printcert -jarfile "dist/kibord-$tag.aab" > /dev/null
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: "کی برد؟ ${{ github.ref_name }}"
-          fail_on_unmatched_files: true
-          files: |
-            dist/*.apk
-            dist/*.aab
-          generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'alpha') || contains(github.ref_name, 'rc') }}
+      - name: Publish missing packages without replacing existing downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ref="$GITHUB_REF_NAME"
+          tag="${ref//\//-}"
+          packages=("dist/kibord-$tag.apk" "dist/kibord-$tag.aab")
+          existing="$RUNNER_TEMP/existing.json"
+          if gh release view "$ref" --json isDraft,assets > "$existing"; then
+            for file in "${packages[@]}"; do
+              if ! jq -e --arg name "${file##*/}" 'any(.assets[]; .name == $name and .state == "uploaded" and .size > 0)' "$existing" >/dev/null; then
+                gh release upload "$ref" "$file"
+              fi
+            done
+            if jq -e '.isDraft' "$existing" >/dev/null; then
+              gh release edit "$ref" --draft=false
+            fi
+          else
+            args=(--verify-tag --title "کی برد؟ $ref" --generate-notes)
+            if [[ "$ref" == *beta* || "$ref" == *alpha* || "$ref" == *rc* ]]; then
+              args+=(--prerelease)
+            fi
+            gh release create "$ref" "${packages[@]}" "${args[@]}"
+          fi
+          gh release view "$ref" --json isDraft,assets | jq -e --arg tag "$tag" '
+            .isDraft == false and
+            ([.assets[] | select(.state == "uploaded" and .size > 0) | .name] |
+              (index("kibord-"+$tag+".apk") != null and index("kibord-"+$tag+".aab") != null))
+          '

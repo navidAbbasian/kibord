@@ -28,7 +28,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
         env:
-          TEST_DB_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports[5432] }}/kibord_test
+          TEST_DB_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports['5432'] }}/kibord_test
           TEST_DB_USER: postgres
           TEST_DB_PASSWORD: local-ci-${{ github.run_id }}
         run: |
@@ -40,7 +40,7 @@ jobs:
       - name: Browser and card tests on isolated arena
         timeout-minutes: 12
         env:
-          DB_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports[5432] }}/kibord_test
+          DB_URL: jdbc:postgresql://127.0.0.1:${{ job.services.postgres.ports['5432'] }}/kibord_test
           DB_USER: postgres
           DB_PASSWORD: local-ci-${{ github.run_id }}
           KIBORD_LOCAL_ARENA: "true"

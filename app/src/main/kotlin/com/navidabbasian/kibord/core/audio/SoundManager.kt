@@ -65,9 +65,8 @@ class SoundManager(context: Context) {
     private val cardPlay by lazy { load(R.raw.desk_play) }
     private val cardDraw by lazy { load(R.raw.desk_draw) }
     private val stone by lazy { load(R.raw.desk_stone) }
-    private val dice by lazy { load(R.raw.desk_dice) }
     private var cardAt=0L
-    fun playDice()=play(dice,.55f)
+    fun playDice() = playDorNextTurn()
     fun playStone()=play(stone,.55f)
     fun playCard(draw:Boolean,deal:Boolean=false) {
         val now=android.os.SystemClock.elapsedRealtime()
@@ -132,7 +131,7 @@ class SoundManager(context: Context) {
         idDorTeamEliminated = load(R.raw.dor_team_eliminated)
         idDorGameOver = load(R.raw.dor_game_over)
         idDorCountdownBeep = load(R.raw.dor_countdown_beep)
-        listOf(shuffle,cardPlay,cardDraw,stone,dice)
+        listOf(shuffle,cardPlay,cardDraw,stone)
     }
 
     private fun load(resId: Int): Int =

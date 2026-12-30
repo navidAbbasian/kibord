@@ -335,7 +335,7 @@ export function boardDesk({btn,esc,fa,avatar,modal,move}){
     if(!old||old.seq!==m.seq)selected=s.moves.some(a=>a.from===25)?25:null
     if(old&&s.proof&&old.scene.proof?.commitment!==s.proof.commitment){
       rolled=performance.now()
-      sound('desk_dice.wav')
+      sound('dor_next_turn.mp3')
     }else if(old&&old.seq!==m.seq)sound('desk_stone.wav')
     if(old&&g?.lastMove&&JSON.stringify(old.scene.ludo?.lastMove)!==JSON.stringify(g.lastMove))moved=performance.now()
     const flight=g?.lastMove?.move

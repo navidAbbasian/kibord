@@ -371,6 +371,7 @@ export function lanParty({dialog,modal,btn,esc,fa,notify}){
   })
   return key=>{
     if(key==='lan')return open()
-    if(active)active.act(key.slice(4)).catch(active.fail)
+    const session=active
+    if(session)session.act(key.slice(4)).catch(session.fail)
   }
 }

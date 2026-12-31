@@ -1,3 +1,4 @@
+import {lanParty} from './lan.js'
 import {remember,stats as showStats,shareWin,slots,removeSlot} from './history.js'
 import {sound,tune,musicSwitch,preferences,celebrate} from './feel.js'
 import {guides} from './guides.js'
@@ -404,6 +405,7 @@ async function identityMove(op){
   }
 }
 dialog.addEventListener('close',()=>{clearTimeout(identityTimer);identity=null})
+const lan=lanParty({dialog,modal,btn,esc,fa,notify})
 function gameMenu(game){
   turnSeconds=game==='BACKGAMMON'?180:30
   custom={}
@@ -423,7 +425,7 @@ function gameMenu(game){
   const saved=tab!=='online'&&read('resume.'+game)?
     btn('resume:'+game,'ادامهٔ آخرین بازی','gold')+btn('slots:'+game,'مدیریت ذخیره‌ها','plain'):''
   modal('<img src="/play/banner_'+bannerName(game)+'.webp" alt=""><span>'+esc(picked.title)+'<small>چطوری بازی کنیم؟</small></span>',
-    offline+(game==='who_am_i'?row('who','host','چند گوشی','اتاق مرورگر با لینک یا کد'):'')+online+
+    offline+(game==='INFILTRATOR'&&tab!=='online'?row('lan','host','چند گوشی · شبکهٔ محلی','وای‌فای مشترک یا هات‌اسپات'):'')+(game==='who_am_i'?row('who','host','چند گوشی','اتاق مرورگر با لینک یا کد'):'')+online+
     btn('kb:guide:'+game,icon('book')+'راهنمای بازی','plain')+saved)
   dialog.dataset.panel='modes'
   const close=dialog.querySelector('[data-action="close"]')
@@ -686,6 +688,7 @@ window.addEventListener('popstate',()=>{
   if(!local&&state.match?.game==='BACKGAMMON'&&!state.match.result)action('minimize')
 })
 async function action(key){
+  if(key==='lan'||key.startsWith('lan-'))return lan(key)
   if(key==='minimize'&&state.match&&!local)return send('CONTROL',{id:state.match.id,value:'minimize'})
   if(key.startsWith('reopen:')&&!local){
     dialog.close()

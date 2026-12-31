@@ -77,7 +77,7 @@ private val DUMMY_HASH: String by lazy { PasswordHasher.hash("dummy-password") }
 
 private val guestRandom = SecureRandom()
 
-private fun RoutingCall.clientIp(): String =
+private fun io.ktor.server.application.ApplicationCall.clientIp(): String =
     // پشت Traefik هستیم؛ آخرین مقدار را پروکسیِ خودمان اضافه کرده و قابل جعل نیست
     request.headers["X-Forwarded-For"]?.substringAfterLast(',')?.trim()?.takeIf { it.isNotEmpty() }
         ?: request.local.remoteHost
@@ -127,12 +127,16 @@ fun Application.module(deps: Deps) {
         }
     }
 
+    val lanInvites=LanInvites()
+    val lanCreates=RateLimiter(24,60_000)
+    val lanRequests=RateLimiter(1200,60_000)
     val identityRooms=IdentityRooms()
     val timer = launch(Dispatchers.IO) {
         while (isActive) {
             delay(500)
             try {
                 identityRooms.clean()
+                lanInvites.clean()
                 deps.dooz.tick()
                 deps.arena?.tick()
             } catch (e: SQLException) {
@@ -150,6 +154,20 @@ fun Application.module(deps: Deps) {
     }
     routing {
         webApp(deps)
+        webSocket("/ws/lan-bridge") {
+            if(call.webOrigin() && lanRequests.allow(call.clientIp()))lanInvites.bridge(this)
+        }
+        post("/api/v1/web/lan-invite") {
+            if (!call.webOrigin() || call.request.headers["X-KiBord-Web"]!="1")
+                return@post call.respond(HttpStatusCode.Forbidden)
+            if (!lanRequests.allow(call.clientIp())) return@post call.respond(HttpStatusCode.TooManyRequests)
+            val bytes=call.request.headers["Content-Length"]?.toLongOrNull()
+            if(bytes==null||bytes !in 1L..12288L)return@post call.respond(HttpStatusCode.BadRequest)
+            val msg=call.receive<LanSignal>()
+            if(msg.op=="create" && !lanCreates.allow(call.clientIp()))return@post call.respond(HttpStatusCode.TooManyRequests)
+            val reply=lanInvites.signal(msg)?:return@post call.respond(HttpStatusCode.NotFound)
+            call.respond(reply)
+        }
         get("/health") {
             val db = withContext(Dispatchers.IO) { deps.users.ping() }
             call.respond(

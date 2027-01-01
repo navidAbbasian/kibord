@@ -344,7 +344,7 @@ function lobby(){
     (tab==='all'&&!group&&read('recentSix',[]).length>1?'<details><summary>بازی‌های اخیر</summary>'+shelf(read('recentSix',[]).map(id=>games.find(g=>g.game===id)).filter(Boolean))+'</details>':'')+
     shelf(games)+
     (!games.length?group?btn('resetGroup','همهٔ بازی‌ها'):btn('reload','تلاش دوباره برای دریافت بازی‌ها'):'')+
-    btn('local',icon('local')+'دوز روی یک گوشی')+'</section><footer>'+btn('findGame',icon('quick')+'جست‌وجو')+btn('help',icon('help')+'روش بازی')+btn('install',icon('install')+'نصب روی گوشی')+'</footer><nav class="dock">'+btn('home',icon('host')+'بازی‌ها','chosen')+btn('kb:tables',icon('join')+'میزها')+btn('kb:people',icon('account')+'دوستان'+(state.contacts?.requests.length?' · '+fa(state.contacts.requests.length):''))+'</nav>'
+    '</section><footer>'+btn('findGame',icon('quick')+'جست‌وجو')+btn('help',icon('help')+'روش بازی')+btn('install',icon('install')+'نصب روی گوشی')+'</footer><nav class="dock">'+btn('home',icon('host')+'بازی‌ها','chosen')+btn('kb:tables',icon('join')+'میزها')+btn('kb:people',icon('account')+'دوستان'+(state.contacts?.requests.length?' · '+fa(state.contacts.requests.length):''))+'</nav>'
 }
 let identity=null,identityTimer,identityPending=false
 const identityInvite=(new URLSearchParams(location.search).get('who')||'').toUpperCase()
@@ -671,29 +671,10 @@ function settings(){
     (mode==='host'&&picked.teams?chips([btn('teams','انتخاب هم‌تیمی',manual?'chosen':''),btn('random','تیمی تصادفی',!manual?'chosen':'')]):'')+
     (mode==='bots'?btn('startBots','شروع بازی با ربات','gold'):mode==='host'?btn('create','ساخت اتاق و دعوت','gold')+btn('listed','ساخت میز عمومی'):btn('queue','حریف تصادفی · دوستانه','gold')+btn('bots','تمرین با ربات روی سرور','plain')+(picked.party?'':btn('ranked',user.isGuest?'ثبت‌نام برای بازی رتبه‌دار' :'بازی رتبه‌دار'))))
 }
-function startLocal(tally={wins:[0,0],draws:0}){
-  disconnect()
-  local={id:crypto.randomUUID?.()||String(Date.now()),game:'DOOZ',tally,players:[{name:'نفر اول'},{name:'نفر دوم'}],turn:0,scene:{table:[],dooz:'.........'}}
-  draw()
-}
 function play(i){
-  if(local){
-    if(local.result||local.scene.dooz[i]!=='.')return
-    const b=[...local.scene.dooz]
-    b[i]='XO'[local.turn]
-    local.scene.dooz=b.join('')
-    if(winner(local.scene.dooz)||!b.includes('.')){
-      const won=winner(local.scene.dooz)
-      local.result={winners:won?[local.turn]:[]}
-      if(won)local.tally.wins[local.turn]++
-      else local.tally.draws++
-    }
-    local.turn=1-local.turn
-  }else{
-    const m=state.match
-    if(!m || pending || !m.scene.moves.some(x=>x.key===i))return
-    pending=send('PLAY',{id:m.id,seq:m.seq+1,value:i})
-  }
+  const m=state.match
+  if(!m || pending || !m.scene.moves.some(x=>x.key===i))return
+  pending=send('PLAY',{id:m.id,seq:m.seq+1,value:i})
   draw()
 }
 window.addEventListener('popstate',()=>{
@@ -871,7 +852,6 @@ async function action(key){
     case 'join':return modal('ورود به میز','<form data-kind="join"><input id="code" name="code" aria-label="کد شش‌حرفی" autocomplete="off" placeholder="ABCDEF" required value="'+invite+'"><button class="gold">پیوستن</button></form>'+(invite?'<a href="kibord://join/'+invite+'">باز کردن در اپ اندروید</a>':''))
     case 'rank':return (dialog.close(),send('RANK',{game:picked.game,lifetime:true}))
     case 'back':return send('OPEN')
-    case 'local':return startLocal()
     case 'share':case 'copy':{
       const url=location.origin+'/play/?room='+state.queue.room
       try{
@@ -884,10 +864,7 @@ async function action(key){
     case 'cancel':case 'fill':return send(key.toUpperCase(),{id:state.queue.teamToken})
     case 'resign':return modal('تسلیم می‌شی؟','<p>بازی با باخت تو تموم می‌شه.</p>'+btn('confirm','تسلیم می‌شم'))
     case 'confirm':dialog.close();return send('RESIGN',{id:state.match.id})
-    case 'again':case 'leave':
-      if(!local)return send(key.toUpperCase(),{id:state.match.id})
-      if(key==='again')return startLocal(local.tally)
-      local=null;draw();connect()
+    case 'again':case 'leave':return send(key.toUpperCase(),{id:state.match.id})
   }
 }
 document.addEventListener('click',e=>{

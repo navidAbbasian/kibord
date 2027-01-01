@@ -51,7 +51,10 @@ const base='http://127.0.0.1:18462/play/'
  await a.getByText('نوید',{exact:true}).waitFor()
  await a.reload();await a.locator('.live').waitFor()
  await a.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
- await a.context().setOffline(true);await a.reload();await a.tapKey('local');await a.tapKey('cell0');await a.locator('.board i.x').waitFor()
+ await a.context().setOffline(true);await a.reload();await a.locator('[data-action=select-DOOZ]').first().waitFor()
+ assert.equal(await a.locator('[data-action=local]').count(),0)
+ await a.locator('[data-action=select-DOOZ]').first().click()
+ await a.tapKey('phone');await a.tapKey('startPhone');await a.tapKey('cell0');await a.locator('.board i.x').waitFor()
  console.log('queue, resignation, ranks, accounts, offline passed')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

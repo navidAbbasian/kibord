@@ -24,7 +24,7 @@ async function gather(pc){
   if(!/^a=candidate:/m.test(sdp))throw Error('دسترسی مرورگر به شبکهٔ محلی رو بررسی کن')
   return sdp
 }
-export function lanParty({dialog,modal,btn,esc,fa,notify}){
+export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
   let active
   const button=(key,label,cls='')=>btn('lan-'+key,label,cls)
   const input=(key,label)=>'<label>'+label+'<input autocomplete="off" id="lan-'+key+'" maxlength="'+(key==='name'?20:7)+'"></label>'
@@ -46,7 +46,7 @@ export function lanParty({dialog,modal,btn,esc,fa,notify}){
   dialog.addEventListener('close',()=>{if(!dialog.open||dialog.dataset.panel!=='lan')stop()})
   function open(){
     stop()
-    const a=active={peers:new Set(),players:[],phase:'lobby',round:0,rounds:3,bag:[],ticket:secret()}
+    const a=active={peers:new Set(),players:[],phase:'lobby',round:0,rounds:initialRounds,bag:[],ticket:secret()}
     const alive=()=>a===active&&dialog.open&&dialog.dataset.panel==='lan'
     const show=body=>{
       if(a!==active)return
@@ -62,7 +62,7 @@ export function lanParty({dialog,modal,btn,esc,fa,notify}){
     const manualField='<textarea id="lan-data" dir="ltr" maxlength="12500" placeholder="متن اتصال رو اینجا بچسبون"></textarea>'
     const transfer=sdp=>'<textarea dir="ltr" id="lan-out" readonly>'+btoa(sdp)+'</textarea>'+button('copy','کپی متن اتصال')+(navigator.share?button('share','فرستادن متن اتصال'):'')
     function menu(){
-      show('<p>همه وب‌اپ رو روی یک وای‌فای یا هات‌اسپات باز کنید. بین ۳ تا ۱۲ نفر، هر نفر با گوشی خودش.</p>'+
+      show('<p>به یک وای‌فای یا هات‌اسپات وصل بشید. در اپ اندروید «میز مشترک با وب و آیفون» رو بزنید. بین ۳ تا ۱۲ نفر، هر نفر با گوشی خودش.</p>'+
         input('name','اسم تو')+button('host','ساخت میز','gold')+input('code','کد میز دوستت')+button('join','ورود با کد')+
         '<small>کد کوتاه برای اتصال اولیه اینترنت می‌خواد. بازی روی شبکهٔ محلی ادامه پیدا می‌کنه.</small>'+
         button('manual','اتصال دستی بدون اینترنت','plain'))

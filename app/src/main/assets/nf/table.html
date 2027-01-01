@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self' wss://play.filamid.ir ws://127.0.0.1:18462">
+<title>نفوذی</title>
+<style>
+@font-face{font-family:ki;src:url(./font.ttf)}
+*{box-sizing:border-box}
+body,dialog{margin:0 auto;background:#0b2223;color:#fff9ed;font:16px/1.6 ki,sans-serif}
+dialog{position:static;width:100%;max-width:460px;padding:18px;border:0}
+header,.chips,.lanPlayers>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lanRoom,.lanPlayers,label{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.lanPlayers>div,.lanCode,.lanWord{background:#193b3c;border-radius:16px;padding:12px}
+.lanPlayers b{flex:1;overflow-wrap:anywhere}
+.lanWord,.lanCode{text-align:center;font-size:26px;color:#ffdc8a;user-select:all}
+.lanCode{letter-spacing:.13em}
+button,input,textarea{font:inherit;min-height:48px;border-radius:16px;border:0;padding:9px 14px}
+input,textarea{background:#173639;color:white;border:1px solid #60938b;width:100%}
+textarea{font:13px monospace;height:80px}
+#lan-code{direction:ltr;text-align:center;text-transform:uppercase}
+button{color:#082324;background:#63dfc4;font-weight:bold}
+.gold{background:#ffda87}
+.plain,header button,.lanPlayers button{background:#234447;color:#ffda87}
+p,h3{margin:6px 0}
+small{color:#b6d6d3}
+output{position:fixed;bottom:15px;left:5%;right:5%;background:#ffda87;color:#092325;text-align:center;border-radius:14px;padding:10px}
+</style>
+<dialog open>در حال باز کردن میز…</dialog>
+<output hidden></output>
+<script type="module">
+import {lanParty} from './lan.js'
+const dialog=document.querySelector('dialog'),message=document.querySelector('output')
+let timer,name=__NAME__
+const esc=value=>{const el=document.createElement('span');el.textContent=value;return el.innerHTML}
+const btn=(key,text,cls='')=>'<button class="'+cls+'" data-action="'+key+'">'+text+'</button>'
+function modal(title,body){
+  const old=dialog.querySelector('#lan-name')
+  if(old)name=old.value
+  dialog.innerHTML='<header><h3>'+esc(title)+'</h3>'+btn('close','برگشت')+'</header>'+body
+  const input=dialog.querySelector('#lan-name')
+  if(input)input.value=name
+}
+function notify(text){
+  clearTimeout(timer)
+  message.textContent=text
+  message.hidden=false
+  timer=setTimeout(()=>message.hidden=true,4000)
+}
+const action=lanParty({dialog,modal,btn,esc,notify,initialRounds:__ROUNDS__,fa:n=>String(n).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])})
+dialog.addEventListener('close',()=>document.title='nf-closed')
+dialog.onclick=e=>{
+  const key=e.target.closest('button')?.dataset.action
+  if(key==='close')dialog.close()
+  else if(key)action(key)
+}
+window.exitTable=()=>{dialog.querySelector('header button').click();return true}
+action('lan')
+</script>
+</html>

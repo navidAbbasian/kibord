@@ -26,8 +26,8 @@ android {
         applicationId = "com.navidabbasian.kibord"
         minSdk = 21
         targetSdk = 36
-        versionCode = 51
-        versionName = "1.7.6"
+        versionCode = 52
+        versionName = "1.7.7"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -132,3 +132,12 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
 }
+
+// Bundle the same peer protocol as the web client, including for offline invitations.
+val sharedLanAssets = layout.buildDirectory.dir("generated/lanAssets")
+val bundleLan by tasks.registering(Sync::class) {
+    from(rootProject.file("server/src/main/resources/web/lan.js"))
+    into(sharedLanAssets.map { it.dir("nf") })
+}
+android.sourceSets.getByName("main").assets.srcDir(sharedLanAssets)
+tasks.named("preBuild").configure { dependsOn(bundleLan) }

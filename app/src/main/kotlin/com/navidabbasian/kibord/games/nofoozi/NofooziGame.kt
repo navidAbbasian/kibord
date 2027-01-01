@@ -1,6 +1,7 @@
 package com.navidabbasian.kibord.games.nofoozi
 
 import androidx.activity.compose.BackHandler
+import com.navidabbasian.kibord.core.ui.components.KButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -51,6 +52,11 @@ fun NofooziGame(
     var pendingExit by remember { mutableStateOf<(() -> Unit)?>(null) }
     val sound = LocalSoundManager.current
     val snapshot = state.snapshot
+    var sharedTable by remember { mutableStateOf(false) }
+    if (sharedTable) {
+        SharedNfTable(net.myName, state.pendingRounds) { sharedTable = false }
+        return
+    }
 
     LaunchedEffect(state.localScreen, snapshot.phase) {
         when {
@@ -87,6 +93,8 @@ fun NofooziGame(
                         onJoin = viewModel::openJoinScreen,
                         subtitle = "هر کس با گوشی خودش — همه یه کلمه می‌گیرن و یکی‌شون کلمه‌ی شبیهِ دیگه‌ای؛ نفوذی رو پیدا کنید!",
                         hostOptions = {
+                            KButton("میز مشترک با وب و آیفون", onClick = { sharedTable = true })
+                            androidx.compose.material3.Text("یا فقط بین اندرویدی‌ها با گزینه‌های زیر بازی کنید")
                             NfRoundsOptions(rounds = state.pendingRounds, onRounds = viewModel::setTotalRounds)
                         },
                     )

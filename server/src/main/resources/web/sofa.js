@@ -115,6 +115,13 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       const header=screen.querySelector('header')
       header.classList.add('inPlay')
       const secret=screen.querySelector('.ticket')
+      const prompt=screen.querySelector('.roomBody:has(>.floatIcon)>.primary')
+      const captions={SPY:'نقشم رو نشون بده 👀',esm_ramz:'ما سرگروهیم — نقشه رو نشون بده 👀',kalamz:'آماده‌ام',taboo:'آماده‌ام — شروع!',forehead:'بذار رو پیشونی و شروع کن!'}
+      if(prompt&&captions[id]&&['نمایش نقش','نمایش نقشه','نوشتن کلمه‌ها','شروع نوبت'].includes(prompt.textContent)){
+        prompt.setAttribute('aria-label',prompt.textContent)
+        prompt.textContent=captions[id]
+        prompt.parentElement.classList.add('handover')
+      }
       if(id==='SPY'&&secret&&secret.nextElementSibling?.tagName==='P'){
         secret.append(secret.nextElementSibling)
         const button=secret.nextElementSibling
@@ -184,10 +191,12 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       }
     }
   }
-  function pass(i,fn,label='آماده‌ام',person=names[i]){
+  function pass(i,fn,label='آماده‌ام',person=names[i],index=i){
     stop()
     if(id==='SPY'&&label==='نمایش نقش')return page(()=>note(fa(i+1)+' از '+fa(names.length))+title('گوشی دست '+person)+symbol('🫣')+note('مطمئن شو کسی صفحه رو نمی‌بینه!')+go(label,fn),true)
-    page(()=>symbol(id==='kalamz'?'📝':'🤫')+note('گوشی رو بده به')+title(person)+note('فقط خودت صفحه رو ببین')+go(label,fn),true)
+    if(id==='kalamz')return page(()=>symbol('📩')+note('گوشی رو بده به')+title(person)+
+      note('نفر '+fa(index+1)+' از '+fa(names.length*2))+go(label,fn),true)
+    page(()=>symbol('🤫')+note('گوشی رو بده به')+title(person)+note('فقط خودت صفحه رو ببین')+go(label,fn),true)
   }
   function next(fn){
     stop()
@@ -482,11 +491,14 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
         note('کلمه‌هات رو مخفیانه بنویس')+range(words).map(j=>field('کلمه '+fa(j+1))).join('')+
         button('پیشنهاد از بانک',()=>{const list=fresh(source);screen.querySelectorAll('input').forEach((el,k)=>el.value=mark(list[k]).word)})+
         go('ثبت و ادامه',()=>{const list=values();if(list.includes(''))return notify('همهٔ کلمه‌ها رو بنویس')
-          cards.push(...list);collect(i+1)}),true),'نوشتن کلمه‌ها',members[i])
+          cards.push(...list);collect(i+1)}),true),'نوشتن کلمه‌ها',members[i],i)
     }
     function ready(){
-      page(()=>symbol(({kalamz:'⏳',taboo:'🤐',forehead:'🤳'})[id])+note('راند '+fa(round)+' از '+fa(rounds))+title('نوبت '+names[turn])+
-        note(kal?members[slot*names.length+turn]+' · '+stages[round-1]+' · '+fa(pool.length)+' کلمه باقی مونده':head?'گوشی رو افقی روی پیشونی بذار':help)+
+      const lengthChoice=n=>button(fa(n)+' ثانیه',()=>{duration=n;ready()},duration===n?'chosenTime':'')
+      page(()=>note('راند '+fa(round)+' از '+fa(rounds))+symbol(({kalamz:'⏳',taboo:'🤐',forehead:'🤳'})[id])+title('نوبت '+names[turn])+
+        note(kal?members[slot*names.length+turn]+' · '+stages[round-1]+' · '+fa(pool.length)+' کلمه باقی مونده':head?'دسته: '+(source[category]?.name||'تصادفی'):help)+
+        (head?note('یکی از تیم گوشی رو می‌ذاره رو پیشونیش، بقیه توضیحش می‌دن.')+
+          note('خم به جلو یعنی درست ✅ و خم به عقب یعنی رد ⏭')+row(lengthChoice(60)+lengthChoice(90)):'')+
         go('شروع نوبت',()=>{
           history=[];gain=correct=fouls=skips=0
           if(head){orient();page(()=>title('آماده باش')+timer);clock(3,begin)}else begin()
@@ -689,11 +701,23 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     let cats=source.filter(c=>!c.goldenWords&&(sound||tiers.every(n=>c.questions.some(q=>q.points===n)))),points,question,options,actor,count,claim,swaps,risk
     const gold=source.find(c=>c.goldenWords)
     function categories(){
-      page(()=>symbol('🧮')+title('دسته‌ها رو انتخاب کن')+note('حداقل دو دسته')+go('شروع بازی',()=>{
+      page(()=>symbol('🧮')+title('دسته‌ها رو انتخاب کن')+note(full?'هر دسته سه سؤال ۲۰، ۴۰ و ۶۰ امتیازی داره.':'برای بازی حداقل دو دسته انتخاب کن.')+
+        field('جستجو بین دسته‌ها…')+'<output class="categoryCount"></output>'+go('شروع بازی',()=>{
         const chosen=[...screen.querySelectorAll('input:checked')].map(e=>cats[+e.value])
         if(chosen.length<2)return notify('حداقل دو دسته انتخاب کن')
         cats=chosen;board()
-      })+row(cats.map((c,i)=>'<label class="tag"><input type="checkbox" value="'+i+'" '+(i<4?'checked':'')+'>'+esc(c.name)+'</label>').join(''))+field('جستجو بین دسته‌ها…'),true)
+      })+row(cats.map((c,i)=>'<label class="tag"><input type="checkbox" value="'+i+'">'+esc(c.name)+'</label>').join('')),true)
+      const choices=screen.querySelector('.roomBody .roomRow')
+      choices.classList.add('categoryChoices')
+      const start=screen.querySelector('.roomBody .primary')
+      choices.after(start)
+      choices.onchange=()=>{
+        const n=choices.querySelectorAll('input:checked').length
+        screen.querySelector('.categoryCount').textContent=n?fa(n)+' دسته انتخاب شده':'هنوز دسته‌ای انتخاب نشد'
+        start.disabled=n<2
+        start.textContent=n<2?'حداقل ۲ دسته انتخاب کن':'شروع بازی'
+      }
+      choices.onchange()
       const search=screen.querySelector('input:not([type=checkbox])')
       search.oninput=()=>{
         for(const label of screen.querySelectorAll('.tag'))label.hidden=!label.textContent.includes(search.value.trim())

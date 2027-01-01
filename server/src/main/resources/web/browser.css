@@ -190,7 +190,17 @@ html[data-tone] .home dialog .tableSetup[data-cover=BACKGAMMON] :is(button.chose
 .room .readyRing button.orb{background:var(--surface);color:#bf421b;box-shadow:none;border:1px solid #d8441d}
 .room .readyRing button.orb small{font-weight:400;font-size:13px}
 .room-gandegoo .roomBody:has(.tag){justify-content:start;padding-bottom:72px}
-.room-gandegoo .roomBody:has(.tag) .primary{order:1;position:sticky;bottom:6px;z-index:1}
+.room.room-gandegoo .roomBody:has(.categoryChoices) .primary{flex-shrink:0;background:#10857c;color:white}
+.room.room-gandegoo .roomBody:has(.categoryChoices) h2{transform:none;background:#10857c;color:white}
+.room.room-gandegoo .roomBody:has(.categoryChoices) .categoryCount{color:inherit}
+.room.room-gandegoo .roomBody:has(.categoryChoices){height:max(450px,calc(100dvh - 106px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+.room.room-gandegoo .roomBody .categoryChoices{flex:1;align-content:start}
+.room.room-gandegoo .roomBody .categoryChoices label.tag:has(:checked){background:#10857c;color:white}
+.room:is(.room-taboo,.room-forehead):has(.handover) .points{margin:clamp(4px,7vh,65px) auto 8px;align-items:start}
+.room:is(.room-taboo,.room-forehead):has(.handover) .points span{display:flex;flex-direction:column-reverse;align-items:center;background:transparent;color:inherit;border:0;gap:6px;padding:0}
+.room:is(.room-taboo,.room-forehead):has(.handover) .points b{display:grid;place-items:center;width:56px;height:56px;border-radius:14px;background:#ffdd97;color:#3a261c;margin:0}
+.room:is(.room-taboo,.room-forehead):has(.handover) .points .on b{background:#cb401a;color:white}
+.room:is(.room-taboo,.room-forehead) .roomBody.handover{justify-content:start;min-height:0}
 .room-gandegoo .roomBody:has(.tag) .tag[hidden]{display:none}
 .room-gandegoo .roomBody:has(.tag) .tag{min-height:54px}
 .room-forehead .roomBody[data-step=category] .setupOption{min-height:58px}
@@ -228,13 +238,13 @@ html[data-tone] .home dialog .tableSetup[data-cover=BACKGAMMON] :is(button.chose
 .home .tableEntry b{margin-inline-start:auto;font-size:23px}
 .home dialog[data-panel=tables] h3{text-align:right}
 
-html[data-tone] body.home dialog[open][data-panel=lan]:has(input#lan-code){
+html[data-tone] body.home dialog[open][data-panel=lan]:has(#lan-code,[data-action=lan-offline]){
  width:min(100%,520px);max-width:100%;height:100dvh;max-height:100dvh;margin:0 auto;border-radius:0;border:0;padding:calc(16px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));background:#142530
 }
-dialog[data-panel=lan]:has(input#lan-code)::before{display:none}
-html[data-tone] body.home dialog[data-panel=lan]:has(input#lan-code) h2{display:flex;justify-content:space-between;align-items:center;margin:0}
+dialog[data-panel=lan]:has(#lan-code,[data-action=lan-offline])::before{display:none}
+html[data-tone] body.home dialog[data-panel=lan]:has(#lan-code,[data-action=lan-offline]) h2{display:flex;justify-content:space-between;align-items:center;margin:0}
 html[data-tone] body.home dialog[open][data-panel=lan] h2 [data-action=close]{font-size:15px;background:transparent}
-.home dialog[data-panel=lan]:has(input#lan-code) .lanRoom{gap:14px}
+.home dialog[data-panel=lan]:has(#lan-code,[data-action=lan-offline]) .lanRoom{gap:14px}
 .home dialog[data-panel=lan] .lanRoom label input{min-height:56px;border-radius:17px}
 .home .access:has(#avail){margin-top:0}
 .home .access #avail{min-height:20px;display:block}
@@ -363,3 +373,18 @@ body:has(.doozFinish){background:var(--baseUi,#fff9ee)}
 .localFinish.doozFinish p:last-of-type{margin-bottom:20px}
 .room header.inPlay svg{fill:var(--uiInk);color:var(--uiInk)}
 .room header.inPlay svg path{fill:inherit}
+
+/* Keep the physical suit order even in the Persian interface. */
+.desk .fine .lanes{direction:ltr}
+.room.room-SPY .handover>.primary,.room.room-esm_ramz .handover>.primary{background:#3279ad;color:white}
+.room.room-SPY .handover h2,.room.room-kalamz .handover h2{transform:none;background:none;color:var(--primaryUi)}
+.room.room-esm_ramz .handover h2{transform:none;background:#3279ad;color:white}
+.room .handover .floatIcon{font-size:54px}
+.room.room-forehead .handover .roomRow button{flex:0 1 auto;width:auto;border-radius:32px}
+.room.room-forehead .handover .roomRow .chosenTime{background:#be5b11;color:white}
+.room.room-gandegoo .roomBody:has(.categoryChoices){justify-content:start;gap:10px}
+.room.room-gandegoo .categoryChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto;min-height:110px}
+.room.room-gandegoo .categoryChoices label.tag{width:100%;margin:0;min-height:52px;display:flex;align-items:center;gap:6px;border-radius:14px}
+.room.room-gandegoo .categoryChoices label[hidden]{display:none}
+.room.room-gandegoo .categoryChoices input{width:16px;flex-shrink:0}
+.room.room-gandegoo .categoryCount{font-size:14px}

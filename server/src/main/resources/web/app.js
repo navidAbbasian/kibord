@@ -102,7 +102,7 @@ function modal(title,content){
     back.textContent='→'
     dialog.querySelector('h2').prepend(back)
   }
-  if(dialog.querySelector('input#lan-code')){
+  if(dialog.querySelector('#lan-code,[data-action=lan-offline]')){
     const back=dialog.querySelector('[data-action=close]')
     back.textContent='برگشت'
     dialog.querySelector('h2').append(back)

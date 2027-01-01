@@ -72,13 +72,25 @@ const assert=require('node:assert/strict')
      await p.waitForTimeout(300)
      await shot('off'+game)
      if(['taboo','forehead'].includes(game)){
+       if(game==='forehead'){
+         await text('۹۰ ثانیه')
+         assert.equal(await p.locator('.chosenTime').textContent(),'۹۰ ثانیه')
+       }
        await text('شروع نوبت')
        if(game!=='forehead')assert.equal(await p.locator('.dial .sweep').evaluate(el=>getComputedStyle(el).transitionDuration),'0.3s')
        await text(game==='taboo'?'درست گفت! ✅':'درست');await text('پایان نوبت');await text('ثبت امتیاز')
      }
      if(game==='kalamz'){await text('نوشتن کلمه‌ها');await text('پیشنهاد از بانک');await text('ثبت و ادامه')}
      if(game==='esm_ramz'){assert.equal(await p.locator('.cipher').count(),0);await text('نمایش نقشه');await text('حفظ شدیم — قایم کن و شروع!');await text('پایان نوبت')}
-     if(game==='gandegoo'){await text('شروع بازی');await p.locator('.tier button').first().click();await text('شروع شمارش');await text('پایان');await text('ثبت نتیجه')}
+     if(game==='gandegoo'){
+       const tags=p.locator('.categoryChoices label')
+       const start=p.locator('.roomBody .primary')
+       assert(await start.isDisabled())
+       await tags.nth(0).click()
+       assert(await start.isDisabled())
+       await tags.nth(1).click()
+       await text('شروع بازی')
+       await p.locator('.tier button').first().click();await text('شروع شمارش');await text('پایان');await text('ثبت نتیجه')}
      if(game==='sedasazi'){await p.locator('.tier button').first().click();await text('آماده‌ام');await text('شروع اجرا');await text('درست گفتن')}
      if(game==='NAMES'){await text('ب');await text('آماده‌ام');await text('استپ و ثبت پاسخ‌ها')}
      if(game==='SPY'||game==='MAFIA'||game==='INFILTRATOR'){await text('نمایش نقش');await text('دیدم، مخفی کن')}

@@ -35,6 +35,14 @@ const engine=process.argv.includes('--webkit')?webkit:chromium
    await tap('select-'+game)
    const dialog=p.locator('dialog[open]')
    await dialog.waitFor()
+   const expected=[]
+   const shared='DOOZ BACKGAMMON LUDO UNO HOKM SHELEM KHAJ HAFT JARIME NAMES MAFIA SPY INFILTRATOR who_am_i'.split(' ').includes(game)
+   if(!'UNO HOKM SHELEM KHAJ who_am_i NAMES MAFIA INFILTRATOR'.split(' ').includes(game))expected.push('phone')
+   if('DOOZ BACKGAMMON LUDO UNO HOKM SHELEM KHAJ HAFT JARIME'.split(' ').includes(game))expected.push('practice')
+   if(shared)expected.push('lan')
+   if(shared&&game!=='who_am_i')expected.push('host','quick')
+   assert.deepEqual(await dialog.locator('.modeRow').evaluateAll(nodes=>nodes.map(el=>el.dataset.action)),expected,game)
+   assert.equal(await dialog.locator('[data-action=join],[data-action=rank],[data-action=bots]').count(),0)
    const travel=await dialog.evaluate(d=>{
      const motion=d.getAnimations().find(a=>a.animationName==='modeIn')
      if(!motion)return null

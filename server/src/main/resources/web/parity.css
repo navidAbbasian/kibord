@@ -954,3 +954,16 @@ html[data-style=clay] .lanRoom :is(input,textarea,.lanWord,.lanCode,.lanPlayers>
 html[data-style=comic] .lanRoom :is(input,textarea,.lanWord,.lanCode,.lanPlayers>div){box-shadow:0 0 0 2px #041529,2px 4px #020816;border-radius:10px}
 html[data-style=retro] .lanRoom :is(input,textarea,.lanWord,.lanCode,.lanPlayers>div){box-shadow:var(--letterpress);border-radius:7px}
 html[data-style=classic] .lanRoom :is(input,textarea,.lanWord,.lanCode,.lanPlayers>div){box-shadow:var(--opal);border-radius:22px}
+
+/* Keep the sheet surface separate from its raised rows, including in dark mode. */
+html[data-tone] body.home dialog[open][data-panel=modes]{background:var(--baseUi);color:var(--uiInk)}
+html[data-tone] body.home dialog[open][data-panel=modes] h2{color:var(--uiInk)}
+html[data-tone] body.home dialog[open][data-panel=modes] .modeRow{background:var(--sheet);color:var(--uiInk);min-height:77px;font-size:17px}
+html[data-tone] body.home dialog[data-panel=modes] .gold{margin:10px auto;background:var(--primaryUi);color:var(--onBrand);box-shadow:none}
+html[data-style=patogh][data-tone=dark] .home dialog[data-panel=modes]{--tint:#57392f;--primaryUi:#ffb798}
+dialog.lanTable[open]{position:fixed;inset:0;margin:0;padding:0;border:none;border-radius:0;width:100%;height:100%;max-width:none;max-height:none;animation:none;background:var(--baseUi,#10232a);color:var(--uiInk,#fff)}
+dialog.lanTable:before{display:none}
+.nearGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px auto}
+.nearGrid button{font-size:28px;aspect-ratio:1;margin:0;background:var(--sheet);color:var(--primaryUi)}
+.nearGrid button:disabled{opacity:1}
+.nearNotice:not(:empty){position:fixed;bottom:15%;left:10%;right:10%;background:#10232a;color:white;padding:10px;border-radius:12px;z-index:100}

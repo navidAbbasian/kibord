@@ -1,3 +1,4 @@
+import {nearby} from './nearby.js'
 import {lanParty} from './lan.js'
 import {remember,stats as showStats,shareWin,slots,removeSlot} from './history.js'
 import {bannerPrefix,sound,tune,musicSwitch,preferences,celebrate} from './feel.js'
@@ -19,6 +20,10 @@ for(const [file,flag] of [['card_faces','plainFaces'],['action_faces','plainActi
   sprite.decode().then(()=>{delete html.dataset[flag]}).catch(()=>{})
 }
 const paths={
+  wifi:'M2 9Q12 0 22 9L20 11Q12 4 4 11ZM6 13Q12 7 18 13L16 15Q12 11 8 15ZM10 17Q12 15 14 17L12 20Z',
+  mobile:'M6 2h12v20H6zM10 19h4',
+  people:'M9 5a4 4 0 1 0 .01 0M2 20v-2q0-4 7-4t7 4v2zM16 5q6 4 0 8M18 15q4 1 4 5h-4',
+
   robot:'M12 2v4M5 6h14v14H5zM2 11v5m20-5v5M9 11v1m6-1v1m-6 4h6',
   book:'M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15',
 
@@ -405,7 +410,9 @@ async function identityMove(op){
   }
 }
 dialog.addEventListener('close',()=>{clearTimeout(identityTimer);identity=null})
-const lan=lanParty({dialog,modal,btn,esc,fa,notify})
+const lan=lanParty({dialog,modal,btn,esc,fa,notify,other:game=>
+  (['NAMES','INFILTRATOR','MAFIA','who_am_i'].includes(game)?btn('phone','بازی نوبتی با یک گوشی','plain'):'')+
+  (game==='who_am_i'?btn('who','اتاق اینترنتی با لینک','plain'):'')})
 function gameMenu(game){
   turnSeconds=game==='BACKGAMMON'?180:30
   custom={}
@@ -413,19 +420,26 @@ function gameMenu(game){
   if(group)picked=modes.find(x=>x.game===game&&x.size===group&&x.variant===picked.variant)||picked
   manual=true
   goal=picked.defaultGoal
-  const one=tab!=='online'&&(picked.party||['DOOZ','BACKGAMMON','LUDO','HAFT','JARIME'].includes(game))
-  const row=(action,symbol,label,hint)=>btn(action,'<i>'+icon(symbol)+'</i><span>'+label+'<small>'+hint+'</small></span><b aria-hidden="true">‹</b>','modeRow')
-  const offline=(one?row('phone','local','همین گوشی','همه کنار هم، بدون اینترنت'):'')+
-    (!picked.party&&tab!=='online'?row('practice','robot','با ربات','تمرین روی گوشی، بدون اینترنت'):'')
-  const online=picked.onlyLocal||tab==='offline'?'':(
-    row('host','host','با دوست‌ها از راه دور','میز خصوصی آنلاین')+
-    row('quick','rank','حریف‌یابی آنلاین','حریف تصادفی یا رقابت رتبه‌دار')+
-    row('bots','robot','تمرین آنلاین','تمرین با ربات روی سرور')+
-    '<div class="chips">'+btn('join',icon('join')+'ورود با کد')+(picked.party?'':btn('rank',icon('rank')+'برترین‌ها'))+'</div>')
+  const one=(!group||!away)&&tab!=='online'&&((picked.onlyLocal&&game!=='who_am_i')||['SPY','DOOZ','BACKGAMMON','LUDO','HAFT','JARIME'].includes(game))
+  const glyphs={
+    robot:'M11 3h2v3h3a4 4 0 0 1 4 4v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7a4 4 0 0 1 4-4h3zM7 10v3h3v-3zM14 10v3h3v-3zM8 16v1.5h8V16zM1 10h2v6H1zM21 10h2v6h-2z',
+    wifi:paths.wifi,people:'M8 4a3.5 3.5 0 1 0 .01 0M1 20v-3q0-4 7-4t7 4v3ZM14 5a3.5 3.5 0 1 1 0 5q2-2 0-5M15 13q8 0 8 4v3h-6v-3q0-2-2-4',
+    rank:'M6 3h12v2h4v3q0 5-6 6l-3 2v3h4v2H7v-2h4v-3l-3-2q-6-1-6-6V5h4ZM4 7v1q0 3 3 4l-1-5ZM20 7h-2l-1 5q3-1 3-4Z'
+  }
+  const glyph=k=>glyphs[k]?'<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="'+glyphs[k]+'"/></svg>':icon(k)
+  const row=(action,symbol,label,hint)=>btn(action,'<i>'+glyph(symbol)+'</i><span>'+label+'<small>'+hint+'</small></span><b aria-hidden="true">‹</b>','modeRow')
+  const offline=(one?row('phone','mobile','همین گوشی','همه کنار هم، بدون اینترنت'):'')+
+    (!group&&!picked.party&&tab!=='online'?row('practice','robot','با ربات','تمرین روی گوشی، بدون اینترنت'):'')+
+    ((!group||!away)&&nearby[game]&&tab!=='online'?row('lan','wifi','چند گوشی نزدیک','وای‌فای مشترک یا هات‌اسپات'):'')
+  const sizes=[...new Set(modes.filter(x=>x.game===game).map(x=>x.size))].sort((a,b)=>a-b)
+  const range=game==='KHAJ'?'۲ یا ۴':fa(sizes.length>1?sizes[0]+' تا '+sizes.at(-1):sizes[0])
+  const online=picked.onlyLocal||tab==='offline'||(group&&!away)?'':(
+    row('host','people','با دوست‌ها از راه دور','میز خصوصی آنلاین · '+range+' نفر')+
+    (group?'':row('quick','rank','حریف‌یابی آنلاین',picked.party?'حریف تصادفی · دوستانه':'حریف تصادفی یا رقابت رتبه‌دار')))
   const saved=tab!=='online'&&read('resume.'+game)?
-    btn('resume:'+game,'ادامهٔ آخرین بازی','gold')+btn('slots:'+game,'مدیریت ذخیره‌ها','plain'):''
+    btn('resume:'+game,'ادامهٔ آخرین بازی','gold')+btn('slots:'+game,'نگه داشتن بازی فعلی · پنج ذخیرهٔ آخر','plain'):''
   modal('<img src="/play/'+bannerPrefix()+bannerName(game)+'.webp" alt=""><span>'+esc(picked.title)+'<small>چطوری بازی کنیم؟</small></span>',
-    offline+(game==='INFILTRATOR'&&tab!=='online'?row('lan','host','چند گوشی · شبکهٔ محلی','وای‌فای مشترک یا هات‌اسپات'):'')+(game==='who_am_i'?row('who','host','چند گوشی','اتاق مرورگر با لینک یا کد'):'')+online+
+    offline+online+
     btn('kb:guide:'+game,icon('book')+'راهنمای بازی','plain')+saved)
   dialog.dataset.panel='modes'
   const close=dialog.querySelector('[data-action="close"]')
@@ -655,7 +669,7 @@ function settings(){
     (picked.goals.length>1?'<p>'+(picked.game==='JARIME'?'تعداد بسته‌های ورق':picked.game==='HOKM'&&picked.size===3?'سقف بدهی':picked.game==='DOOZ'?'تا چند برد؟':'تا چند امتیاز؟')+'</p>'+chips(picked.goals.map(n=>btn('goal'+n,goalLabel(picked,n),n===goal?'chosen':''))):'')+
     (mode==='host'&&picked.game==='BACKGAMMON'?'<p>زمان کل هر بازیکن</p>'+chips([120,180].map(n=>btn('timer-'+n,fa(n/60)+' دقیقه',turnSeconds===n?'chosen':''))):mode==='host'&&picked.game!=='JARIME'?'<p>زمان نوبت میز دوستانه</p>'+chips([15,30,45,60].map(n=>btn('timer-'+n,fa(n)+' ثانیه',turnSeconds===n?'chosen':''))):'')+
     (mode==='host'&&picked.teams?chips([btn('teams','انتخاب هم‌تیمی',manual?'chosen':''),btn('random','تیمی تصادفی',!manual?'chosen':'')]):'')+
-    (mode==='bots'?btn('startBots','شروع بازی با ربات','gold'):mode==='host'?btn('create','ساخت اتاق و دعوت','gold')+btn('listed','ساخت میز عمومی'):btn('queue','حریف تصادفی · دوستانه','gold')+(picked.party?'':btn('ranked',user.isGuest?'ثبت‌نام برای بازی رتبه‌دار' :'بازی رتبه‌دار'))))
+    (mode==='bots'?btn('startBots','شروع بازی با ربات','gold'):mode==='host'?btn('create','ساخت اتاق و دعوت','gold')+btn('listed','ساخت میز عمومی'):btn('queue','حریف تصادفی · دوستانه','gold')+btn('bots','تمرین با ربات روی سرور','plain')+(picked.party?'':btn('ranked',user.isGuest?'ثبت‌نام برای بازی رتبه‌دار' :'بازی رتبه‌دار'))))
 }
 function startLocal(tally={wins:[0,0],draws:0}){
   disconnect()
@@ -688,7 +702,7 @@ window.addEventListener('popstate',()=>{
   if(!local&&state.match?.game==='BACKGAMMON'&&!state.match.result)action('minimize')
 })
 async function action(key){
-  if(key==='lan'||key.startsWith('lan-'))return lan(key)
+  if(key==='lan'||key.startsWith('lan-'))return lan(key,picked.game)
   if(key==='minimize'&&state.match&&!local)return send('CONTROL',{id:state.match.id,value:'minimize'})
   if(key.startsWith('reopen:')&&!local){
     dialog.close()

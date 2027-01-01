@@ -61,7 +61,7 @@ const assert=require('node:assert/strict')
     await a.tapKey('back')
     console.log('badge switch, reconnect and unranked profile passed')
   }
-  await a.tapKey('select-who_am_i');await a.tapKey('who');await a.tapKey('who-create')
+  await a.tapKey('select-who_am_i');await a.tapKey('lan');await a.tapKey('who');await a.tapKey('who-create')
   await a.locator('[data-action=who-share]').waitFor()
   const pin=(await a.locator('dialog h2').innerText()).match(/[A-Z]{6}/)[0]
   await c.goto('http://127.0.0.1:18462/play/?who='+pin)

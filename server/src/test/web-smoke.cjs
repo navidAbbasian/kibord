@@ -41,7 +41,7 @@ const base='http://127.0.0.1:18462/play/'
  await c.locator('.board').waitFor()
  await c.tapKey('resign');await c.tapKey('confirm')
  for(const p of [a,c])await p.tapKey('leave')
- await a.tapKey('select-DOOZ');await a.tapKey('rank');await a.tapKey('back')
+ await a.tapKey('account');await a.tapKey('kb:ranks');await a.tapKey('kb:rank:overall');await a.tapKey('back')
  await a.tapKey('account');await a.tapKey('register')
  const username='user'+Date.now()
  await a.fill('[name=username]',username);await a.fill('[name=password]','test-only');await a.fill('[name=displayName]','نوید');await a.locator('form button').click()

@@ -49,7 +49,7 @@ const base='http://127.0.0.1:18462/play/'
    const {game,variant,size}=x
    if(process.env.ONLY&&!process.env.ONLY.includes(game))continue
    await p.waitForTimeout(770)
-   await tap('select-'+game);await tap('bots')
+   await tap('select-'+game);await tap('quick');if(await p.locator('[data-action=guest]').count())await tap('guest');await tap('bots')
    if(variant!=='DEFAULT')await tap('variant-'+variant)
    await tap('size-'+size)
    await tap('startBots')

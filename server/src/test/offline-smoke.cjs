@@ -53,6 +53,7 @@ const assert=require('node:assert/strict')
      if(game==='DOOZ')await tap('leave')
      else {await tap('resign');await tap('confirm')}
    }else{
+     if(!await p.locator('[data-action=phone]').count())await tap('lan')
      await tap('phone')
      await p.locator('.setupIntro').waitFor()
      if(await p.locator('.countGrid').count())await p.locator('.countGrid button').first().click()

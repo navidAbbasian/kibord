@@ -388,3 +388,17 @@ body:has(.doozFinish){background:var(--baseUi,#fff9ee)}
 .room.room-gandegoo .categoryChoices label[hidden]{display:none}
 .room.room-gandegoo .categoryChoices input{width:16px;flex-shrink:0}
 .room.room-gandegoo .categoryCount{font-size:14px}
+
+.room .roomBody:has(.finalMap,.spyPlace){gap:10px;justify-content:safe center}
+.room .roomBody:has(.finalMap,.spyPlace)>.primary{background:#3279ad;color:white}
+.room .roomBody .spyPlace{color:#2984bc;font-size:21px}
+.room .roomBody .cipher.finalMap{gap:4px;padding:8px;border-radius:20px;background:var(--surface)}
+.room .finalMap span{display:grid;place-items:center;min-height:clamp(30px,5.75dvh,52px);font-size:clamp(10px,2.7vw,15px);border-radius:8px;overflow-wrap:anywhere;line-height:1.2;color:white}
+.room .finalMap .side0{background:#ca421e}
+.room .finalMap .side1{background:#efa52c}
+.room .finalMap .side2{background:#a99d88}
+.room .finalMap .side3{background:#33313c}
+
+.room .roomBody:has(.finalMap[data-winner="1"]) h2{color:#dc921c}
+.room .roomBody:has(.finalMap[data-winner="0"]) h2,.room .roomBody:has(.spyPlace) h2{color:#cb3024}
+.room .roomBody:has(.finalMap) h2+p:first-of-type:not(:last-of-type){color:#c43035;font-weight:bold}

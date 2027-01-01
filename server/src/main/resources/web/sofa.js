@@ -205,27 +205,33 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     if(round>rounds)return end()
     fn()
   }
-  function end(winners=null,detail=''){
+  function complete(verdict){
     stop()
     finished=true
-    if(!restoring)celebrate()
+    if(!restoring){
+      celebrate()
+      remember(String(seed),id,verdict,false,seed)
+    }
     sound('kalamz_game_over.wav',100)
+  }
+  function end(winners=null,detail=''){
     const best=winners??range(names.length).filter(i=>scores[i]===Math.max(...scores))
     const verdict=best.length===names.length?'مساوی شد!':best.map(i=>names[i]).join(' و ')+' برد!'
-    if(!restoring)remember(String(seed),id,verdict,false,seed)
+    complete(verdict)
     const timed=['dor','esm_famil_sorati'].includes(id)
     const ranking=range(names.length).sort((a,b)=>Number(best.includes(b))-Number(best.includes(a))||
       (id==='esm_ramz'?scores[a]-scores[b]:scores[b]-scores[a]))
     const display=i=>timed?Math.floor(scores[i]/60)+':'+String(Math.floor(scores[i]%60)).padStart(2,'0'):Math.ceil(scores[i])
     const winnerNames=best.map(i=>names[i]).join(' و ')
     const heading=id==='MAFIA'?detail.split(' · ')[0]:best.length>1?'مساوی! '+winnerNames:winnerNames||'هیچ‌کس!'
-    const icon=id==='esm_ramz'&&detail?'☠️':id==='MAFIA'&&heading.startsWith('مافیا')?'😈':'🏆'
+    const icon=id==='MAFIA'&&heading.startsWith('مافیا')?'😈':'🏆'
     page(()=>'<div class="finalCup">'+icon+'</div>'+note('کی برد؟')+title(heading)+
       (detail?note(detail):'')+(timed&&best.length?note('زمان باقی‌مانده '+fa(display(best[0]))):'')+
       '<div class="standings">'+ranking.map((i,n)=>'<div><b>'+(best.includes(i)?'🥇 ':fa(n+1)+' · ')+name(i)+'</b><strong>'+
         (['MAFIA','SPY'].includes(id)?(best.includes(i)?'برنده':'بازنده'):fa(display(i)))+'</strong></div>').join('')+'</div>'+
       button('پز بده!',()=>shareWin(config.title,verdict,notify))+go('دوباره بازی کنیم!',setup)+button('بازگشت به خانه',exit),true)
   }
+  const defaultName=i=>id==='esm_ramz'?['تیم قرمز','تیم آبی'][i]:(id==='SPY'?'بازیکن':unit)+' '+fa(i+1)
   function setup(){
     if(finished){active=false;finished=false;events.length=0;seed=state=crypto.getRandomValues(new Uint32Array(1))[0];seenBefore=[...seen]}
     stop();round=1;turn=0;scores=[]
@@ -251,7 +257,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       const box=screen.querySelector('.entries')
       const previous=Number(box.dataset.count)||count
       box.dataset.count=count
-      box.innerHTML=range(count).map(i=>field(unit+' '+fa(i+1),18)).join('')+
+      box.innerHTML=range(count).map(i=>field(defaultName(i),18)).join('')+
         (paired?range(count*2).map(i=>field('تیم '+fa(i%count+1)+' · نفر '+fa(1+Math.floor(i/count)),16)).join(''):'')
       box.querySelectorAll('input').forEach((el,i)=>{
         const team=i%count,role=Math.floor(i/count)
@@ -460,7 +466,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
   }
   function start(){
     const count=value('count')||min
-    names=values().slice(0,count).map((n,i)=>n||unit+' '+fa(i+1))
+    names=values().slice(0,count).map((n,i)=>n||defaultName(i))
     members=values().slice(count).map((n,i)=>n||'نفر '+fa(i+1))
     if(id==='dor')names=names.map((team,i)=>team.startsWith('تیم ')?members[i]+' و '+members[i+count]:team)
     if(new Set(names).size!==names.length)return notify('اسم‌ها رو متفاوت بنویس')
@@ -668,6 +674,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
 
   }
 
+  const cipherWins=[0,0]
   function cipher(){
     const words=fresh([...new Set(source.map(w=>w.word))]).slice(0,25).map(mark)
     turn=Math.floor(rand()*2)
@@ -676,12 +683,25 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     const opened=new Set()
     let selected=-1
     scores=[0,1].map(i=>keys.filter(x=>x===i).length)
+    function revealBoard(winner,assassin){
+      cipherWins[winner]++
+      const verdict=names[winner]+' برد!'
+      complete(verdict)
+      page(()=>'<div class="finalCup">'+(assassin?'☠️':'🏆')+'</div>'+title(verdict)+
+        (assassin?note(names[1-winner]+' به کلمه‌ی سیاه خورد!'):'')+
+        note('نتیجه‌ی دست‌ها: '+cipherWins.map(n=>fa(n)).join(' — '))+
+        '<div class="cipher finalMap" data-winner="'+winner+'">'+words.map((word,i)=>
+          '<span class="side'+keys[i]+'">'+(keys[i]===3?'☠️':esc(word))+'</span>').join('')+'</div>'+
+        button('پز بده!',()=>shareWin(config.title,verdict,notify))+
+        go('دست بعد — تخته‌ی تازه!',()=>{finished=false;round++;cipher()})+
+        button('بازگشت به خانه',exit),true)
+    }
     function flip(i){
       if(selected!==i){selected=i;return board()}
       opened.add(i);selected=-1
       const side=keys[i]
-      if(side===3)return end([1-turn],'کلمهٔ سیاه · '+words[i])
-      if(side<2&&--scores[side]===0)return end([side])
+      if(side===3)return revealBoard(1-turn,true)
+      if(side<2&&--scores[side]===0)return revealBoard(side,false)
       if(side!==turn)turn=1-turn
       board()
     }
@@ -935,8 +955,17 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     }
     function talk(){
       if(spy){
-        const uncover=()=>{stop();page(()=>note('جاسوس این بود')+title(names[hidden[0]])+note('مکان · '+pair.name)+go('پیداش کردیم',()=>finish(hidden[0],false))+button('جاسوس برنده شد',()=>finish(null,true)))}
-        page(()=>symbol('🗣️')+title('جاسوس کیه؟')+note('نوبتی از هم سؤال کنید. جاسوس سعی کنه مکان رو بفهمه.')+timer+go('جاسوس رو پیدا کردیم!',uncover))
+        const uncover=()=>{
+          const verdict='جاسوس: '+names[hidden[0]]+' · مکان: '+pair.name
+          complete(verdict)
+          page(()=>'<div class="finalCup">🕵️</div>'+note('جاسوس این بود:')+title(names[hidden[0]])+
+            '<strong class="spyPlace">'+esc((pair.emoji||'📍')+' مکان: '+pair.name)+'</strong>'+
+            note('درست حدس زده بودید؟ اگه جاسوس لو نرفت، برنده اونه! 😏')+
+            button('پز بده!',()=>shareWin(config.title,verdict,notify))+
+            go('دوباره بازی کنیم!',setup)+button('بازگشت به خانه',exit),true)
+        }
+        page(()=>symbol('🗣️')+title('بحث و بازجویی!')+timer+
+          note('نوبتی از هم سؤال بپرسید. جاسوس سعی کنه مکان رو بفهمه.')+go('جاسوس رو پیدا کردیم!',uncover),true)
         return clock(duration,uncover)
       }
       page(()=>symbol(mafia?'🌅':'🗣️')+title(mafia?'روز '+fa(day):spy?'جاسوس کیه؟':'نفوذی کیه؟')+

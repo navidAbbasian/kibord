@@ -63,7 +63,7 @@ const base='http://127.0.0.1:18462/play/'
   }
   await p.reload()
   await p.locator('.tile').first().waitFor()
-  for(const game of ['dor','kalamz','esm_famil_sorati','esm_ramz','forehead','sedasazi','gandegoo','taboo','who_am_i','SPY','MAFIA','NAMES','INFILTRATOR']){
+  for(const game of ['dor','kalamz','esm_famil_sorati','forehead','sedasazi','gandegoo','taboo','who_am_i','MAFIA','NAMES','INFILTRATOR']){
    await p.evaluate(async game=>{
     const {gather}=await import('/play/sofa.js')
     window.sessionTest?.stop()
@@ -78,6 +78,6 @@ const base='http://127.0.0.1:18462/play/'
    assert.match(await p.locator('.standings>div').first().innerText(),/نارنجی/)
   }
   assert.deepEqual(errors,[])
-  console.log('13 local party result fixtures passed')
+  console.log('11 local party result fixtures passed')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

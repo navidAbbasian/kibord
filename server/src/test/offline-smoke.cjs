@@ -81,7 +81,20 @@ const assert=require('node:assert/strict')
        await text(game==='taboo'?'درست گفت! ✅':'درست');await text('پایان نوبت');await text('ثبت امتیاز')
      }
      if(game==='kalamz'){await text('نوشتن کلمه‌ها');await text('پیشنهاد از بانک');await text('ثبت و ادامه')}
-     if(game==='esm_ramz'){assert.equal(await p.locator('.cipher').count(),0);await text('نمایش نقشه');await text('حفظ شدیم — قایم کن و شروع!');await text('پایان نوبت')}
+     if(game==='esm_ramz'){
+       assert.equal(await p.locator('.cipher').count(),0)
+       await text('نمایش نقشه')
+       const at=await p.locator('.cipher .side3').evaluate(el=>Array.from(el.parentElement.children).indexOf(el))
+       await text('حفظ شدیم — قایم کن و شروع!')
+       await text('پایان نوبت')
+       for(let n=0;n<2;n++)await p.locator('.cipher button').nth(at).click()
+       assert.equal(await p.locator('.finalMap span').count(),25)
+       await p.waitForTimeout(500)
+       await shot('end'+game)
+       await text('دست بعد — تخته‌ی تازه!')
+       assert.equal(await p.locator('.cipher').count(),0)
+       await text('نمایش نقشه')
+     }
      if(game==='gandegoo'){
        const tags=p.locator('.categoryChoices label')
        const start=p.locator('.roomBody .primary')
@@ -94,6 +107,17 @@ const assert=require('node:assert/strict')
      if(game==='sedasazi'){await p.locator('.tier button').first().click();await text('آماده‌ام');await text('شروع اجرا');await text('درست گفتن')}
      if(game==='NAMES'){await text('ب');await text('آماده‌ام');await text('استپ و ثبت پاسخ‌ها')}
      if(game==='SPY'||game==='MAFIA'||game==='INFILTRATOR'){await text('نمایش نقش');await text('دیدم، مخفی کن')}
+     if(game==='SPY'){
+       for(let i=1;i<8&&await p.getByRole('button',{name:'نمایش نقش'}).count();i++){
+         await text('نمایش نقش')
+         await text('دیدم، مخفی کن')
+       }
+       await text('جاسوس رو پیدا کردیم!')
+       assert.match(await p.locator('.spyPlace').innerText(),/مکان/)
+       await p.waitForTimeout(500)
+       await shot('end'+game)
+       await text('دوباره بازی کنیم!')
+     }
      if(game==='who_am_i'){await text('آماده‌ام');await text('پیشنهاد');await text('ثبت')}
      if(game==='dor'||game==='esm_famil_sorati'){await text('شروع');await p.locator('.orb').click();await p.locator('.skip').click()}
      await text('توقف');await text('ادامه بازی')

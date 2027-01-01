@@ -79,6 +79,43 @@ document.addEventListener('click',e=>{
   if(!btn)return
   if(!btn.matches('[data-option]'))sound(undefined,10)
 },true)
+// Theme-aware inline artwork stays available in the offline shell.
+function settingsHero(version){
+  return `<div class="pHero">
+    <div><strong>تنظیمات</strong><button type="button" class="pVersion" data-action="versions" aria-label="بررسی نسخهٔ وب و اندروید">نسخهٔ وب <bdi dir="ltr">${version}</bdi> ‹</button></div>
+    <svg aria-hidden="true" viewBox="0 0 174 124" fill="none">
+      <ellipse cx="85" cy="106" rx="68" ry="9" fill="#06162e" opacity=".18"/>
+      <g transform="rotate(-16 55 60)">
+        <rect x="23" y="21" width="57" height="80" rx="9" fill="#bd774d"/>
+        <rect x="23" y="17" width="57" height="80" rx="9" fill="#fff9e9"/>
+        <path d="M37 24l6 8-6 8-6-8zm12 15 13 17-13 17-13-17z" fill="#ec5446"/>
+      </g>
+      <g transform="rotate(18 119 61)">
+        <rect x="94" y="20" width="54" height="77" rx="10" fill="#102442"/>
+        <rect x="94" y="16" width="54" height="77" rx="10" fill="#18466a" stroke="#fff7df" stroke-width="3"/>
+        <rect x="100" y="22" width="42" height="65" rx="6" stroke="#bce6ed" stroke-dasharray="3 2"/>
+        <path d="M107 43l9 6 5-12 5 12 9-6-4 17h-20zm5 20h18v3h-18z" fill="#ffca59"/>
+      </g>
+      <g transform="translate(78 68)">
+        <circle cy="4" r="37" fill="#153348"/>
+        <g fill="#ffbc41" stroke="#ffdb80" stroke-width="2">
+          ${Array.from({length:8},(_,i)=>'<rect transform="rotate('+45*i+')" x="-8" y="-44" width="16" height="20" rx="4"/>').join('')}
+          <circle r="34"/>
+        </g>
+        <circle r="23" fill="#dd791b"/><circle cy="2" r="21" fill="#18466a"/>
+        <path d="M-10 2l7 7 14-15" stroke="#fff5df" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g transform="rotate(13 133 89)">
+        <rect x="113" y="70" width="39" height="39" rx="9" fill="#9d322c"/>
+        <rect x="113" y="65" width="39" height="39" rx="9" fill="#ff6c55" stroke="#ffb28b" stroke-width="2"/>
+        <g fill="#fff7db"><circle cx="123" cy="75" r="3.5"/><circle cx="132.5" cy="84.5" r="3.5"/><circle cx="142" cy="94" r="3.5"/></g>
+      </g>
+      <path d="M17 7l3 8 8 3-8 3-3 8-3-8-8-3 8-3zm137 2 2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ffdf81"/>
+    </svg>
+  </div>`
+}
+
+
 export function preferences(modal,{counts,dialog,library,fa,esc,version,notify}){
   const switches=[
     ['sound','🔊','افکت‌های صوتی'],['music','🎵','موسیقی پس‌زمینه'],['vibrate','📳','لرزش'],
@@ -105,17 +142,17 @@ export function preferences(modal,{counts,dialog,library,fa,esc,version,notify})
   const swatch=hex=>'<rect width="17" height="17" x=".5" y=".5" rx="4" fill="#'+hex+'" stroke="#0005"/>'
   const colors=palette=>'<span class="pColors">'+palette.split(' ').map(hex=>'<svg aria-hidden="true" viewBox="0 0 18 18">'+swatch(hex)+'</svg>').join('')+'</span>'
   modal('تنظیمات','<section class="prefsPage">'+
-    '<div class="pHero"><div aria-hidden="true">⚙️</div><strong>تنظیمات</strong></div>'+
-    switches.slice(0,3).map(row).join('')+'<div>'+switches.slice(3).map(row).join('')+'</div>'+
-    '<h3>ظاهر</h3><div class="pModes">'+modes.map(([id,emoji,label])=>'<button data-option="mode" value="'+id+'"><i>'+emoji+'</i>'+label+'</button>').join('')+'</div>'+
+    settingsHero(fa(version))+'<div class="pGroup"><h3>صدا و لرزش</h3>'+
+    switches.slice(0,3).map(row).join('')+'<h3>نمایش کارت‌ها</h3><div>'+switches.slice(3).map(row).join('')+'</div></div>'+
+    '<div class="pGroup"><h3>ظاهر</h3><div class="pModes">'+modes.map(([id,emoji,label])=>'<button data-option="mode" value="'+id+'"><i>'+emoji+'</i>'+label+'</button>').join('')+'</div>'+
     '<h3>سبک طراحی</h3>'+styles.map(([id,title,sub,hex])=>'<button class="pStyle" data-option="style" value="'+id+'"><span>'+title+'<small>'+sub+'</small></span>'+colors(hex)+'</button>').join('')+
-    '<h3>آمار و نشان‌ها</h3><div class="pPanel">'+stats+'<h4>نشان‌ها ('+fa(badges.filter(b=>b[3]).length)+' از ۶)</h4><div class="pBadges">'+
+    '</div><div class="pGroup"><h3>آمار و نشان‌ها</h3><div class="pPanel">'+stats+'<h4>نشان‌ها ('+fa(badges.filter(b=>b[3]).length)+' از ۶)</h4><div class="pBadges">'+
       badges.map(([symbol,title,detail,open])=>'<div class="'+(open?'':'locked')+'">'+(open?symbol:'🔒')+'<span>'+title+'<small>'+detail+'</small></span></div>').join('')+'</div></div>'+
-    '<h3>صدای شما</h3><div class="pPanel"><div class="pTypes"><button data-kind="bug">🐞 گزارش خطا</button><button data-kind="idea">💡 پیشنهاد و نظر</button></div>'+
+    '</div><div class="pGroup"><h3>صدای شما</h3><div class="pPanel"><div class="pTypes"><button data-kind="bug">🐞 گزارش خطا</button><button data-kind="idea">💡 پیشنهاد و نظر</button></div>'+
       '<textarea id="feedback" aria-label="متن پیام" maxlength="2000"></textarea><button id="sendNote"></button><small role="status"></small></div>'+
     '<small class="pReport"></small>'+
     '<div class="pPanel pAbout"><div>🏆 نام اپ <b>کی برد؟</b></div><div>🔖 نسخه <b><bdi>'+fa(version)+'</bdi></b></div><div>🎲 بازی‌ها <b>'+fa(games.length)+' بازی دورهمی</b></div></div>'+
-    '<div class="pFoot"><div>❤️</div>ساخته شده با عشق برای شب‌نشینی‌های ایرانی</div></section>')
+    '</div><div class="pFoot"><div>❤️</div>ساخته شده با عشق برای شب‌نشینی‌های ایرانی</div></section>')
   dialog.dataset.panel='preferences'
   const header=dialog.querySelector('h2'),back=dialog.querySelector('[data-action=close]')
   back.textContent='→'

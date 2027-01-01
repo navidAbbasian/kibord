@@ -984,11 +984,38 @@ html[data-tone] body.home dialog[data-panel=preferences] h2 button{
 }
 html[data-style=patogh] [data-panel=preferences]{--primaryUi:#bd482c;--pLine:#e7dfd1}
 html[data-style=patogh][data-tone=dark] [data-panel=preferences]{--primaryUi:#ffb798;--pLine:#ffffff26}
-.prefsPage{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:50px 20px calc(120px + env(safe-area-inset-bottom));max-width:520px;margin:auto;font-size:15px;line-height:1.55}
-.prefsPage .pHero,.prefsPage .pFoot,.prefsPage .pEmpty{text-align:center}
-.prefsPage .pHero{padding-bottom:8px}
-.prefsPage .pHero div{font-size:52px;line-height:1.5;margin-bottom:8px}
-.prefsPage .pHero strong{font-size:26px;display:inline-block;background:var(--primaryUi);color:var(--onBrand);border-radius:12px;padding:10px 20px;line-height:1.55}
+.prefsPage{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:10px 20px calc(80px + env(safe-area-inset-bottom));max-width:520px;margin:auto;font-size:15px;line-height:1.55}
+.prefsPage .pHero{
+  display:flex;align-items:center;justify-content:space-between;position:relative;isolation:isolate;overflow:hidden;
+  min-height:130px;padding:8px 18px 8px 5px;border-radius:24px;
+  background:radial-gradient(ellipse at 18% 0%,#fff4,transparent 58%),var(--heroInk,#125d59);color:#fff9e9;
+  box-shadow:inset 0 -5px #0002,inset 0 2px #fff3
+}
+.prefsPage .pHero:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(#fff2 1px,transparent 1.5px) 0 0/12px 12px;mask-image:linear-gradient(to right,#000,transparent)}
+.prefsPage .pHero>div{display:grid;gap:7px;justify-items:start;text-align:right}
+.prefsPage .pHero strong{font-size:clamp(23px,6vw,29px);line-height:1.4;color:inherit}
+html[data-tone] body.home dialog[open][data-panel=preferences] .pHero button.pVersion{
+  font-size:14px;min-height:40px;padding:6px 12px;gap:6px;background:#071e2b61;border:1px solid #fff5;
+  border-radius:20px;box-shadow:none;width:auto;color:#fff;white-space:nowrap;direction:rtl
+}
+html[data-tone] body.home dialog[open][data-panel=preferences] .pHero svg{width:48%;max-width:180px;height:auto;flex:none}
+html[data-style=clay] .pHero{--heroInk:#086257;border-radius:32px;box-shadow:inset 4px 5px 8px #fff5,inset -4px -6px 8px #00191470}
+html[data-style=comic] .pHero{--heroInk:#142f65;border:3px solid #0b1323;box-shadow:3px 4px #0b1323;border-radius:12px}
+html[data-style=retro] .pHero{--heroInk:#a83d18;border-radius:10px;box-shadow:inset 0 0 0 3px #ffd892,0 3px #642d1c}
+html[data-style=classic] .pHero{--heroInk:#544398;border-radius:35px 20px 36px 22px}
+.prefsPage .pGroup{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}
+.prefsPage .pGroup h3{margin-block:4px 0}
+.prefsPage .pFoot{text-align:center}
+@media(min-width:840px){
+  html[data-tone] body.home dialog[open][data-panel=preferences] h2,.prefsPage{max-width:990px}
+  .prefsPage{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 26px}
+  .prefsPage .pHero,.prefsPage .pFoot{grid-column:1/-1}
+  .prefsPage .pHero{padding-inline:32px;min-height:142px}
+}
+@media(max-width:365px){
+  html[data-tone] body.home dialog[open][data-panel=preferences] .pHero svg{width:43%}
+  html[data-tone] body.home dialog[open][data-panel=preferences] .pHero button.pVersion{font-size:12px;padding:6px 8px}
+}
 .prefsPage :is(h3,h4){margin:8px 8px 0;font-size:13px;color:var(--softUi);text-align:right}
 html[data-tone] .home [data-panel=preferences] .prefsPage :is(button,.pPanel){
   display:flex;align-items:center;justify-content:space-between;margin:0;gap:12px;padding:11px 13px;width:100%;text-align:right;
@@ -1027,7 +1054,7 @@ html[data-tone] .home [data-panel=preferences] .prefsPage :is(button[aria-presse
 .prefsPage .pAbout>div{display:flex;justify-content:space-between;padding:4px}
 .prefsPage .pFoot div{font-size:26px;margin:10px auto 6px}
 @media(prefers-reduced-motion:no-preference){
- .prefsPage .pHero div,.prefsPage .pFoot div{animation:settingsBob 2.4s ease-in-out infinite alternate}
+ .prefsPage .pHero svg,.prefsPage .pFoot div{animation:settingsBob 2.4s ease-in-out infinite alternate}
  @keyframes settingsBob{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
 }
 html[data-style=classic] .prefsPage .pToggle b,html[data-style=classic] .prefsPage .pToggle b:before,html[data-style=classic] .prefsPage .pToggle i{border-radius:999px}

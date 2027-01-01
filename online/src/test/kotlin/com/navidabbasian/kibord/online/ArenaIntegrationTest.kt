@@ -244,11 +244,21 @@ class ArenaIntegrationTest {
                     run {
                         val missing = (turn+1)%count
                         players[missing].close()
-                        actor.until { it.match?.paused!=null }
+                        // Backgammon keeps the active seat's clock running across disconnects.
+                        if (kind != GameKind.BACKGAMMON) actor.until { it.match?.paused!=null }
                         delay(15_000)
                         sockets[missing] = connect(missing)
                         players[missing] = sockets[missing]
                         val rejoined = players[missing].until { it.match?.id==id }.match!!
+                        if (kind == GameKind.BACKGAMMON) {
+                            assertNull(rejoined.paused)
+                            assertEquals(2, rejoined.clocks.size)
+                            // Matchmaking shuffles seats independently of socket order.
+                            val activeSeat = initial.turn
+                            val idleSeat = views[missing].seat
+                            assertTrue(rejoined.clocks[activeSeat] < initial.clocks[activeSeat])
+                            assertEquals(initial.clocks[idleSeat], rejoined.clocks[idleSeat])
+                        }
                         assertEquals(views[missing].seat,rejoined.seat)
                         assertEquals(views[missing].scene,rejoined.scene)
                         assertEquals(views[missing].seq,rejoined.seq)

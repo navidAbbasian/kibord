@@ -1,4 +1,4 @@
-package com.navidabbasian.kibord.games.pantomime.classic
+package com.navidabbasian.kibord.games.sedasazi.table.classic
 
 import android.app.Application
 import android.os.SystemClock
@@ -6,12 +6,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.navidabbasian.kibord.core.session.SessionStore
 import com.navidabbasian.kibord.core.util.toPersianDigits
-import com.navidabbasian.kibord.games.pantomime.data.PantomimeRepository
-import com.navidabbasian.kibord.games.pantomime.model.PCategory
-import com.navidabbasian.kibord.games.pantomime.model.PantoAttempt
-import com.navidabbasian.kibord.games.pantomime.model.PantoResult
-import com.navidabbasian.kibord.games.pantomime.model.PantoRules
-import com.navidabbasian.kibord.games.pantomime.model.PantoSoundEvent
+import com.navidabbasian.kibord.games.sedasazi.table.data.SedaRepository
+import com.navidabbasian.kibord.games.sedasazi.table.model.PCategory
+import com.navidabbasian.kibord.games.sedasazi.table.model.PantoAttempt
+import com.navidabbasian.kibord.games.sedasazi.table.model.PantoResult
+import com.navidabbasian.kibord.games.sedasazi.table.model.PantoRules
+import com.navidabbasian.kibord.games.sedasazi.table.model.PantoSoundEvent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -62,10 +62,10 @@ data class ClassicUiState(
             ?: "تیم ${(index + 1).toPersianDigits()}"
 }
 
-/** موتور پانتومیم کلاسیک: ۲ تیم، راندهای انتخابی، موضوع طلایی با ریسک حذف */
-open class ClassicViewModel @JvmOverloads constructor(
+/** موتور صداشو درار: ۲ تیم، راندهای انتخابی، موضوع طلایی با ریسک حذف */
+open class ClassicViewModel(
     application: Application,
-    val spec: ClassicSpec = ClassicSpec.PANTOMIME,
+    val spec: ClassicSpec,
 ) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(ClassicUiState())
@@ -74,7 +74,7 @@ open class ClassicViewModel @JvmOverloads constructor(
     private val _soundEvents = MutableSharedFlow<PantoSoundEvent>(extraBufferCapacity = 16)
     val soundEvents: SharedFlow<PantoSoundEvent> = _soundEvents.asSharedFlow()
 
-    private val repository = PantomimeRepository(
+    private val repository = SedaRepository(
         context = application,
         assetName = spec.assetName,
         customKey = spec.customKey,

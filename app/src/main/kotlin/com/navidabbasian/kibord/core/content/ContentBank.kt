@@ -20,7 +20,7 @@ import kotlinx.coroutines.sync.withLock
 object ContentBank {
     private const val TAG = "ContentBank"
     private val refreshLock = Mutex()
-    private val FILES = Bank.entries.map { it.file } + "pantomime.json"
+    private val FILES = Bank.entries.map { it.file }
 
     private const val PREFS = "kibord_content_bank"
     private const val KEY_LAST_CHECK = "last_check_millis"

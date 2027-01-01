@@ -1,4 +1,4 @@
-package com.navidabbasian.kibord.games.pantomime.model
+package com.navidabbasian.kibord.games.sedasazi.table.model
 
 import kotlinx.serialization.Serializable
 
@@ -27,7 +27,7 @@ data class PCategory(
     }
 }
 
-/** یک اجرای پانتومیم: کلمه، امتیاز پایه و سقف زمان */
+/** یک اجرای صداشو درار: کلمه، امتیاز پایه و سقف زمان */
 @Serializable
 data class PantoAttempt(
     val word: String,
@@ -49,7 +49,7 @@ data class PantoResult(
     val earned: Int,
 )
 
-/** قواعد مشترک زمان و امتیاز هر دو پانتومیم */
+/** قواعد مشترک زمان و امتیاز اجرای صدا */
 object PantoRules {
     const val GOLDEN_POINTS = 30
 

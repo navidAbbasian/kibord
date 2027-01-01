@@ -1,4 +1,4 @@
-package com.navidabbasian.kibord.games.pantomime.classic
+package com.navidabbasian.kibord.games.sedasazi.table.classic
 
 import com.navidabbasian.kibord.core.ui.theme.kiOffset
 import androidx.compose.foundation.background
@@ -43,7 +43,7 @@ import com.navidabbasian.kibord.core.ui.components.KButtonStyle
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
 import com.navidabbasian.kibord.core.util.toPersianDigits
-import com.navidabbasian.kibord.games.pantomime.model.PCategory
+import com.navidabbasian.kibord.games.sedasazi.table.model.PCategory
 import com.navidabbasian.kibord.core.ui.components.ChoiceBubble
 import androidx.compose.foundation.layout.offset
 import com.navidabbasian.kibord.core.ui.components.PointCoin
@@ -294,7 +294,7 @@ fun ClassicPickScreen(
 fun ClassicGoldenLossScreen(
     state: ClassicUiState,
     loserTeam: Int,
-    spec: ClassicSpec = ClassicSpec.PANTOMIME,
+    spec: ClassicSpec,
     onPlayAgain: () -> Unit,
     onExitToHub: () -> Unit,
 ) {
@@ -368,7 +368,7 @@ fun ClassicGoldenLossScreen(
 fun ClassicWinnerScreen(
     state: ClassicUiState,
     winners: List<Int>,
-    spec: ClassicSpec = ClassicSpec.PANTOMIME,
+    spec: ClassicSpec,
     onPlayAgain: () -> Unit,
     onExitToHub: () -> Unit,
 ) {

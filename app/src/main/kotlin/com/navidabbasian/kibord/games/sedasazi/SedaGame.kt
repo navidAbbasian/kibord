@@ -4,9 +4,9 @@ import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.navidabbasian.kibord.core.content.PlayedContentStore
-import com.navidabbasian.kibord.games.pantomime.classic.ClassicPantomimeGame
-import com.navidabbasian.kibord.games.pantomime.classic.ClassicSpec
-import com.navidabbasian.kibord.games.pantomime.classic.ClassicViewModel
+import com.navidabbasian.kibord.games.sedasazi.table.classic.SedaTable
+import com.navidabbasian.kibord.games.sedasazi.table.classic.ClassicSpec
+import com.navidabbasian.kibord.games.sedasazi.table.classic.ClassicViewModel
 
 /**
  * «صداشو درار» — پانتومیمِ برعکس: حرف زدن و اشاره ممنوع، فقط صداسازی!
@@ -37,5 +37,5 @@ class SedaViewModel(application: Application) : ClassicViewModel(application, Se
 @Composable
 fun SedaGame(onExitToHub: () -> Unit) {
     val viewModel: SedaViewModel = viewModel()
-    ClassicPantomimeGame(onExitToHub = onExitToHub, viewModel = viewModel)
+    SedaTable(onExitToHub = onExitToHub, viewModel = viewModel)
 }

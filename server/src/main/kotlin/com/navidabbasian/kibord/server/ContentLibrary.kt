@@ -88,8 +88,8 @@ class ContentLibrary(private val ds: DataSource? = null) {
 
     fun file(name: String): Pair<String,ByteArray>? {
         val bank = Bank.entries.find { it.file==name }
-        if (bank==null && name!="pantomime.json") return null
-        val approved = if (bank==null) emptyList() else ds?.tx {
+        if (bank==null) return null
+        val approved = ds?.tx {
             rows("select payload::text from bank_proposals where game=? and status='approved' order by id",bank.game) {
                 it.getString(1)
             }
@@ -99,7 +99,7 @@ class ContentLibrary(private val ds: DataSource? = null) {
             if (prior!=null && prior.first.endsWith("-$signature")) prior
             else {
                 val base = bundled(name)
-                val data = if (approved.isEmpty() || bank==null) base else {
+                val data = if (approved.isEmpty()) base else {
                     val items = approved.flatMap { Json.decodeFromString<List<BankItem>>(it) }
                     bank.merge(base.decodeToString(),items).toByteArray()
                 }

@@ -1,14 +1,14 @@
-package com.navidabbasian.kibord.games.pantomime.data
+package com.navidabbasian.kibord.games.sedasazi.table.data
 
 import android.content.Context
 import com.navidabbasian.kibord.core.content.ContentBank
 import com.navidabbasian.kibord.core.content.CustomContentStore
 import com.navidabbasian.kibord.core.content.PlayedContentStore
-import com.navidabbasian.kibord.games.pantomime.model.PCategory
+import com.navidabbasian.kibord.games.sedasazi.table.model.PCategory
 import kotlinx.serialization.json.Json
 
 /**
- * بانک کلمات پانتومیم از بانک محتوا (کش دانلودی یا assets) + قرعه‌کشی کلمه.
+ * بانک کلمات صداشو درار از بانک محتوا (کش دانلودی یا assets) + قرعه‌کشی کلمه.
  *
  * دو لایه‌ی ضد تکرار:
  * - usedWords (حافظه‌ی موقت): در طول یک بازی هیچ کلمه‌ای دو بار نمی‌آید و
@@ -19,12 +19,12 @@ import kotlinx.serialization.json.Json
  * با پارامترهای سازنده، بازی‌های هم‌خانواده (مثل «صداشو درار») همین مخزن را
  * با بانک و سابقه‌ی جداگانه‌ی خودشان به کار می‌برند.
  */
-class PantomimeRepository(
+class SedaRepository(
     private val context: Context,
-    private val assetName: String = "pantomime.json",
-    private val customKey: String? = CustomContentStore.PANTOMIME,
-    private val playedWordsKey: String = PlayedContentStore.GAME_PANTOMIME,
-    private val playedCategoriesKey: String = PlayedContentStore.GAME_PANTOMIME_CATEGORIES,
+    private val assetName: String,
+    private val customKey: String?,
+    private val playedWordsKey: String,
+    private val playedCategoriesKey: String,
 ) {
 
     private val json = Json { ignoreUnknownKeys = true }

@@ -62,5 +62,5 @@ class CustomContentStore(context: Context, private val owner:String?=activeOwner
 
     companion object {
         @Volatile var activeOwner:String?=null
-        const val PANTOMIME = "pantomime_categories" }
+    }
 }

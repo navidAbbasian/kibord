@@ -1,4 +1,4 @@
-package com.navidabbasian.kibord.games.pantomime.ui
+package com.navidabbasian.kibord.games.sedasazi.table.ui
 
 import com.navidabbasian.kibord.core.ui.theme.kiShapePercent
 import androidx.compose.animation.core.animateFloatAsState
@@ -42,8 +42,8 @@ import com.navidabbasian.kibord.core.ui.components.KButtonStyle
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
 import com.navidabbasian.kibord.core.util.formatMillisAsClock
 import com.navidabbasian.kibord.core.util.toPersianDigits
-import com.navidabbasian.kibord.games.pantomime.model.PantoAttempt
-import com.navidabbasian.kibord.games.pantomime.model.PantoResult
+import com.navidabbasian.kibord.games.sedasazi.table.model.PantoAttempt
+import com.navidabbasian.kibord.games.sedasazi.table.model.PantoResult
 import com.navidabbasian.kibord.core.ui.components.breathing
 import com.navidabbasian.kibord.core.ui.components.TicketCard
 
@@ -172,7 +172,7 @@ fun PantoWordRevealScreen(
     }
 }
 
-/** صفحه‌ی اجرای پانتومیم: تایمر بزرگ + دکمه‌های حدس زد / نشد */
+/** صفحه‌ی اجرای صداشو درار: تایمر بزرگ + دکمه‌های حدس زد / نشد */
 @Composable
 fun PantoPerformScreen(
     attempt: PantoAttempt,

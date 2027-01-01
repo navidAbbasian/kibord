@@ -111,16 +111,6 @@
             column="5"/>
     </issue>
 
-    <issue
-        id="ModifierParameter"
-        message="Modifier parameter should be the first optional parameter"
-        errorLine1="    modifier: Modifier = Modifier,"
-        errorLine2="    ~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/navidabbasian/kibord/games/pantomime/ui/TeamScoreChips.kt"
-            line="14"
-            column="5"/>
-    </issue>
 
     <issue
         id="ModifierParameter"

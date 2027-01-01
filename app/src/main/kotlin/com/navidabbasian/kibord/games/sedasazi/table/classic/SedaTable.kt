@@ -1,4 +1,4 @@
-package com.navidabbasian.kibord.games.pantomime.classic
+package com.navidabbasian.kibord.games.sedasazi.table.classic
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -24,17 +24,17 @@ import com.navidabbasian.kibord.core.ui.components.GameHelpButton
 import com.navidabbasian.kibord.core.ui.components.KiBackground
 import com.navidabbasian.kibord.core.ui.components.PhaseTransition
 import com.navidabbasian.kibord.core.ui.theme.kiExtras
-import com.navidabbasian.kibord.games.pantomime.model.PantoSoundEvent
-import com.navidabbasian.kibord.games.pantomime.ui.PantoPerformScreen
-import com.navidabbasian.kibord.games.pantomime.ui.PantoResultScreen
-import com.navidabbasian.kibord.games.pantomime.ui.PantoWordRevealScreen
-import com.navidabbasian.kibord.games.pantomime.ui.TeamScoreChips
+import com.navidabbasian.kibord.games.sedasazi.table.model.PantoSoundEvent
+import com.navidabbasian.kibord.games.sedasazi.table.ui.PantoPerformScreen
+import com.navidabbasian.kibord.games.sedasazi.table.ui.PantoResultScreen
+import com.navidabbasian.kibord.games.sedasazi.table.ui.PantoWordRevealScreen
+import com.navidabbasian.kibord.core.ui.components.TeamMedallions
 
-/** ریشه‌ی پانتومیم کلاسیک */
+/** ریشه‌ی صداشو درار */
 @Composable
-fun ClassicPantomimeGame(
+fun SedaTable(
     onExitToHub: () -> Unit,
-    viewModel: ClassicViewModel = viewModel()
+    viewModel: ClassicViewModel
 ) {
     val state by viewModel.uiState.collectAsState()
 
@@ -154,7 +154,7 @@ fun ClassicPantomimeGame(
                             performerTeamName = state.teamDisplayName(result.performingTeam),
                             teamColor = teamColors.getOrElse(result.performingTeam) { teamColors[0] },
                             scoresContent = {
-                                TeamScoreChips(
+                                TeamMedallions(
                                     count = 2,
                                     nameOf = state::teamDisplayName,
                                     scoreOf = { state.scores[it] },

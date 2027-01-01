@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.games.ludo.ui
 
+import com.navidabbasian.kibord.core.ui.theme.pipRelief
+import com.navidabbasian.kibord.core.ui.theme.dieRelief
+import com.navidabbasian.kibord.core.ui.theme.dieColor
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -128,7 +131,7 @@ fun LudoDie(
         )
         drawRoundRect(
             brush = Brush.linearGradient(
-                colors = listOf(Color(0xFFFFFFFE), bodyTone ?: Color(0xFFF3F0E7), bodyTone ?: Color(0xFFD8D4C6)),
+                colors = listOf(Color(0xFFFFFFFE), bodyTone ?: dieColor(0xFFF3F0E7,0xFFFFDBA8,0xFFFFD12B), bodyTone ?: dieColor(0xFFD8D4C6,0xFFF0B574,0xFFFFB416)),
                 start = Offset.Zero,
                 end = Offset(s, s),
             ),
@@ -136,15 +139,17 @@ fun LudoDie(
             cornerRadius = corner,
         )
         drawRoundRect(
-            color = Color(0xFFB9B5A6),
+            color = dieColor(0xFFB9B5A6,0xFF99532F,0xFF05152B),
             size = body,
             cornerRadius = corner,
             style = Stroke(width = s * 0.03f),
         )
+        dieRelief(body,corner)
         if (!empty) {
             pipPositions(shown).forEach { pos ->
                 val cpt = Offset(pos.x * body.width, pos.y * body.height)
-                drawCircle(Color(0xFF191919), radius = s * 0.082f, center = cpt)
+                pipRelief(cpt,s*.082f)
+                drawCircle(dieColor(0xFF191919,0xFF542B1B,0xFF05152B), radius = s * 0.082f, center = cpt)
                 drawCircle(
                     color = Color.White.copy(alpha = 0.35f),
                     radius = s * 0.024f,

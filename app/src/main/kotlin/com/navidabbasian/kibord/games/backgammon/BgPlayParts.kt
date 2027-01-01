@@ -1,5 +1,7 @@
 package com.navidabbasian.kibord.games.backgammon
 
+import com.navidabbasian.kibord.core.ui.theme.pipRelief
+import com.navidabbasian.kibord.core.ui.theme.dieRelief
 import com.navidabbasian.kibord.core.ui.theme.kiRound
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.animation.core.Animatable
@@ -210,7 +212,9 @@ internal fun BgCreamDie(
             cornerRadius = corner,
             style = Stroke(width = s * 0.03f),
         )
+        dieRelief(body,corner)
         pipPositions(value).forEach { pos ->
+            pipRelief(Offset(pos.x*body.width,pos.y*body.height),s*.085f)
             drawCircle(
                 color = DiePip,
                 radius = s * 0.085f,

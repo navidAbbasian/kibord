@@ -48,7 +48,19 @@ private val classicTable = TableColors(
     listOf(Color(0xff8760b9),Color(0xff63439b),Color(0xff443374)),
     listOf(Color(0xffccafff),Color(0xff896bc2),Color(0xfff8b8da))
 )
+private val clayTable = TableColors(
+    Color(0xff37271f),Color(0xff243531),Color(0xffffbd62),Color(0xffffe0b7),
+    listOf(Color(0xff21735e),Color(0xff145648),Color(0xff093b34)),
+    listOf(Color(0xff925125),Color(0xffffcb83),Color(0xffc67b3a),Color(0xfff1ac60),Color(0xff925125))
+)
+private val comicTable = TableColors(
+    Color(0xff071c38),Color(0xff071c38),Color(0xffffcf17),Color(0xffc6e8ff),
+    listOf(Color(0xff178a9e),Color(0xff087182),Color(0xff064961)),
+    listOf(Color(0xff030d1a),Color(0xffffbd07),Color(0xffffdf54),Color(0xff071025))
+)
 private val tableColors get() = when(KiStyleHolder.current) {
+    KiStyle.COMIC -> comicTable
+    KiStyle.CLAY -> clayTable
     KiStyle.RETRO -> retroTable
     KiStyle.CLASSIC -> classicTable
     KiStyle.PATOGH -> patoghTable
@@ -95,7 +107,19 @@ internal data class DeskCard(
             UnoKind.REVERSE -> "برعکس"
             UnoKind.SKIP -> "رد نوبت"
             else -> card.mark
-        }).joinToString(" "), card.mark, hue = card.color
+        }).joinToString(" "), card.mark, hue = card.color, tile = when(card.kind) {
+            UnoKind.WILD -> 116
+            UnoKind.WILD_DRAW_FOUR -> 117
+            else -> 52 + (card.color?.ordinal ?: 0) * 16 + when(card.kind) {
+                UnoKind.NUMBER -> card.number.coerceIn(0,9)
+                UnoKind.SKIP -> 10
+                UnoKind.REVERSE -> 11
+                UnoKind.DRAW_TWO -> 12
+                UnoKind.SHIFT -> 13
+                UnoKind.BATTERY -> 14
+                else -> 15
+            }
+        }
     )
 }
 
@@ -147,7 +171,7 @@ internal fun FeltBoard(blue:Boolean,modifier:Modifier) {
             val p=inset*d
             drawOval(tone,Offset(p,p+shift*d),Size(size.width-2*p,size.height-2*p))
         }
-        oval(0f,SolidColor(Color(0xff532e22)),6f)
+        oval(0f,SolidColor(if(table==comicTable) Color(0xff020913) else Color(0xff532e22)),6f)
         oval(0f,Brush.linearGradient(table.rail))
         oval(8f,SolidColor(table.gold))
         oval(10f,SolidColor(Color(0xff573420)))
@@ -158,10 +182,66 @@ internal fun FeltBoard(blue:Boolean,modifier:Modifier) {
             else if (blue && table == patoghTable) listOf(Color(0xff336daa),Color(0xff204f7f),Color(0xff152e53))
             else table.felt
         oval(11f, Brush.radialGradient(tones,center,max(size.width,size.height)*.53f))
+        if (table == retroTable || table == classicTable) {
+            val retro = table == retroTable
+            fun pinstripe(inset:Float,width:Float,tone:Color) {
+                val r = inset*d
+                drawOval(tone,Offset(r,r),Size(size.width-2*r,size.height-2*r),style=Stroke(width*d))
+            }
+            if (retro) {
+                pinstripe(3f,4f,Color(0xff3c2116))
+                pinstripe(6f,3f,Color(0xfffbc154))
+                pinstripe(9f,3f,Color(0xff138579))
+                pinstripe(12f,2f,Color(0xffffebc1))
+                if (flecks.isNotEmpty()) for(i in 0 until 24) {
+                    val a = Math.PI*i/12
+                    val dir=Offset(center.x*kotlin.math.cos(a).toFloat(),center.y*kotlin.math.sin(a).toFloat())
+                    drawLine(Color(0x13ffca6c),center+dir*.28f,center+dir*.84f,9f*d)
+                }
+            } else {
+                pinstripe(2f,2f,Color(0xfff6dcff))
+                pinstripe(8f,4f,Color(0x99402e84))
+                pinstripe(11f,1.5f,Color(0x99a9efff))
+                if (flecks.isNotEmpty()) for(i in 0 until 12) {
+                    val a = Math.PI*(i+.3f)/6
+                    val pos=center+Offset(center.x*kotlin.math.cos(a).toFloat(),center.y*kotlin.math.sin(a).toFloat())*.73f
+                    val r=d*(4f+(i%3)*3f)
+                    drawCircle(Color(0x16e9d8ff),r,pos)
+                    drawCircle(Color(0x44e9dcff),r,pos,style=Stroke(d))
+                    drawCircle(Color(0x77ffffff),r*.16f,pos-Offset(r*.32f,r*.42f))
+                }
+            }
+        } else if (table == clayTable) {
+            // Rounded, hand-pressed rim with a recessed inner lip.
+            fun band(p:Float,width:Float,brush:Brush) {
+                val inset=p*d
+                drawOval(brush,Offset(inset,inset),Size(size.width-2*inset,size.height-2*inset),
+                    style=Stroke(width*d))
+            }
+            band(7f,14f,Brush.linearGradient(listOf(Color(0xffffdd9f),Color(0xfff0a350),Color(0xff9f4823))))
+            band(4f,3.8f,Brush.linearGradient(listOf(Color(0xfffff5cd),Color(0x66ffcf91),Color(0x55562712))))
+            band(14f,6f,Brush.linearGradient(listOf(Color(0x990c170f),Color(0x55231004),Color(0x66ffe2a1))))
+        } else if (table == comicTable) {
+            for ((p,w) in listOf(2f to 4f,10f to 4f)) {
+                drawOval(Color(0xff04132b),Offset(p*d,p*d),Size(size.width-2*p*d,size.height-2*p*d),style=Stroke(w*d))
+            }
+            if (flecks.isNotEmpty()) for (i in 0 until 36) {
+                val a = i * Math.PI / 18
+                val dir = Offset(center.x*kotlin.math.cos(a).toFloat(),center.y*kotlin.math.sin(a).toFloat())
+                drawLine(Color(0x30031b38),center+dir*.84f,center+dir*(if(i%3==0).59f else .72f),d*2.5f)
+            }
+        }
         val inset=20f*d
         drawOval(FeltCream.copy(alpha=.36f),Offset(inset,inset),Size(size.width-2*inset,size.height-2*inset),
             style=Stroke(d,pathEffect=PathEffect.dashPathEffect(floatArrayOf(d*4,d*4))))
-        flecks.forEach {
+        if(table == comicTable && flecks.isNotEmpty()) {
+            for(y in -18..18) for(x in -16..16) {
+                val u=(x + (y and 1)*.5f)/17f
+                val v=y/19f
+                if(u*u+v*v < .75f) drawCircle(Color(0x37021B36),d*1.35f,
+                    Offset((1+u)*center.x,(1+v)*center.y))
+            }
+        } else flecks.forEach {
             val u=(it.x-.5f)*2
             val v=(it.y-.5f)*2
             if (u*u+v*v<.80f) drawCircle(Color.White.copy(.066f),d*.68f,Offset(it.x*size.width,it.y*size.height))
@@ -171,6 +251,13 @@ internal fun FeltBoard(blue:Boolean,modifier:Modifier) {
 
 @Composable
 internal fun DeskBack(width:Dp,modifier:Modifier=Modifier) {
+    if (LocalKiStyle.current.illustrated && LocalBackSkin.current.isBlank()) {
+        val shape = RoundedCornerShape(width*.13f)
+        Box(modifier.width(width).height(width*1.42f).shadow(3.dp,shape).clip(shape)) {
+            CardArtwork(118,width)
+        }
+        return
+    }
     val ink = when(LocalBackSkin.current) {
         "backRuby" -> Color(0xff951b45)
         "backSpring" -> Color(0xff146d58)
@@ -227,18 +314,26 @@ internal fun ColorShape(hue:UnoColor?,modifier:Modifier,ink:Color?=null) {
 // card_faces.png is shared with the web client. See art/card-faces.cjs.
 internal val Card.tile get() = suit.ordinal * 13 + (rank.order - 1) % 13
 // One decode for the table, hand, history and moving cards together.
-private var faceSheet: ImageBitmap? = null
+private val sheets = android.util.LruCache<Int,ImageBitmap>(1)
 
 @Composable
 internal fun CardArtwork(tile: Int, width: Dp) {
     val resources = LocalContext.current.resources
-    val sheet = remember {
-        faceSheet ?: ImageBitmap.imageResource(resources, R.drawable.card_faces).also { faceSheet = it }
+    val style = LocalKiStyle.current
+    val resource = when(style) {
+        KiStyle.CLAY -> R.drawable.theme_clay
+        KiStyle.COMIC -> R.drawable.theme_comic
+        KiStyle.RETRO -> R.drawable.theme_retro
+        KiStyle.CLASSIC -> R.drawable.theme_classic
+        KiStyle.PATOGH -> R.drawable.card_faces
+    }
+    val sheet = remember(resource) {
+        sheets.get(resource) ?: ImageBitmap.imageResource(resources,resource).also { sheets.put(resource,it) }
     }
     Canvas(Modifier.fillMaxSize()) {
         drawImage(sheet, srcOffset = IntOffset(tile % 13 * 120, tile / 13 * 168),
             srcSize = IntSize(120,168), dstSize = IntSize(size.width.roundToInt(),size.height.roundToInt()))
-        if (width < 56.dp) drawRect(Color(0xfffffcf6), Offset(size.width * .5f, size.height * .76f),
+        if (!style.illustrated && width < 56.dp) drawRect(Color(0xfffffcf6), Offset(size.width * .5f, size.height * .76f),
             Size(size.width * .5f, size.height * .24f))
     }
 }
@@ -249,9 +344,10 @@ internal fun DeskFace(card:DeskCard,width:Dp,modifier:Modifier=Modifier,raised:B
     val ratio = androidx.compose.ui.platform.LocalDensity.current.fontScale
     fun font(n:Float)=(width.value*n/ratio).sp
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        if (card.suit != null) {
+        val style = LocalKiStyle.current
+        if (card.suit != null || (style.illustrated && card.tile >= 0)) {
             Box(modifier.width(width).height(width*1.4f).shadow(if(raised) 9.dp else 3.dp,shape)
-                .border(if(raised) 2.5.dp else 1.dp, if(raised) FeltGold else Color(0xffdacfb9),shape)
+                .border(if(raised) 2.5.dp else 1.dp, if(raised) FeltGold else if(style == KiStyle.COMIC) Color(0xff05152b) else Color(0xffdacfb9),shape)
                 .clip(shape).semantics { contentDescription = card.label }) {
                 CardArtwork(card.tile,width)
                 if(marked) Text("✓",Modifier.align(Alignment.BottomEnd).background(FeltGold,CircleShape).size(width*.37f),

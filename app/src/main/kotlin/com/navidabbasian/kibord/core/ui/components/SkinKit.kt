@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.ui.components
 
+import com.navidabbasian.kibord.core.ui.theme.illustratedSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -89,7 +90,7 @@ fun Modifier.gameCardSurface(look: GameCardLook, shape: Shape, pressed: Boolean 
     if (look.skinned) {
         this.skinSurface(shape, look.accent, pressed = pressed)
     } else {
-        this
+        this.illustratedSurface(shape)
             .clip(shape)
             .background(look.fillBrush, shape)
             .border(2.5.dp, Color.White.copy(alpha = 0.4f), shape)
@@ -114,9 +115,9 @@ fun Modifier.kiPanel(
     return if (com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle) {
         this.skinSurface(shape, fill, border = highlight ?: extras.glassBorderStrong)
     } else if (classicBorder) {
-        this.background(fill, shape).border(borderWidth, highlight ?: extras.glassBorder, shape)
+        this.illustratedSurface(shape).background(fill, shape).border(borderWidth, highlight ?: extras.glassBorder, shape)
     } else {
-        this.background(fill, shape)
+        this.illustratedSurface(shape).background(fill, shape)
     }
 }
 
@@ -136,7 +137,7 @@ fun Modifier.kiBadge(
         borderWidth = 2.dp, shadowOffset = 2.dp,
     )
 } else {
-    this.background(classicBrush ?: androidx.compose.ui.graphics.Brush.linearGradient(listOf(fill, fill)), classicShape)
+    this.illustratedSurface(classicShape).background(classicBrush ?: androidx.compose.ui.graphics.Brush.linearGradient(listOf(fill, fill)), classicShape)
 }
 
 /**
@@ -201,7 +202,7 @@ fun Modifier.kiTile(
     )
 } else {
     this
-        .background(classicBrush ?: androidx.compose.ui.graphics.Brush.linearGradient(listOf(fill, fill)), classicShape)
+        .illustratedSurface(classicShape).background(classicBrush ?: androidx.compose.ui.graphics.Brush.linearGradient(listOf(fill, fill)), classicShape)
         .border(classicBorderWidth, classicBorder, classicShape)
 }
 

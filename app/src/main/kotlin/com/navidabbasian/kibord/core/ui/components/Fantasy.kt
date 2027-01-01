@@ -122,11 +122,20 @@ fun PhaseTransition(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val patogh = LocalKiStyle.current == KiStyle.PATOGH
+    val style = LocalKiStyle.current
+    val patogh = style == KiStyle.PATOGH
     AnimatedContent(
         targetState = key,
         modifier = modifier,
         transitionSpec = {
+            if (style == KiStyle.CLAY || style == KiStyle.COMIC) {
+                val clay = style == KiStyle.CLAY
+                val ease = if (clay) androidx.compose.animation.core.CubicBezierEasing(.2f,1.35f,.4f,1f)
+                    else androidx.compose.animation.core.FastOutSlowInEasing
+                return@AnimatedContent (fadeIn(tween(110)) + androidx.compose.animation.scaleIn(
+                    initialScale=if(clay) .91f else .84f, animationSpec=tween(if(clay) 300 else 150,easing=ease)
+                )) togetherWith fadeOut(tween(75))
+            }
             if (patogh) return@AnimatedContent fadeIn(animationSpec = tween(170)) togetherWith fadeOut(animationSpec = tween(60))
             (fadeIn(animationSpec = tween(260)) +
                 scaleIn(

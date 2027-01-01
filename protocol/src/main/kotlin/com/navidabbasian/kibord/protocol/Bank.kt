@@ -14,7 +14,6 @@ enum class Bank(val game: String, val file: String, val prompt: String, val grou
     SPY("spy","spy.json","مکان"),
     PAIR("nofoozi","nofoozi.json","کلمهٔ شهروند"),
     CODE("esm_ramz","esmramz.json","کلمه"),
-    PROVERB("proverb","proverbs.json","ضرب‌المثل کامل"),
     TOPIC("esm_famil_sorati","esmfamilsorati.json","موضوع"),
     FAMILY("esm_famil","esmfamil.json","موضوع"),
     KALAMZ("kalamz","kalamz.json","کلمه یا عبارت"),
@@ -32,7 +31,6 @@ enum class Bank(val game: String, val file: String, val prompt: String, val grou
             return "نام دسته معتبر نیست."
         if (fields.distinctBy(::bankKey).size != fields.size) return "کلمه‌ها باید با هم فرق داشته باشن."
         if (this in listOf(FAMILY,KALAMZ,WHO) && item.text.length>30) return "حداکثر ۳۰ حرف بنویس."
-        if (this == PROVERB && item.text.split(Regex("\\s+")).size < 3) return "ضرب‌المثل باید حداقل سه کلمه باشه."
         if (this == PAIR && item.extra.size != 1) return "کلمهٔ مشابه رو هم بنویس."
         if (this == TABOO && item.extra.size != 5) return "پنج کلمهٔ ممنوعه وارد کن."
         if (this != TABOO && this != PAIR && item.extra.isNotEmpty()) return "کلمهٔ اضافی معتبر نیست."
@@ -72,7 +70,6 @@ fun Bank.merge(raw: String, additions: List<BankItem>): String {
     if (!grouped) {
         val field = when(this) {
             TOPIC, SPY -> "name"
-            PROVERB -> "text"
             else -> "word"
         }
         val known = rows.mapTo(hashSetOf()) { bankKey(it.jsonObject.str(field)) }

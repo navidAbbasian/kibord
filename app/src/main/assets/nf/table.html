@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html data-style="__STYLE__" lang="fa" dir="rtl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self' wss://play.filamid.ir ws://127.0.0.1:18462">
@@ -25,6 +25,15 @@ button{color:#082324;background:#63dfc4;font-weight:bold}
 p,h3{margin:6px 0}
 small{color:#b6d6d3}
 output{position:fixed;bottom:15px;left:5%;right:5%;background:#ffda87;color:#092325;text-align:center;border-radius:14px;padding:10px}
+[data-style=clay]{--bg:#173930;--surface:#255347;--edge:inset 2px 3px 4px #fff7,inset -2px -5px 5px #56260055,0 3px 2px #081e19;--radius:22px;--gold:#ffbf78}
+[data-style=comic]{--bg:#072344;--surface:#123f71;--edge:0 0 0 2px #020f23,3px 4px #020f23;--radius:10px;--gold:#ffd642}
+[data-style=classic]{--bg:#221b43;--surface:#40366d;--edge:inset 0 0 0 2px #dccaffaa,inset 0 6px 12px #fff4,0 2px 8px #03031e;--radius:24px;--gold:#e5ccff}
+[data-style=retro]{--bg:#322019;--surface:#583426;--edge:0 0 0 1px #ffcd8b,2px 4px #130e0b;--radius:7px;--gold:#ffbe50}
+body,dialog{background:var(--bg,#0b2223)}
+.lanPlayers>div,.lanCode,.lanWord,input,textarea,.plain,header button,.lanPlayers button{background:var(--surface,#193b3c)}
+button,input,textarea,.lanPlayers>div,.lanCode,.lanWord{box-shadow:var(--edge,none);border-radius:var(--radius,16px)}
+.gold{background:var(--gold,#ffda87)}
+button:active{transform:translateY(2px)}
 </style>
 <dialog open>در حال باز کردن میز…</dialog>
 <output hidden></output>

@@ -146,7 +146,7 @@ internal fun Modifier.lobbyPanel(radius: Int): Modifier {
     val shape = kiShape(radius.dp)
     val color = MaterialTheme.colorScheme.surface
     return when (LocalKiStyle.current) {
-        KiStyle.RETRO -> padding(end=kiSkin.shadowOffset,bottom=kiSkin.shadowOffset)
+        KiStyle.COMIC, KiStyle.CLAY, KiStyle.RETRO -> padding(end=kiSkin.shadowOffset,bottom=kiSkin.shadowOffset)
             .kiHardShadow(shape,kiExtras.shadowColor,kiSkin.shadowOffset)
             .border(kiSkin.borderWidth,kiExtras.glassBorderStrong,shape)
         KiStyle.CLASSIC -> border(1.dp,kiExtras.glassBorderStrong,shape)

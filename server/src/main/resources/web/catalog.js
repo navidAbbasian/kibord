@@ -2,7 +2,7 @@ export const extras=[
   ['kalamz','کَلَمز','۴ تا ۲۰'],['dor','دُور','۴ تا ۱۲'],['gandegoo','گنده گو','۴ یا ۶'],
   ['esm_famil_sorati','اسم فامیل سرعتی','۲ تا ۸'],['sedasazi','صداشو درار','حداقل ۴'],
   ['taboo','کلمه ممنوعه','حداقل ۴'],['forehead','حدس روی پیشونی','حداقل ۴'],
-  ['esm_ramz','اسم‌رمز','حداقل ۴'],['proverb','ضرب‌المثل نصفه','حداقل ۴'],['who_am_i','من کی‌ام؟','۲ تا ۸']
+  ['esm_ramz','اسم‌رمز','حداقل ۴'],['who_am_i','من کی‌ام؟','۲ تا ۸']
 ].map(([game,title,range])=>({game,title,range,party:true,onlyLocal:true}))
 const order='UNO BACKGAMMON kalamz LUDO NAMES HOKM dor DOOZ MAFIA SHELEM KHAJ HAFT JARIME SPY INFILTRATOR'.split(' ')
 const priority=g=>order.includes(g.game)?order.indexOf(g.game):100

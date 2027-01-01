@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.systemBarsPadding
+import com.navidabbasian.kibord.core.ui.theme.LocalKiStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +24,7 @@ import org.json.JSONObject
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 internal fun SharedNfTable(name: String, rounds: Int, leave: () -> Unit) {
+    val style = LocalKiStyle.current.key
     val page = remember { mutableStateOf<WebView?>(null) }
     BackHandler {
         val web = page.value
@@ -52,6 +54,7 @@ internal fun SharedNfTable(name: String, rounds: Int, leave: () -> Unit) {
                         return when (url) {
                             base + "table.html" -> {
                                 val html = context.assets.open("nf/table.html").bufferedReader().use { it.readText() }
+                                    .replace("__STYLE__", style)
                                     .replace("__ROUNDS__", rounds.coerceIn(1, 10).toString())
                                     .replace("__NAME__", JSONObject.quote(name.take(20)).replace("<", "\\u003c"))
                                 WebResourceResponse("text/html", "UTF-8", html.byteInputStream())

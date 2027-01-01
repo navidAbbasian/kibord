@@ -10,12 +10,16 @@ const actionLabels=['رد نوبت','برعکس','مثبت دو','ماه','صا�
 const digits=value=>String(value).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])
 const rank=c=>ranks.indexOf(c.rank)+1
 const id=c=>c.kind?String(c.id):c.suit[0]+labels[rank(c)-1]
+// Same 13-column sheet and logical indices as Android DeskCard.
+function illustratedTile(i){
+  return ' illustratedFace tileX'+i%13+' artRow'+Math.floor(i/13)
+}
 export function card(c){
   if(!c)return '<span class="paper back" aria-label="پشت کارت"><svg viewBox="0 0 40 56" aria-hidden="true"><path fill="#ffce77" d="M7 20l8 5 5-11 5 11 8-5-4 14H11zM12 36h16v3H12z"/></svg></span>'
   if(!c.kind){
     const tile=Object.keys(suits).indexOf(c.suit)*13+rank(c)-1
     const label=labels[rank(c)-1]+suits[c.suit]
-    return '<span dir="ltr" role="img" aria-label="'+label+'" class="paper face tileX'+tile%13+' tileY'+Math.floor(tile/13)+'"><b aria-hidden="true"></b></span>'
+    return '<span dir="ltr" role="img" aria-label="'+label+'" class="paper face tileY'+Math.floor(tile/13)+illustratedTile(tile)+'"><b aria-hidden="true"></b></span>'
   }
   if(c.kind!=='NUMBER'){
     // Exported by ActionFaceTest from the unmodified Android action renderer.
@@ -23,10 +27,10 @@ export function card(c){
     const x=action>=6?action-6:action
     const y=action>=6?4:['RED','YELLOW','GREEN','BLUE'].indexOf(c.color)
     const label=actionLabels[action]+' '+(colors[c.color]||'')
-    return '<span role="img" aria-label="'+label+'" class="paper actionFace ax'+x+' ay'+y+'"></span>'
+    return '<span role="img" aria-label="'+label+'" class="paper actionFace ax'+x+' ay'+y+illustratedTile(action>=6?116+x:52+y*16+10+x)+'"></span>'
   }
   const glyph=digits(c.number)
-  const ink='paint '+(c.color||'wild')
+  const ink='paint '+(c.color||'wild')+illustratedTile(52+['RED','YELLOW','GREEN','BLUE'].indexOf(c.color)*16+Number(c.number))
   const shape=({RED:'●',GREEN:'■',BLUE:'◆',YELLOW:'▲'})[c.color]||'✣'
   const content='<b>'+shape+'</b><strong>'+glyph+'</strong><b>'+shape+'</b>'
   return '<span dir="ltr" class="paper '+ink+(glyph.length>1?' wide':'')+'">'+content+'</span>'

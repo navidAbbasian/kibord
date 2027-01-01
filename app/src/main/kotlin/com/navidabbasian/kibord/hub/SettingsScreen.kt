@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.illustratedSurface
 import androidx.core.content.edit
 import com.navidabbasian.kibord.core.ui.components.KiPill
 import com.navidabbasian.kibord.core.ui.theme.kiOffset
@@ -890,6 +891,8 @@ private fun StyleChoice(
     // (سبک، عنوان، توضیح، سه رنگِ پیش‌نمایش)
     val options = listOf(
         StyleOption(KiStyle.PATOGH, "پاتوق", "پیش‌فرض · کرم، سبزآبی و مرجانی", listOf(Color(0xFF11645F), Color(0xFFFFDD92), Color(0xFFBD482C))),
+        StyleOption(KiStyle.CLAY, "خمیری", "برجسته، کاراملی و سبز کاجی", listOf(Color(0xFF086257), Color(0xFFFFEFDA), Color(0xFFEA7624))),
+        StyleOption(KiStyle.COMIC, "کمیک", "چاپ نقطه‌ای، سرمه‌ای و زرد", listOf(Color(0xFF061A35), Color(0xFFFFCA16), Color(0xFFEC2646))),
         StyleOption(KiStyle.RETRO, "رترو", "دهه‌ی ۷۰؛ کرم، نارنجی و سبزآبی", listOf(Color(0xFFC13B14), Color(0xFFE9A820), Color(0xFF177268))),
         StyleOption(KiStyle.CLASSIC, "کلاسیک", "همان ظاهر قبلی؛ بنفش و حباب‌دار", listOf(Color(0xFFA78BFA), Color(0xFFF98BA0), Color(0xFF63D8C7))),
     )
@@ -909,7 +912,7 @@ private fun StyleChoice(
                     .then(
                         if (isSkinnedStyle) Modifier.skinSurface(shape, fill)
                         else Modifier
-                            .background(fill, shape)
+                            .illustratedSurface(shape,2.dp).background(fill, shape)
                             .border(if (selected) 0.dp else 1.5.dp, if (selected) Color.Transparent else extras.glassBorder, shape)
                     )
                     .clickable(

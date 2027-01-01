@@ -27,7 +27,7 @@ const assert=require('node:assert/strict')
  await p.reload()
  await tap('tab-offline')
  await shot('offline')
- const games=['JARIME','BACKGAMMON','dor','esm_famil_sorati','taboo','sedasazi','proverb','MAFIA','KHAJ','UNO','DOOZ']
+ const games=['JARIME','BACKGAMMON','dor','esm_famil_sorati','taboo','sedasazi','MAFIA','KHAJ','UNO','DOOZ']
  for(const game of games){
    if(process.env.ONLY&&!process.env.ONLY.split(' ').includes(game))continue
    await tap('select-'+game)
@@ -79,7 +79,7 @@ const assert=require('node:assert/strict')
      await text('بزن بریم!')
      await p.waitForTimeout(300)
      if(game==='MAFIA'){await text('نمایش نقش');await fits('.ticket')}
-     if(game==='taboo'||game==='proverb'){
+     if(game==='taboo'){
        await text('شروع نوبت')
        await fits('.roomBody button')
        assert.ok(await p.locator('.dial svg').evaluate(svg=>svg.getBoundingClientRect().width>=60))

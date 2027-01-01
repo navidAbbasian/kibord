@@ -7,8 +7,6 @@ import com.navidabbasian.kibord.core.ui.theme.KiBordTheme
 import com.navidabbasian.kibord.games.forehead.ForeheadViewModel
 import com.navidabbasian.kibord.games.gandegoo.model.GgPhase
 import com.navidabbasian.kibord.games.gandegoo.viewmodel.GandeGooViewModel
-import com.navidabbasian.kibord.games.proverb.ProverbGame
-import com.navidabbasian.kibord.games.proverb.ProverbViewModel
 import com.navidabbasian.kibord.games.spy.SpyViewModel
 import com.navidabbasian.kibord.games.taboo.TabooGame
 import com.navidabbasian.kibord.games.taboo.viewmodel.TabooViewModel
@@ -23,27 +21,6 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class TurnControlsTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
-
-    @Test fun proverbCanResumeOrConfirmExitWithoutLosingTheCurrentCard() {
-        val game = rule.runOnIdle {
-            ProverbViewModel(rule.activity.application).apply { startGame(); startTurn() }
-        }
-        var exited = false
-        rule.setContent { KiBordTheme { ProverbGame({ exited = true }, game) } }
-        rule.onNodeWithContentDescription("توقف بازی").assertIsDisplayed().performClick()
-        val frozen = rule.runOnIdle { game.uiState.value }
-        assertTrue(frozen.paused)
-        rule.runOnIdle { game.markCorrect(); game.markMissed() }
-        rule.onNodeWithText("خروج از بازی").performClick()
-        rule.onNodeWithText("نه، بمونم!").performClick()
-        rule.runOnIdle { assertEquals(frozen, game.uiState.value) }
-        rule.onNodeWithText("ادامهٔ بازی").performClick()
-        rule.runOnIdle { assertFalse(game.uiState.value.paused) }
-        rule.onNodeWithContentDescription("خروج از بازی").performClick()
-        rule.runOnIdle { assertTrue(game.uiState.value.paused); assertFalse(exited) }
-        rule.onNodeWithText("آره، برم").performClick()
-        rule.runOnIdle { assertTrue(exited) }
-    }
 
     @Test fun tabooBackPausesAndCancellingDirectExitResumes() {
         val game = rule.runOnIdle {

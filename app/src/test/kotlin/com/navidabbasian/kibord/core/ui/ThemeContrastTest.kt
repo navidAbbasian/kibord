@@ -1,7 +1,7 @@
 package com.navidabbasian.kibord.core.ui
 
 import androidx.compose.ui.graphics.Color
-import com.navidabbasian.kibord.core.ui.theme.KiPalette
+import com.navidabbasian.kibord.core.ui.theme.*
 import com.navidabbasian.kibord.core.ui.theme.KiStyle
 import com.navidabbasian.kibord.core.ui.theme.PatoghDark
 import com.navidabbasian.kibord.core.ui.theme.PatoghLight
@@ -21,6 +21,8 @@ import org.junit.Test
 class ThemeContrastTest {
 
     private val palettes = mapOf(
+        "clay-light" to ClayLight, "clay-dark" to ClayDark,
+        "comic-light" to ComicLight, "comic-dark" to ComicDark,
         "retro-light" to RetroLight, "retro-dark" to RetroDark,
         "patogh-light" to PatoghLight, "patogh-dark" to PatoghDark,
     )
@@ -81,7 +83,7 @@ class ThemeContrastTest {
 
     @Test fun paletteLookupOnlyForSkinnedStyles() {
         assertNull(paletteFor(KiStyle.CLASSIC, false))
-        for (s in listOf(KiStyle.RETRO, KiStyle.PATOGH)) {
+        for (s in KiStyle.entries.filter { it.skinned }) {
             assertNotNull(paletteFor(s, true))
             assertNotNull(paletteFor(s, false))
             assertTrue(paletteFor(s, true)!!.dark && !paletteFor(s, false)!!.dark)
@@ -109,7 +111,7 @@ class ThemeContrastTest {
         KiStyle.entries.forEach { assertEquals(it, KiStyle.fromKey(it.key)) }
         assertEquals(KiStyle.Default, KiStyle.fromKey("nope"))
         assertEquals(KiStyle.Default, KiStyle.fromKey(null))
-        assertEquals(setOf("classic", "retro", "patogh"), KiStyle.entries.map { it.key }.toSet())
+        assertEquals(setOf("classic", "retro", "patogh", "clay", "comic"), KiStyle.entries.map { it.key }.toSet())
         // کلیدِ ذخیره‌شده‌ی سبک‌های حذف‌شده به پیش‌فرض برمی‌گردد (کاربرانِ قبلی با سوئیسی/گرافیتی)
         assertEquals(KiStyle.PATOGH, KiStyle.fromKey("swiss"))
         assertEquals(KiStyle.PATOGH, KiStyle.fromKey("graffiti"))

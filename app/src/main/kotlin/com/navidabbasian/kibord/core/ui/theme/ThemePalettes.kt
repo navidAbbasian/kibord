@@ -126,7 +126,29 @@ val PatoghDark = PatoghLight.copy(
 )
 
 /** پالتِ یک سبک در حالت روشن/تیره — برای سبک‌های «پوسته‌دار» (رترو، پاتوق) */
+val ClayLight = PatoghLight.copy(
+    background=Color(0xFFFFEFDA), surface=Color(0xFFFFF8EB), surfaceHigh=Color(0xFFF3D9BA),
+    text=Color(0xFF143643), textSoft=Color(0xFF70452F), ink=Color(0xFF77401F),
+    shadow=Color(0x663B1A08), primary=Color(0xFF086257), onPrimary=Color.White,
+    secondary=Color(0xFFB3430D), onSecondary=Color.White)
+val ClayDark = PatoghDark.copy(
+    background=Color(0xFF172F32), surface=Color(0xFF254240), surfaceHigh=Color(0xFF34514C),
+    text=Color(0xFFFFF4E2), textSoft=Color(0xFFF5D8B8), ink=Color(0xFFEDB474),
+    shadow=Color(0x99061111), primary=Color(0xFFFFBB6C), onPrimary=Color(0xFF302014))
+val ComicLight = RetroLight.copy(
+    background=Color(0xFFFFF2D1), surface=Color(0xFFFFF9E8), surfaceHigh=Color(0xFFFFDE77),
+    text=Color(0xFF06192D), textSoft=Color(0xFF324158), ink=Color(0xFF041529),
+    shadow=Color(0xFF041529), primary=Color(0xFF07578B), onPrimary=Color.White,
+    secondary=Color(0xFFC01737), onSecondary=Color.White)
+val ComicDark = RetroDark.copy(
+    background=Color(0xFF061A35), surface=Color(0xFF0B2B4D), surfaceHigh=Color(0xFF163E65),
+    text=Color(0xFFFFF4DC), textSoft=Color(0xFFC8E5FF), ink=Color(0xFFFFDA5C),
+    shadow=Color(0xFF020816), primary=Color(0xFFFFCA16), onPrimary=Color(0xFF06192D),
+    secondary=Color(0xFF56D6F4), onSecondary=Color(0xFF051E32))
+
 fun paletteFor(style: KiStyle, dark: Boolean): KiPalette? = when (style) {
+    KiStyle.CLAY -> if (dark) ClayDark else ClayLight
+    KiStyle.COMIC -> if (dark) ComicDark else ComicLight
     KiStyle.RETRO -> if (dark) RetroDark else RetroLight
     KiStyle.PATOGH -> if (dark) PatoghDark else PatoghLight
     else -> null

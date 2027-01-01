@@ -1,5 +1,9 @@
 package com.navidabbasian.kibord.core.audio
 
+import com.navidabbasian.kibord.core.ui.theme.KiStyle
+import com.navidabbasian.kibord.core.ui.theme.LocalKiStyle
+import com.navidabbasian.kibord.core.ui.theme.illustratedSurface
+import com.navidabbasian.kibord.core.ui.theme.kiShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -29,9 +33,18 @@ fun MusicButton(modifier: Modifier = Modifier) {
     val height = LocalWindowInfo.current.containerSize.height
     val pixels = (height / 2f - with(LocalDensity.current) { 64.dp.toPx() }).coerceAtLeast(0f)
     var dy by remember(pixels){mutableFloatStateOf(0f)}
+    val style = LocalKiStyle.current
+    val shape = if (style == KiStyle.COMIC || style == KiStyle.RETRO) kiShape(9.dp) else CircleShape
+    val fill = when (style) {
+        KiStyle.CLAY -> Color(0xff176957)
+        KiStyle.COMIC -> Color(0xff075093)
+        KiStyle.CLASSIC -> Color(0xff472b75)
+        KiStyle.RETRO -> Color(0xff773518)
+        KiStyle.PATOGH -> Color(0xDB133337)
+    }
     Surface(onClick={ scope.launch { repo.setMusicEnabled(!enabled) } },
-        shape=CircleShape,color=Color(0xDB133337),
-        modifier=modifier.offset { IntOffset(0,dy.toInt()) }.size(36.dp).pointerInput(pixels) {
+        shape=shape,color=fill,
+        modifier=modifier.offset { IntOffset(0,dy.toInt()) }.size(36.dp).illustratedSurface(shape).pointerInput(pixels) {
             detectVerticalDragGestures { change, amount ->
                 change.consume()
                 dy=(dy+amount).coerceIn(-pixels,pixels)

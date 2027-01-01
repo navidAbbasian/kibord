@@ -62,9 +62,6 @@ import com.navidabbasian.kibord.games.ludo.engine.*
 import com.navidabbasian.kibord.core.cards.Card
 import com.navidabbasian.kibord.games.mafia.MafiaGame
 import com.navidabbasian.kibord.games.nofoozi.NofooziGame
-import com.navidabbasian.kibord.games.pantomime.classic.ClassicPantomimeGame
-import com.navidabbasian.kibord.games.pantomime.rival.RivalPantomimeGame
-import com.navidabbasian.kibord.games.proverb.ProverbGame
 import com.navidabbasian.kibord.games.sedasazi.SedaGame
 import com.navidabbasian.kibord.games.shelem.ShelemGame
 import com.navidabbasian.kibord.games.spy.SpyGame
@@ -247,10 +244,8 @@ class ThemeSheetTest {
             { GandeGooGame(onExitToHub = noop) },
             { EsmFamilGame(onExitToHub = noop) },
             { EfsGame(onExitToHub = noop) },
-            { ClassicPantomimeGame(onExitToHub = noop) },
         ),
         "games4" to listOf(
-            { RivalPantomimeGame(onExitToHub = noop) },
             { SedaGame(onExitToHub = noop) },
             { TabooGame(onExitToHub = noop) },
             { SpyGame(onExitToHub = noop) },
@@ -258,7 +253,6 @@ class ThemeSheetTest {
         "games5" to listOf(
             { ForeheadGame(onExitToHub = noop) },
             { EsmRamzGame(onExitToHub = noop) },
-            { ProverbGame(onExitToHub = noop) },
             { NofooziGame(onExitToHub = noop) },
         ),
         "settingstall" to listOf(
@@ -310,6 +304,34 @@ class ThemeSheetTest {
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    @Test fun gallery_clay_light() = shoot("gallery", KiStyle.CLAY, false)
+    @Test fun hub_clay_light() = shoot("hub", KiStyle.CLAY, false)
+    @Test fun games1_clay_light() = shoot("games1", KiStyle.CLAY, false)
+    @Test fun games2_clay_light() = shoot("games2", KiStyle.CLAY, false)
+    @Test fun games3_clay_light() = shoot("games3", KiStyle.CLAY, false)
+    @Test fun games4_clay_light() = shoot("games4", KiStyle.CLAY, false)
+    @Test fun games5_clay_light() = shoot("games5", KiStyle.CLAY, false)
+    @Test fun games6_clay_light() = shoot("games6", KiStyle.CLAY, false)
+    @Test fun dice_clay_light() = shoot("dice", KiStyle.CLAY, false)
+    @Test fun arena_clay_light() = shoot("arena", KiStyle.CLAY, false)
+    @Test fun dooz_clay_light() = shoot("dooz", KiStyle.CLAY, false)
+    @Test fun online_clay_light() = shoot("online", KiStyle.CLAY, false)
+    @Test fun gallery_comic_dark() = shoot("gallery", KiStyle.COMIC, true)
+    @Test fun hub_comic_dark() = shoot("hub", KiStyle.COMIC, true)
+    @Test fun games1_comic_dark() = shoot("games1", KiStyle.COMIC, true)
+    @Test fun games2_comic_dark() = shoot("games2", KiStyle.COMIC, true)
+    @Test fun games3_comic_dark() = shoot("games3", KiStyle.COMIC, true)
+    @Test fun games4_comic_dark() = shoot("games4", KiStyle.COMIC, true)
+    @Test fun games5_comic_dark() = shoot("games5", KiStyle.COMIC, true)
+    @Test fun games6_comic_dark() = shoot("games6", KiStyle.COMIC, true)
+    @Test fun dice_comic_dark() = shoot("dice", KiStyle.COMIC, true)
+    @Test fun arena_comic_dark() = shoot("arena", KiStyle.COMIC, true)
+    @Test fun dooz_comic_dark() = shoot("dooz", KiStyle.COMIC, true)
+    @Test fun online_comic_dark() = shoot("online", KiStyle.COMIC, true)
+    @Test fun dice_classic_dark() = shoot("dice", KiStyle.CLASSIC, true)
+    @Test fun arena_classic_dark() = shoot("arena", KiStyle.CLASSIC, true)
+    @Test fun dooz_classic_dark() = shoot("dooz", KiStyle.CLASSIC, true)
+    @Test fun online_classic_dark() = shoot("online", KiStyle.CLASSIC, true)
     @Test fun dice_retro_light() = shoot("dice", KiStyle.RETRO, false)
     @Test fun dice_patogh_dark() = shoot("dice", KiStyle.PATOGH, true)
     @Test fun arena_retro_light() = shoot("arena", KiStyle.RETRO, false)

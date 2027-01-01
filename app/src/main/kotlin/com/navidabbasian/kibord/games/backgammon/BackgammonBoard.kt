@@ -1,5 +1,9 @@
 package com.navidabbasian.kibord.games.backgammon
 
+import com.navidabbasian.kibord.core.ui.theme.KiStyleHolder
+import com.navidabbasian.kibord.core.ui.theme.KiStyle
+import com.navidabbasian.kibord.core.ui.theme.illustratedSurface
+import com.navidabbasian.kibord.core.ui.theme.pieceRelief
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.aspectRatio
@@ -26,17 +30,17 @@ import com.navidabbasian.kibord.games.backgammon.engine.BgState
 import com.navidabbasian.kibord.games.backgammon.engine.pipCount
 
 // ---- پالت قاب و زمین برای هر سبک ----
-private val FrameWood get() = boardColor(0xFF193F3B,0xFF4A3427,0xFF50387A)
-private val FrameEdge get() = boardColor(0xFF457D72,0xFF6A4C39,0xFFA086CA)
-private val FieldTop get() = boardColor(0xFFC5975B,0xFFC98A45,0xFFB695C8)
-private val FieldBottom get() = boardColor(0xFFE2B779,0xFFD9A35D,0xFFDDC1DB)
-private val PointLight get() = boardColor(0xFFF6E1B8,0xFFE9C98F,0xFFF8E3E5)
-private val PointDark get() = boardColor(0xFF155E58,0xFF8E5A2B,0xFF624289)
-private val BarWood get() = boardColor(0xFF133531,0xFF3E2B1F,0xFF382453)
-private val HingeGold get() = boardColor(0xFFFFDA8B,0xFFD8B060,0xFFFFCD9E)
+private val FrameWood get() = boardColor(0xFF193F3B,0xFF4A3427,0xFF50387A,0xFF8E4A25,0xFF05152B)
+private val FrameEdge get() = boardColor(0xFF457D72,0xFF6A4C39,0xFFA086CA,0xFFE6A869,0xFFFFCF17)
+private val FieldTop get() = boardColor(0xFFC5975B,0xFFC98A45,0xFFB695C8,0xFFE8AE69,0xFFF69D38)
+private val FieldBottom get() = boardColor(0xFFE2B779,0xFFD9A35D,0xFFDDC1DB,0xFFF9D099,0xFFFFD15C)
+private val PointLight get() = boardColor(0xFFF6E1B8,0xFFE9C98F,0xFFF8E3E5,0xFFFFF0CD,0xFFFFF3D5)
+private val PointDark get() = boardColor(0xFF155E58,0xFF8E5A2B,0xFF624289,0xFF146354,0xFFE51D3F)
+private val BarWood get() = boardColor(0xFF133531,0xFF3E2B1F,0xFF382453,0xFF794223,0xFF05152B)
+private val HingeGold get() = boardColor(0xFFFFDA8B,0xFFD8B060,0xFFFFCD9E,0xFFFFBD62,0xFFFFCF17)
 private val HingeGoldDark = Color(0xFFA88338)
-private val TrayDark get() = boardColor(0xFF082123,0xFF1E1714,0xFF291B43)
-private val PillDark get() = boardColor(0xFF10282B,0xFF1C1816,0xFF2D2141)
+private val TrayDark get() = boardColor(0xFF082123,0xFF1E1714,0xFF291B43,0xFF48271B,0xFF030E24)
+private val PillDark get() = boardColor(0xFF10282B,0xFF1C1816,0xFF2D2141,0xFF513529,0xFF071C38)
 private val CubeDark = Color(0xFF1A1512)
 internal val BgCheckerWhite = Color(0xFFECECEC)
 internal val BgCheckerWhiteRing = Color(0xFFCFCFCF)
@@ -182,6 +186,7 @@ fun BackgammonBoard(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(BG_BOARD_ASPECT)
+            .illustratedSurface(androidx.compose.foundation.shape.RoundedCornerShape(7.dp),3.dp)
             .pointerInput(cubeOwner, showCube) {
                 detectTapGestures { offset ->
                     val geo = BgBoardGeometry(Size(size.width.toFloat(), size.height.toFloat()))
@@ -264,6 +269,15 @@ private fun DrawScope.drawPointTriangle(geo: BgBoardGeometry, abs: Int, isDest: 
             endY = apex,
         ),
     )
+    when(KiStyleHolder.current) {
+        KiStyle.CLAY -> drawPath(path,Brush.horizontalGradient(
+            0f to Color.White.copy(.5f),.42f to Color.Transparent,.65f to Color.Transparent,
+            1f to Color(0x7751240e),startX=left,endX=left+geo.colW))
+        KiStyle.RETRO -> drawPath(path,Color(0xff502817),style=Stroke(geo.colW*.05f))
+        KiStyle.CLASSIC -> drawPath(path,Color(0xaafff4ff),style=Stroke(geo.colW*.05f))
+        KiStyle.COMIC -> drawPath(path,Color(0xff05152b),style=Stroke(geo.colW*.05f))
+        else -> Unit
+    }
     // نوک نرم و گرد
     drawCircle(
         color = if (light) PointLight.darken(0.10f) else PointDark.darken(0.15f),
@@ -602,6 +616,7 @@ private fun DrawScope.drawChecker(center: Offset, radius: Float, color: Color, t
         radius = radius * 0.15f,
         center = center + Offset(-radius * 0.36f, -radius * 0.40f),
     )
+    pieceRelief(center,radius)
     if (countLabel > 1) {
         val paint = android.graphics.Paint().apply {
             this.color = if (isDarkChecker) android.graphics.Color.WHITE else android.graphics.Color.rgb(0x2B, 0x2B, 0x2B)

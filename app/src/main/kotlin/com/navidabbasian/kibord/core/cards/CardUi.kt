@@ -87,7 +87,9 @@ fun PlayingCard(
                     ) else Modifier,
                 ),
         ) {
-            if (!faceUp || card == null) {
+            if ((!faceUp || card == null) && com.navidabbasian.kibord.core.ui.theme.LocalKiStyle.current.illustrated) {
+                DeskBack(width)
+            } else if (!faceUp || card == null) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

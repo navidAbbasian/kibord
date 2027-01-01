@@ -35,6 +35,18 @@ internal fun SkinnedBackdrop(
             drawRect(palette.background)
             when (kind) {
                 KiBackdrop.SUNBURST -> drawSunburst(palette)
+                KiBackdrop.WARM -> drawRect(androidx.compose.ui.graphics.Brush.radialGradient(
+                    listOf(Color(0x33ffc089),Color.Transparent), Offset(size.width*.12f,0f),size.width))
+                KiBackdrop.HALFTONE -> {
+                    val step = 9.dp.toPx()
+                    val r = 1.15.dp.toPx()
+                    val color = Color(0x30198fc3)
+                    for (y in 0..(size.height/step).toInt()) {
+                        for (x in 0..(size.width/step).toInt()) {
+                            drawCircle(color,r,Offset((x+(y and 1)*.5f)*step,y*step))
+                        }
+                    }
+                }
                 else -> Unit
             }
         }

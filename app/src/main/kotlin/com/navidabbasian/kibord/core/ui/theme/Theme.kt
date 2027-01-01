@@ -123,7 +123,7 @@ private fun skinnedShapes(): Shapes {
 }
 
 private fun skinnedTypography(style: KiStyle): Typography = when (style) {
-    KiStyle.RETRO -> KiBordTypography.copy(
+    KiStyle.COMIC, KiStyle.RETRO -> KiBordTypography.copy(
         displayLarge = KiBordTypography.displayLarge.copy(fontWeight = FontWeight.Black),
         displayMedium = KiBordTypography.displayMedium.copy(fontWeight = FontWeight.Black),
         headlineLarge = KiBordTypography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),

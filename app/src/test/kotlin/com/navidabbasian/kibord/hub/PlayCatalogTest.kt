@@ -92,7 +92,7 @@ class PlayCatalogTest {
     private fun game(id:String)=playCatalog.single { it.id==id }
 
     @Test fun allGamesHaveALaunchAndOneGuide() {
-        assertEquals(23,playCatalog.distinctBy { it.id }.size)
+        assertEquals(22,playCatalog.distinctBy { it.id }.size)
         assertEquals(playCatalog.size,playCatalog.map { it.banner }.distinct().size)
         assertEquals(GameKind.entries.toSet(),playCatalog.mapNotNull { it.kind }.toSet())
         playCatalog.forEach { g ->

@@ -44,13 +44,10 @@ import com.navidabbasian.kibord.core.ui.theme.GandeGooAccent
 import com.navidabbasian.kibord.core.ui.theme.KalamzAccent
 import com.navidabbasian.kibord.core.ui.theme.LocalGameAccent
 import com.navidabbasian.kibord.core.ui.theme.gameAccentFor
-// import com.navidabbasian.kibord.core.ui.theme.PantomimeClassicAccent
-// import com.navidabbasian.kibord.core.ui.theme.PantomimeRivalAccent
 import com.navidabbasian.kibord.core.ui.theme.SedaAccent
 import com.navidabbasian.kibord.core.ui.theme.ForeheadAccent
 import com.navidabbasian.kibord.core.ui.theme.MafiaAccent
 import com.navidabbasian.kibord.core.ui.theme.NofooziAccent
-import com.navidabbasian.kibord.core.ui.theme.ProverbAccent
 import com.navidabbasian.kibord.core.ui.theme.EsmRamzAccent
 import com.navidabbasian.kibord.core.ui.theme.SpyAccent
 import com.navidabbasian.kibord.core.ui.theme.WhoAmIAccent
@@ -74,13 +71,10 @@ import com.navidabbasian.kibord.games.esmfamil.EsmFamilGame
 import com.navidabbasian.kibord.games.esmfamilsorati.EfsGame
 import com.navidabbasian.kibord.games.gandegoo.GandeGooGame
 import com.navidabbasian.kibord.games.kalamz.KalamzGame
-// import com.navidabbasian.kibord.games.pantomime.classic.ClassicPantomimeGame
-// import com.navidabbasian.kibord.games.pantomime.rival.RivalPantomimeGame
 import com.navidabbasian.kibord.games.sedasazi.SedaGame
 import com.navidabbasian.kibord.games.forehead.ForeheadGame
 import com.navidabbasian.kibord.games.mafia.MafiaGame
 import com.navidabbasian.kibord.games.nofoozi.NofooziGame
-import com.navidabbasian.kibord.games.proverb.ProverbGame
 import com.navidabbasian.kibord.games.esmramz.EsmRamzGame
 import com.navidabbasian.kibord.games.spy.SpyGame
 import com.navidabbasian.kibord.games.whoami.WhoAmIGame
@@ -191,16 +185,6 @@ fun KiBordApp(invitation:String?=null,consume:()->Unit={}) {
                 GandeGooGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
-//         composable(Routes.PANTOMIME_CLASSIC) {
-//             CompositionLocalProvider(LocalGameAccent provides gameAccentFor(PantomimeClassicAccent)) {
-//                 ClassicPantomimeGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
-//             }
-//         }
-//         composable(Routes.PANTOMIME_RIVAL) {
-//             CompositionLocalProvider(LocalGameAccent provides gameAccentFor(PantomimeRivalAccent)) {
-//                 RivalPantomimeGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
-//             }
-//         }
         composable(Routes.SEDASAZI) {
             CompositionLocalProvider(LocalGameAccent provides gameAccentFor(SedaAccent)) {
                 SedaGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
@@ -224,11 +208,6 @@ fun KiBordApp(invitation:String?=null,consume:()->Unit={}) {
         composable(Routes.ESM_RAMZ) {
             CompositionLocalProvider(LocalGameAccent provides gameAccentFor(EsmRamzAccent)) {
                 EsmRamzGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
-            }
-        }
-        composable(Routes.PROVERB) {
-            CompositionLocalProvider(LocalGameAccent provides gameAccentFor(ProverbAccent)) {
-                ProverbGame(onExitToHub = { navController.popBackStack(Routes.HUB, inclusive = false) })
             }
         }
         composable(Routes.NOFOOZI) {

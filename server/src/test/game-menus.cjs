@@ -30,7 +30,7 @@ const engine=process.argv.includes('--webkit')?webkit:chromium
   const tap=k=>p.locator('[data-action="'+k+'"]').last().click()
   await p.locator('.tile').first().waitFor()
   const games=await p.locator('.tile').evaluateAll(nodes=>[...new Set(nodes.map(x=>x.dataset.action.slice(7)))])
-  assert.ok(games.length>=23)
+  assert.ok(games.length>=22)
   for(const game of games){
    await tap('select-'+game)
    const dialog=p.locator('dialog[open]')

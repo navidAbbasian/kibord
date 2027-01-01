@@ -14,7 +14,6 @@ const profiles={
   SPY:[3,8,0,300,'نفر','هر نفر مخفیانه نقش خودش رو ببینه. با سؤال و جواب جاسوس رو پیدا کنید.'],
   forehead:[2,3,3,60,'تیم','صفحه رو به جمع نشون بده. برای جواب درست به جلو و برای رد کردن به عقب خم کن.'],
   esm_ramz:[2,2,0,0,'تیم','فقط سرگروه‌ها نقشه رو ببینن. به هم‌تیمی‌ها یک رمز و یک عدد بگو.'],
-  proverb:[2,2,3,60,'تیم','فقط نیمهٔ اول رو بخون تا هم‌تیمی‌هات ادامه رو حدس بزنن.'],
   INFILTRATOR:[3,12,3,60,'نفر','واژه‌ات رو توصیف کن. یکی از شما واژهٔ متفاوت داره.'],
   MAFIA:[5,8,0,90,'نفر','شب همه به نوبت گوشی رو بگیرن. روز دربارهٔ مظنون‌ها بحث و مخفیانه رأی بدید.'],
   who_am_i:[2,8,3,0,'نفر','برای بقیه اسم بنویسید. با سؤال‌های بله و نه هویت خودت رو پیدا کن.']
@@ -120,7 +119,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     if(finish)tick()
   }
   function clock(n,done,each){
-    const wholeSeconds=['taboo','proverb','NAMES'].includes(id)
+    const wholeSeconds=['taboo','NAMES'].includes(id)
     let lastSecond=n
     clearInterval(interval)
     deadline=performance.now()+n*1000
@@ -193,10 +192,10 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
   function setup(){
     if(finished){active=false;finished=false;events.length=0;seed=state=crypto.getRandomValues(new Uint32Array(1))[0];seenBefore=[...seen]}
     stop();round=1;turn=0;scores=[]
-    const times={SPY:[180,300,480],kalamz:range(34).map(i=>15+i*5),taboo:[60,90,120],proverb:[45,60,90],forehead:[60,90]}
+    const times={SPY:[180,300,480],kalamz:range(34).map(i=>15+i*5),taboo:[60,90,120],forehead:[60,90]}
     const cats=['dor','forehead','esm_famil_sorati'].includes(id)
     const icon={dor:'💣',kalamz:'🧑‍🤝‍🧑',SPY:'🕵️',esm_famil_sorati:'⚡',forehead:'🤳',
-      sedasazi:'🤫',gandegoo:'🎭',taboo:'🤐',proverb:'📜',esm_ramz:'🗝️',MAFIA:'🌙',
+      sedasazi:'🤫',gandegoo:'🎭',taboo:'🤐',esm_ramz:'🗝️',MAFIA:'🌙',
       INFILTRATOR:'🥸',NAMES:'✍️',who_am_i:'🏷️'}[id]
     const paired=['dor','kalamz'].includes(id)
     const heading=paired||id==='esm_famil_sorati'?'چند نفرید؟':id==='gandegoo'?'چند تیمید؟':id==='sedasazi'?'دو گروه بشید!':config.title
@@ -239,7 +238,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       dor:['category','names','pro'],esm_famil_sorati:['category','names'],
       forehead:['category','names','timer'],gandegoo:['pro','names'],
       SPY:['seconds','names'],taboo:['timer','names'],kalamz:['names','words'],
-      proverb:['names','timer'],sedasazi:['names','timer'],esm_ramz:['names']
+      sedasazi:['names','timer'],esm_ramz:['names']
     }[id]
     if(count)count.onchange=fields
     if(!panels)return
@@ -317,7 +316,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       if(!restoring&&root.reduceMotion!=='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
         const patogh=root.style==='patogh'
         body.animate(patogh?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'scale(.92)'},{opacity:1,transform:'none'}],
-          {duration:patogh?170:260,easing:'cubic-bezier(.4,0,.2,1)'})
+          {duration:patogh?170:root.style==='clay'?300:root.style==='comic'?150:260,easing:root.style==='clay'?'cubic-bezier(.2,1.35,.4,1)':'cubic-bezier(.4,0,.2,1)'})
       }
     }
     if(!count)return step(0)
@@ -371,7 +370,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
           cards.push(...list);collect(i+1)}),true),'نوشتن کلمه‌ها',members[i])
     }
     function ready(){
-      page(()=>symbol(({kalamz:'⏳',taboo:'🤐',forehead:'🤳',proverb:'💬'})[id])+note('دور '+fa(round)+' از '+fa(rounds))+title(names[turn])+
+      page(()=>symbol(({kalamz:'⏳',taboo:'🤐',forehead:'🤳'})[id])+note('دور '+fa(round)+' از '+fa(rounds))+title(names[turn])+
         note(kal?members[slot*names.length+turn]+' · '+stages[round-1]+' · '+fa(pool.length)+' کلمه باقی مونده':head?'گوشی رو افقی روی پیشونی بذار':help)+
         go('شروع نوبت',()=>{
           history=[];gain=0
@@ -379,7 +378,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
         }))
     }
     function begin(){
-      if(kal)tune("kalamz_music_round"+round+".wav")
+      if(kal)tune("kalamz_music_round1.wav")
       show()
       clock(duration,review)
       if(head)motion(ok=>record(ok?1:0))
@@ -398,16 +397,12 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     function show(){
       const entry=kal?pool.at(-1):draw()
       let text
-      if(id==='proverb'){
-        const chunks=entry.text.trim().split(/\s+/)
-        const n=Math.max(1,Math.min(chunks.length-1,Math.round(chunks.length*(.35+.05*Math.floor(rand()*3)))))
-        text=title(chunks.slice(0,n).join(' ')+'…')+note('ادامه رو نخون')+title(chunks.slice(n).join(' '))
-      }else if(id==='taboo'){
+      if(id==='taboo'){
         text=title(entry.word)+'<div class="forbidden">'+entry.forbidden.map(note).join('')+'</div>'
       }else text=title(kal?entry:entry.text)
       page(()=>timer+note((kal?stages[round-1]+' · ':'')+'امتیاز نوبت '+fa(gain))+
         (head?'<div class="forehead">'+button('درست',()=>record(1))+text+button('رد',()=>record(0))+'</div>':
-        '<div class="flash">'+text+'</div>'+row(go(id==='taboo'?'درست گفت! ✅':id==='proverb'?'کامل کرد! ✅':'درست',()=>record(1))+button(id==='proverb'?'بلد نبودن ❌':id==='taboo'?'رد شد':'رد',()=>record(0))+
+        '<div class="flash">'+text+'</div>'+row(go(id==='taboo'?'درست گفت! ✅':'درست',()=>record(1))+button(id==='taboo'?'رد شد':'رد',()=>record(0))+
           (id==='taboo'?button('تخلف! 🚫',()=>record(-1),'danger'):'')))+button('پایان نوبت',review,'bare'),true)
     }
     function review(){

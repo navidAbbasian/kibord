@@ -1,5 +1,8 @@
 package com.navidabbasian.kibord.games.dooz
 
+import com.navidabbasian.kibord.core.ui.theme.KiStyle
+import com.navidabbasian.kibord.core.ui.theme.LocalKiStyle
+import com.navidabbasian.kibord.core.ui.theme.illustratedSurface
 import com.navidabbasian.kibord.hub.ApplyPlayChoice
 import com.navidabbasian.kibord.hub.PlayMode
 import com.navidabbasian.kibord.core.ui.theme.isSkinnedStyle
@@ -485,7 +488,7 @@ private fun DoozPill(
         modifier = Modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
-            .background(if (selected) accent else extras.glass, shape)
+            .illustratedSurface(shape,2.dp).background(if (selected) accent else extras.glass, shape)
             .border(2.dp, if (selected) lerp(accent, Color.White, 0.35f) else extras.glassBorder, shape)
             .clickable {
                 sound?.playButtonClick()
@@ -679,7 +682,7 @@ private fun RowScope.ScoreCard(
         modifier = Modifier
             .weight(1f)
             .then(if (active) Modifier.breathing(intensity = 0.025f, periodMs = 1600) else Modifier)
-            .background(if (active) color.copy(alpha = 0.16f) else extras.glass, shape)
+            .illustratedSurface(shape,2.dp).background(if (active) color.copy(alpha = 0.16f) else extras.glass, shape)
             .border(2.dp, lerp(extras.glassBorder, color, borderAlpha), shape)
             .padding(vertical = 10.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -793,8 +796,9 @@ internal fun DoozBoardCanvas(
     // محو شدن مهره‌های غیر برنده
     val dim by animateFloatAsState(targetValue = if (winLine != null) 0.3f else 1f, label = "dim")
 
+    val style = LocalKiStyle.current
     Canvas(
-        modifier = modifier.pointerInput(enabled, board, roundNo) {
+        modifier = modifier.illustratedSurface(kiShape(22.dp),3.dp).pointerInput(enabled, board, roundNo) {
             if (!enabled) return@pointerInput
             detectTapGestures { offset ->
                 val s = min(size.width, size.height).toFloat()
@@ -850,10 +854,30 @@ internal fun DoozBoardCanvas(
             val cy = top + (i / 3) * cell + cell / 2f
             val onLine = winLine?.contains(i) == true
             val alpha = if (winLine != null && !onLine) dim else 1f
-            when (mark) {
-                DoozMark.X -> drawX(Offset(cx, cy), cell * 0.58f * sc, cell * 0.13f, xColor.copy(alpha = alpha))
-                DoozMark.O -> drawO(Offset(cx, cy), cell * 0.29f * sc, cell * 0.13f, oColor.copy(alpha = alpha))
-            }
+            val pos = Offset(cx,cy)
+            val radius = cell*.29f*sc
+            val width = cell*.13f
+            val tone = (if(mark == DoozMark.X) xColor else oColor).copy(alpha=alpha)
+            if (style.illustrated) {
+                fun stamp(at:Offset,w:Float,paint:Color) {
+                    if (mark == DoozMark.O) drawCircle(paint,radius,at,style=Stroke(w))
+                    else for(sign in listOf(-1f,1f)) {
+                        val delta = Offset(radius,sign*radius)
+                        drawLine(paint,at-delta,at+delta,w,StrokeCap.Round)
+                    }
+                }
+                val comic = style == KiStyle.COMIC || style == KiStyle.RETRO
+                val outline = when(style) {
+                    KiStyle.COMIC -> Color(0xff04132b)
+                    KiStyle.CLASSIC -> Color(0xff6952aa)
+                    else -> Color(0xff532511)
+                }
+                stamp(pos+Offset(if(comic) width*.16f else 0f,width*.23f),width*1.28f,outline.copy(alpha=alpha*.66f))
+                if (comic) stamp(pos,width*1.34f,outline.copy(alpha=alpha))
+                stamp(pos,width,tone)
+                if(!comic) stamp(pos-Offset(width*.08f,width*.21f),width*.29f,Color.White.copy(alpha=.46f*alpha))
+            } else if (mark == DoozMark.X) drawX(pos,radius*2,width,tone)
+            else drawO(pos,radius,width,tone)
         }
 
         // خط برنده

@@ -3,6 +3,7 @@ package com.navidabbasian.kibord.games.backgammon
 import com.navidabbasian.kibord.core.ui.theme.kiRound
 import com.navidabbasian.kibord.core.ui.theme.kiShape
 import android.os.SystemClock
+import com.navidabbasian.kibord.core.ui.theme.dieColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.core.*
@@ -62,19 +63,19 @@ import com.navidabbasian.kibord.games.backgammon.engine.BgState
 import kotlinx.coroutines.delay
 
 // ---- پالت اتاق بازی متناسب با میز ----
-internal val RoomBg get() = boardColor(0xFF0A2426,0xFF2A2320,0xFF25183E)
-internal val TopButtonBg get() = boardColor(0xFF193E40,0xFF3A302A,0xFF473163)
-internal val PanelDark get() = boardColor(0xFF081C20,0xFF1F1A17,0xFF1F1633)
-internal val AccentGold get() = boardColor(0xFFFFDA8B,0xFFF2A93B,0xFFFFCD9E)
+internal val RoomBg get() = boardColor(0xFF0A2426,0xFF2A2320,0xFF25183E,0xFF37271F,0xFF071C38)
+internal val TopButtonBg get() = boardColor(0xFF193E40,0xFF3A302A,0xFF473163,0xFF544035,0xFF113866)
+internal val PanelDark get() = boardColor(0xFF081C20,0xFF1F1A17,0xFF1F1633,0xFF291F1B,0xFF061326)
+internal val AccentGold get() = boardColor(0xFFFFDA8B,0xFFF2A93B,0xFFFFCD9E,0xFFFFBD62,0xFFFFCF17)
 internal val DotGreen = Color(0xFF3BD16F)
 internal val DotGrey = Color(0xFF6B6259)
 internal val ClockBlue = Color(0xFF3C9BE8)
-internal val LineBlue get() = boardColor(0xFF5BCEBB,0xFF2F9BF0,0xFFB8A0F2)
-internal val LineDim get() = boardColor(0xFF2E5253,0xFF473C34,0xFF564469)
-internal val TextDim get() = boardColor(0xFFC1DCD4,0xFFC9BEB4,0xFFDECFFC)
+internal val LineBlue get() = boardColor(0xFF5BCEBB,0xFF2F9BF0,0xFFB8A0F2,0xFF60DFBD,0xFF49E3FF)
+internal val LineDim get() = boardColor(0xFF2E5253,0xFF473C34,0xFF564469,0xFF866451,0xFF245486)
+internal val TextDim get() = boardColor(0xFFC1DCD4,0xFFC9BEB4,0xFFDECFFC,0xFFFFE0B7,0xFFC6E8FF)
 internal val DangerRed = Color(0xFFE85B5B)
-internal val DieCream = Color(0xFFF3E7C8)
-internal val DiePip = Color(0xFF3A2A1F)
+internal val DieCream get() = dieColor(0xFFF3E7C8,0xFFFFDBA8,0xFFFFD12B)
+internal val DiePip get() = dieColor(0xFF3A2A1F,0xFF542B1B,0xFF05152B)
 
 /** جمله‌های آماده‌ی چت سریع */
 internal val chatPhrases = listOf("سلام!", "خوب بازی کردی!", "عجله کن 😄", "چه تاسی!", "دست بعدی؟", "GG 👋")

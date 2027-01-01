@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.cards
 
+import com.navidabbasian.kibord.core.ui.theme.illustratedSurface
 import com.navidabbasian.kibord.online.ui.LocalSeatAvatars
 import com.navidabbasian.kibord.online.ui.LocalSeatFrames
 import com.navidabbasian.kibord.online.ui.PlayerAvatar
@@ -92,7 +93,7 @@ private fun Seat(d:DeskState,seat:Int,m:DeskMotion,compact:Boolean,modifier:Modi
                 .border(2.5.dp,LocalMarks.current.getOrNull(seat) ?: (if(current) FeltGold else shade),CircleShape))
         }
         val badge:@Composable ()->Unit={
-            Row(Modifier.background(if(current) FeltGold else shade,RoundedCornerShape(16.dp))
+            Row(Modifier.illustratedSurface(RoundedCornerShape(16.dp)).background(if(current) FeltGold else shade,RoundedCornerShape(16.dp))
                 .padding(horizontal=6.dp,vertical=2.dp),verticalAlignment=Alignment.CenterVertically) {
                 val ink=if(current) FeltInk else FeltCream
                 if(d.dealer==seat) DeskText("♛",12,if(current) FeltInk else FeltGold)
@@ -331,7 +332,7 @@ internal fun DeskStage(d:DeskState,m:DeskMotion,caption:String,modifier:Modifier
         Row(Modifier.align(Alignment.BottomCenter).padding(start=pileSpace)
             .padding(horizontal=10.dp,vertical=2.dp)
             .onGloballyPositioned { m.chairs[d.me]=it.centerOnScreen() }
-            .background(shade,CircleShape).border(1.4.dp,if(myTurn) FeltGold else FeltMuted.copy(.28f),CircleShape)
+            .illustratedSurface(CircleShape,2.dp).background(shade,CircleShape).border(1.4.dp,if(myTurn) FeltGold else FeltMuted.copy(.28f),CircleShape)
             .padding(horizontal=7.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
             PlayerAvatar(LocalSeatAvatars.current.getOrNull(d.me).orEmpty(),Modifier.size(if(compact) 30.dp else 36.dp).border(2.dp,LocalMarks.current.getOrNull(d.me) ?: (if(myTurn) FeltGold else shade),CircleShape))
             if (hit == null) {
@@ -410,7 +411,7 @@ private fun KhajDealNotice(view: KhajView, modifier: Modifier) {
             translationY=(1-t)*(-size.height*.8f)
             scaleX=.8f+.2f*t
             scaleY=scaleX
-        }.background(FeltInk.copy(alpha=.96f),shape)
+        }.illustratedSurface(shape,2.dp).background(FeltInk.copy(alpha=.96f),shape)
             .border(if(last) 2.dp else 1.dp,FeltGold,shape).padding(horizontal=22.dp,vertical=10.dp),
             horizontalAlignment=Alignment.CenterHorizontally) {
             DeskText("دست "+view.dealNumber.toPersianDigits()+" از "+view.totalDeals.toPersianDigits(),17,FeltGold)

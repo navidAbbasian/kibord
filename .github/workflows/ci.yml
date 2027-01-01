@@ -58,6 +58,8 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:18462/health
           node server/src/test/parity-smoke.cjs
           node server/src/test/parity-smoke.cjs --webkit
+          node server/src/test/theme-smoke.cjs
+          node server/src/test/theme-smoke.cjs --webkit
           node server/src/test/friends-smoke.cjs
           node server/src/test/card-motion.cjs
           node server/src/test/card-motion.cjs --webkit

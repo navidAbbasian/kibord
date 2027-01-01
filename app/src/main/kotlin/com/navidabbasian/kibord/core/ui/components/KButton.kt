@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.ui.components
 
+import com.navidabbasian.kibord.core.ui.theme.illustratedSurface
 import androidx.compose.material3.Text
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -120,7 +121,7 @@ fun KButton(
                 .matchParentSize()
                 .padding(bottom = edgeHeight)
                 .offset { IntOffset(0, press.roundToPx()) }
-                .background(bodyBrush, shape)
+                .illustratedSurface(shape).background(bodyBrush, shape)
                 .then(
                     if (style == KButtonStyle.Outline) {
                         Modifier.border(2.dp, extras.glassBorderStrong, shape)

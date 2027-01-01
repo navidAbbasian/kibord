@@ -94,7 +94,7 @@ private fun BankEditorScope(account:AccountViewModel,connected:Boolean,owner:Str
                 Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                     for (game in pair) Box(Modifier.weight(1f).height(112.dp).clip(kiShape(17.dp))
                         .clickable(enabled=all.isNotEmpty()) { status=""; selected=game }) {
-                        Image(painterResource(game.info.banner),null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+                        Image(painterResource(themedBanner(game.info.banner)),null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
                         Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(.93f))))
                             .padding(10.dp),verticalArrangement=Arrangement.Bottom) {
                             Text(game.info.title,color=Color.White,fontWeight=FontWeight.Bold)
@@ -255,7 +255,7 @@ private fun BankEditor(bank: Bank, groups: Map<String,String>, existing: List<Ba
         if(newGroup) icon.trim() else personal?.icon.orEmpty())
     val entries=when {
         questions -> listOf(entry(text,20),entry(q40,40),entry(q60,60))
-        batch -> text.lines().flatMap { if(bank==Bank.PROVERB || bank==Bank.GANDEGOO) listOf(it) else it.split('،',',') }
+        batch -> text.lines().flatMap { if(bank==Bank.GANDEGOO) listOf(it) else it.split('،',',') }
             .filter { it.isNotBlank() }.map { entry(it,level) }
         else -> listOf(entry(text,level))
     }

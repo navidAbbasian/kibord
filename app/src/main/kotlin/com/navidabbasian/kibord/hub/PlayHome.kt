@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.hub
 
+import com.navidabbasian.kibord.core.ui.theme.illustratedSurface
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -32,6 +33,8 @@ import com.navidabbasian.kibord.protocol.*
 
 internal enum class HubTab(val title:String) { HOME("بازی‌ها"), TABLES("میزها"), PEOPLE("دوستان") }
 private val gold get() = when (KiStyleHolder.current) {
+    KiStyle.CLAY -> Color(0xFFFFBF68)
+    KiStyle.COMIC -> Color(0xFFFFCA16)
     KiStyle.PATOGH -> Color(0xFFFFDD92)
     KiStyle.RETRO -> Color(0xFFFFC346)
     KiStyle.CLASSIC -> Color(0xFFFFE6B4)
@@ -41,9 +44,9 @@ private val gold get() = when (KiStyleHolder.current) {
 private fun Modifier.homeFrame(radius: Int): Modifier {
     val shape = kiShape(radius.dp)
     return when (LocalKiStyle.current) {
-        KiStyle.RETRO -> kiHardShadow(shape, kiExtras.shadowColor, kiSkin.shadowOffset)
+        KiStyle.COMIC, KiStyle.CLAY, KiStyle.RETRO -> kiHardShadow(shape, kiExtras.shadowColor, kiSkin.shadowOffset)
             .border(kiSkin.borderWidth, kiExtras.glassBorderStrong, shape)
-        KiStyle.CLASSIC -> border(2.dp, Color.White.copy(.66f), shape)
+        KiStyle.CLASSIC -> illustratedSurface(shape,2.dp).border(2.dp, Color.White.copy(.66f), shape)
         KiStyle.PATOGH -> this
     }.clip(shape)
 }
@@ -100,7 +103,10 @@ internal fun KiBordBottomNav(currentTab:HubTab,onTabSelected:(HubTab)->Unit,modi
 
 @Composable
 internal fun BannerArt(@DrawableRes banner: Int, modifier: Modifier) {
-    Image(painterResource(banner), null, modifier, contentScale = ContentScale.Crop)
+    val style = LocalKiStyle.current
+    val align = if (banner == R.drawable.banner_shuffle && (style == KiStyle.RETRO || style == KiStyle.CLASSIC))
+        Alignment.BottomCenter else Alignment.Center
+    Image(painterResource(themedBanner(banner)), null, modifier, alignment = align, contentScale = ContentScale.Crop)
 }
 
 @Composable
@@ -136,7 +142,7 @@ internal fun BrowserFilters(active: Category, onPick: (Category) -> Unit, group:
             }
         }
         Spacer(Modifier.width(6.dp))
-        Row(Modifier.clip(kiShape(13.dp)).background(if(group.isEmpty()) c.surface else c.secondaryContainer)
+        Row(Modifier.illustratedSurface(kiShape(13.dp),2.dp).clip(kiShape(13.dp)).background(if(group.isEmpty()) c.surface else c.secondaryContainer)
             .clickable(onClick=openGroup).heightIn(min=44.dp).padding(horizontal=10.dp),
             verticalAlignment=Alignment.CenterVertically) {
             Icon(Icons.Default.Tune, "چند نفرید؟",tint=c.onSurface,modifier=Modifier.size(22.dp))
@@ -155,7 +161,7 @@ internal fun HomeHero(game:GameInfo?,kicker:String,title:String,cta:String,go:()
             verticalArrangement=Arrangement.spacedBy(3.dp)) {
             Text(kicker,color=gold,fontWeight=FontWeight.Bold,fontSize=13.sp,lineHeight=19.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
             Text(title,color=Color.White,fontWeight=FontWeight.Black,fontSize=21.sp,lineHeight=31.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
-            Row(Modifier.padding(top=4.dp).background(gold,kiShape(14.dp)).padding(horizontal=12.dp,vertical=7.dp),
+            Row(Modifier.padding(top=4.dp).illustratedSurface(kiShape(14.dp),2.dp).background(gold,kiShape(14.dp)).padding(horizontal=12.dp,vertical=7.dp),
                 verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                 if(game==null) Icon(Icons.Default.Shuffle,null,tint=ink,modifier=Modifier.size(17.dp))
                 Text(cta,color=ink,fontWeight=FontWeight.Black,fontSize=13.sp,lineHeight=19.sp,maxLines=1)
@@ -172,7 +178,7 @@ internal fun Segments(labels:List<String>,index:Int,select:(Int)->Unit) {
         labels.forEachIndexed { i,label ->
             val shape=kiShape(14.dp)
             val on=i==index
-            Box(Modifier.weight(1f).heightIn(min=40.dp).clip(shape).background(if(on)c.onSurface else c.surface)
+            Box(Modifier.weight(1f).heightIn(min=40.dp).illustratedSurface(shape).clip(shape).background(if(on)c.onSurface else c.surface)
                 .border(1.dp,if(on)c.onSurface else c.outlineVariant,shape).clickable { select(i) }
                 .semantics { selected=on },contentAlignment=Alignment.Center) {
                 Text(label,color=if(on)c.background else c.onSurfaceVariant,fontSize=13.sp,fontWeight=FontWeight.Bold)

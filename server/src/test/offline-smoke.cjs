@@ -20,7 +20,7 @@ const assert=require('node:assert/strict')
  await tap('tab-offline')
  await shot('offline')
  const games=await p.locator('.tile').evaluateAll(nodes=>nodes.map(x=>x.dataset.action.slice(7)))
- assert.equal(games.length,23)
+ assert.equal(games.length,22)
  for(const game of games){
    if(process.env.ONLY&&!process.env.ONLY.split(' ').includes(game))continue
    await tap('select-'+game)
@@ -70,10 +70,10 @@ const assert=require('node:assert/strict')
      await text('بزن بریم!')
      await p.waitForTimeout(300)
      await shot('off'+game)
-     if(['taboo','proverb','forehead'].includes(game)){
+     if(['taboo','forehead'].includes(game)){
        await text('شروع نوبت')
        if(game!=='forehead')assert.equal(await p.locator('.dial .sweep').evaluate(el=>getComputedStyle(el).transitionDuration),'0.3s')
-       await text(game==='taboo'?'درست گفت! ✅':game==='proverb'?'کامل کرد! ✅':'درست');await text('پایان نوبت');await text('ثبت امتیاز')
+       await text(game==='taboo'?'درست گفت! ✅':'درست');await text('پایان نوبت');await text('ثبت امتیاز')
      }
      if(game==='kalamz'){await text('نوشتن کلمه‌ها');await text('پیشنهاد از بانک');await text('ثبت و ادامه')}
      if(game==='esm_ramz'){assert.equal(await p.locator('.cipher').count(),0);await text('نمایش نقشه');await text('پنهان کردن نقشه');await text('پایان نوبت')}

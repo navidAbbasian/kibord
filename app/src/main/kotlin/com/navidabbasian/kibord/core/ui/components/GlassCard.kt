@@ -1,5 +1,6 @@
 package com.navidabbasian.kibord.core.ui.components
 
+import com.navidabbasian.kibord.core.ui.theme.illustratedSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,7 +45,7 @@ fun GlassCard(
     val border = borderColor ?: if (strong || skinned) extras.glassBorderStrong else extras.glassBorder
     // هر سبک کجی را با ضریب خودش می‌گیرد (پاتوق صفر، رترو کم، کلاسیک کامل)
     val modifier = (if (tilt != 0f) modifier.graphicsLayer { rotationZ = kiTilt(tilt) } else modifier)
-        .let { if (skinned) it.kiHardShadow(shape, extras.shadowColor, skin.shadowOffset) else it }
+        .let { if (skinned) it.kiHardShadow(shape, extras.shadowColor, skin.shadowOffset) else it.illustratedSurface(shape,2.dp) }
 
     if (onClick != null) {
         Card(

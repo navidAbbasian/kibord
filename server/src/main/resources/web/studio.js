@@ -4,7 +4,7 @@ let owner=''
 export function bankOwner(user){owner=user&&!user.isGuest?user.id:''}
 const bankKey=id=>owner?'personal.'+owner+'.'+id:'bank.'+id
 export const banks={kalamz:'kalamz',dor:'words',gandegoo:'gandegoo',NAMES:'esmfamil',esm_famil_sorati:'esmfamilsorati',
-  sedasazi:'sedasazi',taboo:'taboo',SPY:'spy',forehead:'forehead',esm_ramz:'esmramz',proverb:'proverbs',
+  sedasazi:'sedasazi',taboo:'taboo',SPY:'spy',forehead:'forehead',esm_ramz:'esmramz',
   INFILTRATOR:'nofoozi',who_am_i:'whoami'}
 const groupIds=['dor','gandegoo','forehead','sedasazi']
 const path=id=>'/play/banks/'+banks[id]+'.json'
@@ -12,7 +12,7 @@ export function merge(id,source,items){
   for(const item of items){
     const {text,extra,level,group,title}=item
     if(!group){
-      const field=id==='SPY'||id==='esm_famil_sorati'?'name':id==='proverb'?'text':'word'
+      const field=id==='SPY'||id==='esm_famil_sorati'?'name':'word'
       if(!source.some(x=>x[field]===text))source.push({[field]:text,similar:extra[0],forbidden:extra})
     }else{
       let c=source.find(c=>c.id===group)
@@ -62,7 +62,7 @@ export function studio({btn,modal,notify,fa,esc,request,library}){
   function submit(d){
     const key=bankKey(current),items=read(key,[]),extra=Object.keys(d).filter(k=>k.startsWith('extra')).map(k=>d[k].trim())
     const text=d.text.trim(),title=d.category?.trim()||''
-    if(!text||extra.includes('')||new Set([text,...extra]).size!==extra.length+1||current==='proverb'&&text.split(/\s+/).length<3)return notify('متن کامل و واژه‌های متفاوت بنویس')
+    if(!text||extra.includes('')||new Set([text,...extra]).size!==extra.length+1)return notify('متن کامل و واژه‌های متفاوت بنویس')
     const group=title?'custom-'+Date.now():d.group||''
     if(items.some((x,i)=>i!==index&&x.group===group&&x.text===text))return notify('این مورد قبلاً ثبت شده')
     const entry={text,extra,level:+d.level||0,group,title:title||items.find(x=>x.group===group)?.title||''}

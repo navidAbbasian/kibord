@@ -1,6 +1,6 @@
 import {lanParty} from './lan.js'
 import {remember,stats as showStats,shareWin,slots,removeSlot} from './history.js'
-import {sound,tune,musicSwitch,preferences,celebrate} from './feel.js'
+import {bannerPrefix,sound,tune,musicSwitch,preferences,celebrate} from './feel.js'
 import {guides} from './guides.js'
 import {hub} from './hub.js'
 import {read,save,bankOwner,sourceFor} from './studio.js'
@@ -198,7 +198,7 @@ function setupHeading(game){
   const symbols={BACKGAMMON:'🎲',LUDO:'🎯',DOOZ:'⭕'}
   if(game==='LUDO'||game==='DOOZ')return '<div class="boardSymbol">'+symbols[game]+'</div><h3>'+esc(picked.title)+'</h3>'
   return symbols[game]?'<div class="boardSymbol">'+symbols[game]+'</div>':
-    '<img class="modeCover" alt="" src="/play/banner_'+bannerName(game)+'.webp">'
+    '<img class="modeCover" alt="" src="/play/'+bannerPrefix()+bannerName(game)+'.webp">'
 }
 function localOptions(){
  const {game,size,variant}=picked
@@ -328,8 +328,8 @@ function lobby(){
   const recent=!group&&games.find(x=>x.game===read('recent'))
   const pendingGame=read('lastPending')
   const unfinished=games.find(x=>x.game===pendingGame)
-  const hero=tab==='all'&&games.length?btn(recent?'recent':'shuffle','<img alt="" src="/play/banner_'+(recent?bannerName(recent.game):'shuffle')+'.webp"><span><small>'+(recent?'آخرین بازی':'پیشنهاد کی بُرد؟')+'</small><b>'+(recent?'یه دست '+esc(recent.title)+'؟':'یه دست بازی کنیم؟')+'</b><strong>'+(recent?'دوباره بازی کن':'انتخاب تصادفی')+'</strong></span>','feature'):''
-  const shelf=group=>'<div class="shelf">'+group.map(x=>btn('select-'+x.game,'<img alt="" src="/play/banner_'+bannerName(x.game)+'.webp">'+(['HAFT','JARIME'].includes(x.game)?'<i class="fresh">جدید</i>':'')+'<b>'+esc(x.title)+'<small>'+(x.range?fa(x.range)+' نفر':playerRange(x.game))+'</small></b>','tile')).join('')+'</div>'
+  const hero=tab==='all'&&games.length?btn(recent?'recent':'shuffle','<img alt="" src="/play/'+bannerPrefix()+(recent?bannerName(recent.game):'shuffle')+'.webp"><span><small>'+(recent?'آخرین بازی':'پیشنهاد کی بُرد؟')+'</small><b>'+(recent?'یه دست '+esc(recent.title)+'؟':'یه دست بازی کنیم؟')+'</b><strong>'+(recent?'دوباره بازی کن':'انتخاب تصادفی')+'</strong></span>','feature'):''
+  const shelf=group=>'<div class="shelf">'+group.map(x=>btn('select-'+x.game,'<img alt="" src="/play/'+bannerPrefix()+bannerName(x.game)+'.webp">'+(['HAFT','JARIME'].includes(x.game)?'<i class="fresh">جدید</i>':'')+'<b>'+esc(x.title)+'<small>'+(x.range?fa(x.range)+' نفر':playerRange(x.game))+'</small></b>','tile')).join('')+'</div>'
   return '<section class="library">'+
     Object.entries(state.openGames||{}).map(([id,label])=>btn('reopen:'+id,'بازگشت · '+esc(label),'gold')).join('')+
     (stopped?btn('retry','اتصال دوباره'):'')+
@@ -424,7 +424,7 @@ function gameMenu(game){
     '<div class="chips">'+btn('join',icon('join')+'ورود با کد')+(picked.party?'':btn('rank',icon('rank')+'برترین‌ها'))+'</div>')
   const saved=tab!=='online'&&read('resume.'+game)?
     btn('resume:'+game,'ادامهٔ آخرین بازی','gold')+btn('slots:'+game,'مدیریت ذخیره‌ها','plain'):''
-  modal('<img src="/play/banner_'+bannerName(game)+'.webp" alt=""><span>'+esc(picked.title)+'<small>چطوری بازی کنیم؟</small></span>',
+  modal('<img src="/play/'+bannerPrefix()+bannerName(game)+'.webp" alt=""><span>'+esc(picked.title)+'<small>چطوری بازی کنیم؟</small></span>',
     offline+(game==='INFILTRATOR'&&tab!=='online'?row('lan','host','چند گوشی · شبکهٔ محلی','وای‌فای مشترک یا هات‌اسپات'):'')+(game==='who_am_i'?row('who','host','چند گوشی','اتاق مرورگر با لینک یا کد'):'')+online+
     btn('kb:guide:'+game,icon('book')+'راهنمای بازی','plain')+saved)
   dialog.dataset.panel='modes'

@@ -197,7 +197,7 @@ html[data-style=classic] .felt:before{border-color:#bcafff;box-shadow:0 0 0 6px 
 .room .roomBody>.floatIcon+h2,.room .roomBody>.floatIcon+p+h2{transform:rotate(-2deg);width:fit-content;align-self:center;max-width:96%;padding:6px 20px;background:var(--accent);color:#152a31;border-radius:15px;box-shadow:0 4px #0002}
 .room-gandegoo .roomRow:has(.tag){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .room-gandegoo .roomRow .tag{height:100%;padding:8px}
-.room-taboo .flash,.room-proverb .flash{transform:rotate(-1.2deg)}
+.room-taboo .flash{transform:rotate(-1.2deg)}
 .room .ring .orb{border-radius:20px;aspect-ratio:auto;min-height:36%;box-shadow:0 5px var(--accent);padding-block:10px}
 .room .ring .orb b{overflow-wrap:anywhere}
 .room .fuse .ticker time{color:var(--ink)}
@@ -338,13 +338,10 @@ body:has(.gridGame){background:var(--baseUi,#fff9ee);color:var(--uiInk,#183343)}
 .room:has(.ring) .points .on{background:#c9441c;color:white}
 .roomBody:has(.flash){justify-content:flex-start;gap:8px;min-height:calc(100dvh - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 .roomBody:has(.flash) .roomRow{margin-top:auto;display:grid;grid-template-columns:1fr 1fr}
-.roomBody:has(.flash) .roomRow .primary,.room-proverb .flash+.roomRow button{grid-column:1/-1}
+.roomBody:has(.flash) .roomRow .primary{grid-column:1/-1}
 .roomBody:has(.flash) .roomRow .primary{background:#10775f}
 .room .flash{transform:none;animation:roomIn .2s ease-out;border:1px solid var(--line);border-radius:20px;box-shadow:none}
-.room-taboo .flash h2:first-child,.room-proverb .flash h2:first-child{padding:0;background:none;color:#bd431d;border:0}
-.room-proverb .flash h2:first-child{color:#62912c}
-.room-proverb .flash h2:last-child{font-size:17px}
-.room-proverb .flash p{color:#bf2c47;font-size:13px}
+.room-taboo .flash h2:first-child{padding:0;background:none;color:#bd431d;border:0}
 .room-taboo .forbidden p{font-size:17px;color:inherit;padding:0;border:none}
 .room-taboo .roomRow .danger,.room-SPY .ticket~button.primary{background:#bc2947;color:#fff}
 .room .dial .sweep{stroke:#ffb832}
@@ -625,7 +622,7 @@ html[data-tone] .home dialog[data-panel=modes] [data-action=close]{position:abso
  .room-kalamz .roomBody:not([data-step]) .floatIcon{animation:floatIcon .9s ease-in-out infinite alternate}
  .room:is(.room-dor,.room-esm_famil_sorati) .standings{animation:floatIcon .8s ease-in-out infinite alternate}
  .room-gandegoo .dial .sweep{transition:stroke-dashoffset .12s cubic-bezier(.4,0,.2,1)}
- .room:is(.room-NAMES,.room-proverb,.room-taboo) .dial .sweep{transition:stroke-dashoffset .3s cubic-bezier(.4,0,.2,1)}
+ .room:is(.room-NAMES,.room-taboo) .dial .sweep{transition:stroke-dashoffset .3s cubic-bezier(.4,0,.2,1)}
 }
 
 .roomBody[data-step] .setupIntro p:not(:empty){display:block;font-size:13px;margin:2px 0}
@@ -651,7 +648,6 @@ html[data-tone] .home dialog[data-panel=modes] [data-action=close]{position:abso
 .tableSetup .localOptions:empty{display:none}
 
 /* Match the identity colors in the Android party setup screens. */
-.room-proverb{--stepColor:#61822a}
 .room-sedasazi{--stepColor:#8350a7}
 .room-forehead{--stepColor:#cf681a}
 .roomBody[data-step] .primary{background:var(--stepColor,#307caf);color:white}
@@ -799,6 +795,143 @@ html[data-tone=light] .home dialog[data-panel=identity]{background:#fffaf0}
 #musicSwitch{position:fixed;right:0;top:44%;z-index:5;width:34px;height:36px;min-height:0;padding:0;border-radius:20px 0 0 20px;background:#133337df;color:white;font-size:17px}
 #musicSwitch[aria-pressed=false]{color:#b4bdc4}
 
+/* Illustration themes follow the existing light/dark preference. */
+html[data-style=clay]{--baseUi:#ffefda;--sheet:#fff8eb;--tint:#f3d9ba;--uiInk:#143643;--softUi:#70452f;--primaryUi:#086257;--onBrand:#fff;--art:url(theme_clay.webp);--rim:#ffbd62;--deskBg:#243531;--seatBg:#154942;--artBack:var(--art)}
+html[data-style=clay][data-tone=dark]{--baseUi:#172f32;--sheet:#254240;--tint:#34514c;--uiInk:#fff4e2;--softUi:#f5d8b8;--primaryUi:#ffbb6c;--onBrand:#302014}
+html[data-style=comic]{--baseUi:#fff2d1;--sheet:#fff9e8;--tint:#ffde77;--uiInk:#06192d;--softUi:#324158;--primaryUi:#07578b;--onBrand:#fff;--art:url(theme_comic.webp);--rim:#ffcf17;--deskBg:#071c38;--seatBg:#092b50;--artBack:var(--art)}
+html[data-style=comic][data-tone=dark]{--baseUi:#061a35;--sheet:#0b2b4d;--tint:#163e65;--uiInk:#fff4dc;--softUi:#c8e5ff;--primaryUi:#ffca16;--onBrand:#06192d}
+html[data-style=clay] body:is(.home,:has(.sofa,.party,.LUDO)){background-image:radial-gradient(ellipse at 12% 2%,#ffc08933,transparent 58%)}
+html[data-style=clay] :is(.library button,.home dialog,.room button,.party button,.desk .controls button,.player,.desk .chair b,.sofa .setupOption,.dock button.chosen){
+ border-radius:19px;box-shadow:inset 0 2px 2px #fff5,inset 0 -3px 4px #7f380526,0 3px 4px #60200b35}
+html[data-style=comic] body:is(.home,:has(.sofa,.party,.LUDO)){background-image:radial-gradient(#198fc32a 1.1px,transparent 1.3px);background-size:7px 7px}
+html[data-style=comic] :is(.library button,.home dialog,.room button,.party button,.desk .controls button,.player,.desk .chair b,.sofa .setupOption,.dock button.chosen){
+ border-radius:10px;box-shadow:0 0 0 2px #041529,2px 4px 0 #020816;font-weight:900}
+html[data-style=comic] .home :is(.tabs button.chosen,dialog .gold,.dock button.chosen svg){background:#ffca16;color:#06192d}
+html[data-style=comic] .home .tile b{text-shadow:2px 2px #041529,-1px -1px #041529}
+html:is([data-style=clay],[data-style=comic],[data-style=retro],[data-style=classic]) body:has(.desk:not(.LUDO)){background-color:var(--deskBg)}
+html[data-style=comic] body:has(.desk:not(.LUDO)){background-image:radial-gradient(#137eae44 1px,transparent 1.3px);background-size:7px 7px}
+html[data-style=clay] .desk :is(.fine,.felt):not([data-felt^=felt]):before{
+ background:radial-gradient(#21735e,#145648 60%,#093b34);border:3px solid #dfa65b;box-shadow:0 0 0 6px #b96c2d,0 6px 0 7px #71371a,inset 0 0 30px #002822aa}
+html[data-style=comic] .desk :is(.fine,.felt):not([data-felt^=felt]):before{
+ background:radial-gradient(#021b3644 1.1px,transparent 1.3px) 0 0/8px 8px,radial-gradient(#178a9e,#087182 60%,#064961);
+ border:3px solid #06182e;box-shadow:0 0 0 5px #ffcf17,0 0 0 8px #030d1a}
+html:is([data-style=clay],[data-style=comic],[data-style=retro],[data-style=classic]) .desk .chair b{background-color:var(--seatBg);color:#fff3dd}
+html:is([data-style=clay],[data-style=comic],[data-style=retro],[data-style=classic]) .desk .chair img{border:2px solid var(--rim)}
+html:is([data-style=clay],[data-style=comic],[data-style=retro],[data-style=classic]) .desk .chair.active img{box-shadow:0 0 0 2px var(--seatBg),0 0 0 4px var(--rim),0 0 14px var(--rim)}
+html:is([data-style=clay],[data-style=comic],[data-style=retro],[data-style=classic]) .paper.illustratedFace:not(.back){
+ background:var(--art) var(--tile-x) var(--art-y)/1300% 1000% no-repeat;border:none;padding:0;overflow:hidden}
+html:is([data-style=clay],[data-style=comic],[data-style=retro],[data-style=classic]) .paper.illustratedFace>*{display:none}
+html:is([data-style=clay],[data-style=comic],[data-style=retro],[data-style=classic]) .paper.illustratedFace:after{content:none}
+html:is([data-style=clay],[data-style=comic],[data-style=retro],[data-style=classic]) [data-back=""]{--artBack:var(--art);--crown:0}
+html:is([data-style=clay],[data-style=comic],[data-style=retro],[data-style=classic]) [data-back^=back]{--artBack:none;--crown:1}
+html:is([data-style=clay],[data-style=comic],[data-style=retro],[data-style=classic]) .paper.back:before{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--artBack) 8.333333% 100%/1300% 1000% no-repeat}
+html:is([data-style=clay],[data-style=comic],[data-style=retro],[data-style=classic]) .paper.back svg{opacity:var(--crown,0)}
+.artRow0{--art-y:0.0000000%}
+.artRow1{--art-y:11.1111111%}
+.artRow2{--art-y:22.2222222%}
+.artRow3{--art-y:33.3333333%}
+.artRow4{--art-y:44.4444444%}
+.artRow5{--art-y:55.5555556%}
+.artRow6{--art-y:66.6666667%}
+.artRow7{--art-y:77.7777778%}
+.artRow8{--art-y:88.8888889%}
+.artRow9{--art-y:100.0000000%}
+
+/* Keep all relief inside the control's hit area. */
+html[data-style=clay] {
+ --mould: inset 1px 3px 4px #ffffff90,inset -2px -5px 6px #60240647,inset 0 0 0 1px #813d162b,0 2px 0 #682b175e,0 5px 6px #40150023;
+}
+html[data-style=clay] :is(.library button,.home dialog,.room button,.party button,.desk .controls button,.player,.desk .chair b,.sofa .setupOption,.dock button.chosen,dialog button,.home header button,.tableSetup button,.chips button,.bar button.gold,.board button.gold){
+ box-shadow:var(--mould);border-radius:19px
+}
+html[data-style=clay] :is(.tile,[data-action=shuffle],[data-action=recent]) {
+ border:2px solid #fff3da88;box-shadow:0 3px 0 #79381b70,0 6px 9px #50251033
+}
+html[data-style=clay] :is(.tile,[data-action=shuffle],[data-action=recent]):after{
+ content:'';pointer-events:none;position:absolute;inset:0;border-radius:inherit;
+ box-shadow:inset 1px 3px 5px #fff9,inset -2px -6px 8px #2c130966
+}
+html[data-style=clay] .desk :is(.fine,.felt):not([data-felt^=felt]):before{
+ border:5px solid #ed9952;border-top-color:#ffd892;border-left-color:#ffc278;
+ box-shadow:0 -2px 0 3px #fff0bd,0 0 0 6px #bd632f,0 5px 0 7px #78381c,0 11px 13px #130a0857,inset 1px 7px 9px #001914a8,inset 0 -3px 5px #ffefbf52;
+ background:radial-gradient(ellipse at 38% 30%,#34856a,#145648 60%,#093b34)
+}
+html[data-style=clay] .desk .chair img{box-shadow:0 2px 0 1px #723915,0 4px 5px #0005}
+html[data-style=clay] .paper.illustratedFace:not(.back),html[data-style=clay] .paper.back{
+ border-radius:calc(var(--w,52px)*.16);box-shadow:0 2px 0 #ae825e,0 4px 6px #170e0966
+}
+html[data-style=comic] :is(dialog button,.home header button,.tableSetup button,.chips button,.bar button.gold,.board button.gold){
+ border-radius:10px;box-shadow:0 0 0 2px #041529,2px 4px 0 #020816;font-weight:900
+}
+html[data-style=comic] :is(.home .tabs button,.desk .chair b,dialog button,.party button.primary,.desk .controls button,.home header button,.sofa .setupOption){
+ background-image:radial-gradient(#05152b38 1px,transparent 1.15px);background-size:5px 5px;background-position:bottom right
+}
+html[data-style=comic] .desk :is(.fine,.felt):not([data-felt^=felt]):before{
+ background:radial-gradient(ellipse,#0c7589 0%,transparent 62%),repeating-conic-gradient(#04142d29 0deg 1.3deg,transparent 1.5deg 10deg),radial-gradient(#021b3644 1.1px,transparent 1.3px) 0 0/8px 8px,radial-gradient(#178a9e,#087182 60%,#064961);
+ box-shadow:0 0 0 5px #ffcf17,0 0 0 8px #030d1a,3px 6px 0 8px #010817
+}
+html[data-style=comic] .paper.illustratedFace:not(.back),html[data-style=comic] .paper.back{box-shadow:1px 2px 0 1px #020b19}
+html[data-style=clay] :is(.home,.room,.party,dialog,.desk .controls) button:active:not(:disabled){
+ box-shadow:inset 0 3px 5px #51231066,inset 0 -2px 2px #fff6;translate:0 2px
+}
+html[data-style=comic] :is(.home,.room,.party,dialog,.desk .controls) button:active:not(:disabled){
+ box-shadow:0 0 0 2px #041529;translate:2px 3px
+}
+
+html[data-style=clay] .gridGame .board{background:linear-gradient(145deg,#26675a,#124a42);border-radius:26px;box-shadow:var(--mould)}
+html[data-style=clay] .board i.o,html[data-style=clay] .board i.x:before,html[data-style=clay] .board i.x:after{box-shadow:inset 1px 3px 3px #fff7,0 3px 0 #5325119c,0 6px 6px #18080060}
+html[data-style=clay] .board i.o{filter:drop-shadow(0 -2px 0 #fff8)}
+html[data-style=comic] .gridGame .board{border:3px solid #04132b;box-shadow:4px 5px #04132b;background:radial-gradient(#04132b55 1px,transparent 1.3px) 0 0/7px 7px,#0b5670}
+html[data-style=comic] .board i{filter:drop-shadow(-2px -2px #04132b) drop-shadow(3px 4px #04132b)}
+
+html[data-style=clay] :is(.boardSeats>div,.boardButtons button,.LUDO .turnline,.boardCanvas){box-shadow:var(--mould)}
+html[data-style=comic] :is(.boardSeats>div,.boardButtons button,.LUDO .turnline,.boardCanvas){box-shadow:0 0 0 2px #041529,2px 4px #020816}
+html:is([data-style=clay],[data-style=comic],[data-style=retro],[data-style=classic]) .desk .boardCanvas{border-radius:10px}
+html[data-style=clay] .desk .boardCanvas:after{
+ content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ box-shadow:inset 2px 4px 5px #fff7,inset -2px -5px 6px #50281566
+}
+
+/* Screen print and opal surfaces share the same controls and hit areas. */
+html:is([data-style=retro],[data-style=classic]) .feature[data-action=shuffle] img{object-position:center bottom}
+html[data-style=retro]{
+ --art:url(theme_retro.webp);--artBack:var(--art);--rim:#ffbd44;--seatBg:#472619;--deskBg:#37251d;
+ --letterpress:inset 0 -3px #177669,inset 0 -5px #e99422,inset 0 -7px #c24620,0 0 0 1.5px #422317,3px 4px #462514
+}
+html[data-style=classic]{
+ --art:url(theme_classic.webp);--artBack:var(--art);--rim:#decffc;--seatBg:#382358;--deskBg:#221c46;
+ --opal:inset 0 2px 2px #ffffffa6,inset 0 -4px 7px #6037bb33,0 0 0 1px #b397ea80,0 4px 10px #311b702b
+}
+html[data-style=classic] body:is(.home,:has(.sofa,.party,.LUDO)){
+ background-image:radial-gradient(ellipse at 8% 12%,#a9ccff60,transparent 36%),radial-gradient(ellipse at 88% 85%,#ffb3da50,transparent 44%)
+}
+html[data-style=retro] :is(.library button,.room button,.party button,.desk .controls button,.player,.desk .chair b,.sofa .setupOption,.dock button.chosen,dialog button,.home header button,.tableSetup button,.chips button,.boardButtons button,.boardSeats>div,.boardCanvas,.LUDO .turnline){
+ border-radius:9px;box-shadow:var(--letterpress)
+}
+html[data-style=retro] .desk .chair b{box-shadow:0 0 0 1.5px #ffd085,2px 3px #2c160e}
+html[data-style=classic] :is(.library button,.room button,.party button,.desk .controls button,.player,.desk .chair b,.sofa .setupOption,.dock button.chosen,dialog button,.home header button,.tableSetup button,.chips button,.boardButtons button,.boardSeats>div,.boardCanvas,.LUDO .turnline){
+ border-radius:20px;box-shadow:var(--opal)
+}
+html[data-style=classic] :is(.home .tabs button,.desk .chair b,dialog button,.party button.primary,.desk .controls button,.home header button,.sofa .setupOption){
+ background-image:radial-gradient(circle at 85% 21%,#fff9 1px,transparent 2px),radial-gradient(circle at 85% 25%,transparent 4px,#ffffff69 5px,transparent 6px),linear-gradient(#fff4,transparent 46%)
+}
+html[data-style=retro] .desk :is(.fine,.felt):not([data-felt^=felt]):before{
+ border:2px solid #ffebc1;box-shadow:0 0 0 3px #138579,0 0 0 6px #fbc154,0 0 0 10px #3c2116,3px 6px 0 10px #21150f;
+ background:repeating-conic-gradient(#ffca6c16 0deg 6deg,transparent 6deg 15deg),radial-gradient(#bd5626,#883719 55%,#602915)
+}
+html[data-style=classic] .desk :is(.fine,.felt):not([data-felt^=felt]):before{
+ border:2px solid #ccf2ff;box-shadow:0 0 0 3px #584593,0 0 0 7px #c3a9ff,0 0 0 9px #f6dcff,0 5px 24px #a071ee99,inset 0 0 24px #2111419c;
+ background:radial-gradient(circle at 24% 24%,#fff2 8px,#fff5 9px,transparent 10px),radial-gradient(circle at 78% 72%,#ffffff15 10px,#fff4 11px,transparent 12px),radial-gradient(circle at 70% 22%,#fff2 5px,#fff4 6px,transparent 7px),radial-gradient(circle at 25% 80%,#fff2 5px,#fff4 6px,transparent 7px),radial-gradient(#8760b9,#63439b 60%,#443374)
+}
+html[data-style=classic] .paper:is(.illustratedFace,.back){box-shadow:0 2px 5px #1e0f6799,0 0 0 1px #dfcfff}
+html[data-style=retro] .paper:is(.illustratedFace,.back){box-shadow:1px 2px #3c2116;border-radius:6px}
+html[data-style=retro] .gridGame .board{background:#71371e;box-shadow:var(--letterpress)}
+html[data-style=classic] .gridGame .board{background:linear-gradient(145deg,#8865bf,#3a245e);box-shadow:var(--opal)}
+html[data-style=retro] .board i{filter:drop-shadow(3px 3px #351609)}
+html[data-style=classic] .board i{filter:drop-shadow(0 -2px 1px #fff9) drop-shadow(0 3px 3px #281c75)}
+html[data-style=retro] :is(.home,.party,dialog,.desk .controls) button:active:not(:disabled){translate:2px 2px;box-shadow:0 0 0 2px #462514}
+html[data-style=classic] :is(.home,.party,dialog,.desk .controls) button:active:not(:disabled){box-shadow:inset 0 2px 5px #50269755;translate:0 1px}
+
 .lanRoom,.home dialog .lanRoom label,.lanPlayers{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
 .home dialog .lanRoom label{text-align:right;margin:0;gap:4px}
 .lanRoom input{width:100%;min-width:0}
@@ -811,3 +944,13 @@ html[data-tone=light] .home dialog[data-panel=identity]{background:#fffaf0}
 .lanRoom .lanCode,.lanRoom .lanWord{background:var(--tint);padding:16px;border-radius:16px;font-size:26px;text-align:center;overflow-wrap:anywhere}
 .lanRoom .lanCode{letter-spacing:.13em;user-select:all}
 .lanRoom #lan-code{direction:ltr;text-align:center;text-transform:uppercase}
+
+/* Keep the floating sound control and shared-table controls in the selected skin. */
+html[data-style=clay] #musicSwitch{background:#176957;box-shadow:var(--mould)}
+html[data-style=comic] #musicSwitch{background:#075093;box-shadow:0 0 0 2px #041529,2px 4px #020816;border-radius:10px}
+html[data-style=retro] #musicSwitch{background:#773518;box-shadow:var(--letterpress);border-radius:7px}
+html[data-style=classic] #musicSwitch{background:#472b75;box-shadow:var(--opal)}
+html[data-style=clay] .lanRoom :is(input,textarea,.lanWord,.lanCode,.lanPlayers>div){box-shadow:var(--mould);border-radius:19px}
+html[data-style=comic] .lanRoom :is(input,textarea,.lanWord,.lanCode,.lanPlayers>div){box-shadow:0 0 0 2px #041529,2px 4px #020816;border-radius:10px}
+html[data-style=retro] .lanRoom :is(input,textarea,.lanWord,.lanCode,.lanPlayers>div){box-shadow:var(--letterpress);border-radius:7px}
+html[data-style=classic] .lanRoom :is(input,textarea,.lanWord,.lanCode,.lanPlayers>div){box-shadow:var(--opal);border-radius:22px}

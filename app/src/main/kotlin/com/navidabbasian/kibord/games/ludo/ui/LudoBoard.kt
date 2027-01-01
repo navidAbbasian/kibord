@@ -1,5 +1,11 @@
 package com.navidabbasian.kibord.games.ludo.ui
 
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.dp
+import com.navidabbasian.kibord.core.ui.theme.KiStyleHolder
+import com.navidabbasian.kibord.core.ui.theme.KiStyle
+import com.navidabbasian.kibord.core.ui.theme.illustratedSurface
+import com.navidabbasian.kibord.core.ui.theme.pieceRelief
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -52,10 +58,10 @@ fun LudoColor.paint(): Color = when (this) {
     LudoColor.BLUE -> Color(0xFF4C8DF5)
 }
 
-private val BoardCream get() = boardColor(0xFFFFFDF6,0xFFFBF5E8,0xFFFFF9FF)
-private val BoardCreamDark get() = boardColor(0xFFF4EEDC,0xFFEFE5D0,0xFFEDE4FF)
-private val GridLine get() = boardColor(0xFF8EA9A4,0xFFB9AE98,0xFFAD9ACD)
-private val BoardFrame get() = boardColor(0xFF135553,0xFF5B4636,0xFF5A3F85)
+private val BoardCream get() = boardColor(0xFFFFFDF6,0xFFFBF5E8,0xFFFFF9FF,0xFFFFF7E7,0xFFFFF3D8)
+private val BoardCreamDark get() = boardColor(0xFFF4EEDC,0xFFEFE5D0,0xFFEDE4FF,0xFFF3D9BA,0xFFFFDA75)
+private val GridLine get() = boardColor(0xFF8EA9A4,0xFFB9AE98,0xFFAD9ACD,0xFFB38760,0xFF0B2B4D)
+private val BoardFrame get() = boardColor(0xFF135553,0xFF5B4636,0xFF5A3F85,0xFF086257,0xFF05152B)
 
 /** هندسه‌ی پیکسلی صفحه: هر خانه‌ی ۱۵×۱۵ چند پیکسل است */
 private class BoardPx(val size: Float) {
@@ -193,6 +199,7 @@ fun LudoBoard(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
+            .illustratedSurface(androidx.compose.foundation.shape.RoundedCornerShape(14.dp),3.dp)
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val ctx = tapCtx.value
@@ -344,6 +351,10 @@ private fun DrawScope.drawTrackAndColumns(px: BoardPx, game: LudoState) {
     val cellSize = Size(px.cell, px.cell)
     val stroke = Stroke(width = (px.cell * 0.045f).coerceAtLeast(1f))
     val inset = px.cell * 0.04f
+    val mould = if(KiStyleHolder.current == KiStyle.CLAY) Brush.verticalGradient(
+        0f to Color.White.copy(.65f), .22f to Color.Transparent, .66f to Color.Transparent,
+        1f to Color(0x665c3014), endY=px.cell
+    ) else null
     fun drawCell(cell: LudoCell, fill: Color) {
         val tl = px.topLeft(cell.row.toInt(), cell.col.toInt())
         drawRoundRect(
@@ -353,12 +364,21 @@ private fun DrawScope.drawTrackAndColumns(px: BoardPx, game: LudoState) {
             cornerRadius = CornerRadius(px.cell * 0.18f, px.cell * 0.18f),
         )
         drawRoundRect(
-            color = GridLine.copy(alpha = 0.55f),
+            color = when(KiStyleHolder.current) {
+                KiStyle.COMIC -> Color(0xff05152b)
+                KiStyle.RETRO -> Color(0xff723a20)
+                KiStyle.CLASSIC -> Color(0xffbeadff)
+                else -> GridLine.copy(alpha = 0.55f)
+            },
             topLeft = tl + Offset(inset, inset),
             size = Size(cellSize.width - inset * 2, cellSize.height - inset * 2),
             cornerRadius = CornerRadius(px.cell * 0.18f, px.cell * 0.18f),
             style = stroke,
         )
+        if(mould != null) translate(tl.x,tl.y) {
+            drawRoundRect(mould,Offset(inset,inset),Size(px.cell*.92f,px.cell*.92f),
+                CornerRadius(px.cell*.18f,px.cell*.18f))
+        }
     }
 
     LudoGeometry.track.forEachIndexed { index, cell ->
@@ -477,6 +497,7 @@ private fun DrawScope.drawToken(color: LudoColor, center: Offset, radius: Float,
         radius = radius * 0.22f,
         center = center + Offset(-radius * 0.32f, -radius * 0.36f),
     )
+    pieceRelief(center,radius,alpha)
 }
 
 /** پوف: حلقه‌ی گشادشونده، مهره‌ی کوچک‌شونده و چند ذره‌ی پخش‌شونده */

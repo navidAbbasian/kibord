@@ -21,7 +21,11 @@ import androidx.compose.ui.unit.dp
 enum class KiStyle(val key: String) {
     PATOGH("patogh"),
     RETRO("retro"),
-    CLASSIC("classic");
+    CLASSIC("classic"),
+    CLAY("clay"),
+    COMIC("comic");
+
+    val illustrated get() = this != PATOGH
 
     val skinned: Boolean get() = this != CLASSIC
 
@@ -34,7 +38,7 @@ enum class KiStyle(val key: String) {
 }
 
 /** زمینه‌ی تمام‌صفحه */
-enum class KiBackdrop { SOFT, SUNBURST, PLAIN }
+enum class KiBackdrop { SOFT, SUNBURST, PLAIN, HALFTONE, WARM }
 
 /**
  * توکن‌های ظاهری یک سبک که کامپوننت‌های مشترک از آن‌ها می‌خوانند — به‌جای
@@ -54,6 +58,8 @@ data class KiSkin(
 )
 
 fun skinOf(style: KiStyle): KiSkin = when (style) {
+    KiStyle.CLAY -> KiSkin(1.25f, 1.dp, 2.dp, 0f, KiBackdrop.WARM)
+    KiStyle.COMIC -> KiSkin(.68f, 2.dp, 3.dp, .45f, KiBackdrop.HALFTONE)
     KiStyle.CLASSIC -> KiSkin(1f, 0.dp, 0.dp, 1f, KiBackdrop.SOFT)
     KiStyle.RETRO -> KiSkin(0.7f, 3.dp, 4.dp, 0.4f, KiBackdrop.SUNBURST)
     KiStyle.PATOGH -> KiSkin(1f, 1.dp, 0.dp, 0f, KiBackdrop.PLAIN)
@@ -95,7 +101,8 @@ fun Modifier.kiOffset(x: Dp = 0.dp, y: Dp = 0.dp): Modifier =
  * پشتِ محتوا کشیده می‌شود. فضای چیدمان اشغال نمی‌کند (روی لبه‌ی والد می‌افتد).
  */
 fun Modifier.kiHardShadow(shape: Shape, color: Color, offset: Dp): Modifier =
-    if (offset <= 0.dp) this else this.drawBehind {
+    if (KiStyleHolder.current.illustrated) illustratedSurface(shape, offset)
+    else if (offset <= 0.dp) this else this.drawBehind {
         val outline = shape.createOutline(size, layoutDirection, this)
         val o = offset.toPx()
         translate(o, o) { fillOutline(outline, color) }
@@ -115,10 +122,18 @@ private fun DrawScope.fillOutline(outline: Outline, color: Color) {
 }
 
 /** Board dyes are independent of light/dark mode for legible pieces. */
-internal fun boardColor(patogh: Long, retro: Long, classic: Long): Color = Color(
+internal fun boardColor(patogh: Long, retro: Long, classic: Long, clay: Long, comic: Long): Color = Color(
     when (KiStyleHolder.current) {
+        KiStyle.CLAY -> clay
         KiStyle.PATOGH -> patogh
+        KiStyle.COMIC -> comic
         KiStyle.RETRO -> retro
         KiStyle.CLASSIC -> classic
     }
 )
+
+internal fun dieColor(base:Long, clay:Long, comic:Long) = when (base) {
+    0xFFF3E7C8,0xFFF3F0E7 -> boardColor(base,0xFFFFE3AB,0xFFE6D7FF,clay,comic)
+    0xFF3A2A1F,0xFF191919 -> boardColor(base,0xFF4C281A,0xFF402478,clay,comic)
+    else -> boardColor(base,base,base,clay,comic)
+}

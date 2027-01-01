@@ -6,8 +6,7 @@ import com.navidabbasian.kibord.games.esmfamilsorati.model.EfsTopic
 import com.navidabbasian.kibord.games.forehead.FhCategory
 import com.navidabbasian.kibord.games.gandegoo.model.GgCategory
 import com.navidabbasian.kibord.games.nofoozi.model.NfPair
-import com.navidabbasian.kibord.games.pantomime.model.PCategory
-import com.navidabbasian.kibord.games.proverb.ProverbCard
+import com.navidabbasian.kibord.games.sedasazi.table.model.PCategory
 import com.navidabbasian.kibord.games.spy.SpyLocation
 import com.navidabbasian.kibord.games.taboo.model.TabooCard
 import kotlinx.serialization.json.Json
@@ -50,14 +49,11 @@ class ContentAssetsTest {
         }
     }
 
-    @Test fun allTiersAndSplitCardsAreUsable() {
-        val proverbs = read<ProverbCard>("proverbs")
-        verify(proverbs.map { it.text }, 803)
-        assertTrue(proverbs.all { it.text.trim().split(Regex("\\s+")).size >= 3 })
+    @Test fun allTiersAreUsable() {
         val categories = read<GgCategory>("gandegoo")
         verify(categories.flatMap { it.questions }.map { it.text }, 3329)
         categories.forEach { cat -> assertEquals(setOf(20,40,60),cat.questions.map { it.points }.toSet()) }
-        for ((name,count) in listOf("pantomime" to 405, "sedasazi" to 180)) {
+        for ((name,count) in listOf("sedasazi" to 180)) {
             val deck = read<PCategory>(name)
             assertTrue(deck.single { it.id == "golden" }.goldenWords.isNotEmpty())
             verify(deck.flatMap {

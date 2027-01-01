@@ -39,14 +39,11 @@ object KiIcons {
     val Mask: ImageVector by lazy { line("Mask", "M6 11c12-4 24-4 36 0 0 18-6 30-18 30S6 29 6 11zM13 21a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M29 21a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M16 30q8 6 16 0") }
     val Pen: ImageVector by lazy { line("Pen", "M24 4l12 18-12 22-12-22zM24 22v22M21.5 22a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0") }
     val Sheet: ImageVector by lazy { line("Sheet", "M12 5h18l9 9v29H12zM30 5v9h9M18 24h14M18 31h14M18 38h8") }
-    val Mime: ImageVector by lazy { line("Mime", "M19 10a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M24 16v15M24 21l-11 6M24 21l11-9M24 31l-8 12M24 31l8 12") }
-    val MimeDuo: ImageVector by lazy { line("MimeDuo", "M10.5 12a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0M15 17v12M15 21l-8 5M15 21l8-4M15 29l-5 11M15 29l5 11M28.5 12a4.5 4.5 0 1 0 9.0 0a4.5 4.5 0 1 0 -9.0 0M33 17v12M33 21l-8-4M33 21l8 5M33 29l-5 11M33 29l5 11") }
     val Sound: ImageVector by lazy { line("Sound", "M6 19h8l11-9v28l-11-9H6zM32 18q5 6 0 12M37 13q9 11 0 22") }
     val Taboo: ImageVector by lazy { line("Taboo", "M7 24a17 17 0 1 0 34 0a17 17 0 1 0 -34 0M12 36L36 12") }
     val Spy: ImageVector by lazy { line("Spy", "M8 20a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M29 29l13 13") }
     val Forehead: ImageVector by lazy { line("Forehead", "M13 5h22a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-22a3 3 0 0 1 -3 -3v-10a3 3 0 0 1 3 -3zM14 32a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M20 31v0M28 31v0M20 37q4 3 8 0") }
     val Key: ImageVector by lazy { line("Key", "M7 24a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M23 24h21M38 24v8M31 24v6") }
-    val Proverb: ImageVector by lazy { line("Proverb", "M10 6h28v31l-4 4-4-4-4 4-4-4-4 4-4-4-4 4zM16 15h16M16 22h16M16 29h8") }
     val Hat: ImageVector by lazy { line("Hat", "M6 22h36M12 22l3-12h18l3 12M10 34a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M26 34a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M22 34h4") }
     val Moon: ImageVector by lazy { line("Moon", "M30 6a18 18 0 1 0 12 30A15 15 0 0 1 30 6z") }
     val Who: ImageVector by lazy { line("Who", "M17 18c0-6 4-9 8-9s8 3 8 8c0 6-8 7-8 14M23.8 40a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0") }
@@ -112,14 +109,11 @@ object KiIcons {
         "gandegoo" -> Mask
         "esm_famil" -> Pen
         "esm_famil_sorati" -> Sheet
-        "pantomime_classic" -> Mime
-        "pantomime_rival" -> MimeDuo
         "sedasazi" -> Sound
         "taboo" -> Taboo
         "spy" -> Spy
         "forehead" -> Forehead
         "esm_ramz" -> Key
-        "proverb" -> Proverb
         "nofoozi" -> Hat
         "mafia" -> Moon
         "who_am_i" -> Who

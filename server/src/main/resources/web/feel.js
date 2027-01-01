@@ -14,6 +14,9 @@ addEventListener('visibilitychange',()=>{previousFrame=0})
 addEventListener('error',()=>diagnostics.errors++)
 addEventListener('unhandledrejection',()=>diagnostics.errors++)
 const system=matchMedia('(prefers-color-scheme:dark)')
+export function bannerPrefix(){
+  return ['comic','clay','classic','retro'].includes(pref.style)?'banner_'+pref.style+'_':'banner_'
+}
 function paint(){
   if(pref.metrics&&!frameId)frameId=requestAnimationFrame(sample)
   if(!pref.metrics&&frameId){cancelAnimationFrame(frameId);frameId=0;previousFrame=0}
@@ -24,6 +27,10 @@ function paint(){
   html.dataset.fastLift=pref.fastLift?'1':'0'
   html.dataset.byRank=pref.byRank?'1':'0'
   html.dataset.style=pref.style
+  document.querySelectorAll('img[src*="/play/banner_"]').forEach(img=>{
+    const base=img.getAttribute('src').replace(/banner_(clay_|comic_|retro_|classic_)?/,'banner_')
+    img.src=base.replace('banner_',bannerPrefix())
+  })
   html.dataset.tone=pref.mode==='system'?system.matches?'dark':'light':pref.mode
 }
 paint()
@@ -75,7 +82,7 @@ document.addEventListener('click',e=>{
 export function preferences(modal,btn){
   function show(){
     const choices=(k,title,options)=>'<h3>'+title+'</h3><div class="chips">'+Object.entries(options).map(([v,t])=>'<button data-option="'+k+'" value="'+v+'" class="'+(pref[k]===v?'chosen':'')+'">'+t+'</button>').join('')+'</div>'
-    modal('تنظیمات',choices('style','ظاهر بازی',{patogh:'پاتوق',classic:'کلاسیک',retro:'رترو'})+
+    modal('تنظیمات',choices('style','ظاهر بازی',{patogh:'پاتوق',classic:'کلاسیک',retro:'رترو',clay:'خمیری',comic:'کمیک'})+
       choices('mode','روشنایی',{system:'سیستم',light:'روشن',dark:'تیره'})+
       Object.entries({sound:'افکت‌ها',music:'موسیقی',vibrate:'لرزش',lightDesk:'طرح سبک میز کارت',reduceMotion:'حرکت کمتر کارت‌ها',metrics:'سنجش محلی فریم',compactHand:'کارت‌های کوچک‌تر',fastLift:'انتخاب سریع‌تر کارت',byRank:'مرتب‌سازی ورق بر اساس ارزش'}).map(([k,t])=>'<button data-option="'+k+'">'+t+' · '+(pref[k]?'روشن':'خاموش')+'</button>').join('')+
       '<p>این اجرا • '+diagnostics.errors+' خطا'+(pref.metrics?' • '+diagnostics.slow+' فاصلهٔ بالای ۳۲ میلی‌ثانیه از '+diagnostics.frames:'')+'</p>'+

@@ -25,8 +25,6 @@ enum class MusicTrack {
     DOR,
     /** گنده‌گو — حین بازی */
     GANDEGOO,
-    /** پانتومیم کلاسیک و رقابتی — حین بازی */
-    PANTOMIME,
     /** اسم فامیل — حین بازی */
     ESM_FAMIL
 }
@@ -208,12 +206,11 @@ class SoundManager(context: Context) {
         val resId = when (track) {
             MusicTrack.HUB -> R.raw.kalamz_music_menu
             MusicTrack.KALAMZ_ROUND_1 -> R.raw.kalamz_music_round1
-            MusicTrack.KALAMZ_ROUND_2 -> R.raw.kalamz_music_round2
-            MusicTrack.KALAMZ_ROUND_3 -> R.raw.kalamz_music_round3
+            MusicTrack.KALAMZ_ROUND_2 -> R.raw.kalamz_music_round1
+            MusicTrack.KALAMZ_ROUND_3 -> R.raw.kalamz_music_round1
             MusicTrack.DOR -> R.raw.dor_background_music
             MusicTrack.GANDEGOO -> R.raw.kalamz_music_round1
-            MusicTrack.PANTOMIME -> R.raw.kalamz_music_round3
-            MusicTrack.ESM_FAMIL -> R.raw.kalamz_music_round2
+            MusicTrack.ESM_FAMIL -> R.raw.kalamz_music_round1
         }
         try {
             mediaPlayer?.release()

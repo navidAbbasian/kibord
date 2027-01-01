@@ -26,8 +26,8 @@ android {
         applicationId = "com.navidabbasian.kibord"
         minSdk = 21
         targetSdk = 36
-        versionCode = 54
-        versionName = "1.7.9"
+        versionCode = gradle.extensions.extraProperties["kibordCode"] as Int
+        versionName = gradle.extensions.extraProperties["kibordName"] as String
 
         vectorDrawables {
             useSupportLibrary = true

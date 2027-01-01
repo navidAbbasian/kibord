@@ -52,6 +52,10 @@ import java.security.SecureRandom
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 
+internal val releaseInfo = java.util.Properties().apply {
+    checkNotNull(Deps::class.java.getResourceAsStream("/kibord-release.properties")).use { load(it) }
+}
+
 /** وابستگی‌های سرور — در تست‌ها نسخه‌ی درون‌حافظه تزریق می‌شود. */
 class Deps(
     val config: ServerConfig,
@@ -149,9 +153,6 @@ fun Application.module(deps: Deps) {
     }
     monitor.subscribe(ApplicationStopping) { timer.cancel(); deps.arena?.shutdown() }
 
-    val releaseInfo = java.util.Properties().apply {
-        checkNotNull(Deps::class.java.getResourceAsStream("/kibord-release.properties")).use { load(it) }
-    }
     routing {
         webApp(deps)
         webSocket("/ws/lan-bridge") {

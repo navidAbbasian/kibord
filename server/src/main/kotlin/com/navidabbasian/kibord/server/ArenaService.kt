@@ -207,8 +207,8 @@ class ArenaService internal constructor(
 
     private val log = LoggerFactory.getLogger(ArenaService::class.java)
     private val online = mutableMapOf<UUID,Client>()
-    private val latestBuild=System.getenv("KIBORD_ANDROID_BUILD")?.toIntOrNull() ?: 49
-    private val notes=(System.getenv("KIBORD_RELEASE_NOTES") ?: "بهبود حرکت ورق‌ها و نمایش طرح‌های شخصی میز و کارت").take(400)
+    private val latestBuild=System.getenv("KIBORD_ANDROID_BUILD")?.toIntOrNull() ?: releaseInfo.getProperty("code").toInt()
+    private val notes=(System.getenv("KIBORD_RELEASE_NOTES") ?: "نسخهٔ ${releaseInfo.getProperty("name")} آمادهٔ دریافت است").take(400)
     private val waits=mutableMapOf<String,ArrayDeque<Int>>()
     private fun Ticket.bucket()="$game/$variant/$size/$goal/$ranked"
     private fun Ticket.typicalWait()=if(room.isNotEmpty()) null else waits[bucket()]?.takeIf { it.size>=3 }?.let { it.sorted()[it.size/2] }

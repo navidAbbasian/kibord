@@ -40,9 +40,11 @@ dependencies {
     testImplementation(libs.ktor.client.websockets)
 }
 
-val androidBuild = rootProject.file("app/build.gradle.kts")
+val releaseName = gradle.extensions.extraProperties["kibordName"] as String
+val releaseCode = gradle.extensions.extraProperties["kibordCode"] as Int
 tasks.processResources {
-    inputs.file(androidBuild)
+    inputs.property("releaseName", releaseName)
+    inputs.property("releaseCode", releaseCode)
     // Stamp the packaged worker from the entire assembled web tree, including Android assets.
     doLast {
         val root = destinationDir.resolve("web")
@@ -54,9 +56,8 @@ tasks.processResources {
         val normalized = template.replace(declaration, "const version='kibord-shell-0'")
         worker.writeText(normalized)
         // Embed the loaded release in the module itself, even when served offline.
-        val android = androidBuild.readText()
-        val name = Regex("""(?m)^\s*versionName\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)" """.trimEnd()).find(android)!!.groupValues[1]
-        val code = Regex("""(?m)^\s*versionCode\s*=\s*(\d+)""").find(android)!!.groupValues[1]
+        val name = releaseName
+        val code = releaseCode.toString()
         val entry = root.resolve("app.js")
         val marker = Regex("const webRelease='[0-9.]+', androidCode='[0-9]+', webBuild='[a-f0-9]+'")
         val js = entry.readText()

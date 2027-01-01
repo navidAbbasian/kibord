@@ -34,7 +34,7 @@ html[data-tone] .home dialog[data-panel=setup] h2{color:inherit;position:relativ
 .home dialog[data-panel=setup]:has(.variantPicker) h2{display:block;position:absolute;inset:env(safe-area-inset-top) 18px auto;font-size:0}
 .home dialog[data-panel=setup]:has(.variantPicker) h2 .plain{display:none}
 .home dialog[data-panel=setup]:has(.variantPicker) h2 .setupHelp{visibility:visible}
-html[data-tone] body.home dialog[data-panel=lan]:has(.lanRoom){margin:auto auto 0;border-radius:28px 28px 0 0;background:#233947;color:#fff7e6}
+html[data-tone] body.home dialog[data-panel=lan]:has(.lanRoom){color:#fff7e6}
 html[data-tone] body.home dialog[data-panel=lan] h2{color:inherit;font-size:19px}
 html[data-tone] body.home dialog[data-panel=lan] .lanRoom input{background:#233947;color:#fff;border:1px solid #59707c}
 html[data-tone] body.home dialog[data-panel=lan] .gold{background:#ffae7a;color:#302016}
@@ -238,13 +238,13 @@ html[data-tone] .home dialog .tableSetup[data-cover=BACKGAMMON] :is(button.chose
 .home .tableEntry b{margin-inline-start:auto;font-size:23px}
 .home dialog[data-panel=tables] h3{text-align:right}
 
-html[data-tone] body.home dialog[open][data-panel=lan]:has(#lan-code,[data-action=lan-offline]){
- width:min(100%,520px);max-width:100%;height:100dvh;max-height:100dvh;margin:0 auto;border-radius:0;border:0;padding:calc(16px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));background:#142530
+html[data-tone] body.home dialog[open][data-panel=lan]:has(.lanRoom){
+ width:min(100%,520px);max-width:100%;height:fit-content;max-height:100dvh;bottom:auto;margin:0 auto;border-radius:0;border:0;padding:calc(16px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));background:#233947
 }
-dialog[data-panel=lan]:has(#lan-code,[data-action=lan-offline])::before{display:none}
-html[data-tone] body.home dialog[data-panel=lan]:has(#lan-code,[data-action=lan-offline]) h2{display:flex;justify-content:space-between;align-items:center;margin:0}
-html[data-tone] body.home dialog[open][data-panel=lan] h2 [data-action=close]{font-size:15px;background:transparent}
-.home dialog[data-panel=lan]:has(#lan-code,[data-action=lan-offline]) .lanRoom{gap:14px}
+dialog[data-panel=lan]:has(.lanRoom)::before{display:block;margin:0 auto 6px}
+html[data-tone] body.home dialog[data-panel=lan]:has(.lanRoom) h2{display:flex;justify-content:space-between;align-items:center;margin:0}
+html[data-tone] body.home dialog[open][data-panel=lan] h2 :is([data-action=close],[data-action=lan-exit]){font-size:15px;background:transparent;border:0;width:auto;padding-inline:8px}
+.home dialog[data-panel=lan]:has(.lanRoom) .lanRoom{gap:14px}
 .home dialog[data-panel=lan] .lanRoom label input{min-height:56px;border-radius:17px}
 .home .access:has(#avail){margin-top:0}
 .home .access #avail{min-height:20px;display:block}
@@ -402,3 +402,81 @@ body:has(.doozFinish){background:var(--baseUi,#fff9ee)}
 .room .roomBody:has(.finalMap[data-winner="1"]) h2{color:#dc921c}
 .room .roomBody:has(.finalMap[data-winner="0"]) h2,.room .roomBody:has(.spyPlace) h2{color:#cb3024}
 .room .roomBody:has(.finalMap) h2+p:first-of-type:not(:last-of-type){color:#c43035;font-weight:bold}
+
+
+html[data-tone] body.home dialog[open][data-panel=lan]:has(.lanRoom)::backdrop{background:#142530}
+html[data-tone] body.home dialog[open][data-panel=lan]:has(.lanRoom) h2{padding-block:8px;line-height:1.55}
+html[data-tone] body.home dialog[open][data-panel=lan] .lanRoom{gap:10px}
+html[data-tone] body.home dialog[open][data-panel=lan] .lanRoom p{margin-block:4px}
+html[data-tone] body.home dialog[open][data-panel=lan] .lanRoom button{min-height:48px}
+
+/* The local results use the app surface, independent of the felt on the table. */
+.roomBody .clockResult,.roomBody:has(.finalCup) .standings{
+ background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:12px;width:100%
+}
+.roomBody .clockResult p{margin:4px}
+.room .roomBody:has(.finalCup) .standings>div{background:transparent;color:inherit;border:0;box-shadow:none;padding:7px;min-height:44px}
+.room .roomBody:has(.finalCup) .standings .champion b{color:#bf6100}
+.room.room-taboo .standings{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:0;border:0;background:none}
+.room.room-taboo .roomBody .standings>div{display:flex;flex-direction:column-reverse;gap:6px;align-items:center;width:auto}
+.room-taboo .standings strong{display:grid;place-items:center;min-width:52px;min-height:52px;border-radius:14px;background:#d1431c;color:white;font-size:19px}
+.room-taboo .standings [data-team="1"] strong{background:#ffbb40;color:#332319}
+.room-taboo .standings [data-team="2"] strong{background:#3279ad}
+.room.room-kalamz .roomBody:has(.finalCup) .standings{border:0;padding:0;background:none}
+.room.room-kalamz .roomBody .standings>div{display:grid;grid-template-columns:1fr auto;text-align:start;padding:14px;border:1px solid var(--line);border-radius:22px;margin:6px auto;background:var(--surface)}
+.room.room-kalamz .roomBody .standings>div.champion{border-color:#f8bc54;background:#ffc75a20}
+.room-kalamz .standings small{grid-column:1/-1;font-weight:400}
+.room-kalamz .standings strong{font-size:24px}
+.room-kalamz .roomBody:has(.finalCup) h2{color:inherit}
+.room-kalamz .finalCup{font-size:48px}
+.desk.practice:has(.podium){background:var(--sheet);color:var(--uiInk);min-height:100dvh;display:flex;flex-direction:column}
+.desk.practice .resultPanel.podium{margin:auto;padding:28px 20px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.desk.practice .podium>p{margin:0;white-space:pre-line}
+.desk.practice .podium h2{margin:7px 0;background:#bd411e;color:#fff}
+.desk.practice .podium .finalRanks{width:100%;margin:12px auto}
+.desk.practice .podium .finalRanks>div{color:inherit}
+.desk.practice .podium .finalRanks>div.champion{color:var(--primaryUi)}
+.desk.practice .podium .finalRanks .matchStats{display:flex;gap:10px;font-size:13px;flex-wrap:wrap;justify-content:center}
+.desk.practice .podium button{color:inherit;background:transparent;border:1px solid currentColor;margin:0;min-height:52px}
+.desk.practice .podium button.gold{background:#bc411b;color:white;border:0}
+.desk.practice:has(.traditionalEnd){align-items:start}
+.desk.practice .traditionalEnd{margin:0 auto;padding:10px 16px}
+.desk.practice .traditionalEnd header{display:flex;align-items:center;justify-content:space-between}
+.desk.practice .traditionalEnd button{display:block;width:auto;padding-inline:20px;margin:6px auto;background:none;color:#ffb798;border:0;box-shadow:none}
+.desk.practice .traditionalEnd header button{margin:0}
+.desk.practice .traditionalEnd button.gold{background:#ffb798;color:#362117;border-radius:28px}
+.desk.practice .traditionalEnd p{margin:4px auto}
+.desk.practice:has(.khajEnd){position:relative;isolation:isolate}
+.desk.practice .resultPanel.khajEnd{position:absolute;inset:0;margin:auto;height:fit-content;background:#233947;color:#fff8ee;box-shadow:0 0 0 120vmax #0009;z-index:5;text-align:start}
+.desk.practice .khajEnd table{width:100%;border:1px solid #536571;border-radius:20px;text-align:center;padding:10px;color:#fff7e6}
+.desk.practice .khajEnd th{font-weight:500}
+.desk.practice .khajEnd td,.desk.practice .khajEnd th{padding:4px}
+.desk.practice .khajEnd tbody tr:last-child>*{border-top:1px solid #536571;color:#ffda8b;font-size:20px;font-weight:bold}
+.desk.practice .khajEnd button{display:inline-flex;width:auto;background:none;color:#ffb798;box-shadow:none;border:0}
+
+.room .roomBody:has(.finalCup) :is(.standings,.roleRecap){width:100%}
+.room:not(.room-taboo,.room-kalamz) .roomBody:has(.finalCup) .standings>div{flex-direction:row-reverse}
+.room.room-taboo .roomBody .standings{flex-direction:row-reverse}
+.room:not(.room-kalamz,.room-MAFIA,.room-SPY,.room-esm_ramz) .roomBody:has(.finalCup) h2{color:#bc650b}
+.room .roleRecap{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px}
+.room .roleRecap p{text-align:left}
+.room .roleRecap>div{display:flex;flex-direction:row-reverse;justify-content:space-between;gap:14px;padding-block:6px;overflow-wrap:anywhere}
+.room.room-MAFIA .roomBody:has(.roleRecap){justify-content:start;padding-top:12px}
+.room.room-MAFIA .roomBody:has(.roleRecap) h2{color:#c32b40}
+.room .roomBody:has(.finalCup) button.primary{background:#bd401e;color:#fff}
+.room .roomBody:has(.finalCup) button{width:100%;min-height:50px}
+.room.room-kalamz .roomBody:has(.finalCup){justify-content:start}
+.room.room-kalamz .standings+button{margin-top:auto}
+.desk.practice .resultPanel.podium{justify-content:safe center;min-height:100dvh;color:var(--uiInk);background:var(--sheet)}
+.desk.practice .resultPanel.podium p{color:var(--softUi)}
+.desk.practice:is(.UNO,.SHELEM,.HOKM,.LUDO) .resultPanel.podium{justify-content:start;padding-top:30px}
+.desk.practice .podium .finalRanks{border:1px solid var(--line);background:var(--baseUi);border-radius:20px}
+.desk.practice .podium .finalRanks>div:not(.matchStats){flex-direction:row-reverse}
+.desk.practice.SHELEM .podium .finalRanks>div:not(.matchStats){flex-direction:row;padding:8px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.desk.practice.SHELEM .podium .finalRanks>div.champion{background:#159a8628;border-color:#159a86}
+.desk.practice.LUDO .podium h2{background:#ffbb35;color:#332512;transform:none}
+.desk.practice .resultPanel.podium button:not(.gold){background:transparent;color:var(--uiInk);border:1px solid var(--line)}
+.desk.practice:has(.khajEnd) .felt{pointer-events:none;width:100%;margin:auto}
+.desk.practice .resultPanel.khajEnd h2{margin:0 0 18px;font-size:23px}
+html[data-tone=dark] .room .roleRecap+h2,html[data-tone=dark] .room .roomBody:has(.roleRecap) h2{color:#ffa396}
+html[data-tone=dark] .room .roomBody .standings .champion b{color:#ffcb6e}

@@ -73,7 +73,7 @@ if(!valid(invite)) invite=''
 let user, state={}, socket, ready=false, stopped=false, reconnect, generation=0, attempt=0, afterLogin='', goal=1, mode, local, pending, toastTimer
 const processId=crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=> (crypto.getRandomValues(new Uint8Array(1))[0]%16).toString(16))
 function notify(text){
-  const area=dialog.open?dialog.querySelector('small[role=alert]'):toast
+  const area=dialog.open?dialog.querySelector('small[role=alert],.nearNotice')||toast:toast
   area.textContent=text
   if(area===toast){clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.textContent='',4200)}
 }
@@ -102,7 +102,7 @@ function modal(title,content){
     back.textContent='→'
     dialog.querySelector('h2').prepend(back)
   }
-  if(dialog.querySelector('#lan-code,[data-action=lan-offline]')){
+  if(dialog.querySelector('.lanRoom')){
     const back=dialog.querySelector('[data-action=close]')
     back.textContent='برگشت'
     dialog.querySelector('h2').append(back)
@@ -587,8 +587,15 @@ function draw(){
     (m||state.queue?'':btn('account',(user?avatar(state.wallet?.rare||user.avatar):icon('account'))+(user?'<i class="presence '+(ready?'live':'')+'" aria-label="'+(ready?'آنلاین':'در انتظار اتصال')+'"></i>':'')+'<span class="name">'+esc(user?(state.wallet?.wearing||'')+user.displayName:'ورود و ثبت‌نام')+'</span>'))+'</header>'
   if(m && (!local||m.offline) && m.game!=='DOOZ'){
     main.dataset.key=''
+    const previousFelt=m.offline&&m.result&&m.scene?.khaj?main.querySelector('.KHAJ .felt'):null
     cards.render(main,m,title(m),m.offline||ready,!m.offline&&!!pending)
     decorateDesk(main,m,title(m),{btn,fa,avatar,esc})
+    const khajEnd=main.querySelector('.khajEnd')
+    if(previousFelt&&khajEnd&&!previousFelt.isConnected){
+      previousFelt.inert=true
+      previousFelt.setAttribute('aria-hidden','true')
+      khajEnd.before(previousFelt)
+    }
     return
   }
   cards.reset()
@@ -1098,6 +1105,8 @@ dialog.addEventListener('cancel',event=>{
   if(dialog.dataset.panel==='modes'){event.preventDefault();dismissSheet()}
 })
 dialog.addEventListener('submit',e=>{
+  // The nearby desk owns its answer form. It must not reach account submission.
+  if(e.defaultPrevented||dialog.classList.contains('lanTable'))return
   e.preventDefault()
   const kind=e.target.dataset.kind,data=Object.fromEntries(new FormData(e.target))
   if(kind==='group'){group=+data.count;away=data.where==='away';tab=away?'online':'offline';dialog.close();return draw()}

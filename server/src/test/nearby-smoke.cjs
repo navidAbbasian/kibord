@@ -57,6 +57,14 @@ async function link(host,p){
      else await link(pages[0],p)
    }
    const all=pages.slice(0,n),[host,guest]=all
+   for(const [index,p] of all.entries()){
+     if(String(index)===android)continue
+     const panel=p.locator('dialog[open] .lanRoom')
+     await panel.waitFor()
+     await p.waitForTimeout(350)
+     assert.ok((await panel.boundingBox()).y<160,'nearby room should open at the top')
+     assert.equal(await p.locator('dialog h2 [data-action=lan-exit]').count(),1)
+   }
    if(game==='UNO')await host.selectOption('#lan-variant','SPARK')
    await lan(host,'start')
    if(game==='who_am_i'){
@@ -72,6 +80,22 @@ async function link(host,p){
      for(const p of all)await p.getByText(/برنده شد/).first().waitFor()
    }else{
      for(const p of all)await p.locator('.lanTable .desk').waitFor()
+     if(game==='NAMES'){
+       for(const p of all){
+         await p.locator('.answers input').first().fill('آزمایش')
+         await p.locator('.answers button').click()
+       }
+       for(const p of all)await p.locator('.lanTable .recap').waitFor()
+     }
+     if(game==='MAFIA'){
+       for(const p of all){
+         const role=p.locator('.secretSeat')
+         assert.equal(await role.locator('strong').isVisible(),false)
+         await role.locator('summary').click()
+         assert.ok(await role.locator('strong').isVisible())
+         await role.locator('summary').click()
+       }
+     }
      if(game==='UNO')for(const p of all){
        await p.waitForTimeout(500)
        assert.ok(await p.locator('.rack').evaluate(el=>el.clientHeight>45),'hand clipped')

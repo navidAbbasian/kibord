@@ -214,22 +214,42 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     }
     sound('kalamz_game_over.wav',100)
   }
-  function end(winners=null,detail=''){
+  function end(winners=null,detail='',summary={}){
     const best=winners??range(names.length).filter(i=>scores[i]===Math.max(...scores))
-    const verdict=best.length===names.length?'مساوی شد!':best.map(i=>names[i]).join(' و ')+' برد!'
+    const verdict=id==='MAFIA'?detail:best.length===names.length?'مساوی شد!':best.map(i=>names[i]).join(' و ')+' برد!'
     complete(verdict)
     const timed=['dor','esm_famil_sorati'].includes(id)
-    const ranking=range(names.length).sort((a,b)=>Number(best.includes(b))-Number(best.includes(a))||
-      (id==='esm_ramz'?scores[a]-scores[b]:scores[b]-scores[a]))
-    const display=i=>timed?Math.floor(scores[i]/60)+':'+String(Math.floor(scores[i]%60)).padStart(2,'0'):Math.ceil(scores[i])
+    const ranking=range(names.length).sort((a,b)=>Number(best.includes(b))-Number(best.includes(a))||scores[b]-scores[a])
     const winnerNames=best.map(i=>names[i]).join(' و ')
-    const heading=id==='MAFIA'?detail.split(' · ')[0]:best.length>1?'مساوی! '+winnerNames:winnerNames||'هیچ‌کس!'
+    const heading=id==='MAFIA'?detail:best.length>1?'مساوی! '+winnerNames:winnerNames||'هیچ‌کس!'
     const icon=id==='MAFIA'&&heading.startsWith('مافیا')?'😈':'🏆'
-    page(()=>'<div class="finalCup">'+icon+'</div>'+note('کی برد؟')+title(heading)+
-      (detail?note(detail):'')+(timed&&best.length?note('زمان باقی‌مانده '+fa(display(best[0]))):'')+
-      '<div class="standings">'+ranking.map((i,n)=>'<div><b>'+(best.includes(i)?'🥇 ':fa(n+1)+' · ')+name(i)+'</b><strong>'+
-        (['MAFIA','SPY'].includes(id)?(best.includes(i)?'برنده':'بازنده'):fa(display(i)))+'</strong></div>').join('')+'</div>'+
-      button('پز بده!',()=>shareWin(config.title,verdict,notify))+go('دوباره بازی کنیم!',setup)+button('بازگشت به خانه',exit),true)
+    const kal=id==='kalamz'
+    function resultRows(){
+      if(timed&&best.length){
+        const i=best[0],secs=Math.max(0,Math.floor(scores[i]))
+        const time=fa(Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0'))
+        return '<section class="clockResult">'+(id==='dor'?
+          note('زمان باقی‌مانده: '+time)+note('کلمات درست: '+fa(summary.correct?.[i]??0)):
+          note('با ⏱️ '+time+' ذخیره برنده شد!')+(summary.topic?note('موضوع بازی: '+summary.topic):''))+'</section>'
+      }
+      if(id==='MAFIA'&&summary.roles){
+        return '<section class="roleRecap">'+note('نقش‌ها و سرنوشت')+
+          summary.roles.map((role,i)=>'<div><b>'+(summary.alive.includes(i)?'':'💀 ')+name(i)+'</b><strong>'+esc(role)+'</strong></div>').join('')+'</section>'
+      }
+      const order=['taboo','sedasazi'].includes(id)?range(names.length):ranking
+      return '<div class="standings">'+order.map((i,n)=>{
+        const won=best.includes(i)
+        const label=id==='MAFIA'?(won?'برنده':'بازنده'):fa(Math.ceil(scores[i]))
+        const extra=kal?(summary.rounds||[]).map((round,k)=>'راند '+fa(k+1)+' · '+fa(round[i])).join('  |  '):''
+        return '<div class="'+(won?'champion':'')+'" data-team="'+i+'"><b>'+
+          (['taboo','sedasazi'].includes(id)?'':won?'🏅 ':kal?fa(n+1)+' · ':'')+name(i)+'</b><strong>'+label+'</strong>'+
+          (extra?'<small>'+extra+'</small>':'')+'</div>'
+      }).join('')+'</div>'
+    }
+    page(()=>'<div class="finalCup">'+icon+'</div>'+
+      (kal?title('نتایج نهایی')+note('برنده: '+winnerNames+' 🏆'):(id==='MAFIA'?'':note('کی برد؟'))+title(heading))+
+      (detail&&id!=='MAFIA'?note(detail):'')+resultRows()+button('پز بده!',()=>shareWin(config.title,verdict,notify))+
+      go(kal?'بازی دوباره':'دوباره بازی کنیم!',setup)+button('بازگشت به خانه',exit),true)
   }
   const defaultName=i=>id==='esm_ramz'?['تیم قرمز','تیم آبی'][i]:(id==='SPY'?'بازیکن':unit)+' '+fa(i+1)
   function setup(){
@@ -490,6 +510,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
   function timed(words){
     const kal=id==='kalamz',head=id==='forehead'
     let cards=[],pool=[],history=[],gain,draw,slot=0,correct=0,fouls=0,skips=0
+    const roundScores=range(3).map(()=>names.map(()=>0))
     const stages=['توضیح بده','فقط یک کلمه','پانتومیم']
     function collect(i){
       if(i===names.length*2){pool=mix(cards);return ready()}
@@ -551,10 +572,11 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
         go('ثبت امتیاز',()=>{
           scores[turn]+=gain
           if(!kal)return next(ready)
+          roundScores[round-1][turn]+=gain
           turn=(turn+1)%names.length
           if(!turn)slot=1-slot
           if(!pool.length){round++;pool=mix(cards)}
-          if(round>3)return end()
+          if(round>3)return end(null,'',{rounds:roundScores})
           ready()
         }))
     }
@@ -571,6 +593,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
     const draw=bag(rapid?letters:source[category].words.map(w=>w.text))
     const clockLabel=n=>fa(Math.floor(Math.ceil(n)/60)+':'+String(Math.ceil(n)%60).padStart(2,'0'))
     let word=draw(),bombLeft=full,last=0,cool=0,slot=0,angle=0
+    const correct=names.map(()=>0)
     const seats=rapid?names:members
     scores=names.map(()=>bank)
     function advance(){
@@ -587,7 +610,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       stop()
       scores[turn]=0
       const out=turn,alive=range(names.length).filter(i=>scores[i]>0)
-      if(alive.length===1)return end(alive)
+      if(alive.length===1)return end(alive,'',{correct,topic:source[category]?.name})
       advance();changed();bombLeft=full
       page(()=>title(names[out]+' حذف شد')+go('ادامه',play))
     }
@@ -608,7 +631,7 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       angle=target
       page(()=>'<div class="fuse">'+timer+'</div>'+(rapid?note(source[category].name):'')+
         '<div class="ring">'+button('<small>'+esc(seats[index])+'</small><b>'+esc(rapid?word[0]:word)+'</b><small>حدس زد؟ لمس کن!</small>',()=>{
-          advance();changed();render()
+          correct[turn]++;advance();changed();render()
         },'orb')+seats.map((person,i)=>'<div class="around team'+i%names.length+(i===index?' now':'')+(scores[i%names.length]?'':' out')+'"><i></i><span>'+esc(person)+'</span></div>').join('')+'</div>'+
         button(rapid?'پاس (−۱ ثانیه)':'رد کردن',()=>{
           if(cool>0)return
@@ -948,7 +971,10 @@ export async function gather({resume,saveInfo,main,config,esc,fa,notify,exit,def
       if(!left||left*2>=alive.length){
         const winners=range(names.length).filter(j=>hidden.includes(j)===!!left)
         winners.forEach(j=>scores[j]++)
-        return end(winners,msg+' · مافیا '+hidden.map(j=>names[j]).join(' و '))
+        return end(winners,left?'مافیا شهر رو گرفت!':'شهروندها بردن!',{
+          roles:names.map((_,j)=>hidden.includes(j)?'مافیا 😈':j===doctor?'دکتر 🩺':j===detective?'کارآگاه 🕵️':'شهروند 🧑'),
+          alive
+        })
       }
       if(!nighttime)day++
       page(()=>symbol(nighttime?'🌅':'🌙')+title(msg)+go(nighttime?'شروع روز':'شروع شب',nighttime?talk:night))

@@ -1,6 +1,5 @@
 const {chromium,webkit}=require('playwright')
 const assert=require('node:assert/strict')
-const fs=require('node:fs')
 const base='http://127.0.0.1:18462/play/'
 ;(async()=>{
  const b=await (process.argv.includes('--webkit')?webkit:chromium).launch()
@@ -16,7 +15,7 @@ const base='http://127.0.0.1:18462/play/'
   await p.route('**/play/sofa.js',async route=>{
    const response=await route.fetch()
    await route.fulfill({response,body:(await response.text()).replace('return {get seed()',`return {finishTest(){
-    names=['آبی','نارنجی'];scores=[10,20];end([1],id==='MAFIA'?'مافیا شهر رو گرفت!':'')
+    names=['آبی','نارنجی'];scores=[10,20];end([1],id==='MAFIA'?'مافیا شهر رو گرفت!':'',{roles:['شهروند 🧑','مافیا 😈'],alive:[1],correct:[3,5],rounds:[[4,4],[6,6],[0,10]]})
    },get seed()`)})
   })
   await p.goto(base)
@@ -26,7 +25,9 @@ const base='http://127.0.0.1:18462/play/'
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),n+' overflow')
    if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+n+'.png'})
   }
+  if(process.env.SHOTS)await p.waitForTimeout(4600)
   for(const game of ['DOOZ','UNO','SHELEM','KHAJ','HOKM','HAFT','JARIME','BACKGAMMON','LUDO']){
+   if(process.env.SHOTS)await p.emulateMedia({colorScheme:game==='DOOZ'?'light':'dark'})
    const count=await p.evaluate(async game=>{
     const {configureLocal,LocalMatch}=await import('/play/offline.js')
     const modes=await (await fetch('/api/v1/web/modes')).json()
@@ -58,12 +59,20 @@ const base='http://127.0.0.1:18462/play/'
    await shot('end'+game)
    assert.equal(await p.locator('.localFinish [data-action=again]').count(),1,game)
    assert.equal(await p.locator('.localFinish [data-action=leave]').count(),1,game)
-   if(['UNO','SHELEM','LUDO','HOKM','BACKGAMMON'].includes(game))assert.equal(await p.locator('.finalRanks>div').count(),['SHELEM','HOKM'].includes(game)?2:count,game)
+   if(game==='KHAJ'){
+    assert.equal(await p.locator('.khajEnd tbody tr').count(),7)
+    assert.equal(await p.locator('.handReport').count(),0)
+   }
+   if(game==='BACKGAMMON')assert.match(await p.locator('.podium p').innerText(),/نتیجه/)
+   if(['HAFT','JARIME'].includes(game))assert.equal(await p.locator('.traditionalEnd header button').count(),1)
+   if(['UNO','SHELEM','LUDO','HOKM'].includes(game))assert.equal(await p.locator('.finalRanks>div:not(.matchStats)').count(),['SHELEM','HOKM'].includes(game)?2:count,game)
    console.log(game,'engine result passed')
   }
   await p.reload()
+  if(process.env.SHOTS)await p.waitForTimeout(4600)
   await p.locator('.tile').first().waitFor()
   for(const game of ['dor','kalamz','esm_famil_sorati','forehead','sedasazi','gandegoo','taboo','who_am_i','MAFIA','NAMES','INFILTRATOR']){
+   if(process.env.SHOTS)await p.emulateMedia({colorScheme:['MAFIA','NAMES','INFILTRATOR'].includes(game)?'dark':'light'})
    await p.evaluate(async game=>{
     const {gather}=await import('/play/sofa.js')
     window.sessionTest?.stop()
@@ -74,8 +83,17 @@ const base='http://127.0.0.1:18462/play/'
     window.sessionTest.finishTest()
    },game)
    await shot('end'+game)
-   assert.equal(await p.locator('.standings>div').count(),2)
-   assert.match(await p.locator('.standings>div').first().innerText(),/نارنجی/)
+   if(game==='MAFIA'){
+    assert.equal(await p.locator('.roleRecap>div').count(),2)
+    assert.match(await p.locator('.roleRecap').innerText(),/مافیا/)
+   }else if(['dor','esm_famil_sorati'].includes(game)){
+    assert.match(await p.locator('.clockResult').innerText(),/0:20/)
+    assert.equal(await p.locator('.standings').count(),0)
+   }else{
+    assert.equal(await p.locator('.standings>div').count(),2)
+    assert.match(await p.locator('.standings>.champion').innerText(),/نارنجی/)
+    if(game==='kalamz')assert.match(await p.locator('.standings>.champion small').innerText(),/راند 3/)
+   }
   }
   assert.deepEqual(errors,[])
   console.log('11 local party result fixtures passed')

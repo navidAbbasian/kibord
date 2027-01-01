@@ -24,22 +24,30 @@ export function decorateDesk(root,m,title,{btn,fa,avatar,esc}){
   const score=bar?.querySelector('small')?.innerHTML||''
   function result(r){
     const win=r.winners.includes(m.seat)
-    const buttons=(r.inactive==null&&(win||m.shared)?btn('brag','پز بده!'):'')+
-      (r.replay&&!r.proposal?r.requested.includes(m.seat)?'<p>منتظر پاسخ بقیه</p>':btn('again',m.offline?'دوباره بازی کنیم!':'بازی دوباره','gold'):'')+
-      (m.offline&&!m.nearby?btn('changeSetup','تغییر تنظیمات','plain'):'')+btn('leave',m.offline?'بازگشت به خانه':'بازگشت')
+    const replay={UNO:'دوباره بازی! 🌈',HOKM:'دوباره بازی 🔁',SHELEM:'دوباره بازی 🔁',LUDO:'دوباره بازی 🔁',BACKGAMMON:'شروع بازی جدید'}
+    const buttons=(r.inactive==null&&(win||m.shared)?btn('brag','پز بده! 📤'):'')+
+      (r.replay&&!r.proposal?r.requested.includes(m.seat)?'<p>منتظر پاسخ بقیه</p>':btn('again',m.offline?replay[m.game]||'دوباره بازی کنیم!':'بازی دوباره','gold'):'')+
+      btn('leave',m.offline?m.game==='UNO'?'برگرد به خونه':'بازگشت به خانه':'بازگشت')
     const details='<p>'+fa(r.reason)+'</p>'+(r.receipt?'<p>'+fa(r.receipt)+'</p>':'')+
       (r.delta!=null?'<p>تغییر رتبه '+fa(r.delta)+'</p>':'')
     if(!m.offline)return '<article class="resultPanel">'+resultBanner(m,avatar,esc)+details+buttons+'</article>'
     if(s.seven||s.fineTable){
       const label=r.winners.length?'برنده • نفر '+fa(r.winners[0]+1):'مساوی'
       const penalties=(s.fineTable?.penalties||[]).map((n,i)=>'<p>نفر '+fa(i+1)+' • '+fa(n)+' جریمه</p>').join('')
-      return '<article class="resultPanel localFinish traditionalEnd"><h2>'+label+'</h2><p>'+fa(s.text)+'</p>'+penalties+
-        btn('again','دوباره','gold')+btn('changeSetup','تغییر نفرات','plain')+btn('leave','خروج','plain')+'</article>'
+      return '<article class="resultPanel localFinish traditionalEnd"><header><b>'+esc(title.split(' · ')[0])+'</b>'+btn('leave','خروج','plain')+'</header>'+
+        '<h2>'+label+'</h2><p>'+fa(s.text)+'</p>'+penalties+btn('again','دوباره','gold')+btn('changeSetup','تغییر نفرات','plain')+'</article>'
     }
     if(s.khaj){
-      const title=m.players.length===4?(win?'تیم شما برد!':'تیم حریف برد'):(win?'بردی!':'ربات برد')
-      const report=root.querySelector('.handReport')
-      return '<article class="resultPanel localFinish khajEnd"><h2>'+(r.winners.length?title:'مساوی')+'</h2><p>'+score+'</p>'+(report?.innerHTML||'')+
+      const team=m.players.length===4
+      const title=team?(win?'تیم شما برد!':'تیم حریف برد'):(win?'بردی!':'ربات برد')
+      const {summary=[],clubs,points,scores}=s.khaj
+      const line=(label,values,prefix='')=>'<tr><th scope="row">'+label+'</th>'+values.map(v=>'<td>'+prefix+fa(v)+'</td>').join('')+'</tr>'
+      const summaryRows=summary.length===2?
+        line('امتیاز کارت‌ها',summary.map(x=>x.cards))+line('تعداد خاج',clubs)+line('امتیاز خاج',summary.map(x=>x.clubs))+
+        line('تعداد سور',summary.map(x=>Math.floor(x.surs/5)))+line('امتیاز سور',summary.map(x=>x.surs)):''
+      return '<article class="resultPanel localFinish khajEnd"><h2>'+(r.winners.length?title:'مساوی')+'</h2>'+
+        '<table><thead><tr><th></th><th>'+(team?'ما':'تو')+'</th><th>'+(team?'حریف':'ربات')+'</th></tr></thead><tbody>'+
+        summaryRows+(points?.length===2?line('این دست',points,'+'):'')+line('مجموع',scores)+'</tbody></table>'+
         btn('again','دوباره بازی کنیم','gold')+btn('leave','خروج','plain')+'</article>'
     }
     const winners=r.winners.map(i=>m.players[i].name).join(' و ')
@@ -47,23 +55,33 @@ export function decorateDesk(root,m,title,{btn,fa,avatar,esc}){
     const heading=tied?'مساوی شد!':m.game==='UNO'&&win&&!m.shared?'قهرمان اونو شدی!':
       m.game==='SHELEM'&&!m.shared?(win?'تیم ما برد!':'حریف‌ها بردن!'):
       m.game==='HOKM'&&m.players.length===3?winners+' قهرمان مردابادی شد!':winners+' برد!'
-    const icon=tied?'🤝':win||m.shared?'🏆':({UNO:'🌈',HOKM:'🃏',SHELEM:'🫠'})[m.game]||'🏆'
-    const note=m.game==='UNO'&&!m.shared?(win?'همه رو رنگ به رنگ جا گذاشتی 😎':'دفعه‌ی بعد مچشو بگیر!'):
+    const icon=m.game==='LUDO'?'🎉':tied?'🤝':win||m.shared?'🏆':({UNO:'🌈',HOKM:'🃏',SHELEM:'🫠'})[m.game]||'🏆'
+    const note=s.cube?'نتیجه: '+fa(s.cube.scoreWhite)+' — '+fa(s.cube.scoreBlack)+' (تا '+fa(s.cube.length)+')':
+      m.game==='HOKM'?(win?'دمت گرم! حکم همینه 🎉':'این بار اونا بردن — تلافی کن!'):
+      m.game==='SHELEM'?(win?'دمت گرم! تیم شما برد 🎉':'این بار حریف برد — تلافی کن!'):
+      m.game==='UNO'&&!m.shared?(win?'همه رو رنگ به رنگ جا گذاشتی 😎':'دفعه‌ی بعد مچشو بگیر!'):
       m.game==='LUDO'?'هر چهار مهره رو رسوند خونه — دمش گرم! 🎯':score
     const history=s.shelem?.history
     const stats=history?'<div class="matchStats"><span>دست '+fa(history.length)+'</span><span>تعهد موفق '+fa(history.filter(h=>h.made).length)+
       '</span><span>شلم '+fa(history.filter(h=>h.shelem).length)+'</span><span>تا '+fa(m.goal)+'</span></div>':''
     const teamScores=history?[0,1].map(i=>history.reduce((sum,h)=>sum+h.teamGain[i],0)):s.hokm?.scores
-    const points=s.cube?[s.cube.scoreWhite,s.cube.scoreBlack]:s.top?s.unoScores:null
+    const points=s.top?s.unoScores:teamScores?.length===m.players.length?teamScores:null
     const rows=teamScores?.length===2&&m.players.length===4?[0,1].map(i=>({
       i,p:{name:m.players[i].name+' و '+m.players[i+2].name},points:teamScores[i]
     })):m.players.map((p,i)=>({i,p,points:points?.[i]}))
-    rows.sort((a,b)=>Number(r.winners.includes(b.i))-Number(r.winners.includes(a.i))||(b.points??0)-(a.points??0))
-    return '<article class="resultPanel localFinish"><div class="winnerIcon">'+icon+'</div><h2>'+fa(heading)+'</h2>'+
-      (note?'<p>'+note+'</p>':'')+stats+'<div class="finalRanks">'+rows.map(({i,p,points})=>
-        '<div><b>'+(r.winners.includes(i)?'🥇 ':'')+fa(p.name)+'</b><strong>'+
-        (points!=null?fa(points)+' امتیاز':tied?'مساوی':r.winners.includes(i)?'برنده':'بازنده')+'</strong></div>').join('')+'</div>'+
-      buttons+'</article>'
+    const finishOrder=s.ludo?.finished||[]
+    const seats=s.ludo?.seats?.filter(x=>x.kind!=='EMPTY')||[]
+    const place=i=>finishOrder.indexOf(seats[i]?.color)
+    if(s.ludo)rows.sort((a,b)=>(place(a.i)<0?99:place(a.i))-(place(b.i)<0?99:place(b.i)))
+    else if(!history)rows.sort((a,b)=>Number(r.winners.includes(b.i))-Number(r.winners.includes(a.i))||(b.points??0)-(a.points??0))
+    const ranks=s.cube?'':'<div class="finalRanks">'+rows.map(({i,p,points},index)=>{
+      const won=r.winners.includes(i)
+      const label=s.ludo?(place(i)>=0?'رسید ✅':'نرسید'):points!=null?fa(points)+' امتیاز':tied?'مساوی':won?'برنده':'بازنده'
+      const medal=s.ludo||s.top?['🥇','🥈','🥉'][index]||'':won?'🏅':''
+      return '<div class="'+(won?'champion':'')+'"><b>'+medal+' '+fa(p.name)+'</b><strong>'+label+'</strong></div>'
+    }).join('')+stats+'</div>'
+    return '<article class="resultPanel localFinish podium"><div class="winnerIcon">'+icon+'</div><h2>'+fa(heading)+'</h2>'+
+      (note?'<p>'+note+'</p>':'')+ranks+buttons+'</article>'
   }
 
   if(m.result&&desk.querySelector('.recap')&&m.result.winners.some(i=>m.players[i]?.winx==='winxGold')){
@@ -72,7 +90,13 @@ export function decorateDesk(root,m,title,{btn,fa,avatar,esc}){
   const panel=desk.querySelector('.resultPanel')
   if(panel){
     panel.outerHTML=result(m.result)
-    if(s.khaj&&m.offline)desk.querySelector('.handReport')?.remove()
+    if(m.offline){
+      desk.querySelector('.handReport')?.remove()
+      if(!s.khaj){
+        const finish=desk.querySelector('.localFinish')
+        if(finish)desk.replaceChildren(finish)
+      }
+    }
     return
   }
   if(m.offline&&bar&&['BACKGAMMON','LUDO'].includes(m.game)){

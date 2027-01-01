@@ -1,6 +1,6 @@
 import {nearby} from './nearby.js'
 import {lanParty} from './lan.js'
-import {remember,stats as showStats,shareWin,slots,removeSlot} from './history.js'
+import {remember,playCounts,stats as showStats,shareWin,slots,removeSlot} from './history.js'
 import {bannerPrefix,sound,tune,musicSwitch,preferences,celebrate} from './feel.js'
 import {guides} from './guides.js'
 import {hub} from './hub.js'
@@ -410,7 +410,7 @@ async function identityMove(op){
   }
 }
 dialog.addEventListener('close',()=>{clearTimeout(identityTimer);identity=null})
-const lan=lanParty({dialog,modal,btn,esc,fa,notify,other:game=>
+const lan=lanParty({record:remember,dialog,modal,btn,esc,fa,notify,other:game=>
   (['NAMES','INFILTRATOR','MAFIA','who_am_i'].includes(game)?btn('phone','بازی نوبتی با یک گوشی','plain'):'')+
   (game==='who_am_i'?btn('who','اتاق اینترنتی با لینک','plain'):'')})
 function gameMenu(game){
@@ -779,8 +779,7 @@ async function action(key){
   if(key==='group')return modal('چند نفرید؟','<form data-kind="group"><input type="number" value="'+(group||4)+'" min="2" max="99" name="count" required><select name="where"><option value="here">کنار هم</option><option value="away" '+(away?'selected':'')+'>از راه دور</option></select><button class="gold">پیدا کردن بازی</button></form>'+btn('resetGroup','حذف فیلتر جمع'))
   if(key==='resetGroup'){group=0;away=false;dialog.close();return draw()}
   if(key==='versions')return showVersions()
-  if(key==='preferences')return preferences(modal,btn)
-  if(key==='feedback'){const text=dialog.querySelector('#feedback').value;if(text)return (navigator.share?navigator.share({text}):navigator.clipboard.writeText(text)).catch(()=>notify('ارسال لغو شد'))}
+  if(key==='preferences')return preferences(modal,{counts:playCounts(),dialog,library,fa,esc,version:webRelease,notify})
   if(key.startsWith('tab-')){
     const nav=main.querySelector('.tabs'),pos=nav.scrollLeft
     tab=key.slice(4);if(tab==='online')away=true;if(tab==='offline')away=false

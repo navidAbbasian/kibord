@@ -27,12 +27,22 @@ export function removeSlot(game,seed){
   const all=slots(game), rest=all.filter(x=>x.seed!==seed)
   return rest.length===all.length||replaceSlots(game,rest)
 }
+// Keep lifetime badge totals even when the 200-entry result list rolls over.
+export function playCounts(){
+  const totals=new Map(read('olderPlays',[]))
+  for(const row of read('scores',[]))totals.set(row.game,(totals.get(row.game)||0)+1)
+  return totals
+}
 export function remember(id,game,result,online=false,seed){
   if(!online&&seed!=null)removeSlot(game,seed)
   const rows=read('scores',[])
   if(rows.some(r=>r.id===id))return
   const summary={id,game,result,online,date:Date.now()}
-  save('scores',[summary,...rows].slice(0,200))
+  if(save('scores',[summary,...rows].slice(0,200))&&rows.length>=200){
+    const older=new Map(read('olderPlays',[]))
+    for(const row of rows.slice(199))older.set(row.game,(older.get(row.game)||0)+1)
+    save('olderPlays',[...older])
+  }
 }
 export function stats(modal,library,esc,fa){
   const rows=read('scores',[])

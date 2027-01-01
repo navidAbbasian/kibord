@@ -25,7 +25,7 @@ async function gather(pc){
   if(!/^a=candidate:/m.test(sdp))throw Error('دسترسی مرورگر به شبکهٔ محلی رو بررسی کن')
   return sdp
 }
-export function lanParty({dialog,modal,btn,esc,fa,notify,other=()=>"",initialRounds=3}){
+export function lanParty({dialog,modal,btn,esc,fa,notify,record=()=>{},other=()=>"",initialRounds=3}){
   const desk=nearbyDesk({dialog,btn,esc,fa})
   let active
   const button=(key,label,cls='')=>btn('lan-'+key,label,cls)
@@ -83,6 +83,10 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,other=()=>"",initialRou
     }
     function render(v){
       if(!alive())return
+      if((v.phase==='result'||v.frame?.result||v.frame?.end)&&a.recorded!==v.round){
+        a.recorded=v.round
+        record('nearby-'+secret(),game,'بازی روی شبکهٔ محلی')
+      }
       a.view=v
       if(a.manualOpen)return
       if(v.phase==='playing'){

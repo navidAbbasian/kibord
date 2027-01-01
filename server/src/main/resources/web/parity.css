@@ -967,3 +967,72 @@ dialog.lanTable:before{display:none}
 .nearGrid button{font-size:28px;aspect-ratio:1;margin:0;background:var(--sheet);color:var(--primaryUi)}
 .nearGrid button:disabled{opacity:1}
 .nearNotice:not(:empty){position:fixed;bottom:15%;left:10%;right:10%;background:#10232a;color:white;padding:10px;border-radius:12px;z-index:100}
+
+/* A dedicated settings page, with the same section order and dimensions as SettingsScreen. */
+html[data-tone] body.home dialog[open][data-panel=preferences]{
+  position:fixed;inset:0;margin:0 auto;width:100%;height:100%;max-width:none;max-height:none;overflow:auto;overscroll-behavior:contain;
+  border:0;border-radius:0;padding:0;background:var(--baseUi);color:var(--uiInk);text-align:right;box-shadow:none;animation:none
+}
+dialog[data-panel=preferences]::before{display:none}
+body:has(dialog[data-panel=preferences][open]){overflow:hidden}
+html[data-tone] body.home dialog[data-panel=preferences] h2{
+  position:sticky;top:0;z-index:3;display:flex;align-items:center;font-size:18px;margin:0 auto;max-width:520px;
+  background:var(--baseUi);color:inherit;min-height:48px;padding:env(safe-area-inset-top) 6px 0
+}
+html[data-tone] body.home dialog[data-panel=preferences] h2 button{
+  margin:0;width:48px;min-height:48px;color:inherit;font:25px sans-serif;background:none;border:none;box-shadow:none;padding:0
+}
+html[data-style=patogh] [data-panel=preferences]{--primaryUi:#bd482c;--pLine:#e7dfd1}
+html[data-style=patogh][data-tone=dark] [data-panel=preferences]{--primaryUi:#ffb798;--pLine:#ffffff26}
+.prefsPage{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:50px 20px calc(120px + env(safe-area-inset-bottom));max-width:520px;margin:auto;font-size:15px;line-height:1.55}
+.prefsPage .pHero,.prefsPage .pFoot,.prefsPage .pEmpty{text-align:center}
+.prefsPage .pHero{padding-bottom:8px}
+.prefsPage .pHero div{font-size:52px;line-height:1.5;margin-bottom:8px}
+.prefsPage .pHero strong{font-size:26px;display:inline-block;background:var(--primaryUi);color:var(--onBrand);border-radius:12px;padding:10px 20px;line-height:1.55}
+.prefsPage :is(h3,h4){margin:8px 8px 0;font-size:13px;color:var(--softUi);text-align:right}
+html[data-tone] .home [data-panel=preferences] .prefsPage :is(button,.pPanel){
+  display:flex;align-items:center;justify-content:space-between;margin:0;gap:12px;padding:11px 13px;width:100%;text-align:right;
+  border:1px solid var(--pLine,var(--line));border-radius:18px;background:var(--sheet);color:var(--uiInk);font-size:15px;min-width:0
+}
+html[data-tone] .home [data-panel=preferences] .prefsPage .pPanel{display:grid;grid-template-columns:minmax(0,1fr);padding:14px;border-radius:24px}
+.prefsPage button>span:first-of-type{flex:1}
+.prefsPage .pToggle{min-height:66px}
+.prefsPage .pToggle i,.prefsPage .pToggle b{display:grid;place-items:center;flex:none;border-radius:11px;border:1px solid var(--pLine,var(--line));font:20px v,sans-serif}
+.prefsPage .pToggle i{width:42px;height:42px}
+.prefsPage .pToggle b{width:58px;height:32px;padding:3px;justify-items:start}
+.prefsPage .pToggle b:before{content:'';display:grid;place-items:center;line-height:1;width:22px;height:22px;border-radius:6px;background:var(--pLine,var(--tint));transition:transform 150ms}
+.prefsPage .pToggle[aria-checked=true] :is(i,b){background:var(--primaryUi);color:var(--onBrand)}
+.prefsPage .pToggle[aria-checked=true] b:before{content:'✓';font:700 14px sans-serif;transform:translateX(-28px);background:#eee5d9;color:#241e14}
+.prefsPage .pModes,.prefsPage .pTypes,.prefsPage .pTotals{display:flex;gap:14px}
+html[data-tone] .home [data-panel=preferences] .prefsPage .pModes button{flex-direction:column;justify-content:center;gap:0;min-height:84px;font-size:13px}
+.prefsPage .pModes i{font:24px/1.5 v,sans-serif}
+html[data-tone] .home [data-panel=preferences] .prefsPage .pStyle{min-height:73px;padding:12px 14px;font-size:16px}
+.prefsPage :is(.pStyle,.pBadges) small{display:block;color:inherit;opacity:.8;font-size:12px;font-weight:400}
+.prefsPage .pColors{display:flex;flex:none;gap:5px}
+.prefsPage .pColors svg{height:18px;width:18px}
+.prefsPage .pTotals b{background:var(--tint);padding:12px;flex:1;border-radius:16px;text-align:center}
+.prefsPage .pEmpty div{font-size:34px}
+.prefsPage .pEmpty,.prefsPage .pFoot,.prefsPage .pReport{color:var(--softUi);font-size:13px}
+.prefsPage .pBadges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.prefsPage .pBadges>div{display:flex;gap:9px;align-items:center;font-weight:bold;font-size:13px;padding:10px;border:1px solid var(--pLine,var(--line));border-radius:15px}
+.prefsPage .locked{opacity:.45}
+html[data-tone] .home [data-panel=preferences] .prefsPage .pTypes button{justify-content:center;border-radius:30px;font-size:14px;padding:6px;min-height:40px}
+html[data-tone] .home [data-panel=preferences] .prefsPage #feedback{width:100%;height:110px;resize:vertical;border-radius:18px;color:inherit;font:inherit;padding:14px;border:1px solid var(--pLine,var(--line));background:var(--sheet)}
+.prefsPage #feedback::placeholder{color:var(--softUi)}
+html[data-tone] .home [data-panel=preferences] .prefsPage #sendNote{justify-content:center;min-height:56px}
+html[data-tone] .home [data-panel=preferences] .prefsPage :is(button[aria-pressed=true],#sendNote){background:var(--primaryUi);color:var(--onBrand)}
+.prefsPage [role=status]:empty{display:none}
+.prefsPage .pReport{margin-top:-12px}
+.prefsPage .pAbout{margin-top:10px!important}
+.prefsPage .pAbout>div{display:flex;justify-content:space-between;padding:4px}
+.prefsPage .pFoot div{font-size:26px;margin:10px auto 6px}
+@media(prefers-reduced-motion:no-preference){
+ .prefsPage .pHero div,.prefsPage .pFoot div{animation:settingsBob 2.4s ease-in-out infinite alternate}
+ @keyframes settingsBob{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
+}
+html[data-style=classic] .prefsPage .pToggle b,html[data-style=classic] .prefsPage .pToggle b:before,html[data-style=classic] .prefsPage .pToggle i{border-radius:999px}
+@media(max-width:360px){.prefsPage{padding-inline:13px}.prefsPage .pToggle span{font-size:13px}.prefsPage .pTypes{gap:6px}}
+
+html[data-tone] body.home dialog[open][data-panel=preferences] h2{color:var(--uiInk);font-size:19px}
+html[data-tone] body.home dialog[open][data-panel=preferences] h2 button{color:var(--uiInk)}
+html[data-tone] body.home dialog[open][data-panel=preferences] .pStyle small{color:inherit;opacity:.9}

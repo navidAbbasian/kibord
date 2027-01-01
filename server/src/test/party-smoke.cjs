@@ -16,11 +16,11 @@ const base='http://127.0.0.1:18462/play/'
      p.on('websocket',w=>w.on('framereceived',({payload})=>{p.state=JSON.parse(payload)}))
      p.on('pageerror',e=>errors.push(e.message))
      await p.goto(base)
-     await p.tapKey('account');await p.tapKey('register')
+     await p.tapKey('account');await p.tapKey('manageAccount');await p.tapKey('register')
      await p.fill('[name=username]','mix'+Date.now()+i)
      await p.fill('[name=password]','test-only')
      await p.fill('[name=displayName]','نفر '+i)
-     await p.locator('form button').click()
+     await p.locator('form button:not(.showPassword)').click()
      await wait(()=>p.state)
      clients.push(p)
    }
@@ -33,7 +33,7 @@ const base='http://127.0.0.1:18462/play/'
      const group=clients.slice(0,n)
      for(const p of group){
        if(p!==host&&game!=='INFILTRATOR'){
-         await p.tapKey('join')
+         await p.tapKey('joinMenu');await p.tapKey('join')
          await p.fill('#code',await host.locator('output').innerText())
          await p.locator('form button').click()
        }else{

@@ -9,10 +9,10 @@ const assert=require('node:assert/strict')
     p.setDefaultTimeout(7500)
     p.tapKey=k=>p.locator('[data-action="'+k+'"]').last().click()
     await p.goto('http://127.0.0.1:18462/play/')
-    await p.tapKey('account');await p.tapKey('register')
+    await p.tapKey('account');await p.tapKey('manageAccount');await p.tapKey('register')
     p.user='social'+Date.now()+suffix
     await p.fill('[name=username]',p.user);await p.fill('[name=displayName]','آزمون '+suffix)
-    await p.fill('[name=password]','testing-123');await p.click('form button')
+    await p.fill('[name=password]','testing-123');await p.click('form button:not(.showPassword)')
     await p.locator('.presence.live').waitFor()
     return p
   }
@@ -26,10 +26,10 @@ const assert=require('node:assert/strict')
       '-U',process.env.DB_USER,'-d',db.pathname.slice(1),'-c',
       `insert into coin_ledger select id,'test','wardrobe',3000,current_date from users where username='${a.user}'`],
       {env:{...process.env,PGPASSWORD:process.env.DB_PASSWORD}})
-    await a.tapKey('account');await a.tapKey('logout')
+    await a.tapKey('account');await a.tapKey('manageAccount');await a.tapKey('logout')
     await a.locator('.presence.live').waitFor({state:'hidden'})
-    await a.tapKey('account');await a.tapKey('login')
-    await a.fill('[name=username]',a.user);await a.fill('[name=password]','testing-123');await a.click('form button')
+    await a.tapKey('account');await a.tapKey('manageAccount');await a.tapKey('login')
+    await a.fill('[name=username]',a.user);await a.fill('[name=password]','testing-123');await a.click('form button:not(.showPassword)')
     await a.locator('.presence.live').waitFor()
     await a.tapKey('account');await a.tapKey('kb:shop')
     for(const badge of ['🌿','🎯']){

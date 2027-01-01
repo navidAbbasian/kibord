@@ -3,8 +3,8 @@ import {guides} from './guides.js'
 import {studio,read,save} from './studio.js'
 import {card} from './cards.js'
 
-export function hub({btn,avatar,esc,fa,modal,notify,request,library,status,send,dialog,draw,setUser,rank,guideKey}){
-  const bank=studio({btn,modal,notify,request,library,esc,fa})
+export function hub({icon,bannerPrefix,btn,avatar,esc,fa,modal,notify,request,library,status,send,dialog,draw,setUser,rank,guideKey}){
+  const bank=studio({bannerPrefix,guideKey,dialog,btn,modal,notify,request,library,esc,fa})
   let panel='',picker=read('teamNames',''),pickedTeams='',photo
   const b=(key,label,style)=>btn('kb:'+key,label,style)
   const chips=items=>'<div class="chips">'+items.join('')+'</div>'
@@ -64,12 +64,15 @@ export function hub({btn,avatar,esc,fa,modal,notify,request,library,status,send,
   }
   function tables(){
     const {state}=status()
-    show('tables','میزها',slots('BACKGAMMON').map(x=>btn('resume:BACKGAMMON:'+x.seed,'ادامهٔ '+esc(x.config.title)+' · آفلاین','gold')).join('')+Object.entries(state.openGames||{}).map(([id,label])=>btn('reopen:'+id,esc(label),'gold')).join('')+btn('join','ورود با کد','gold')+(state.invitations||[]).map(i=>'<article>'+avatar(i.avatar)+esc(i.host)+' · '+name(i.game)+btn('invite'+i.code,'پیوستن')+b('DECLINE:'+i.code,'رد دعوت')+'</article>').join('')+
+    const entry=(action,symbol,title,hint)=>btn(action,'<i>'+icon(symbol)+'</i><span>'+title+'<small>'+hint+'</small></span><b>‹</b>','tableEntry')
+    show('tables','میزهای من',slots('BACKGAMMON').map(x=>btn('resume:BACKGAMMON:'+x.seed,'ادامهٔ '+esc(x.config.title)+' · آفلاین','gold')).join('')+Object.entries(state.openGames||{}).map(([id,label])=>btn('reopen:'+id,esc(label),'gold')).join('')+entry('joinMenu','key','ورود به میز','با کد میز یا لینک دعوت')+entry('privateGames','people','ساخت میز خصوصی','بازی رو انتخاب کن و دوستات رو دعوت کن')+(state.invitations||[]).map(i=>'<article>'+avatar(i.avatar)+esc(i.host)+' · '+name(i.game)+btn('invite'+i.code,'پیوستن')+b('DECLINE:'+i.code,'رد دعوت')+'</article>').join('')+
       (status().user?b('refreshTables','به‌روزرسانی میزهای عمومی')+(state.publicTables||[]).map(r=>'<article>'+avatar(r.avatar)+esc(r.host)+' · '+name(r.game)+' · '+fa(r.size)+' نفر'+btn('invite'+r.code,'ورود به میز عمومی')+'</article>').join(''):'')+
-      '<p>برای ساخت میز خصوصی یا عمومی بازی رو انتخاب کن.</p>'+chips(library().filter(x=>!x.onlyLocal).map(x=>b('host:'+x.game,esc(x.title)))))
+      '<h3>بازی‌های اخیر</h3><div class="shelf">'+read('recentSix',[]).map(id=>library().find(g=>g.game===id)).filter(Boolean).map(g=>
+        btn('select-'+g.game,'<img alt="" src="/play/'+bannerPrefix()+guideKey(g.game)+'.webp"><b>'+esc(g.title)+'</b>','tile')).join('')+'</div>')
   }
   function guide(id,step=0){
-    if(!id)return show('guides','راهنمای بازی‌ها',library().map(x=>b('guide:'+x.game,esc(x.title))).join(''))
+    if(!id)return show('guides','راهنما','<div class="pageBadge">📖<strong>آموزش بازی‌ها</strong></div><p>هر بازی چطوری بازی می‌شه؟</p>'+library().map(x=>b('guide:'+x.game,
+      '<img alt="" src="/play/'+bannerPrefix()+guideKey(x.game)+'.webp">'+esc(x.title)+'<span>⌄</span>','guideRow')).join(''))
     const words=guides[guideKey(id)]||[]
     const clean=words.filter(w=>!/(وای.?فای|هات.?اسپات)/.test(w))
     const count=Math.ceil(clean.length/2)
@@ -109,9 +112,34 @@ export function hub({btn,avatar,esc,fa,modal,notify,request,library,status,send,
     if(!save('friendCup',rounds))return notify('جام ذخیره نشد')
     cup()
   }
-  function teams(){
-    show('teams','تیم‌چین','<p>اسم‌ها رو با ویرگول یا خط جدید جدا کن.</p><form data-kind="teams"><textarea name="names" rows="5" required></textarea><select name="count">'+[2,3,4,5,6].map(n=>'<option value="'+n+'">'+fa(n)+' تیم</option>').join('')+'</select><button class="gold">قرعه‌کشی</button></form>'+pickedTeams)
-    dialog.querySelector('textarea').value=picker
+  function teams(count=2){
+    count=Number(count)||2
+    show('teams','تیم‌کشی','<div class="pageBadge">🎰<strong>تیم‌چین</strong></div><p>اسم‌ها رو بنویس، قرعه بزن — بدون بحث و دعوا تیم شید!</p>'+
+      '<form data-kind="teams"><input type="hidden" name="names"><input type="hidden" name="count">'+
+      '<div class="chips">'+[2,3,4].map(n=>'<button type="button" value="'+n+'">'+fa(n)+' تیم</button>').join('')+'</div>'+
+      '<div class="teamFields"></div><button type="button" class="extraName">＋ یه نفر دیگه</button><button type="submit" class="gold"></button></form><section class="drawResult">'+pickedTeams+'</section>')
+    const form=dialog.querySelector('form'),fields=form.querySelector('.teamFields'),submit=form.querySelector('[type=submit]')
+    const choices=form.querySelectorAll('.chips button')
+    function refresh(){
+      const names=Array.from(fields.querySelectorAll('input'),el=>el.value.trim()).filter(Boolean)
+      form.elements.names.value=names.join('،')
+      form.elements.count.value=count
+      for(const b of choices)b.setAttribute('aria-pressed',String(+b.value===count))
+      submit.disabled=names.length<count
+      submit.textContent=submit.disabled?'حداقل '+fa(count)+' اسم لازمه':'قرعه بزن! 🎲'
+    }
+    function add(value){
+      const n=fields.childElementCount+1
+      fields.insertAdjacentHTML('beforeend','<label><b>'+fa(n)+'</b><input maxlength="32" placeholder="نفر '+fa(n)+'" aria-label="نفر '+fa(n)+'"></label>')
+      fields.lastElementChild.querySelector('input').value=value
+    }
+    for(const text of picker.split(/[،,\n]/).filter(Boolean))add(text)
+    while(fields.childElementCount<4)add('')
+    for(const b of choices)b.onclick=()=>{count=+b.value;refresh()}
+    form.querySelector('.extraName').onclick=()=>{add('');fields.lastElementChild.querySelector('input').focus()}
+    form.oninput=refresh
+    refresh()
+    if(pickedTeams)dialog.querySelector('.drawResult').scrollIntoView({block:'nearest'})
   }
   async function changePhoto(key){
     const headers={'X-KiBord-Web':'1'}
@@ -143,7 +171,7 @@ export function hub({btn,avatar,esc,fa,modal,notify,request,library,status,send,
     if(e.target.name!=='username'||!dialog.querySelector('#avail'))return
     clearTimeout(check)
     const value=e.target.value.trim(),el=dialog.querySelector('#avail')
-    el.textContent=''
+    el.textContent=value.length<3?'۳ تا ۲۴ نویسه از حروف انگلیسی، رقم یا زیرخط':''
     if(value.length>=3)check=setTimeout(async()=>{
       try{const r=await request('auth/username-available?u='+encodeURIComponent(value));if(value===e.target.value.trim())el.textContent=r.available?'نام کاربری آزاده':'نام کاربری معتبر یا آزاد نیست'}catch{}
     },600)
@@ -167,7 +195,7 @@ export function hub({btn,avatar,esc,fa,modal,notify,request,library,status,send,
       for(let i=people.length-1;i;i--){const j=Math.floor(Math.random()*(i+1));[people[i],people[j]]=[people[j],people[i]]}
       picker=d.names;save('teamNames',picker)
       pickedTeams=Array.from({length:n},(_,i)=>'<article>تیم '+fa(i+1)+' · '+people.filter((_,j)=>j%n===i).map(esc).join('، ')+'</article>').join('')
-      teams();dialog.querySelector('select').value=n
+      teams(n)
     }
   }
   const pages={people:friends,career,shop,tables,teams,profile,guide}

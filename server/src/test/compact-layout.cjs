@@ -31,8 +31,8 @@ const assert=require('node:assert/strict')
  for(const game of games){
    if(process.env.ONLY&&!process.env.ONLY.split(' ').includes(game))continue
    await tap('select-'+game)
-   if(await p.locator('[data-action=practice]').count()){
-     await tap('practice')
+   if(game==='BACKGAMMON'||await p.locator('[data-action=practice]').count()){
+     await tap(game==='BACKGAMMON'?'phone':'practice')
      await p.locator('.tableSetup').waitFor()
      if(game==='BACKGAMMON'){
        assert.equal(await p.locator('.boardChoice').count(),4)

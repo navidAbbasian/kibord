@@ -37,9 +37,14 @@ export async function updateBanks(){
   }
   save('updated',Date.now())
 }
-export function studio({btn,modal,notify,fa,esc,request,library}){
+export function studio({bannerPrefix,guideKey,dialog,btn,modal,notify,fa,esc,request,library}){
   let current,index=-1
-  const list=()=>modal('بانک محتوا','<p>ذخیره روی حساب اختیاریه. فقط پیشنهادهای منتخب برای بررسی عمومی فرستاده می‌شن. واژه‌های قدیمی دستگاه در حالت بدون حساب در دسترس هستن.</p>'+btn('kb:update','دریافت آخرین بانک‌ها','gold')+library().filter(g=>banks[g.game]).map(g=>btn('kb:bank:'+g.game,esc(g.title)+' · '+fa(read(bankKey(g.game),[]).length))).join(''))
+  const list=()=>{
+    modal('بانک محتوا','<h3>بانک واژه‌ها</h3><p>بازی رو انتخاب کن و محتوای خودت رو بساز. فقط پیشنهادهای منتخب برای بررسی عمومی فرستاده می‌شن.</p>'+
+      btn('kb:update','↻ به‌روزرسانی بانک عمومی','plain')+'<div class="shelf">'+library().filter(g=>banks[g.game]).map(g=>
+        btn('kb:bank:'+g.game,'<img alt="" src="/play/'+bannerPrefix()+guideKey(g.game)+'.webp"><b>'+esc(g.title)+'<small>'+fa(read(bankKey(g.game),[]).length)+' مورد شخصی</small></b>','tile')).join('')+'</div>')
+    dialog.dataset.panel='banks'
+  }
   async function editor(id,at=-1){
     current=id;index=at
     const items=read(bankKey(id),[]),item=items[index]||{},grouped=groupIds.includes(id)

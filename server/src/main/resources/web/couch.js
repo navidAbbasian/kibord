@@ -42,9 +42,10 @@ export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots
   function show(){
     if(dead)return
     const ms=Math.max(0,Math.ceil(until-performance.now()))
+    const lastLine=game==='DOOZ'&&ms>0&&core.winners()!=null
     const won=timeout!=null?String(1-timeout):ms?null:core.winners()
     if((!robots||bots)&&!ms&&won==null)seat=bots?.[core.turn]?bots.indexOf(false):core.turn
-    let scene=view(ms)
+    let scene=view(lastLine?0:ms)
     const fine=scene.fineTable,ballot=fine?.ballot
     if(ballot&&!robots){
       seat=ballot.voters.find(i=>![...ballot.yes,...ballot.no].includes(i))??seat
@@ -71,16 +72,22 @@ export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots
     const winners=won?won.split(',').map(Number):[]
     const result=won==null?null:{winners,reason:timeout!=null?'زمان '+people[timeout]+' تمام شد':winners.length?winners.map(i=>people[i]).join(' و ')+' برنده شد':'مساوی شد',replay:true,requested:[],coins:0}
     frame={id,game,players,seat,turn:core.turn,scene,goal,variant,seq,tally,chat:[],offline:true,shared:!robots,
-      clocks:clock?time.map(x=>Math.ceil(x/1000)):[],seconds:0,breakMillis:ms,result,ranked:false}
+      clocks:clock?time.map(x=>Math.ceil(x/1000)):[],seconds:0,breakMillis:ms,lastLine,result,ranked:false}
     stamp=performance.now()
     render(frame)
     if(result||ballot)return
+    // Keep the winning line visible until the players are ready for a new board.
+    if(ms&&game==='DOOZ')return lastLine?later(show,ms):undefined
     if(ms)return later(show,Math.min(ms,ms>2000?ms-2000:1000))
     if(core.pending)return act('@settle')
     if(bots?bots[core.turn]:robots&&core.turn!==0)return later(()=>act('@bot'),game==='LUDO'?1500:game==='BACKGAMMON'?1120:900)
   }
   function act(key,input=''){
     if(dead||frame?.result)return
+    if(game==='DOOZ'&&key==='nextBoard'&&frame?.breakMillis&&!frame.lastLine){
+      until=0
+      return show()
+    }
     const social=/^(fine|yes|no):/.test(key)
     if(!social&&!key.startsWith('@')&&(blocked||seat!==core.turn||!frame.scene.moves.some(x=>x.key===key)))return
     let actor=seat
@@ -93,7 +100,8 @@ export async function tableSession({resume,saveInfo,mode,goal,people,robots,bots
     try{apply(actor,key,input)}catch(error){console.error(error);notify('این حرکت مجاز نیست');return}
     clearTimeout(job)
     steps.push([actor,key,input]);seq++
-    until=performance.now()+core.pause
+    const finale=game==='DOOZ'&&core.winners()!=null
+    until=performance.now()+(finale?1500:core.pause)
     show()
   }
   return {seed,start(){

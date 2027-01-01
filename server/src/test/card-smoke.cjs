@@ -30,7 +30,7 @@ const base='http://127.0.0.1:18462/play/'
  await p.locator('.tile').first().waitFor()
  await shot('hub')
  assert.equal(await p.locator('.tile').count(),22)
- await tap('account');await tap('guest');await wait(()=>state)
+ await tap('account');await tap('manageAccount');await tap('guest');await wait(()=>state)
  const modes=await (await p.request.get(base+'../api/v1/web/modes')).json()
  const tested=new Set()
  for(const x of modes){
@@ -72,6 +72,8 @@ const base='http://127.0.0.1:18462/play/'
          const btn=p.locator('dialog[open] [data-action^="desk:"]').first()
          if(await btn.count())await btn.click()
        }
+     }else if(await p.locator('.bidBar').count()){
+       await p.locator('.bidBar button[data-action^="desk:move"]').first().click()
      }else await p.locator('.trumps button,.controls button,.pot button').first().click()
      await wait(()=>state.match.seq>seq)
    }

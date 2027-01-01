@@ -24,8 +24,8 @@ const assert=require('node:assert/strict')
  for(const game of games){
    if(process.env.ONLY&&!process.env.ONLY.split(' ').includes(game))continue
    await tap('select-'+game)
-   if(await p.locator('[data-action=practice]').count()){
-     await tap('practice')
+   if(game==='BACKGAMMON'||await p.locator('[data-action=practice]').count()){
+     await tap(game==='BACKGAMMON'?'phone':'practice')
      await p.locator('.tableSetup').waitFor()
      if(game==='UNO'){
        assert.ok(await p.locator('[data-action="size-4"].chosen').isVisible())
@@ -59,13 +59,13 @@ const assert=require('node:assert/strict')
      if(await p.locator('.countGrid').count())await p.locator('.countGrid button').first().click()
      assert.ok(await p.locator('.setupIntro h2').isVisible(),game+' setup title')
      if(game==='dor'){
+       await p.locator('.entries input:visible').first().fill('آبی')
+       await p.locator('.advance').click()
        await p.locator('.setupOption').nth(1).click()
-       await p.locator('.advance').click()
-       await p.locator('.entries input').first().fill('آبی')
        await p.locator('.editCount').click()
-       assert.equal(await p.locator('.setupOption').nth(1).getAttribute('aria-pressed'),'true')
+       assert.equal(await p.locator('.entries input:visible').first().inputValue(),'آبی')
        await p.locator('.advance').click()
-       assert.equal(await p.locator('.entries input').first().inputValue(),'آبی')
+       assert.equal(await p.locator('.setupOption').nth(1).getAttribute('aria-pressed'),'true')
      }
      for(let i=0;i<3&&await p.locator('.advance').isVisible();i++)await p.locator('.advance').click()
      await text('بزن بریم!')
@@ -77,7 +77,7 @@ const assert=require('node:assert/strict')
        await text(game==='taboo'?'درست گفت! ✅':'درست');await text('پایان نوبت');await text('ثبت امتیاز')
      }
      if(game==='kalamz'){await text('نوشتن کلمه‌ها');await text('پیشنهاد از بانک');await text('ثبت و ادامه')}
-     if(game==='esm_ramz'){assert.equal(await p.locator('.cipher').count(),0);await text('نمایش نقشه');await text('پنهان کردن نقشه');await text('پایان نوبت')}
+     if(game==='esm_ramz'){assert.equal(await p.locator('.cipher').count(),0);await text('نمایش نقشه');await text('حفظ شدیم — قایم کن و شروع!');await text('پایان نوبت')}
      if(game==='gandegoo'){await text('شروع بازی');await p.locator('.tier button').first().click();await text('شروع شمارش');await text('پایان');await text('ثبت نتیجه')}
      if(game==='sedasazi'){await p.locator('.tier button').first().click();await text('آماده‌ام');await text('شروع اجرا');await text('درست گفتن')}
      if(game==='NAMES'){await text('ب');await text('آماده‌ام');await text('استپ و ثبت پاسخ‌ها')}

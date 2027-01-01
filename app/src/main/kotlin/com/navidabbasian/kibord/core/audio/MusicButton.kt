@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.shape.CircleShape
@@ -26,8 +26,8 @@ fun MusicButton(modifier: Modifier = Modifier) {
     val repo=LocalSettingsRepository.current ?: return
     val enabled by repo.musicEnabled.collectAsState(true)
     val scope=rememberCoroutineScope()
-    val limit = (LocalConfiguration.current.screenHeightDp / 2 - 64).coerceAtLeast(0)
-    val pixels = with(LocalDensity.current){limit.dp.toPx()}
+    val height = LocalWindowInfo.current.containerSize.height
+    val pixels = (height / 2f - with(LocalDensity.current) { 64.dp.toPx() }).coerceAtLeast(0f)
     var dy by remember(pixels){mutableFloatStateOf(0f)}
     Surface(onClick={ scope.launch { repo.setMusicEnabled(!enabled) } },
         shape=CircleShape,color=Color(0xDB133337),

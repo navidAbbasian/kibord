@@ -1,3 +1,4 @@
+import {nearby,settings,setup,makeMatch,nearbyDesk,identity} from './nearby.js'
 import {sourceFor} from './studio.js'
 
 // Only host ICE candidates. No STUN/TURN server, media or game traffic through the rendezvous.
@@ -24,7 +25,8 @@ async function gather(pc){
   if(!/^a=candidate:/m.test(sdp))throw Error('دسترسی مرورگر به شبکهٔ محلی رو بررسی کن')
   return sdp
 }
-export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
+export function lanParty({dialog,modal,btn,esc,fa,notify,other=()=>"",initialRounds=3}){
+  const desk=nearbyDesk({dialog,btn,esc,fa})
   let active
   const button=(key,label,cls='')=>btn('lan-'+key,label,cls)
   const input=(key,label)=>'<label>'+label+'<input autocomplete="off" id="lan-'+key+'" maxlength="'+(key==='name'?20:7)+'"></label>'
@@ -40,17 +42,22 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
     const a=active
     active=null
     if(!a)return
+    desk.reset();a.core?.stop?.()
     if(a.room)signal('close',a.room).catch(()=>{})
     for(const pc of a.peers)pc.close()
   }
   dialog.addEventListener('close',()=>{if(!dialog.open||dialog.dataset.panel!=='lan')stop()})
-  function open(){
+  function open(game='INFILTRATOR'){
+    const [title,min,max]=nearby[game]
+    const nf=game==='INFILTRATOR',who=game==='who_am_i'
+    const selection={variant:'DEFAULT',goal:settings(game,0).goals[0],minutes:3}
     stop()
     const a=active={peers:new Set(),players:[],phase:'lobby',round:0,rounds:initialRounds,bag:[],ticket:secret()}
     const alive=()=>a===active&&dialog.open&&dialog.dataset.panel==='lan'
     const show=body=>{
       if(a!==active)return
-      modal('نفوذی · چند گوشی','<section class="lanRoom">'+body+'</section>')
+      desk.reset()
+      modal(title+' · چند گوشی','<section class="lanRoom">'+body+'</section>')
       dialog.dataset.panel='lan'
       if(a.name){
         const exit=dialog.querySelector('[data-action=close]')
@@ -62,14 +69,14 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
     const manualField='<textarea id="lan-data" dir="ltr" maxlength="12500" placeholder="متن اتصال رو اینجا بچسبون"></textarea>'
     const transfer=sdp=>'<textarea dir="ltr" id="lan-out" readonly>'+btoa(sdp)+'</textarea>'+button('copy','کپی متن اتصال')+(navigator.share?button('share','فرستادن متن اتصال'):'')
     function menu(){
-      show('<p>به یک وای‌فای یا هات‌اسپات وصل بشید. در اپ اندروید «میز مشترک با وب و آیفون» رو بزنید. بین ۳ تا ۱۲ نفر، هر نفر با گوشی خودش.</p>'+
+      show('<p>به یک وای‌فای یا هات‌اسپات وصل بشید. در هر دو دستگاه همین بازی و «چند گوشی نزدیک» رو انتخاب کنید. '+(game==='KHAJ'?'۲ یا ۴':min===max?fa(min):fa(min)+' تا '+fa(max))+' نفر، هر نفر با گوشی خودش.</p>'+
         input('name','اسم تو')+button('host','ساخت میز','gold')+input('code','کد میز دوستت')+button('join','ورود با کد')+
         '<small>کد کوتاه برای اتصال اولیه اینترنت می‌خواد. بازی روی شبکهٔ محلی ادامه پیدا می‌کنه.</small>'+
-        button('manual','اتصال دستی بدون اینترنت','plain'))
+        button('manual','اتصال دستی بدون اینترنت','plain')+other(game))
     }
     function view(me){
       const result=a.phase==='result'
-      return {phase:a.phase,round:a.round,rounds:a.rounds,me,
+      return {game,selection,frame:a.core?.view(me),phase:a.phase,round:a.round,rounds:a.rounds,me,
         players:a.players.map(p=>({name:p.name,score:p.score,online:p.online,bridge:!!p.channel?.bridge,done:a.phase==='vote'?p.vote!=null:p.seen})),
         word:a.phase==='deal'&&!a.players[me].seen?a.players[me].word:undefined,
         result:result?a.result:undefined}
@@ -78,6 +85,20 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
       if(!alive())return
       a.view=v
       if(a.manualOpen)return
+      if(v.phase==='playing'){
+        if(v.players.some(p=>!p.online))return show('<p>منتظر اتصال دوبارهٔ '+v.players.filter(p=>!p.online).map(p=>esc(p.name)).join('، ')+'</p>'+(a.host?button('invite','اتصال دستی مهمان'):''))
+        if(who){
+          const f=v.frame,draft=field('word')
+          const list=v.players.map((p,i)=>'<p>'+esc(p.name)+' · '+fa(f.scores[i])+(f.words[i]?' · '+esc(f.words[i]):'')+'</p>').join('')
+          show(f.write?(f.target?'<label>یک اسم برای '+esc(f.target)+'<input id="lan-word" maxlength="30"></label>'+button('word','ثبت'):'منتظر بقیه') :
+            list+(f.end?'<b>پایان دور</b>'+(a.host?button('again','دور بعد'):''):f.done?'منتظر بقیه':
+            '<p>'+fa(f.left)+' سؤال باقی مونده</p>'+button('ask','یک سؤال پرسیدم')+button('solved','حدس زدم','gold')+button('pass','رد می‌کنم')))
+          if(f.target)dialog.querySelector('#lan-word').value=draft
+          return
+        }
+        if(v.frame.game!==game||v.frame.seat!==v.me)return
+        return desk.render(v.frame,(key,data)=>a.act(key,data).catch(fail))
+      }
       const mine=v.players[v.me]
       const rows=v.players.map((p,i)=>'<div><b>'+esc(p.name)+(i===v.me?' (تو)':'')+'</b><small>'+
         (!p.online?'قطع شده':v.phase==='lobby'?i===0?'میزبان':p.bridge?'اینترنتی':'محلی':v.phase==='result'?fa(p.score)+' امتیاز':p.done?'آماده':'در انتظار')+'</small>'+
@@ -85,6 +106,19 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
       const list='<div class="lanPlayers">'+rows+'</div>'
       const head='<p>دور '+fa(v.round)+' از '+fa(v.rounds)+'</p>'
       if(v.phase==='lobby'){
+        if(!nf){
+          const n=v.players.length,ok=settings(game,n).valid&&v.players.every(p=>p.online)
+          const code=a.room?.code||a.code
+          show((code?'<strong dir="ltr" class="lanCode">'+esc(code)+'</strong>':'')+list+
+            setup(game,n,v.selection,a.host,fa)+(a.host?
+              (ok?button('start','شروع بازی','gold'):'<p>منتظر بازیکن‌ها · '+(game==='KHAJ'?'۲ یا ۴':min===max?fa(min):fa(min)+' تا '+fa(max))+' نفر</p>')+
+              button('invite','اتصال دستی مهمان','plain'):'<p>منتظر شروع بازی توسط میزبان</p>'))
+          if(a.host)dialog.querySelectorAll('select').forEach(el=>el.onchange=()=>{
+            selection[el.id.slice(4)]=el.id==='lan-variant'?el.value:+el.value
+            publish()
+          })
+          return
+        }
         const code=a.room?.code||a.code
         return show((code?'<strong dir="ltr" class="lanCode">'+esc(code)+'</strong><small>کد رو فقط به دوستات بده. مهمان اینترنتی با برچسب مشخص می‌شه.</small>':'')+
           list+(a.host?'<div class="chips">'+button('minus','−')+'<b>'+fa(v.rounds)+' دور</b>'+button('plus','+')+'</div>'+
@@ -110,6 +144,9 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
     function publish(){
       if(!alive())return
       const online=a.players.filter(p=>p.online)
+      const config=settings(game,a.players.length)
+      if(!config.goals.includes(selection.goal))selection.goal=config.goals[0]
+      if(!Object.prototype.hasOwnProperty.call(config.variants,selection.variant))selection.variant='DEFAULT'
       if(online.length>=3){
         if(a.phase==='deal'&&online.every(p=>p.seen))a.phase='talk'
         if(a.phase==='vote'&&online.every(p=>p.vote!=null)){
@@ -138,6 +175,15 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
     }
     function command(p,msg){
       if(!p.online||msg.round!==a.round)return
+      if(msg.op==='play'&&a.phase==='playing'){
+        const seat=a.players.indexOf(p)
+        if(seat<0||a.players.some(p=>!p.online))return
+        if(!a.core.act(seat,msg)){
+          if(!seat)desk.notify('این حرکت مجاز نیست')
+          else p.channel?.send(JSON.stringify({invalid:true}))
+        }else if(who)publish()
+        return
+      }
       if(msg.op==='seen'&&a.phase==='deal'&&!p.seen)p.seen=true
       else if(msg.op==='pick'&&a.phase==='vote'&&p.vote==null&&Number.isInteger(msg.target)&&a.players[msg.target]&&a.players[msg.target]!==p)p.vote=msg.target
       else return
@@ -146,11 +192,20 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
     const alternative=()=>a.code?button('bridge','ورود از طریق اینترنت با همین کد'):''
     function bridgeSocket(auth){
       const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/lan-bridge')
-      const channel={readyState:'connecting',bridge:true,send:data=>ws.send(data),close:()=>ws.close()}
+      // The relay caps each frame at 4096 bytes. Bound both the chunks and their assembly.
+      let partial=''
+      const channel={readyState:'connecting',bridge:true,send:data=>{
+        if(game==='INFILTRATOR')return ws.send(data)
+        for(let i=0;i<data.length;i+=1000)ws.send((i+1000<data.length?'+':'=')+data.slice(i,i+1000))
+      },close:()=>ws.close()}
       ws.onopen=()=>ws.send([auth.code,auth.id,auth.token].join(':'))
       ws.onmessage=e=>{
         if(e.data==='ready'){channel.readyState='open';channel.onopen();return}
-        channel.onmessage(e)
+        if(typeof e.data!=='string')return
+        if(!['+','='].includes(e.data[0]))return channel.onmessage(e)
+        partial+=e.data.slice(1)
+        if(partial.length>(a.host?8192:131072))return ws.close()
+        if(e.data[0]==='='){channel.onmessage({data:partial});partial=''}
       }
       ws.onclose=()=>{channel.readyState='closed';channel.onclose()}
       return channel
@@ -169,7 +224,7 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
         let player
         ch.onopen=()=>{
           clearTimeout(timer)
-          if(!host)ch.send(JSON.stringify({name:a.name,ticket:a.ticket}))
+          if(!host)ch.send(JSON.stringify({game,name:a.name,ticket:a.ticket}))
         }
         ch.onclose=()=>{
           clearTimeout(timer)
@@ -179,22 +234,24 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
           if(!host&&pc===a.client&&!a.denied)lost()
         }
         ch.onmessage=event=>{
-          if(!alive()||typeof event.data!=='string'||event.data.length>8192)return
+          if(!alive()||typeof event.data!=='string'||event.data.length>(host?8192:131072))return
           let msg
           try{msg=JSON.parse(event.data)}catch{return}
           if(!msg||typeof msg!=='object')return
           if(!host){
             if(pc!==a.client)return
+            if(msg.invalid)return desk.notify('این حرکت مجاز نیست')
             if(msg.denied){a.denied=true;show('<p>ورود ممکن نشد. اسم تکراری، میز پر یا بازی در جریانه.</p>');return}
-            if(Array.isArray(msg.players)&&msg.players[msg.me]){
+            if((msg.game||'INFILTRATOR')===game&&Array.isArray(msg.players)&&msg.players[msg.me]){
               a.channel=ch;a.manualOpen=false;render(msg)
             }
             return
           }
           if(player){if(player.channel===ch)command(player,msg);return}
           const name=typeof msg.name==='string'?msg.name.trim():''
+          if((msg.game||'INFILTRATOR')!==game||/[|<>&"]/.test(name)||a.starting){ch.send(JSON.stringify({denied:true}));setTimeout(close,300);return}
           player=a.players.find(p=>p.ticket===msg.ticket&&p.ticket)
-          if(!player&&a.phase==='lobby'&&a.players.length<12&&name&&name.length<=20&&
+          if(!player&&a.phase==='lobby'&&a.players.length<max&&typeof msg.ticket==='string'&&name&&name.length<=20&&
             /^[a-f0-9]{40}$/.test(msg.ticket)&&!a.players.some(p=>p.name.toLowerCase()===name.toLowerCase())){
             player={name,ticket:msg.ticket,score:0};a.players.push(player)
           }
@@ -283,10 +340,17 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
         show('<p>گوشی‌ها به هم دسترسی ندارن. اجازهٔ شبکهٔ محلی مرورگر و تنظیمات وای‌فای رو بررسی کن.</p>'+button('retry','تلاش دوباره')+alternative())
       }
     }
-    a.act=async key=>{
+    a.act=async (key,data)=>{
       const v=a.view
       if(key==='exit'){
         if(!v||confirm(a.host?'میز برای همه بسته بشه؟':'از میز خارج بشی؟')){stop();dialog.close()}
+        return
+      }
+      if(key==='play'||who&&['word','ask','pass','solved'].includes(key)){
+        if(v?.phase!=='playing'||key==='word'&&!field('word'))return
+        const msg={op:'play',round:v.round,...(data||{key,input:field('word'),remaining:v.frame.left})}
+        if(a.host)command(a.players[0],msg)
+        else if(a.channel?.readyState==='open')a.channel.send(JSON.stringify(msg))
         return
       }
       if(key==='share'){
@@ -299,10 +363,10 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
         try{await navigator.clipboard.writeText(el.value);notify('کپی شد')}catch{notify('متن انتخاب شد، کپی کن')}
         return
       }
-      if(key==='manual')return show('<p>متن اتصال رو با اشتراک‌گذاری محلی بین دو گوشی جابه‌جا کنید. برای هر مهمان جدا تکرار بشه.</p>'+input('name','اسم تو')+button('offline','میزبان می‌شم')+button('request','ساخت درخواست ورود'))
+      if(key==='manual'){const name=field('name');show('<p>متن اتصال رو با اشتراک‌گذاری محلی بین دو گوشی جابه‌جا کنید. برای هر مهمان جدا تکرار بشه.</p>'+input('name','اسم تو')+button('offline','میزبان می‌شم')+button('request','ساخت درخواست ورود'));dialog.querySelector('#lan-name').value=name;return}
       if(['host','offline','join','request'].includes(key)){
         const name=field('name')||a.name
-        if(!name)return notify('اسمت رو بنویس')
+        if(!name||/[|<>&"]/.test(name))return notify('اسمت رو بنویس')
         if(key==='join'&&!/^[A-Z2-9]{7}$/.test(field('code').toUpperCase()))return notify('کد ۷ کاراکتری رو وارد کن')
         a.name=name
         if(key==='join'){a.code=field('code').toUpperCase();return join(false)}
@@ -310,8 +374,8 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
         if(a.loading)return
         a.loading=true
         try{
-          a.words=(await sourceFor('INFILTRATOR')).filter(p=>p.word&&p.similar)
-          if(!a.words.length)throw Error('بانک کلمات نفوذی در دسترس نیست')
+          if(nf)a.words=(await sourceFor('INFILTRATOR')).filter(p=>p.word&&p.similar)
+          if(nf&&!a.words.length)throw Error('بانک کلمات نفوذی در دسترس نیست')
           if(!alive())return
           a.host=true;a.players=[{name,online:true,score:0}]
           publish()
@@ -353,7 +417,22 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
       if(key==='back'){a.manualOpen=false;return publish()}
       if(key==='vote'&&a.phase==='talk'){if(a.players.filter(p=>p.online).length<3)return notify('حداقل ۳ نفر باید وصل باشن');a.phase='vote';return publish()}
       if(key==='next'&&a.phase==='result')return deal()
-      if(a.phase!=='lobby')return
+      if(who&&key==='again'&&a.view.frame.end){
+        a.round++;a.core=identity(a.players.map(p=>p.name),selection.goal,a.view.frame.scores)
+        return publish()
+      }
+      if(a.phase!=='lobby'||a.starting)return
+      if(!nf&&key==='start'){
+        const names=a.players.map(p=>p.name)
+        if(!settings(game,names.length).valid||a.players.some(p=>!p.online))return
+        a.starting=true
+        try{
+          const core=who?identity(names,selection.goal,names.map(()=>0)):await makeMatch(game,names,selection,publish,secret())
+          if(!alive())return
+          a.core=core;a.round++;a.phase='playing'
+          return who?publish():core.start()
+        }finally{a.starting=false}
+      }
       if(key==='start')return deal()
       if(key==='plus'||key==='minus')a.rounds=Math.max(1,Math.min(10,a.rounds+(key==='plus'?1:-1)))
       if(key.startsWith('kick-')){
@@ -369,8 +448,8 @@ export function lanParty({dialog,modal,btn,esc,fa,notify,initialRounds=3}){
   dialog.addEventListener('cancel',e=>{
     if(dialog.dataset.panel==='lan'&&active?.name){e.preventDefault();active.act('exit')}
   })
-  return key=>{
-    if(key==='lan')return open()
+  return (key,game)=>{
+    if(key==='lan')return open(game)
     const session=active
     if(session)session.act(key.slice(4)).catch(session.fail)
   }

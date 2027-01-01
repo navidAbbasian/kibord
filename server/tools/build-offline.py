@@ -23,10 +23,11 @@ with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)
     # Only use portable game DTOs. Online commitments and account data stay on the JVM.
     arena=(protocol/'Arena.kt').read_text().split('@Serializable data class Mission')[0]
+    arena=arena.replace('NAMES("اسم‌فامیل", 2..8','NAMES("اسم‌فامیل", 2..12')
     arena=arena[:arena.index('object FairRoll')] + arena[arena.index('@Serializable data class ShelemView'):]
     (root/'Arena.kt').write_text('\n'.join(l for l in arena.splitlines() if not l.startswith('import java.')))
     board=(server/'BoardRounds.kt').read_text()
-    board=board[:board.index('import java.security')] + '''
+    board=board[:board.index('internal val shuffle:')] + '''
 internal var shuffle: kotlin.random.Random = kotlin.random.Random.Default
 internal var localColors = emptyList<LudoColor>()
 internal var difficulty = DoozDifficulty.MEDIUM
@@ -46,7 +47,7 @@ internal class Dice : DiceRoller {
 
 ''' + board[board.index('internal class BackgammonRound'):]
     board=board.replace('private val colors = if (names.size == 2)', 'private val colors = if (localColors.size == names.size) localColors else if (names.size == 2)')
-    (root/'Board.kt').write_text(board.replace('turn], DoozDifficulty.MEDIUM)', 'turn], difficulty)').replace('FairRoll.nonce()', '""'))
+    (root/'Board.kt').write_text(board.replace('turn], DoozDifficulty.MEDIUM)', 'turn], difficulty)').replace('Draws.nonce()', '""'))
     sources=[*Path('engine/src/main/kotlin').rglob('*.kt'),protocol/'Validation.kt',
         *[server/(name+'Rounds.kt') for name in ['Party','Traditional','Card']],
         root/'Board.kt',root/'Arena.kt',Path('server/tools/Offline.kt')]

@@ -122,7 +122,7 @@ export function cardDesk({btn,esc,fa,avatar,modal,notify,draw,send,close,move}){
   }
   function banner(title){
     const t=m.result?'leave':m.game==='BACKGAMMON'?(m.offline?'saveExit':'minimize'):'resign'
-    return '<div class="bar">'+btn(t,'→','plain arrow')+'<b>'+(m.game==='HOKM'?'حکم':title)+'</b><small>'+score()+'</small><small>'+(m.offline?'آفلاین':m.ranked?'رتبه‌دار':'دوستانه')+'</small>'+
+    return '<div class="bar">'+btn(t,'→','plain arrow')+'<b>'+(m.game==='HOKM'?'حکم':title)+'</b><small>'+score()+'</small><small>'+(m.nearby?'شبکهٔ محلی':m.offline?'آفلاین':m.ranked?'رتبه‌دار':'دوستانه')+'</small>'+
       act('chat','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="گفتگو"><path d="M3 4h18v17l-5-5H3zM7 8h10M7 12h8"/></svg>','plain')+'</div>'
   }
   function chat(){

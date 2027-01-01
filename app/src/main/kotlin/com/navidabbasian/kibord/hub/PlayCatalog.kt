@@ -41,10 +41,10 @@ private val GameInfo.nearbySeats get()=when(id) {
     "kalamz" -> 4..20
     "dor" -> 4..12
     "nofoozi" -> 3..12
-    "mafia" -> 5..8
+    "mafia" -> 5..10
     "esm_famil" -> 2..12
     "esm_famil_sorati","who_am_i" -> 2..8
-    "spy" -> 3..8
+    "spy" -> 3..10
     "gandegoo" -> 4..6
     else -> 4..Int.MAX_VALUE
 }
@@ -65,7 +65,7 @@ internal fun GameInfo.modes(count:Int=0,away:Boolean=false):List<PlayMode> = bui
     if(count==0 || (!away && count in nearbySeats && (!pairs || count%2==0))) {
         if(id !in listOf("uno","hokm","shelem","khaj","who_am_i","esm_famil","nofoozi","mafia")) add(PlayMode.PHONE)
         if(count==0 && id in listOf("uno","hokm","shelem","khaj","ludo","dooz","haft","jarime")) add(PlayMode.BOT)
-        if((kind!=null && kind?.traditional!=true && id!="spy" && id!="khaj") || id=="who_am_i") add(PlayMode.LAN)
+        if((kind!=null || id=="who_am_i") && !(id=="khaj" && count==3)) add(PlayMode.LAN)
     }
     kind?.let {
         if(count==0 || (away && count in it.sizes)) add(PlayMode.PRIVATE)

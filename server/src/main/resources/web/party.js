@@ -69,7 +69,7 @@ export function partyDesk({avatar,btn,esc,fa,move,notify}){
     if(match?.id!==m.id||match.seq!==m.seq||m.result)draft=[]
     match=m
     const s=m.scene
-    active=ready&&!busy&&!m.result&&!m.paused&&!m.breakMillis&&m.turn===m.seat&&m.seconds>0
+    active=ready&&!busy&&!m.result&&!m.paused&&!m.breakMillis&&m.turn===m.seat&&(m.nearby||m.seconds>0)
     // Keep the keyboard, caret and scroll position stable across chat and timer updates.
     const key=JSON.stringify([m.id,m.seq,m.turn,m.players,m.result,s,m.paused,m.automatic])
     if(last!==key||!desk?.isConnected){
@@ -114,10 +114,15 @@ export function partyDesk({avatar,btn,esc,fa,move,notify}){
     }
     desk.querySelector('.bottom button').textContent=m.chat.at(-1)||'یه چیزی بگو…'
     if(m.result)return
+    if(m.nearby){
+      desk.querySelector('time').hidden=true
+      desk.querySelector('progress').hidden=true
+      desk.querySelector('.bottom button').textContent='بازیکن‌ها'
+    }
     desk.querySelector('.turnline b').innerHTML=caption
     desk.querySelector('time').textContent=fa(m.seconds)+' ثانیه'
     desk.querySelector('progress').value=m.seconds
-    desk.classList.toggle('urgent',m.seconds<=5)
+    desk.classList.toggle('urgent',!m.nearby&&m.seconds<=5)
     desk.querySelectorAll('.partyScroll button,.answers input').forEach(node=>node.disabled=!active)
   }
   return {render,reset}

@@ -102,9 +102,11 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
     fun home() { tab=HubTab.HOME;page=Page.MAIN;sheet=null }
     fun show(next:Page) { sheet=null;page=next }
     fun pick(g:GameInfo,n:Int=0) { selected=g.id;group=n;sheet=Sheet.GAME }
+    var nearbyGame by remember { mutableStateOf<GameInfo?>(null) }
     fun launch(g:GameInfo,mode:PlayMode,n:Int=0) {
         selected=g.id;group=n;sheet=null
         when(mode) {
+            PlayMode.LAN -> { rememberGame(g.id); nearbyGame=g }
             PlayMode.PRIVATE -> show(Page.PRIVATE)
             PlayMode.MATCH -> show(Page.MATCH)
             else -> {
@@ -123,6 +125,17 @@ private fun HubContent(account:AccountViewModel,onOpenGame:(String)->Unit,invita
             }
             tab!=HubTab.HOME -> home()
         }
+    }
+    nearbyGame?.let { g ->
+        val legacy = g.kind?.traditional!=true && g.id !in listOf("spy","khaj")
+        com.navidabbasian.kibord.games.nofoozi.SharedNfTable(
+            user?.displayName.orEmpty(), 3, g.kind?.name ?: "who_am_i",
+            legacy = if (!legacy) null else ({
+                nearbyGame=null
+                onOpenGame(g.localRoute(PlayMode.LAN,group))
+            })
+        ) { nearbyGame=null }
+        return
     }
     BackHandler(enabled=needsLogin && sheet==null) { back() }
     LaunchedEffect(ui.stopped) {

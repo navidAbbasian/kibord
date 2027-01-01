@@ -371,57 +371,59 @@ initMetadataForObject($serializer, '$serializer', VOID, VOID, [GeneratedSerializ
 initMetadataForClass(Card, 'Card', VOID, VOID, [Comparable], VOID, VOID, {0: $serializer_getInstance});
 initMetadataForObject(Deck, 'Deck');
 initMetadataForClass(sam$kotlin_Comparator$0_1, 'sam$kotlin_Comparator$0', VOID, VOID, [Comparator, FunctionAdapter]);
-initMetadataForClass(WickedSeven, 'WickedSeven');
-initMetadataForClass(PenaltyTable, 'PenaltyTable');
 initMetadataForCompanion(Companion_14);
+initMetadataForClass(WickedSeven, 'WickedSeven');
+initMetadataForCompanion(Companion_15);
+initMetadataForClass(PenaltyTable, 'PenaltyTable');
+initMetadataForCompanion(Companion_16);
 initMetadataForObject($serializer_0, '$serializer', VOID, VOID, [GeneratedSerializer]);
 initMetadataForClass(SevenGift, 'SevenGift', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_0});
-initMetadataForCompanion(Companion_15);
+initMetadataForCompanion(Companion_17);
 initMetadataForObject($serializer_1, '$serializer', VOID, VOID, [GeneratedSerializer]);
 initMetadataForClass(SevenFace, 'SevenFace', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_1});
-initMetadataForCompanion(Companion_16);
+initMetadataForCompanion(Companion_18);
 initMetadataForObject($serializer_2, '$serializer', VOID, VOID, [GeneratedSerializer]);
 initMetadataForClass(FineMotion, 'FineMotion', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_2});
-initMetadataForCompanion(Companion_17);
+initMetadataForCompanion(Companion_19);
 initMetadataForObject($serializer_3, '$serializer', VOID, VOID, [GeneratedSerializer]);
 initMetadataForClass(FineBallot, 'FineBallot', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_3});
-initMetadataForCompanion(Companion_18);
+initMetadataForCompanion(Companion_20);
 initMetadataForObject($serializer_4, '$serializer', VOID, VOID, [GeneratedSerializer]);
 initMetadataForClass(PenaltyFace, 'PenaltyFace', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_4});
-initMetadataForCompanion(Companion_19);
+initMetadataForCompanion(Companion_21);
 initMetadataForClass(BgEngine, 'BgEngine');
-initMetadataForCompanion(Companion_20);
+initMetadataForCompanion(Companion_22);
 initMetadataForObject($serializer_5, '$serializer', VOID, VOID, [GeneratedSerializer]);
 initMetadataForClass(BgMatch, 'BgMatch', BgMatch, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_5});
-initMetadataForCompanion(Companion_21);
-initMetadataForClass(BgGameEnd, 'BgGameEnd', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_21});
+initMetadataForCompanion(Companion_23);
+initMetadataForClass(BgGameEnd, 'BgGameEnd', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_23});
 initMetadataForObject(BgMatchRules, 'BgMatchRules');
 initMetadataForClass(Landing, 'Landing', VOID, Enum);
 initMetadataForObject(BgMoveGenerator, 'BgMoveGenerator');
-initMetadataForCompanion(Companion_22);
-initMetadataForClass(BgPlayer, 'BgPlayer', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_22});
-initMetadataForCompanion(Companion_23);
-initMetadataForClass(BgVariant, 'BgVariant', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_23});
 initMetadataForCompanion(Companion_24);
-initMetadataForClass(BgPhase, 'BgPhase', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_24});
+initMetadataForClass(BgPlayer, 'BgPlayer', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_24});
 initMetadataForCompanion(Companion_25);
+initMetadataForClass(BgVariant, 'BgVariant', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_25});
+initMetadataForCompanion(Companion_26);
+initMetadataForClass(BgPhase, 'BgPhase', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_26});
+initMetadataForCompanion(Companion_27);
 initMetadataForObject($serializer_6, '$serializer', VOID, VOID, [GeneratedSerializer]);
 initMetadataForClass(BgRules, 'BgRules', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_6});
-initMetadataForCompanion(Companion_26);
+initMetadataForCompanion(Companion_28);
 initMetadataForObject($serializer_7, '$serializer', VOID, VOID, [GeneratedSerializer]);
 initMetadataForClass(BgPoint, 'BgPoint', BgPoint, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_7});
-initMetadataForCompanion(Companion_27);
+initMetadataForCompanion(Companion_29);
 initMetadataForClass(BgMove, 'BgMove');
-initMetadataForCompanion(Companion_28);
+initMetadataForCompanion(Companion_30);
 initMetadataForObject($serializer_8, '$serializer', VOID, VOID, [GeneratedSerializer]);
 initMetadataForClass(BgState, 'BgState', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_8});
 initMetadataForClass(RandomDiceRoller, 'RandomDiceRoller', RandomDiceRoller);
 initMetadataForClass(DoozMark, 'DoozMark', VOID, Enum);
 initMetadataForClass(DoozDifficulty, 'DoozDifficulty', VOID, Enum);
 initMetadataForClass(DoozWin, 'DoozWin');
-initMetadataForCompanion(Companion_29);
+initMetadataForCompanion(Companion_31);
 initMetadataForClass(DoozBoard, 'DoozBoard', DoozBoard_init_$Create$);
-initMetadataForCompanion(Companion_30);
+initMetadataForCompanion(Companion_32);
 initMetadataForClass(DoozBot, 'DoozBot', DoozBot);
 initMetadataForClass(Ctx, 'Ctx');
 initMetadataForClass(sam$kotlin_Comparator$0_2, 'sam$kotlin_Comparator$0', VOID, VOID, [Comparator, FunctionAdapter]);
@@ -429,104 +431,107 @@ initMetadataForClass(sam$kotlin_Comparator$0_3, 'sam$kotlin_Comparator$0', VOID,
 initMetadataForClass(sam$kotlin_Comparator$0_4, 'sam$kotlin_Comparator$0', VOID, VOID, [Comparator, FunctionAdapter]);
 initMetadataForClass(sam$kotlin_Comparator$0_5, 'sam$kotlin_Comparator$0', VOID, VOID, [Comparator, FunctionAdapter]);
 initMetadataForObject(HokmBot, 'HokmBot');
-initMetadataForCompanion(Companion_31);
+initMetadataForCompanion(Companion_33);
 initMetadataForClass(AceDeal, 'AceDeal');
 initMetadataForObject(HokmRules, 'HokmRules');
-initMetadataForCompanion(Companion_32);
-initMetadataForClass(HokmVariant, 'HokmVariant', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_32});
-initMetadataForCompanion(Companion_33);
-initMetadataForClass(HokmPhase, 'HokmPhase', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_33});
 initMetadataForCompanion(Companion_34);
+initMetadataForClass(HokmVariant, 'HokmVariant', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_34});
+initMetadataForCompanion(Companion_35);
+initMetadataForClass(HokmPhase, 'HokmPhase', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_35});
+initMetadataForCompanion(Companion_36);
 initMetadataForObject($serializer_9, '$serializer', VOID, VOID, [GeneratedSerializer]);
 initMetadataForClass(TrickCard, 'TrickCard', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_9});
-initMetadataForCompanion(Companion_35);
+initMetadataForCompanion(Companion_37);
 initMetadataForObject($serializer_10, '$serializer', VOID, VOID, [GeneratedSerializer]);
 initMetadataForClass(HandResult, 'HandResult', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_10});
-initMetadataForCompanion(Companion_36);
+initMetadataForCompanion(Companion_38);
 initMetadataForClass(HokmState, 'HokmState');
 initMetadataForClass(ExchangeOutcome, 'ExchangeOutcome');
 initMetadataForClass(DuelSetup, 'DuelSetup');
 initMetadataForClass(BotCollect, 'BotCollect');
 initMetadataForClass(sam$kotlin_Comparator$0_6, 'sam$kotlin_Comparator$0', VOID, VOID, [Comparator, FunctionAdapter]);
 initMetadataForObject(MordabadiRules, 'MordabadiRules');
-initMetadataForCompanion(Companion_37);
+initMetadataForCompanion(Companion_39);
 initMetadataForObject($serializer_11, '$serializer', VOID, VOID, [GeneratedSerializer]);
 initMetadataForClass(KhajView, 'KhajView', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_11});
-initMetadataForCompanion(Companion_38);
+initMetadataForCompanion(Companion_40);
 initMetadataForObject($serializer_12, '$serializer', VOID, VOID, [GeneratedSerializer]);
 initMetadataForClass(KhajTally, 'KhajTally', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_12});
-initMetadataForClass(KhajCapture, 'KhajCapture');
+initMetadataForCompanion(Companion_41);
+initMetadataForObject($serializer_13, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(KhajCapture, 'KhajCapture', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_13});
+initMetadataForCompanion(Companion_42);
 initMetadataForClass(KhajState, 'KhajState');
 initMetadataForObject(KhajRules, 'KhajRules');
 initMetadataForObject(LudoBot, 'LudoBot');
 initMetadataForClass(LudoEngine$canLand$$inlined$groupingBy$1);
 initMetadataForObject(LudoEngine, 'LudoEngine');
-initMetadataForCompanion(Companion_39);
-initMetadataForClass(LudoColor, 'LudoColor', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_39});
-initMetadataForCompanion(Companion_40);
-initMetadataForClass(LudoSeatKind, 'LudoSeatKind', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_40});
-initMetadataForCompanion(Companion_41);
-initMetadataForObject($serializer_13, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(LudoSeat, 'LudoSeat', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_13});
-initMetadataForCompanion(Companion_42);
-initMetadataForObject($serializer_14, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(LudoRules, 'LudoRules', LudoRules, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_14});
 initMetadataForCompanion(Companion_43);
-initMetadataForClass(LudoPhase, 'LudoPhase', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_43});
+initMetadataForClass(LudoColor, 'LudoColor', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_43});
 initMetadataForCompanion(Companion_44);
-initMetadataForClass(LudoEvent, 'LudoEvent', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_44});
+initMetadataForClass(LudoSeatKind, 'LudoSeatKind', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_44});
 initMetadataForCompanion(Companion_45);
-initMetadataForObject($serializer_15, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(LudoMove, 'LudoMove', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_15});
+initMetadataForObject($serializer_14, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(LudoSeat, 'LudoSeat', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_14});
 initMetadataForCompanion(Companion_46);
-initMetadataForObject($serializer_16, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(LudoCapture, 'LudoCapture', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_16});
+initMetadataForObject($serializer_15, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(LudoRules, 'LudoRules', LudoRules, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_15});
 initMetadataForCompanion(Companion_47);
-initMetadataForObject($serializer_17, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(LudoLastMove, 'LudoLastMove', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_17});
+initMetadataForClass(LudoPhase, 'LudoPhase', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_47});
 initMetadataForCompanion(Companion_48);
+initMetadataForClass(LudoEvent, 'LudoEvent', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_48});
+initMetadataForCompanion(Companion_49);
+initMetadataForObject($serializer_16, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(LudoMove, 'LudoMove', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_16});
+initMetadataForCompanion(Companion_50);
+initMetadataForObject($serializer_17, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(LudoCapture, 'LudoCapture', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_17});
+initMetadataForCompanion(Companion_51);
 initMetadataForObject($serializer_18, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(LudoState, 'LudoState', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_18});
+initMetadataForClass(LudoLastMove, 'LudoLastMove', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_18});
+initMetadataForCompanion(Companion_52);
+initMetadataForObject($serializer_19, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(LudoState, 'LudoState', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_19});
 initMetadataForClass(sam$kotlin_Comparator$0_7, 'sam$kotlin_Comparator$0', VOID, VOID, [Comparator, FunctionAdapter]);
 initMetadataForObject(ShelemBot, 'ShelemBot');
 initMetadataForObject(ShelemEngine, 'ShelemEngine');
 initMetadataForObject(ShelemRules, 'ShelemRules');
-initMetadataForCompanion(Companion_49);
-initMetadataForClass(ShelemSettings, 'ShelemSettings', ShelemSettings);
-initMetadataForCompanion(Companion_50);
-initMetadataForClass(ShelemPhase, 'ShelemPhase', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_50});
-initMetadataForCompanion(Companion_51);
-initMetadataForObject($serializer_19, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(ShelemTally, 'ShelemTally', ShelemTally, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_19});
-initMetadataForCompanion(Companion_52);
-initMetadataForObject($serializer_20, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(HandResult_0, 'HandResult', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_20});
 initMetadataForCompanion(Companion_53);
+initMetadataForClass(ShelemSettings, 'ShelemSettings', ShelemSettings);
+initMetadataForCompanion(Companion_54);
+initMetadataForClass(ShelemPhase, 'ShelemPhase', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_54});
+initMetadataForCompanion(Companion_55);
+initMetadataForObject($serializer_20, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(ShelemTally, 'ShelemTally', ShelemTally, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_20});
+initMetadataForCompanion(Companion_56);
+initMetadataForObject($serializer_21, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(HandResult_0, 'HandResult', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_21});
+initMetadataForCompanion(Companion_57);
 initMetadataForClass(ShelemState, 'ShelemState', ShelemState);
 initMetadataForClass(UnoBot$pickColor$$inlined$groupingBy$1);
 initMetadataForObject(UnoBot, 'UnoBot');
 initMetadataForObject(UnoEngine, 'UnoEngine');
-initMetadataForCompanion(Companion_54);
-initMetadataForClass(UnoColor, 'UnoColor', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_54});
-initMetadataForCompanion(Companion_55);
-initMetadataForClass(UnoKind, 'UnoKind', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_55});
-initMetadataForCompanion(Companion_56);
-initMetadataForClass(UnoMode, 'UnoMode', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_56});
-initMetadataForCompanion(Companion_57);
-initMetadataForClass(UnoPhase, 'UnoPhase', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_57});
 initMetadataForCompanion(Companion_58);
-initMetadataForObject($serializer_21, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(UnoCard, 'UnoCard', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_21});
+initMetadataForClass(UnoColor, 'UnoColor', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_58});
 initMetadataForCompanion(Companion_59);
+initMetadataForClass(UnoKind, 'UnoKind', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_59});
+initMetadataForCompanion(Companion_60);
+initMetadataForClass(UnoMode, 'UnoMode', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_60});
+initMetadataForCompanion(Companion_61);
+initMetadataForClass(UnoPhase, 'UnoPhase', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_61});
+initMetadataForCompanion(Companion_62);
+initMetadataForObject($serializer_22, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(UnoCard, 'UnoCard', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_22});
+initMetadataForCompanion(Companion_63);
 initMetadataForClass(UnoSettings, 'UnoSettings', UnoSettings);
 initMetadataForObject(UnoRules, 'UnoRules');
-initMetadataForCompanion(Companion_60);
-initMetadataForObject($serializer_22, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(UnoPenalty, 'UnoPenalty', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_22});
-initMetadataForCompanion(Companion_61);
+initMetadataForCompanion(Companion_64);
+initMetadataForObject($serializer_23, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(UnoPenalty, 'UnoPenalty', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_23});
+initMetadataForCompanion(Companion_65);
 initMetadataForClass(UnoState, 'UnoState');
 initMetadataForObject(Validation, 'Validation');
-initMetadataForCompanion(Companion_62);
+initMetadataForCompanion(Companion_66);
 initMetadataForClass(Round, 'Round');
 initMetadataForClass(TrickRound, 'TrickRound', VOID, Round);
 initMetadataForClass(HokmRound, 'HokmRound', VOID, TrickRound);
@@ -541,34 +546,34 @@ initMetadataForClass(HiddenRound, 'HiddenRound', VOID, Round);
 initMetadataForClass(SevenRound, 'SevenRound', VOID, Round);
 initMetadataForClass(PenaltyRound, 'PenaltyRound', VOID, Round);
 initMetadataForClass(LocalMatch, 'LocalMatch');
-initMetadataForCompanion(Companion_63);
-initMetadataForClass(GameKind, 'GameKind', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_63});
-initMetadataForCompanion(Companion_64);
-initMetadataForClass(GameVariant, 'GameVariant', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_64});
-initMetadataForCompanion(Companion_65);
-initMetadataForObject($serializer_23, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(Choice, 'Choice', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_23});
-initMetadataForCompanion(Companion_66);
-initMetadataForObject($serializer_24, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(RollProof, 'RollProof', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_24});
 initMetadataForCompanion(Companion_67);
-initMetadataForObject($serializer_25, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(ShelemView, 'ShelemView', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_25});
+initMetadataForClass(GameKind, 'GameKind', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_67});
 initMetadataForCompanion(Companion_68);
-initMetadataForObject($serializer_26, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(HokmReport, 'HokmReport', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_26});
+initMetadataForClass(GameVariant, 'GameVariant', VOID, Enum, VOID, VOID, VOID, {0: Companion_getInstance_68});
 initMetadataForCompanion(Companion_69);
-initMetadataForObject($serializer_27, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(SwapView, 'SwapView', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_27});
+initMetadataForObject($serializer_24, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(Choice, 'Choice', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_24});
 initMetadataForCompanion(Companion_70);
-initMetadataForObject($serializer_28, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(DraftView, 'DraftView', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_28});
+initMetadataForObject($serializer_25, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(RollProof, 'RollProof', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_25});
 initMetadataForCompanion(Companion_71);
-initMetadataForObject($serializer_29, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(HokmView, 'HokmView', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_29});
+initMetadataForObject($serializer_26, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(ShelemView, 'ShelemView', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_26});
 initMetadataForCompanion(Companion_72);
+initMetadataForObject($serializer_27, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(HokmReport, 'HokmReport', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_27});
+initMetadataForCompanion(Companion_73);
+initMetadataForObject($serializer_28, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(SwapView, 'SwapView', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_28});
+initMetadataForCompanion(Companion_74);
+initMetadataForObject($serializer_29, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(DraftView, 'DraftView', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_29});
+initMetadataForCompanion(Companion_75);
 initMetadataForObject($serializer_30, '$serializer', VOID, VOID, [GeneratedSerializer]);
-initMetadataForClass(Scene, 'Scene', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_30});
+initMetadataForClass(HokmView, 'HokmView', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_30});
+initMetadataForCompanion(Companion_76);
+initMetadataForObject($serializer_31, '$serializer', VOID, VOID, [GeneratedSerializer]);
+initMetadataForClass(Scene, 'Scene', VOID, VOID, VOID, VOID, VOID, {0: $serializer_getInstance_31});
 initMetadataForClass(GridRound, 'GridRound', GridRound, Round);
 initMetadataForClass(Dice, 'Dice', Dice);
 initMetadataForClass(BackgammonRound, 'BackgammonRound', BackgammonRound, Round);
@@ -11691,7 +11696,41 @@ function pack(count, rng) {
      while (inductionVariable < count);
   return toMutableList_1(shuffled(flatten(list), rng));
 }
+function WickedSeven$Companion$$childSerializers$_anonymous__ve7jjq() {
+  return new ArrayListSerializer($serializer_getInstance());
+}
+function WickedSeven$Companion$$childSerializers$_anonymous__ve7jjq_0() {
+  return new ArrayListSerializer(new ArrayListSerializer($serializer_getInstance()));
+}
+function WickedSeven$Companion$$childSerializers$_anonymous__ve7jjq_1() {
+  return new ArrayListSerializer($serializer_getInstance());
+}
+function WickedSeven$Companion$$childSerializers$_anonymous__ve7jjq_2() {
+  return Companion_getInstance_11().serializer_9w0wvi_k$();
+}
+function Companion_14() {
+  Companion_instance_14 = this;
+  var tmp = this;
+  var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_1 = lazy(tmp_0, WickedSeven$Companion$$childSerializers$_anonymous__ve7jjq);
+  var tmp_2 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_3 = lazy(tmp_2, WickedSeven$Companion$$childSerializers$_anonymous__ve7jjq_0);
+  var tmp_4 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_5 = lazy(tmp_4, WickedSeven$Companion$$childSerializers$_anonymous__ve7jjq_1);
+  var tmp_6 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  // Inline function 'kotlin.arrayOf' call
+  // Inline function 'kotlin.js.unsafeCast' call
+  // Inline function 'kotlin.js.asDynamic' call
+  tmp.$childSerializers_1 = [null, tmp_1, tmp_3, tmp_5, lazy(tmp_6, WickedSeven$Companion$$childSerializers$_anonymous__ve7jjq_2), null, null, null, null, null, null, null, null];
+}
+var Companion_instance_14;
+function Companion_getInstance_14() {
+  if (Companion_instance_14 == null)
+    new Companion_14();
+  return Companion_instance_14;
+}
 function WickedSeven(seats, rng) {
+  Companion_getInstance_14();
   rng = rng === VOID ? Default_getInstance() : rng;
   this.seats_1 = seats;
   this.rng_1 = rng;
@@ -11927,6 +11966,18 @@ protoOf(WickedSeven).draw_ppja18_k$ = function () {
   var r = tmp0_0 % other | 0;
   tmp_1.turn_1 = r + (other & ((r ^ other) & (r | (-r | 0))) >> 31) | 0;
 };
+function PenaltyTable$Companion$$childSerializers$_anonymous__x9n2w5() {
+  return new ArrayListSerializer(new ArrayListSerializer($serializer_getInstance()));
+}
+function PenaltyTable$Companion$$childSerializers$_anonymous__x9n2w5_0() {
+  return new ArrayListSerializer(new ArrayListSerializer($serializer_getInstance()));
+}
+function PenaltyTable$Companion$$childSerializers$_anonymous__x9n2w5_1() {
+  return new ArrayListSerializer(IntSerializer_getInstance());
+}
+function PenaltyTable$Companion$$childSerializers$_anonymous__x9n2w5_2() {
+  return new ArrayListSerializer(get_nullable($serializer_getInstance()));
+}
 function recycle($this, i) {
   if ($this.stock_1.get_c1px32_k$(i).isEmpty_y1axqb_k$() && $this.shown_1.get_c1px32_k$(i).get_size_woubt6_k$() > 1) {
     var face = removeLast($this.shown_1.get_c1px32_k$(i));
@@ -11950,7 +12001,29 @@ function animate$default($this, card, to, ms, payers, actor, $super) {
   actor = actor === VOID ? $this.turn_1 : actor;
   return animate($this, card, to, ms, payers, actor);
 }
+function Companion_15() {
+  Companion_instance_15 = this;
+  var tmp = this;
+  var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_1 = lazy(tmp_0, PenaltyTable$Companion$$childSerializers$_anonymous__x9n2w5);
+  var tmp_2 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_3 = lazy(tmp_2, PenaltyTable$Companion$$childSerializers$_anonymous__x9n2w5_0);
+  var tmp_4 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_5 = lazy(tmp_4, PenaltyTable$Companion$$childSerializers$_anonymous__x9n2w5_1);
+  var tmp_6 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  // Inline function 'kotlin.arrayOf' call
+  // Inline function 'kotlin.js.unsafeCast' call
+  // Inline function 'kotlin.js.asDynamic' call
+  tmp.$childSerializers_1 = [null, null, null, tmp_1, tmp_3, null, null, null, null, null, null, null, null, null, null, null, tmp_5, null, null, lazy(tmp_6, PenaltyTable$Companion$$childSerializers$_anonymous__x9n2w5_2)];
+}
+var Companion_instance_15;
+function Companion_getInstance_15() {
+  if (Companion_instance_15 == null)
+    new Companion_15();
+  return Companion_instance_15;
+}
 function PenaltyTable(seats, decks, fine, rng) {
+  Companion_getInstance_15();
   decks = decks === VOID ? (seats + 3 | 0) / 4 | 0 : decks;
   fine = fine === VOID ? 1 : fine;
   rng = rng === VOID ? Default_getInstance() : rng;
@@ -11995,6 +12068,17 @@ function PenaltyTable(seats, decks, fine, rng) {
       list.add_utx5q5_k$(tmp$ret$4);
     }
      while (inductionVariable < size);
+  // Inline function 'kotlin.also' call
+  // Inline function 'kotlin.collections.forEachIndexed' call
+  var index_0 = 0;
+  var _iterator__ex2g4s = pack(this.decks_1, this.rng_1).iterator_jk1svi_k$();
+  while (_iterator__ex2g4s.hasNext_bitz1p_k$()) {
+    var item = _iterator__ex2g4s.next_20eer_k$();
+    var _unary__edvuaz = index_0;
+    index_0 = _unary__edvuaz + 1 | 0;
+    var index_1 = checkIndexOverflow(_unary__edvuaz);
+    list.get_c1px32_k$(index_1 % this.seats_1 | 0).add_utx5q5_k$(item);
+  }
   tmp_1.stock_1 = list;
   var tmp_2 = this;
   // Inline function 'kotlin.collections.List' call
@@ -12005,11 +12089,11 @@ function PenaltyTable(seats, decks, fine, rng) {
   var inductionVariable_0 = 0;
   if (inductionVariable_0 < size_0)
     do {
-      var index_0 = inductionVariable_0;
+      var index_2 = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
       // Inline function 'kotlin.collections.mutableListOf' call
-      var tmp$ret$10 = ArrayList_init_$Create$();
-      list_0.add_utx5q5_k$(tmp$ret$10);
+      var tmp$ret$14 = ArrayList_init_$Create$();
+      list_0.add_utx5q5_k$(tmp$ret$14);
     }
      while (inductionVariable_0 < size_0);
   tmp_2.shown_1 = list_0;
@@ -12019,16 +12103,6 @@ function PenaltyTable(seats, decks, fine, rng) {
   this.drawn_1 = null;
   this.winner_1 = null;
   this.event_1 = '\u06A9\u0627\u0631\u062A \u0628\u06A9\u0634 \u0648 \u062C\u0627\u06CC \u062F\u0631\u0633\u062A\u0634 \u0631\u0648 \u067E\u06CC\u062F\u0627 \u06A9\u0646';
-  // Inline function 'kotlin.collections.forEachIndexed' call
-  var index_1 = 0;
-  var _iterator__ex2g4s = pack(this.decks_1, this.rng_1).iterator_jk1svi_k$();
-  while (_iterator__ex2g4s.hasNext_bitz1p_k$()) {
-    var item = _iterator__ex2g4s.next_20eer_k$();
-    var _unary__edvuaz = index_1;
-    index_1 = _unary__edvuaz + 1 | 0;
-    var index_2 = checkIndexOverflow(_unary__edvuaz);
-    this.stock_1.get_c1px32_k$(index_2 % this.seats_1 | 0).add_utx5q5_k$(item);
-  }
   this.number_1 = 0;
   this.previous_1 = -1;
   this.bonus_1 = false;
@@ -12338,11 +12412,11 @@ protoOf(PenaltyTable).reject_691psf_k$ = function () {
   this.event_1 = '\u062C\u0631\u06CC\u0645\u0647 \u0631\u0623\u06CC \u0646\u06CC\u0627\u0648\u0631\u062F';
   animate$default(this, null, null, 1300);
 };
-function Companion_14() {
+function Companion_16() {
 }
-var Companion_instance_14;
-function Companion_getInstance_14() {
-  return Companion_instance_14;
+var Companion_instance_16;
+function Companion_getInstance_16() {
+  return Companion_instance_16;
 }
 function $serializer_0() {
   $serializer_instance_0 = this;
@@ -12430,8 +12504,8 @@ function SevenFace$Companion$$childSerializers$_anonymous__tr7gbk_0() {
 function SevenFace$Companion$$childSerializers$_anonymous__tr7gbk_1() {
   return new ArrayListSerializer($serializer_getInstance());
 }
-function Companion_15() {
-  Companion_instance_15 = this;
+function Companion_17() {
+  Companion_instance_17 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, SevenFace$Companion$$childSerializers$_anonymous__tr7gbk);
@@ -12443,11 +12517,11 @@ function Companion_15() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, null, null, tmp_1, null, null, tmp_3, lazy(tmp_4, SevenFace$Companion$$childSerializers$_anonymous__tr7gbk_1), null];
 }
-var Companion_instance_15;
-function Companion_getInstance_15() {
-  if (Companion_instance_15 == null)
-    new Companion_15();
-  return Companion_instance_15;
+var Companion_instance_17;
+function Companion_getInstance_17() {
+  if (Companion_instance_17 == null)
+    new Companion_17();
+  return Companion_instance_17;
 }
 function $serializer_1() {
   $serializer_instance_1 = this;
@@ -12466,7 +12540,7 @@ function $serializer_1() {
 protoOf($serializer_1).serialize_j2fufz_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_15().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_17().$childSerializers_1;
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 0, value.turn_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 1, value.seats_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 2, $serializer_getInstance(), value.top_1);
@@ -12487,7 +12561,7 @@ protoOf($serializer_1).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
 protoOf($serializer_1).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_15().$childSerializers_1;
+  var tmp0_cached = Companion_getInstance_17().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -12500,7 +12574,7 @@ function $serializer_getInstance_1() {
   return $serializer_instance_1;
 }
 function SevenFace(turn, seats, top, suit, step, debt, hand, legal, gift) {
-  Companion_getInstance_15();
+  Companion_getInstance_17();
   gift = gift === VOID ? null : gift;
   this.turn_1 = turn;
   this.seats_1 = seats;
@@ -12654,8 +12728,8 @@ function perform(_this__u8e3s4, key) {
 function FineMotion$Companion$$childSerializers$_anonymous__w3nl0a() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
-function Companion_16() {
-  Companion_instance_16 = this;
+function Companion_18() {
+  Companion_instance_18 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   // Inline function 'kotlin.arrayOf' call
@@ -12663,11 +12737,11 @@ function Companion_16() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, null, null, null, null, lazy(tmp_0, FineMotion$Companion$$childSerializers$_anonymous__w3nl0a)];
 }
-var Companion_instance_16;
-function Companion_getInstance_16() {
-  if (Companion_instance_16 == null)
-    new Companion_16();
-  return Companion_instance_16;
+var Companion_instance_18;
+function Companion_getInstance_18() {
+  if (Companion_instance_18 == null)
+    new Companion_18();
+  return Companion_instance_18;
 }
 function $serializer_2() {
   $serializer_instance_2 = this;
@@ -12683,7 +12757,7 @@ function $serializer_2() {
 protoOf($serializer_2).serialize_3trw2d_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_16().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_18().$childSerializers_1;
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 0, value.id_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 1, value.actor_1);
   tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 2, $serializer_getInstance(), value.card_1);
@@ -12699,7 +12773,7 @@ protoOf($serializer_2).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
 protoOf($serializer_2).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_16().$childSerializers_1;
+  var tmp0_cached = Companion_getInstance_18().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -12712,7 +12786,7 @@ function $serializer_getInstance_2() {
   return $serializer_instance_2;
 }
 function FineMotion(id, actor, card, to, ms, payers) {
-  Companion_getInstance_16();
+  Companion_getInstance_18();
   this.id_1 = id;
   this.actor_1 = actor;
   this.card_1 = card;
@@ -12760,8 +12834,8 @@ function FineBallot$Companion$$childSerializers$_anonymous__z1jro_0() {
 function FineBallot$Companion$$childSerializers$_anonymous__z1jro_1() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
-function Companion_17() {
-  Companion_instance_17 = this;
+function Companion_19() {
+  Companion_instance_19 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, FineBallot$Companion$$childSerializers$_anonymous__z1jro);
@@ -12773,11 +12847,11 @@ function Companion_17() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, null, null, tmp_1, tmp_3, lazy(tmp_4, FineBallot$Companion$$childSerializers$_anonymous__z1jro_1)];
 }
-var Companion_instance_17;
-function Companion_getInstance_17() {
-  if (Companion_instance_17 == null)
-    new Companion_17();
-  return Companion_instance_17;
+var Companion_instance_19;
+function Companion_getInstance_19() {
+  if (Companion_instance_19 == null)
+    new Companion_19();
+  return Companion_instance_19;
 }
 function $serializer_3() {
   $serializer_instance_3 = this;
@@ -12793,7 +12867,7 @@ function $serializer_3() {
 protoOf($serializer_3).serialize_6d7gzh_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_17().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_19().$childSerializers_1;
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 0, value.id_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 1, value.target_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 2, value.requester_1);
@@ -12813,7 +12887,7 @@ protoOf($serializer_3).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
 protoOf($serializer_3).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_17().$childSerializers_1;
+  var tmp0_cached = Companion_getInstance_19().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -12826,7 +12900,7 @@ function $serializer_getInstance_3() {
   return $serializer_instance_3;
 }
 function FineBallot(id, target, requester, voters, yes, no) {
-  Companion_getInstance_17();
+  Companion_getInstance_19();
   yes = yes === VOID ? emptyList() : yes;
   no = no === VOID ? emptyList() : no;
   this.id_1 = id;
@@ -12897,8 +12971,8 @@ function PenaltyFace$Companion$$childSerializers$_anonymous__6id5o_2() {
 function PenaltyFace$Companion$$childSerializers$_anonymous__6id5o_3() {
   return new ArrayListSerializer(get_nullable($serializer_getInstance()));
 }
-function Companion_18() {
-  Companion_instance_18 = this;
+function Companion_20() {
+  Companion_instance_20 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, PenaltyFace$Companion$$childSerializers$_anonymous__6id5o);
@@ -12914,11 +12988,11 @@ function Companion_18() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, null, tmp_1, tmp_3, tmp_5, null, null, tmp_7, null, null, lazy(tmp_8, PenaltyFace$Companion$$childSerializers$_anonymous__6id5o_3), null, null];
 }
-var Companion_instance_18;
-function Companion_getInstance_18() {
-  if (Companion_instance_18 == null)
-    new Companion_18();
-  return Companion_instance_18;
+var Companion_instance_20;
+function Companion_getInstance_20() {
+  if (Companion_instance_20 == null)
+    new Companion_20();
+  return Companion_instance_20;
 }
 function $serializer_4() {
   $serializer_instance_4 = this;
@@ -12941,7 +13015,7 @@ function $serializer_4() {
 protoOf($serializer_4).serialize_yzn1ut_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_18().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_20().$childSerializers_1;
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 0, value.turn_1);
   tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 1, $serializer_getInstance(), value.drawn_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 2, tmp2_cached[2].get_value_j01efc_k$(), value.center_1);
@@ -12980,7 +13054,7 @@ protoOf($serializer_4).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
 protoOf($serializer_4).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_18().$childSerializers_1;
+  var tmp0_cached = Companion_getInstance_20().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -12993,7 +13067,7 @@ function $serializer_getInstance_4() {
   return $serializer_instance_4;
 }
 function PenaltyFace(turn, drawn, center, shown, penalties, number, placed, challenged, ballot, motion, tops, manual, previous) {
-  Companion_getInstance_18();
+  Companion_getInstance_20();
   number = number === VOID ? 0 : number;
   placed = placed === VOID ? false : placed;
   challenged = challenged === VOID ? emptyList() : challenged;
@@ -13143,9 +13217,9 @@ function applyMoveRaw$dec(points, abs) {
   var pt = points.get_c1px32_k$(abs - 1 | 0);
   points.set_82063s_k$(abs - 1 | 0, pt.count_1 <= 1 ? new BgPoint() : pt.copy$default_9x6pe4_k$(VOID, pt.count_1 - 1 | 0));
 }
-function Companion_19() {
+function Companion_21() {
 }
-protoOf(Companion_19).applyMoveRaw_kg15nr_k$ = function (state, move) {
+protoOf(Companion_21).applyMoveRaw_kg15nr_k$ = function (state, move) {
   var tmp0_elvis_lhs = state.turn_1;
   var tmp;
   if (tmp0_elvis_lhs == null) {
@@ -13233,9 +13307,9 @@ protoOf(Companion_19).applyMoveRaw_kg15nr_k$ = function (state, move) {
   }
   return state.copy$default_yqx71t_k$(VOID, points, barWhite, barBlack, offBoardWhite, offBoardBlack, borneOffWhite, borneOffBlack, VOID, VOID, remaining, VOID, VOID, VOID, VOID, homeReachedWhite, homeReachedBlack, homeHitLockRel);
 };
-var Companion_instance_19;
-function Companion_getInstance_19() {
-  return Companion_instance_19;
+var Companion_instance_21;
+function Companion_getInstance_21() {
+  return Companion_instance_21;
 }
 function BgEngine(rules, roller) {
   roller = roller === VOID ? new RandomDiceRoller() : roller;
@@ -13323,7 +13397,9 @@ protoOf(BgEngine).rollTurn_c9578s_k$ = function (state) {
     tmp = listOf_0([d1, d2]);
   }
   var remaining = tmp;
-  return state.copy$default_yqx71t_k$(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, listOf_0([d1, d2]), remaining, BgPhase_MOVING_getInstance());
+  var tmp0_dice = listOf_0([d1, d2]);
+  var tmp1_phase = BgPhase_MOVING_getInstance();
+  return state.copy$default_yqx71t_k$(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, tmp0_dice, remaining, tmp1_phase, null, null);
 };
 protoOf(BgEngine).legalMoves_qydksj_k$ = function (state) {
   return BgMoveGenerator_instance.legalMoves_qydksj_k$(state);
@@ -13342,7 +13418,7 @@ protoOf(BgEngine).applyMove_4jhtrl_k$ = function (state, move) {
     var message_0 = '\u062D\u0631\u06A9\u062A \u063A\u06CC\u0631\u0642\u0627\u0646\u0648\u0646\u06CC \u0627\u0633\u062A';
     throw IllegalArgumentException_init_$Create$_0(toString_1(message_0));
   }
-  var next = Companion_instance_19.applyMoveRaw_kg15nr_k$(state, move);
+  var next = Companion_instance_21.applyMoveRaw_kg15nr_k$(state, move);
   var p = ensureNotNull(state.turn_1);
   if (next.borneOff_49ghf6_k$(p) === this.rules_1.piecesPerPlayer_1) {
     var tmp0_phase = BgPhase_FINISHED_getInstance();
@@ -13363,7 +13439,11 @@ protoOf(BgEngine).endTurn_pv60z6_k$ = function (state) {
   var p = tmp;
   if (state.phase_1.equals(BgPhase_FINISHED_getInstance()))
     return state;
-  return state.copy$default_yqx71t_k$(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, p.get_opponent_ywvw0q_k$(), emptyList(), emptyList(), BgPhase_ROLLING_getInstance(), VOID, VOID, VOID, VOID, VOID, null);
+  var tmp1_turn = p.get_opponent_ywvw0q_k$();
+  var tmp2_dice = emptyList();
+  var tmp3_remainingDice = emptyList();
+  var tmp4_phase = BgPhase_ROLLING_getInstance();
+  return state.copy$default_yqx71t_k$(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, tmp1_turn, tmp2_dice, tmp3_remainingDice, tmp4_phase, null, null, VOID, VOID, VOID, null);
 };
 protoOf(BgEngine).resultScore_v3nhpu_k$ = function (state, winner) {
   var loser = winner.get_opponent_ywvw0q_k$();
@@ -13406,22 +13486,22 @@ protoOf(BgEngine).resultScore_v3nhpu_k$ = function (state, winner) {
   return 2;
 };
 function BgMatch$Companion$$childSerializers$_anonymous__dsrk6i() {
-  return Companion_getInstance_22().serializer_9w0wvi_k$();
+  return Companion_getInstance_24().serializer_9w0wvi_k$();
 }
 function BgMatch$Companion$$childSerializers$_anonymous__dsrk6i_0() {
-  return Companion_getInstance_22().serializer_9w0wvi_k$();
+  return Companion_getInstance_24().serializer_9w0wvi_k$();
 }
 function BgMatch$Companion$$childSerializers$_anonymous__dsrk6i_1() {
-  return Companion_getInstance_22().serializer_9w0wvi_k$();
+  return Companion_getInstance_24().serializer_9w0wvi_k$();
 }
 function BgMatch$Companion$$childSerializers$_anonymous__dsrk6i_2() {
-  return Companion_getInstance_22().serializer_9w0wvi_k$();
+  return Companion_getInstance_24().serializer_9w0wvi_k$();
 }
 function BgMatch$Companion$$childSerializers$_anonymous__dsrk6i_3() {
-  return Companion_getInstance_21().serializer_9w0wvi_k$();
+  return Companion_getInstance_23().serializer_9w0wvi_k$();
 }
-function Companion_20() {
-  Companion_instance_20 = this;
+function Companion_22() {
+  Companion_instance_22 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, BgMatch$Companion$$childSerializers$_anonymous__dsrk6i);
@@ -13437,11 +13517,11 @@ function Companion_20() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, null, null, null, tmp_1, null, null, tmp_3, null, null, null, tmp_5, tmp_7, null, lazy(tmp_8, BgMatch$Companion$$childSerializers$_anonymous__dsrk6i_3), null];
 }
-var Companion_instance_20;
-function Companion_getInstance_20() {
-  if (Companion_instance_20 == null)
-    new Companion_20();
-  return Companion_instance_20;
+var Companion_instance_22;
+function Companion_getInstance_22() {
+  if (Companion_instance_22 == null)
+    new Companion_22();
+  return Companion_instance_22;
 }
 function $serializer_5() {
   $serializer_instance_5 = this;
@@ -13467,7 +13547,7 @@ function $serializer_5() {
 protoOf($serializer_5).serialize_9pb9x9_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_20().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_22().$childSerializers_1;
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 0) ? true : !(value.length_1 === 1)) {
     tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 0, value.length_1);
   }
@@ -13525,7 +13605,7 @@ protoOf($serializer_5).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
 protoOf($serializer_5).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_20().$childSerializers_1;
+  var tmp0_cached = Companion_getInstance_22().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -13538,7 +13618,7 @@ function $serializer_getInstance_5() {
   return $serializer_instance_5;
 }
 function BgMatch(length, scoreWhite, scoreBlack, cubeValue, cubeOwner, crawford, crawfordPlayed, doubleOfferedBy, clockTotalMs, clockWhiteMs, clockBlackMs, clockRunning, lastGameWinner, lastGamePoints, lastGameEnd, gamesPlayed) {
-  Companion_getInstance_20();
+  Companion_getInstance_22();
   length = length === VOID ? 1 : length;
   scoreWhite = scoreWhite === VOID ? 0 : scoreWhite;
   scoreBlack = scoreBlack === VOID ? 0 : scoreBlack;
@@ -13577,6 +13657,9 @@ protoOf(BgMatch).score_p46z4h_k$ = function (p) {
 };
 protoOf(BgMatch).away_7k9l8z_k$ = function (p) {
   return coerceAtLeast(this.length_1 - this.score_p46z4h_k$(p) | 0, 0);
+};
+protoOf(BgMatch).get_hasClocks_3oqhqi_k$ = function () {
+  return compare(this.clockTotalMs_1, new Long(0, 0)) > 0;
 };
 protoOf(BgMatch).get_matchWinner_s7g1z9_k$ = function () {
   return this.scoreWhite_1 >= this.length_1 ? BgPlayer_WHITE_getInstance() : this.scoreBlack_1 >= this.length_1 ? BgPlayer_BLACK_getInstance() : null;
@@ -13677,21 +13760,21 @@ var BgGameEnd_RESIGN_instance;
 function values_2() {
   return [BgGameEnd_BEAR_OFF_getInstance(), BgGameEnd_DROP_getInstance(), BgGameEnd_TIMEOUT_getInstance(), BgGameEnd_RESIGN_getInstance()];
 }
-function Companion_21() {
-  Companion_instance_21 = this;
+function Companion_23() {
+  Companion_instance_23 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, BgGameEnd$Companion$_anonymous__g4erp1);
 }
-protoOf(Companion_21).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_23).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_1(this);
 };
-var Companion_instance_21;
-function Companion_getInstance_21() {
+var Companion_instance_23;
+function Companion_getInstance_23() {
   BgGameEnd_initEntries();
-  if (Companion_instance_21 == null)
-    new Companion_21();
-  return Companion_instance_21;
+  if (Companion_instance_23 == null)
+    new Companion_23();
+  return Companion_instance_23;
 }
 var BgGameEnd_entriesInitialized;
 function BgGameEnd_initEntries() {
@@ -13702,7 +13785,7 @@ function BgGameEnd_initEntries() {
   BgGameEnd_DROP_instance = new BgGameEnd('DROP', 1);
   BgGameEnd_TIMEOUT_instance = new BgGameEnd('TIMEOUT', 2);
   BgGameEnd_RESIGN_instance = new BgGameEnd('RESIGN', 3);
-  Companion_getInstance_21();
+  Companion_getInstance_23();
 }
 function BgGameEnd(name, ordinal) {
   Enum.call(this, name, ordinal);
@@ -13719,7 +13802,7 @@ protoOf(BgMatchRules).newMatch$default_ht1nfz_k$ = function (length, clockTotalM
 };
 protoOf(BgMatchRules).beginGame_yrfy4f_k$ = function (m) {
   var crawford = !m.crawfordPlayed_1 && (m.away_7k9l8z_k$(BgPlayer_WHITE_getInstance()) === 1 || m.away_7k9l8z_k$(BgPlayer_BLACK_getInstance()) === 1);
-  return m.copy$default_i79xjq_k$(VOID, VOID, VOID, 1, null, crawford, VOID, null, VOID, m.clockTotalMs_1, m.clockTotalMs_1, null, null, 0);
+  return m.copy$default_i79xjq_k$(VOID, VOID, VOID, 1, null, crawford, VOID, null, VOID, m.gamesPlayed_1 === 0 ? m.clockTotalMs_1 : m.clockWhiteMs_1, m.gamesPlayed_1 === 0 ? m.clockTotalMs_1 : m.clockBlackMs_1, m.get_hasClocks_3oqhqi_k$() ? BgPlayer_WHITE_getInstance() : null, null, 0);
 };
 protoOf(BgMatchRules).canDouble_5uxoey_k$ = function (m, p) {
   return m.get_matchWinner_s7g1z9_k$() == null && !m.crawford_1 && m.doubleOfferedBy_1 == null && (m.cubeOwner_1 == null || equals(m.cubeOwner_1, p)) && m.cubeValue_1 < 64;
@@ -13751,7 +13834,7 @@ protoOf(BgMatchRules).dropDouble_trydwg_k$ = function (m, state) {
   return to(finished, this.recordGameResult_lh6m9y_k$(m.copy$default_i79xjq_k$(VOID, VOID, VOID, VOID, VOID, VOID, VOID, null), offerer, 1, BgGameEnd_DROP_getInstance()));
 };
 protoOf(BgMatchRules).recordGameResult_lh6m9y_k$ = function (m, winner, resultScore, reason) {
-  var points = imul_0(m.cubeValue_1, coerceAtLeast(resultScore, 1));
+  var points = reason.equals(BgGameEnd_TIMEOUT_getInstance()) ? m.away_7k9l8z_k$(winner) : imul_0(m.cubeValue_1, coerceAtLeast(resultScore, 1));
   var scoreWhite = m.scoreWhite_1 + (winner.equals(BgPlayer_WHITE_getInstance()) ? points : 0) | 0;
   var scoreBlack = m.scoreBlack_1 + (winner.equals(BgPlayer_BLACK_getInstance()) ? points : 0) | 0;
   return m.copy$default_i79xjq_k$(VOID, scoreWhite, scoreBlack, VOID, VOID, VOID, m.crawfordPlayed_1 || m.crawford_1, null, VOID, VOID, VOID, null, winner, points, reason, m.gamesPlayed_1 + 1 | 0);
@@ -13882,7 +13965,7 @@ function collectSequences$dfs($honorHomeHitLock, all, s, prefix) {
     while (_iterator__ex2g4s_0.hasNext_bitz1p_k$()) {
       var move = _iterator__ex2g4s_0.next_20eer_k$();
       extended = true;
-      collectSequences$dfs($honorHomeHitLock, all, Companion_instance_19.applyMoveRaw_kg15nr_k$(s, move), plus_0(prefix, move));
+      collectSequences$dfs($honorHomeHitLock, all, Companion_instance_21.applyMoveRaw_kg15nr_k$(s, move), plus_0(prefix, move));
     }
   }
   var tmp;
@@ -14134,21 +14217,21 @@ function get_entries_2() {
     $ENTRIES_2 = enumEntries(values_3());
   return $ENTRIES_2;
 }
-function Companion_22() {
-  Companion_instance_22 = this;
+function Companion_24() {
+  Companion_instance_24 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, BgPlayer$Companion$_anonymous__kt664p);
 }
-protoOf(Companion_22).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_24).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_2(this);
 };
-var Companion_instance_22;
-function Companion_getInstance_22() {
+var Companion_instance_24;
+function Companion_getInstance_24() {
   BgPlayer_initEntries();
-  if (Companion_instance_22 == null)
-    new Companion_22();
-  return Companion_instance_22;
+  if (Companion_instance_24 == null)
+    new Companion_24();
+  return Companion_instance_24;
 }
 var BgPlayer_entriesInitialized;
 function BgPlayer_initEntries() {
@@ -14157,7 +14240,7 @@ function BgPlayer_initEntries() {
   BgPlayer_entriesInitialized = true;
   BgPlayer_WHITE_instance = new BgPlayer('WHITE', 0);
   BgPlayer_BLACK_instance = new BgPlayer('BLACK', 1);
-  Companion_getInstance_22();
+  Companion_getInstance_24();
 }
 var $ENTRIES_2;
 function BgPlayer(name, ordinal) {
@@ -14179,21 +14262,21 @@ var BgVariant_IRANI_instance;
 function values_4() {
   return [BgVariant_STANDARD_getInstance(), BgVariant_DUTCH_getInstance(), BgVariant_HYPER_getInstance(), BgVariant_IRANI_getInstance()];
 }
-function Companion_23() {
-  Companion_instance_23 = this;
+function Companion_25() {
+  Companion_instance_25 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, BgVariant$Companion$_anonymous__7q6u6n);
 }
-protoOf(Companion_23).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_25).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_3(this);
 };
-var Companion_instance_23;
-function Companion_getInstance_23() {
+var Companion_instance_25;
+function Companion_getInstance_25() {
   BgVariant_initEntries();
-  if (Companion_instance_23 == null)
-    new Companion_23();
-  return Companion_instance_23;
+  if (Companion_instance_25 == null)
+    new Companion_25();
+  return Companion_instance_25;
 }
 var BgVariant_entriesInitialized;
 function BgVariant_initEntries() {
@@ -14204,7 +14287,7 @@ function BgVariant_initEntries() {
   BgVariant_DUTCH_instance = new BgVariant('DUTCH', 1);
   BgVariant_HYPER_instance = new BgVariant('HYPER', 2);
   BgVariant_IRANI_instance = new BgVariant('IRANI', 3);
-  Companion_getInstance_23();
+  Companion_getInstance_25();
 }
 function BgVariant(name, ordinal) {
   Enum.call(this, name, ordinal);
@@ -14222,21 +14305,21 @@ var BgPhase_FINISHED_instance;
 function values_5() {
   return [BgPhase_OPENING_ROLL_getInstance(), BgPhase_ROLLING_getInstance(), BgPhase_MOVING_getInstance(), BgPhase_FINISHED_getInstance()];
 }
-function Companion_24() {
-  Companion_instance_24 = this;
+function Companion_26() {
+  Companion_instance_26 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, BgPhase$Companion$_anonymous__sck3yx);
 }
-protoOf(Companion_24).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_26).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_4(this);
 };
-var Companion_instance_24;
-function Companion_getInstance_24() {
+var Companion_instance_26;
+function Companion_getInstance_26() {
   BgPhase_initEntries();
-  if (Companion_instance_24 == null)
-    new Companion_24();
-  return Companion_instance_24;
+  if (Companion_instance_26 == null)
+    new Companion_26();
+  return Companion_instance_26;
 }
 var BgPhase_entriesInitialized;
 function BgPhase_initEntries() {
@@ -14247,19 +14330,19 @@ function BgPhase_initEntries() {
   BgPhase_ROLLING_instance = new BgPhase('ROLLING', 1);
   BgPhase_MOVING_instance = new BgPhase('MOVING', 2);
   BgPhase_FINISHED_instance = new BgPhase('FINISHED', 3);
-  Companion_getInstance_24();
+  Companion_getInstance_26();
 }
 function BgPhase(name, ordinal) {
   Enum.call(this, name, ordinal);
 }
 function BgRules$Companion$$childSerializers$_anonymous__ox708() {
-  return Companion_getInstance_23().serializer_9w0wvi_k$();
+  return Companion_getInstance_25().serializer_9w0wvi_k$();
 }
 function BgRules$Companion$$childSerializers$_anonymous__ox708_0() {
   return new LinkedHashMapSerializer(IntSerializer_getInstance(), IntSerializer_getInstance());
 }
-function Companion_25() {
-  Companion_instance_25 = this;
+function Companion_27() {
+  Companion_instance_27 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, BgRules$Companion$$childSerializers$_anonymous__ox708);
@@ -14273,11 +14356,11 @@ function Companion_25() {
   this.HYPER_1 = new BgRules(BgVariant_HYPER_getInstance(), 3, mapOf_0([to(24, 1), to(23, 1), to(22, 1)]), 0, false, false, true, true);
   this.IRANI_1 = new BgRules(BgVariant_IRANI_getInstance(), 15, mapOf_0([to(24, 2), to(13, 5), to(8, 3), to(6, 5)]), 0, false, false, true, true, false, true, true, true);
 }
-var Companion_instance_25;
-function Companion_getInstance_25() {
-  if (Companion_instance_25 == null)
-    new Companion_25();
-  return Companion_instance_25;
+var Companion_instance_27;
+function Companion_getInstance_27() {
+  if (Companion_instance_27 == null)
+    new Companion_27();
+  return Companion_instance_27;
 }
 function $serializer_6() {
   $serializer_instance_6 = this;
@@ -14299,7 +14382,7 @@ function $serializer_6() {
 protoOf($serializer_6).serialize_drrhwv_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_25().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_27().$childSerializers_1;
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 0, tmp2_cached[0].get_value_j01efc_k$(), value.variant_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 1, value.piecesPerPlayer_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 2, tmp2_cached[2].get_value_j01efc_k$(), value.startingLayout_1);
@@ -14329,7 +14412,7 @@ protoOf($serializer_6).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
 protoOf($serializer_6).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_25().$childSerializers_1;
+  var tmp0_cached = Companion_getInstance_27().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -14342,7 +14425,7 @@ function $serializer_getInstance_6() {
   return $serializer_instance_6;
 }
 function BgRules(variant, piecesPerPlayer, startingLayout, startingOffBoard, mustEnterAllBeforeNormalMovement, openingWinnerRerolls, canHitBeforeHomeEntry, hasBackgammonScore, usesCube, touchMove, hitInHomeStaysSingle, lastCheckerHigherDie) {
-  Companion_getInstance_25();
+  Companion_getInstance_27();
   usesCube = usesCube === VOID ? true : usesCube;
   touchMove = touchMove === VOID ? false : touchMove;
   hitInHomeStaysSingle = hitInHomeStaysSingle === VOID ? false : hitInHomeStaysSingle;
@@ -14450,10 +14533,10 @@ function BgPhase_FINISHED_getInstance() {
   return BgPhase_FINISHED_instance;
 }
 function BgPoint$Companion$$childSerializers$_anonymous__nwa28x() {
-  return Companion_getInstance_22().serializer_9w0wvi_k$();
+  return Companion_getInstance_24().serializer_9w0wvi_k$();
 }
-function Companion_26() {
-  Companion_instance_26 = this;
+function Companion_28() {
+  Companion_instance_28 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   // Inline function 'kotlin.arrayOf' call
@@ -14461,11 +14544,11 @@ function Companion_26() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [lazy(tmp_0, BgPoint$Companion$$childSerializers$_anonymous__nwa28x), null];
 }
-var Companion_instance_26;
-function Companion_getInstance_26() {
-  if (Companion_instance_26 == null)
-    new Companion_26();
-  return Companion_instance_26;
+var Companion_instance_28;
+function Companion_getInstance_28() {
+  if (Companion_instance_28 == null)
+    new Companion_28();
+  return Companion_instance_28;
 }
 function $serializer_7() {
   $serializer_instance_7 = this;
@@ -14477,7 +14560,7 @@ function $serializer_7() {
 protoOf($serializer_7).serialize_prl414_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_26().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_28().$childSerializers_1;
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 0) ? true : !(value.owner_1 == null)) {
     tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 0, tmp2_cached[0].get_value_j01efc_k$(), value.owner_1);
   }
@@ -14493,7 +14576,7 @@ protoOf($serializer_7).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
 protoOf($serializer_7).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_26().$childSerializers_1;
+  var tmp0_cached = Companion_getInstance_28().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -14506,7 +14589,7 @@ function $serializer_getInstance_7() {
   return $serializer_instance_7;
 }
 function BgPoint(owner, count) {
-  Companion_getInstance_26();
+  Companion_getInstance_28();
   owner = owner === VOID ? null : owner;
   count = count === VOID ? 0 : count;
   this.owner_1 = owner;
@@ -14539,13 +14622,13 @@ protoOf(BgPoint).equals = function (other) {
     return false;
   return true;
 };
-function Companion_27() {
+function Companion_29() {
   this.ENTRY_1 = 25;
   this.OFF_1 = 0;
 }
-var Companion_instance_27;
-function Companion_getInstance_27() {
-  return Companion_instance_27;
+var Companion_instance_29;
+function Companion_getInstance_29() {
+  return Companion_instance_29;
 }
 function BgMove(from, to, die, hit) {
   hit = hit === VOID ? false : hit;
@@ -14586,7 +14669,7 @@ function BgState$Companion$$childSerializers$_anonymous__jjim8u() {
   return new ArrayListSerializer($serializer_getInstance_7());
 }
 function BgState$Companion$$childSerializers$_anonymous__jjim8u_0() {
-  return Companion_getInstance_22().serializer_9w0wvi_k$();
+  return Companion_getInstance_24().serializer_9w0wvi_k$();
 }
 function BgState$Companion$$childSerializers$_anonymous__jjim8u_1() {
   return new ArrayListSerializer(IntSerializer_getInstance());
@@ -14595,13 +14678,13 @@ function BgState$Companion$$childSerializers$_anonymous__jjim8u_2() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
 function BgState$Companion$$childSerializers$_anonymous__jjim8u_3() {
-  return Companion_getInstance_24().serializer_9w0wvi_k$();
+  return Companion_getInstance_26().serializer_9w0wvi_k$();
 }
 function BgState$Companion$$childSerializers$_anonymous__jjim8u_4() {
-  return Companion_getInstance_22().serializer_9w0wvi_k$();
+  return Companion_getInstance_24().serializer_9w0wvi_k$();
 }
-function Companion_28() {
-  Companion_instance_28 = this;
+function Companion_30() {
+  Companion_instance_30 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, BgState$Companion$$childSerializers$_anonymous__jjim8u);
@@ -14619,11 +14702,11 @@ function Companion_28() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, tmp_1, null, null, null, null, null, null, tmp_3, tmp_5, tmp_7, tmp_9, null, null, null, null, null, null, lazy(tmp_10, BgState$Companion$$childSerializers$_anonymous__jjim8u_4), null];
 }
-var Companion_instance_28;
-function Companion_getInstance_28() {
-  if (Companion_instance_28 == null)
-    new Companion_28();
-  return Companion_instance_28;
+var Companion_instance_30;
+function Companion_getInstance_30() {
+  if (Companion_instance_30 == null)
+    new Companion_30();
+  return Companion_instance_30;
 }
 function $serializer_8() {
   $serializer_instance_8 = this;
@@ -14653,7 +14736,7 @@ function $serializer_8() {
 protoOf($serializer_8).serialize_xze3sn_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_28().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_30().$childSerializers_1;
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 0, $serializer_getInstance_6(), value.rules_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 1, tmp2_cached[1].get_value_j01efc_k$(), value.points_1);
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 2) ? true : !(value.barWhite_1 === 0)) {
@@ -14719,7 +14802,7 @@ protoOf($serializer_8).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
 protoOf($serializer_8).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_28().$childSerializers_1;
+  var tmp0_cached = Companion_getInstance_30().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -14732,7 +14815,7 @@ function $serializer_getInstance_8() {
   return $serializer_instance_8;
 }
 function BgState(rules, points, barWhite, barBlack, offBoardWhite, offBoardBlack, borneOffWhite, borneOffBlack, turn, dice, remainingDice, phase, openingDieWhite, openingDieBlack, openingTie, homeReachedWhite, homeReachedBlack, homeHitLockRel, winner, resultScore) {
-  Companion_getInstance_28();
+  Companion_getInstance_30();
   barWhite = barWhite === VOID ? 0 : barWhite;
   barBlack = barBlack === VOID ? 0 : barBlack;
   offBoardWhite = offBoardWhite === VOID ? 0 : offBoardWhite;
@@ -15022,15 +15105,15 @@ function DoozBoard_init_$Init$($this) {
 function DoozBoard_init_$Create$() {
   return DoozBoard_init_$Init$(objectCreate(protoOf(DoozBoard)));
 }
-function Companion_29() {
-  Companion_instance_29 = this;
+function Companion_31() {
+  Companion_instance_31 = this;
   this.LINES_1 = listOf_0([listOf_0([0, 1, 2]), listOf_0([3, 4, 5]), listOf_0([6, 7, 8]), listOf_0([0, 3, 6]), listOf_0([1, 4, 7]), listOf_0([2, 5, 8]), listOf_0([0, 4, 8]), listOf_0([2, 4, 6])]);
 }
-var Companion_instance_29;
-function Companion_getInstance_29() {
-  if (Companion_instance_29 == null)
-    new Companion_29();
-  return Companion_instance_29;
+var Companion_instance_31;
+function Companion_getInstance_31() {
+  if (Companion_instance_31 == null)
+    new Companion_31();
+  return Companion_instance_31;
 }
 function DoozBoard$pattern$lambda(c) {
   var tmp;
@@ -15058,7 +15141,7 @@ function DoozBoard$toString$lambda$lambda(it) {
   return tmp1_elvis_lhs == null ? '.' : tmp1_elvis_lhs;
 }
 function DoozBoard(cells) {
-  Companion_getInstance_29();
+  Companion_getInstance_31();
   this.cells_1 = cells;
 }
 protoOf(DoozBoard).pattern_d2zt68_k$ = function () {
@@ -15111,7 +15194,7 @@ protoOf(DoozBoard).get_isFull_evxxpe_k$ = function () {
   return tmp$ret$0;
 };
 protoOf(DoozBoard).get_winner_lds3ew_k$ = function () {
-  var _iterator__ex2g4s = Companion_getInstance_29().LINES_1.iterator_jk1svi_k$();
+  var _iterator__ex2g4s = Companion_getInstance_31().LINES_1.iterator_jk1svi_k$();
   $l$loop: while (_iterator__ex2g4s.hasNext_bitz1p_k$()) {
     var line = _iterator__ex2g4s.next_20eer_k$();
     var tmp0_elvis_lhs = this.cells_1.get_c1px32_k$(line.get_c1px32_k$(0));
@@ -15172,14 +15255,14 @@ protoOf(DoozBoard).toString = function () {
 };
 function easyMove($this, board, me, empties) {
   if ($this.random_1.nextInt_kn2qxo_k$(3) === 0) {
-    var tmp0_safe_receiver = Companion_instance_30.immediateWin_koelg7_k$(board, me);
+    var tmp0_safe_receiver = Companion_instance_32.immediateWin_koelg7_k$(board, me);
     if (tmp0_safe_receiver == null)
       null;
     else {
       // Inline function 'kotlin.let' call
       return tmp0_safe_receiver;
     }
-    var tmp1_safe_receiver = Companion_instance_30.immediateWin_koelg7_k$(board, me.get_other_iwivon_k$());
+    var tmp1_safe_receiver = Companion_instance_32.immediateWin_koelg7_k$(board, me.get_other_iwivon_k$());
     if (tmp1_safe_receiver == null)
       null;
     else {
@@ -15190,14 +15273,14 @@ function easyMove($this, board, me, empties) {
   return empties.get_c1px32_k$($this.random_1.nextInt_kn2qxo_k$(empties.get_size_woubt6_k$()));
 }
 function mediumMove($this, board, me, empties) {
-  var tmp0_safe_receiver = Companion_instance_30.immediateWin_koelg7_k$(board, me);
+  var tmp0_safe_receiver = Companion_instance_32.immediateWin_koelg7_k$(board, me);
   if (tmp0_safe_receiver == null)
     null;
   else {
     // Inline function 'kotlin.let' call
     return tmp0_safe_receiver;
   }
-  var tmp1_safe_receiver = Companion_instance_30.immediateWin_koelg7_k$(board, me.get_other_iwivon_k$());
+  var tmp1_safe_receiver = Companion_instance_32.immediateWin_koelg7_k$(board, me.get_other_iwivon_k$());
   if (tmp1_safe_receiver == null)
     null;
   else {
@@ -15266,9 +15349,9 @@ function minimax($this, board, me, turn, depth) {
   }
   return best;
 }
-function Companion_30() {
+function Companion_32() {
 }
-protoOf(Companion_30).immediateWin_koelg7_k$ = function (board, mark) {
+protoOf(Companion_32).immediateWin_koelg7_k$ = function (board, mark) {
   var tmp0 = board.get_emptyCells_wwm6j1_k$();
   var tmp$ret$1;
   $l$block: {
@@ -15286,9 +15369,9 @@ protoOf(Companion_30).immediateWin_koelg7_k$ = function (board, mark) {
   }
   return tmp$ret$1;
 };
-var Companion_instance_30;
-function Companion_getInstance_30() {
-  return Companion_instance_30;
+var Companion_instance_32;
+function Companion_getInstance_32() {
+  return Companion_instance_32;
 }
 function DoozBot(random) {
   random = random === VOID ? Default_getInstance() : random;
@@ -16485,8 +16568,8 @@ function HokmBot_getInstance() {
 function AceDeal$Companion$$childSerializers$_anonymous__uhutp7() {
   return new ArrayListSerializer($serializer_getInstance_9());
 }
-function Companion_31() {
-  Companion_instance_31 = this;
+function Companion_33() {
+  Companion_instance_33 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   // Inline function 'kotlin.arrayOf' call
@@ -16494,14 +16577,14 @@ function Companion_31() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [lazy(tmp_0, AceDeal$Companion$$childSerializers$_anonymous__uhutp7), null];
 }
-var Companion_instance_31;
-function Companion_getInstance_31() {
-  if (Companion_instance_31 == null)
-    new Companion_31();
-  return Companion_instance_31;
+var Companion_instance_33;
+function Companion_getInstance_33() {
+  if (Companion_instance_33 == null)
+    new Companion_33();
+  return Companion_instance_33;
 }
 function AceDeal(cards, hakem) {
-  Companion_getInstance_31();
+  Companion_getInstance_33();
   this.cards_1 = cards;
   this.hakem_1 = hakem;
 }
@@ -17019,21 +17102,21 @@ function get_entries_4() {
     $ENTRIES_4 = enumEntries(values_7());
   return $ENTRIES_4;
 }
-function Companion_32() {
-  Companion_instance_32 = this;
+function Companion_34() {
+  Companion_instance_34 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, HokmVariant$Companion$_anonymous__lce3oz);
 }
-protoOf(Companion_32).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_34).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_5(this);
 };
-var Companion_instance_32;
-function Companion_getInstance_32() {
+var Companion_instance_34;
+function Companion_getInstance_34() {
   HokmVariant_initEntries();
-  if (Companion_instance_32 == null)
-    new Companion_32();
-  return Companion_instance_32;
+  if (Companion_instance_34 == null)
+    new Companion_34();
+  return Companion_instance_34;
 }
 var HokmVariant_entriesInitialized;
 function HokmVariant_initEntries() {
@@ -17043,7 +17126,7 @@ function HokmVariant_initEntries() {
   HokmVariant_FOUR_instance = new HokmVariant('FOUR', 0, 4, 13, 2, '4p', '\u06F4 \u0646\u0641\u0631\u0647');
   HokmVariant_THREE_instance = new HokmVariant('THREE', 1, 3, 17, 3, 'mordabadi', '\u06F3 \u0646\u0641\u0631\u0647 \u2014 \u0645\u0631\u062F\u0627\u0628\u0627\u062F\u06CC');
   HokmVariant_TWO_instance = new HokmVariant('TWO', 2, 2, 13, 2, '2p', '\u06F2 \u0646\u0641\u0631\u0647');
-  Companion_getInstance_32();
+  Companion_getInstance_34();
 }
 var $ENTRIES_4;
 function HokmVariant(name, ordinal, playerCount, handSize, teamCount, analyticsName, persian) {
@@ -17099,21 +17182,21 @@ var HokmPhase_MATCH_OVER_instance;
 function values_8() {
   return [HokmPhase_DRAFT_getInstance(), HokmPhase_CHOOSE_TRUMP_getInstance(), HokmPhase_COLLECTION_getInstance(), HokmPhase_PLAYING_getInstance(), HokmPhase_HAND_OVER_getInstance(), HokmPhase_MATCH_OVER_getInstance()];
 }
-function Companion_33() {
-  Companion_instance_33 = this;
+function Companion_35() {
+  Companion_instance_35 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, HokmPhase$Companion$_anonymous__2girk3);
 }
-protoOf(Companion_33).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_35).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_6(this);
 };
-var Companion_instance_33;
-function Companion_getInstance_33() {
+var Companion_instance_35;
+function Companion_getInstance_35() {
   HokmPhase_initEntries();
-  if (Companion_instance_33 == null)
-    new Companion_33();
-  return Companion_instance_33;
+  if (Companion_instance_35 == null)
+    new Companion_35();
+  return Companion_instance_35;
 }
 var HokmPhase_entriesInitialized;
 function HokmPhase_initEntries() {
@@ -17126,16 +17209,16 @@ function HokmPhase_initEntries() {
   HokmPhase_PLAYING_instance = new HokmPhase('PLAYING', 3);
   HokmPhase_HAND_OVER_instance = new HokmPhase('HAND_OVER', 4);
   HokmPhase_MATCH_OVER_instance = new HokmPhase('MATCH_OVER', 5);
-  Companion_getInstance_33();
+  Companion_getInstance_35();
 }
 function HokmPhase(name, ordinal) {
   Enum.call(this, name, ordinal);
 }
-function Companion_34() {
+function Companion_36() {
 }
-var Companion_instance_34;
-function Companion_getInstance_34() {
-  return Companion_instance_34;
+var Companion_instance_36;
+function Companion_getInstance_36() {
+  return Companion_instance_36;
 }
 function $serializer_9() {
   $serializer_instance_9 = this;
@@ -17198,8 +17281,8 @@ function HandResult$Companion$$childSerializers$_anonymous__gh50am() {
 function HandResult$Companion$$childSerializers$_anonymous__gh50am_0() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
-function Companion_35() {
-  Companion_instance_35 = this;
+function Companion_37() {
+  Companion_instance_37 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, HandResult$Companion$$childSerializers$_anonymous__gh50am);
@@ -17209,11 +17292,11 @@ function Companion_35() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, null, null, null, null, null, tmp_1, null, lazy(tmp_2, HandResult$Companion$$childSerializers$_anonymous__gh50am_0), null];
 }
-var Companion_instance_35;
-function Companion_getInstance_35() {
-  if (Companion_instance_35 == null)
-    new Companion_35();
-  return Companion_instance_35;
+var Companion_instance_37;
+function Companion_getInstance_37() {
+  if (Companion_instance_37 == null)
+    new Companion_37();
+  return Companion_instance_37;
 }
 function $serializer_10() {
   $serializer_instance_10 = this;
@@ -17233,7 +17316,7 @@ function $serializer_10() {
 protoOf($serializer_10).serialize_con6vm_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_35().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_37().$childSerializers_1;
   tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 0, IntSerializer_getInstance(), value.winnerTeam_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 1, value.points_1);
   tmp1_output.encodeBooleanElement_ydht7q_k$(tmp0_desc, 2, value.kot_1);
@@ -17257,7 +17340,7 @@ protoOf($serializer_10).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
 protoOf($serializer_10).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_35().$childSerializers_1;
+  var tmp0_cached = Companion_getInstance_37().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -17270,7 +17353,7 @@ function $serializer_getInstance_10() {
   return $serializer_instance_10;
 }
 function HandResult(winnerTeam, points, kot, hakemKot, hakemBefore, hakemAfter, teamTricks, hakemTeamWon, deltas, eliminatedSeat) {
-  Companion_getInstance_35();
+  Companion_getInstance_37();
   deltas = deltas === VOID ? emptyList() : deltas;
   eliminatedSeat = eliminatedSeat === VOID ? null : eliminatedSeat;
   this.winnerTeam_1 = winnerTeam;
@@ -17328,10 +17411,10 @@ protoOf(HandResult).equals = function (other) {
   return true;
 };
 function HokmState$Companion$$childSerializers$_anonymous__d6ipz6() {
-  return Companion_getInstance_32().serializer_9w0wvi_k$();
+  return Companion_getInstance_34().serializer_9w0wvi_k$();
 }
 function HokmState$Companion$$childSerializers$_anonymous__d6ipz6_0() {
-  return Companion_getInstance_33().serializer_9w0wvi_k$();
+  return Companion_getInstance_35().serializer_9w0wvi_k$();
 }
 function HokmState$Companion$$childSerializers$_anonymous__d6ipz6_1() {
   return new ArrayListSerializer(new ArrayListSerializer($serializer_getInstance()));
@@ -17363,8 +17446,8 @@ function HokmState$Companion$$childSerializers$_anonymous__d6ipz6_9() {
 function HokmState$Companion$$childSerializers$_anonymous__d6ipz6_10() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
-function Companion_36() {
-  Companion_instance_36 = this;
+function Companion_38() {
+  Companion_instance_38 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, HokmState$Companion$$childSerializers$_anonymous__d6ipz6);
@@ -17394,14 +17477,14 @@ function Companion_36() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [tmp_1, null, null, tmp_3, tmp_5, tmp_7, tmp_9, null, tmp_11, tmp_13, tmp_15, tmp_17, null, null, null, tmp_19, tmp_21, lazy(tmp_22, HokmState$Companion$$childSerializers$_anonymous__d6ipz6_10), null, null];
 }
-var Companion_instance_36;
-function Companion_getInstance_36() {
-  if (Companion_instance_36 == null)
-    new Companion_36();
-  return Companion_instance_36;
+var Companion_instance_38;
+function Companion_getInstance_38() {
+  if (Companion_instance_38 == null)
+    new Companion_38();
+  return Companion_instance_38;
 }
 function HokmState(variant, target, hakem, phase, hands, stock, trump, turn, trick, tricksWon, scores, played, lastResult, handNumber, removedCard, quotas, balances, totalDebts, collectorIndex, peeked) {
-  Companion_getInstance_36();
+  Companion_getInstance_38();
   stock = stock === VOID ? emptyList() : stock;
   trump = trump === VOID ? null : trump;
   turn = turn === VOID ? hakem : turn;
@@ -18679,8 +18762,8 @@ function KhajView$Companion$$childSerializers$_anonymous__til2w1_5() {
 function KhajView$Companion$$childSerializers$_anonymous__til2w1_6() {
   return new ArrayListSerializer($serializer_getInstance_12());
 }
-function Companion_37() {
-  Companion_instance_37 = this;
+function Companion_39() {
+  Companion_instance_39 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, KhajView$Companion$$childSerializers$_anonymous__til2w1);
@@ -18702,11 +18785,11 @@ function Companion_37() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [tmp_1, tmp_3, null, tmp_5, tmp_7, tmp_9, null, null, tmp_11, null, tmp_13, lazy(tmp_14, KhajView$Companion$$childSerializers$_anonymous__til2w1_6)];
 }
-var Companion_instance_37;
-function Companion_getInstance_37() {
-  if (Companion_instance_37 == null)
-    new Companion_37();
-  return Companion_instance_37;
+var Companion_instance_39;
+function Companion_getInstance_39() {
+  if (Companion_instance_39 == null)
+    new Companion_39();
+  return Companion_instance_39;
 }
 function $serializer_11() {
   $serializer_instance_11 = this;
@@ -18728,7 +18811,7 @@ function $serializer_11() {
 protoOf($serializer_11).serialize_fywzv3_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_37().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_39().$childSerializers_1;
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 0, tmp2_cached[0].get_value_j01efc_k$(), value.table_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 1, tmp2_cached[1].get_value_j01efc_k$(), value.counts_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 2, value.stock_1);
@@ -18752,7 +18835,7 @@ protoOf($serializer_11).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
 protoOf($serializer_11).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_37().$childSerializers_1;
+  var tmp0_cached = Companion_getInstance_39().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -18765,7 +18848,7 @@ function $serializer_getInstance_11() {
   return $serializer_instance_11;
 }
 function KhajView(table, counts, stock, scores, clubs, surs, round, last, taken, sur, points, summary) {
-  Companion_getInstance_37();
+  Companion_getInstance_39();
   summary = summary === VOID ? emptyList() : summary;
   this.table_1 = table;
   this.counts_1 = counts;
@@ -18829,11 +18912,11 @@ protoOf(KhajView).equals = function (other) {
     return false;
   return true;
 };
-function Companion_38() {
+function Companion_40() {
 }
-var Companion_instance_38;
-function Companion_getInstance_38() {
-  return Companion_instance_38;
+var Companion_instance_40;
+function Companion_getInstance_40() {
+  return Companion_instance_40;
 }
 function $serializer_12() {
   $serializer_instance_12 = this;
@@ -18899,7 +18982,60 @@ protoOf(KhajTally).equals = function (other) {
     return false;
   return true;
 };
+function KhajCapture$Companion$$childSerializers$_anonymous__5eugju() {
+  return new ArrayListSerializer($serializer_getInstance());
+}
+function Companion_41() {
+  Companion_instance_41 = this;
+  var tmp = this;
+  var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  // Inline function 'kotlin.arrayOf' call
+  // Inline function 'kotlin.js.unsafeCast' call
+  // Inline function 'kotlin.js.asDynamic' call
+  tmp.$childSerializers_1 = [null, lazy(tmp_0, KhajCapture$Companion$$childSerializers$_anonymous__5eugju)];
+}
+var Companion_instance_41;
+function Companion_getInstance_41() {
+  if (Companion_instance_41 == null)
+    new Companion_41();
+  return Companion_instance_41;
+}
+function $serializer_13() {
+  $serializer_instance_13 = this;
+  var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.games.khaj.KhajCapture', this, 2);
+  tmp0_serialDesc.addElement_5pzumi_k$('seat', false);
+  tmp0_serialDesc.addElement_5pzumi_k$('cards', false);
+  this.descriptor_1 = tmp0_serialDesc;
+}
+protoOf($serializer_13).serialize_cqdynq_k$ = function (encoder, value) {
+  var tmp0_desc = this.descriptor_1;
+  var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
+  var tmp2_cached = Companion_getInstance_41().$childSerializers_1;
+  tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 0, value.seat_1);
+  tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 1, tmp2_cached[1].get_value_j01efc_k$(), value.cards_1);
+  tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
+};
+protoOf($serializer_13).serialize_5ase3y_k$ = function (encoder, value) {
+  return this.serialize_cqdynq_k$(encoder, value instanceof KhajCapture ? value : THROW_CCE());
+};
+protoOf($serializer_13).get_descriptor_wjt6a0_k$ = function () {
+  return this.descriptor_1;
+};
+protoOf($serializer_13).childSerializers_5ghqw5_k$ = function () {
+  var tmp0_cached = Companion_getInstance_41().$childSerializers_1;
+  // Inline function 'kotlin.arrayOf' call
+  // Inline function 'kotlin.js.unsafeCast' call
+  // Inline function 'kotlin.js.asDynamic' call
+  return [IntSerializer_getInstance(), tmp0_cached[1].get_value_j01efc_k$()];
+};
+var $serializer_instance_13;
+function $serializer_getInstance_13() {
+  if ($serializer_instance_13 == null)
+    new $serializer_13();
+  return $serializer_instance_13;
+}
 function KhajCapture(seat, cards) {
+  Companion_getInstance_41();
   this.seat_1 = seat;
   this.cards_1 = cards;
 }
@@ -18922,7 +19058,71 @@ protoOf(KhajCapture).equals = function (other) {
     return false;
   return true;
 };
+function KhajState$Companion$$childSerializers$_anonymous__x4l9j5() {
+  return new ArrayListSerializer(new ArrayListSerializer($serializer_getInstance()));
+}
+function KhajState$Companion$$childSerializers$_anonymous__x4l9j5_0() {
+  return new ArrayListSerializer($serializer_getInstance());
+}
+function KhajState$Companion$$childSerializers$_anonymous__x4l9j5_1() {
+  return new ArrayListSerializer($serializer_getInstance());
+}
+function KhajState$Companion$$childSerializers$_anonymous__x4l9j5_2() {
+  return new ArrayListSerializer(new ArrayListSerializer($serializer_getInstance()));
+}
+function KhajState$Companion$$childSerializers$_anonymous__x4l9j5_3() {
+  return new ArrayListSerializer(IntSerializer_getInstance());
+}
+function KhajState$Companion$$childSerializers$_anonymous__x4l9j5_4() {
+  return new ArrayListSerializer(IntSerializer_getInstance());
+}
+function KhajState$Companion$$childSerializers$_anonymous__x4l9j5_5() {
+  return new ArrayListSerializer($serializer_getInstance());
+}
+function KhajState$Companion$$childSerializers$_anonymous__x4l9j5_6() {
+  return new ArrayListSerializer(IntSerializer_getInstance());
+}
+function KhajState$Companion$$childSerializers$_anonymous__x4l9j5_7() {
+  return new ArrayListSerializer($serializer_getInstance_12());
+}
+function KhajState$Companion$$childSerializers$_anonymous__x4l9j5_8() {
+  return new ArrayListSerializer($serializer_getInstance_13());
+}
+function Companion_42() {
+  Companion_instance_42 = this;
+  var tmp = this;
+  var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_1 = lazy(tmp_0, KhajState$Companion$$childSerializers$_anonymous__x4l9j5);
+  var tmp_2 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_3 = lazy(tmp_2, KhajState$Companion$$childSerializers$_anonymous__x4l9j5_0);
+  var tmp_4 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_5 = lazy(tmp_4, KhajState$Companion$$childSerializers$_anonymous__x4l9j5_1);
+  var tmp_6 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_7 = lazy(tmp_6, KhajState$Companion$$childSerializers$_anonymous__x4l9j5_2);
+  var tmp_8 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_9 = lazy(tmp_8, KhajState$Companion$$childSerializers$_anonymous__x4l9j5_3);
+  var tmp_10 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_11 = lazy(tmp_10, KhajState$Companion$$childSerializers$_anonymous__x4l9j5_4);
+  var tmp_12 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_13 = lazy(tmp_12, KhajState$Companion$$childSerializers$_anonymous__x4l9j5_5);
+  var tmp_14 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_15 = lazy(tmp_14, KhajState$Companion$$childSerializers$_anonymous__x4l9j5_6);
+  var tmp_16 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  var tmp_17 = lazy(tmp_16, KhajState$Companion$$childSerializers$_anonymous__x4l9j5_7);
+  var tmp_18 = LazyThreadSafetyMode_PUBLICATION_getInstance();
+  // Inline function 'kotlin.arrayOf' call
+  // Inline function 'kotlin.js.unsafeCast' call
+  // Inline function 'kotlin.js.asDynamic' call
+  tmp.$childSerializers_1 = [tmp_1, tmp_3, tmp_5, null, tmp_7, tmp_9, tmp_11, null, null, null, null, tmp_13, null, tmp_15, tmp_17, lazy(tmp_18, KhajState$Companion$$childSerializers$_anonymous__x4l9j5_8), null];
+}
+var Companion_instance_42;
+function Companion_getInstance_42() {
+  if (Companion_instance_42 == null)
+    new Companion_42();
+  return Companion_instance_42;
+}
 function KhajState(hands, table, stock, turn, piles, surs, scores, round, lastTaker, winner, last, taken, sur, points, summary, captures, lastPlay) {
+  Companion_getInstance_42();
   piles = piles === VOID ? listOf_0([emptyList(), emptyList()]) : piles;
   surs = surs === VOID ? listOf_0([0, 0]) : surs;
   scores = scores === VOID ? listOf_0([0, 0]) : scores;
@@ -19994,7 +20194,7 @@ protoOf(LudoEngine).isCapture_qohbvy_k$ = function (state, move) {
     tmp = tmp0_elvis_lhs;
   }
   var abs = tmp;
-  if (state.rules_1.safeStartSquares_1 && Companion_getInstance_39().startSquares_1.contains_aljjnj_k$(abs))
+  if (state.rules_1.safeStartSquares_1 && Companion_getInstance_43().startSquares_1.contains_aljjnj_k$(abs))
     return false;
   var tmp0 = state.tokensAtTrack_n505dy_k$(abs);
   var tmp$ret$0;
@@ -20176,7 +20376,7 @@ protoOf(LudoEngine).isThreatened_jpwlvn_k$ = function (state, color, step) {
     tmp = tmp0_elvis_lhs;
   }
   var abs = tmp;
-  if (state.rules_1.safeStartSquares_1 && Companion_getInstance_39().startSquares_1.contains_aljjnj_k$(abs))
+  if (state.rules_1.safeStartSquares_1 && Companion_getInstance_43().startSquares_1.contains_aljjnj_k$(abs))
     return false;
   var tmp0 = state.tokensOf_e5gwzh_k$(color);
   var tmp$ret$0;
@@ -20298,8 +20498,8 @@ var LudoColor_RED_instance;
 var LudoColor_GREEN_instance;
 var LudoColor_YELLOW_instance;
 var LudoColor_BLUE_instance;
-function Companion_39() {
-  Companion_instance_39 = this;
+function Companion_43() {
+  Companion_instance_43 = this;
   var tmp = this;
   // Inline function 'kotlin.collections.map' call
   var this_0 = get_entries_5();
@@ -20316,15 +20516,15 @@ function Companion_39() {
   var tmp_1 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp_0.$cachedSerializer$delegate_1 = lazy(tmp_1, LudoColor$Companion$_anonymous__fpggtc);
 }
-protoOf(Companion_39).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_43).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_7(this);
 };
-var Companion_instance_39;
-function Companion_getInstance_39() {
+var Companion_instance_43;
+function Companion_getInstance_43() {
   LudoColor_initEntries();
-  if (Companion_instance_39 == null)
-    new Companion_39();
-  return Companion_instance_39;
+  if (Companion_instance_43 == null)
+    new Companion_43();
+  return Companion_instance_43;
 }
 function values_9() {
   return [LudoColor_RED_getInstance(), LudoColor_GREEN_getInstance(), LudoColor_YELLOW_getInstance(), LudoColor_BLUE_getInstance()];
@@ -20343,7 +20543,7 @@ function LudoColor_initEntries() {
   LudoColor_GREEN_instance = new LudoColor('GREEN', 1, 13, '\u0633\u0628\u0632');
   LudoColor_YELLOW_instance = new LudoColor('YELLOW', 2, 26, '\u0632\u0631\u062F');
   LudoColor_BLUE_instance = new LudoColor('BLUE', 3, 39, '\u0622\u0628\u06CC');
-  Companion_getInstance_39();
+  Companion_getInstance_43();
 }
 var $ENTRIES_5;
 function LudoColor(name, ordinal, startIndex, persianName) {
@@ -20366,21 +20566,21 @@ var LudoSeatKind_EMPTY_instance;
 function values_10() {
   return [LudoSeatKind_HUMAN_getInstance(), LudoSeatKind_BOT_getInstance(), LudoSeatKind_EMPTY_getInstance()];
 }
-function Companion_40() {
-  Companion_instance_40 = this;
+function Companion_44() {
+  Companion_instance_44 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, LudoSeatKind$Companion$_anonymous__y7iale);
 }
-protoOf(Companion_40).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_44).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_8(this);
 };
-var Companion_instance_40;
-function Companion_getInstance_40() {
+var Companion_instance_44;
+function Companion_getInstance_44() {
   LudoSeatKind_initEntries();
-  if (Companion_instance_40 == null)
-    new Companion_40();
-  return Companion_instance_40;
+  if (Companion_instance_44 == null)
+    new Companion_44();
+  return Companion_instance_44;
 }
 var LudoSeatKind_entriesInitialized;
 function LudoSeatKind_initEntries() {
@@ -20390,19 +20590,19 @@ function LudoSeatKind_initEntries() {
   LudoSeatKind_HUMAN_instance = new LudoSeatKind('HUMAN', 0);
   LudoSeatKind_BOT_instance = new LudoSeatKind('BOT', 1);
   LudoSeatKind_EMPTY_instance = new LudoSeatKind('EMPTY', 2);
-  Companion_getInstance_40();
+  Companion_getInstance_44();
 }
 function LudoSeatKind(name, ordinal) {
   Enum.call(this, name, ordinal);
 }
 function LudoSeat$Companion$$childSerializers$_anonymous__c44tsf() {
-  return Companion_getInstance_39().serializer_9w0wvi_k$();
+  return Companion_getInstance_43().serializer_9w0wvi_k$();
 }
 function LudoSeat$Companion$$childSerializers$_anonymous__c44tsf_0() {
-  return Companion_getInstance_40().serializer_9w0wvi_k$();
+  return Companion_getInstance_44().serializer_9w0wvi_k$();
 }
-function Companion_41() {
-  Companion_instance_41 = this;
+function Companion_45() {
+  Companion_instance_45 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, LudoSeat$Companion$$childSerializers$_anonymous__c44tsf);
@@ -20412,50 +20612,50 @@ function Companion_41() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [tmp_1, lazy(tmp_2, LudoSeat$Companion$$childSerializers$_anonymous__c44tsf_0), null];
 }
-var Companion_instance_41;
-function Companion_getInstance_41() {
-  if (Companion_instance_41 == null)
-    new Companion_41();
-  return Companion_instance_41;
+var Companion_instance_45;
+function Companion_getInstance_45() {
+  if (Companion_instance_45 == null)
+    new Companion_45();
+  return Companion_instance_45;
 }
-function $serializer_13() {
-  $serializer_instance_13 = this;
+function $serializer_14() {
+  $serializer_instance_14 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.games.ludo.engine.LudoSeat', this, 3);
   tmp0_serialDesc.addElement_5pzumi_k$('color', false);
   tmp0_serialDesc.addElement_5pzumi_k$('kind', false);
   tmp0_serialDesc.addElement_5pzumi_k$('name', false);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_13).serialize_dutklm_k$ = function (encoder, value) {
+protoOf($serializer_14).serialize_dutklm_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_41().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_45().$childSerializers_1;
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 0, tmp2_cached[0].get_value_j01efc_k$(), value.color_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 1, tmp2_cached[1].get_value_j01efc_k$(), value.kind_1);
   tmp1_output.encodeStringElement_1n5wu2_k$(tmp0_desc, 2, value.name_1);
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_13).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_14).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_dutklm_k$(encoder, value instanceof LudoSeat ? value : THROW_CCE());
 };
-protoOf($serializer_13).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_14).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_13).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_41().$childSerializers_1;
+protoOf($serializer_14).childSerializers_5ghqw5_k$ = function () {
+  var tmp0_cached = Companion_getInstance_45().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   return [tmp0_cached[0].get_value_j01efc_k$(), tmp0_cached[1].get_value_j01efc_k$(), StringSerializer_getInstance()];
 };
-var $serializer_instance_13;
-function $serializer_getInstance_13() {
-  if ($serializer_instance_13 == null)
-    new $serializer_13();
-  return $serializer_instance_13;
+var $serializer_instance_14;
+function $serializer_getInstance_14() {
+  if ($serializer_instance_14 == null)
+    new $serializer_14();
+  return $serializer_instance_14;
 }
 function LudoSeat(color, kind, name) {
-  Companion_getInstance_41();
+  Companion_getInstance_45();
   this.color_1 = color;
   this.kind_1 = kind;
   this.name_1 = name;
@@ -20485,20 +20685,20 @@ protoOf(LudoSeat).equals = function (other) {
     return false;
   return true;
 };
-function Companion_42() {
+function Companion_46() {
 }
-var Companion_instance_42;
-function Companion_getInstance_42() {
-  return Companion_instance_42;
+var Companion_instance_46;
+function Companion_getInstance_46() {
+  return Companion_instance_46;
 }
-function $serializer_14() {
-  $serializer_instance_14 = this;
+function $serializer_15() {
+  $serializer_instance_15 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.games.ludo.engine.LudoRules', this, 2);
   tmp0_serialDesc.addElement_5pzumi_k$('tripleSixLosesTurn', true);
   tmp0_serialDesc.addElement_5pzumi_k$('safeStartSquares', true);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_14).serialize_4tpwng_k$ = function (encoder, value) {
+protoOf($serializer_15).serialize_4tpwng_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 0) ? true : !(value.tripleSixLosesTurn_1 === true)) {
@@ -20509,23 +20709,23 @@ protoOf($serializer_14).serialize_4tpwng_k$ = function (encoder, value) {
   }
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_14).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_15).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_4tpwng_k$(encoder, value instanceof LudoRules ? value : THROW_CCE());
 };
-protoOf($serializer_14).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_15).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_14).childSerializers_5ghqw5_k$ = function () {
+protoOf($serializer_15).childSerializers_5ghqw5_k$ = function () {
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   return [BooleanSerializer_getInstance(), BooleanSerializer_getInstance()];
 };
-var $serializer_instance_14;
-function $serializer_getInstance_14() {
-  if ($serializer_instance_14 == null)
-    new $serializer_14();
-  return $serializer_instance_14;
+var $serializer_instance_15;
+function $serializer_getInstance_15() {
+  if ($serializer_instance_15 == null)
+    new $serializer_15();
+  return $serializer_instance_15;
 }
 function LudoRules(tripleSixLosesTurn, safeStartSquares) {
   tripleSixLosesTurn = tripleSixLosesTurn === VOID ? true : tripleSixLosesTurn;
@@ -20565,21 +20765,21 @@ var LudoPhase_FINISHED_instance;
 function values_11() {
   return [LudoPhase_ROLLING_getInstance(), LudoPhase_MOVING_getInstance(), LudoPhase_PASSING_getInstance(), LudoPhase_FINISHED_getInstance()];
 }
-function Companion_43() {
-  Companion_instance_43 = this;
+function Companion_47() {
+  Companion_instance_47 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, LudoPhase$Companion$_anonymous__95kq2g);
 }
-protoOf(Companion_43).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_47).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_9(this);
 };
-var Companion_instance_43;
-function Companion_getInstance_43() {
+var Companion_instance_47;
+function Companion_getInstance_47() {
   LudoPhase_initEntries();
-  if (Companion_instance_43 == null)
-    new Companion_43();
-  return Companion_instance_43;
+  if (Companion_instance_47 == null)
+    new Companion_47();
+  return Companion_instance_47;
 }
 var LudoPhase_entriesInitialized;
 function LudoPhase_initEntries() {
@@ -20590,7 +20790,7 @@ function LudoPhase_initEntries() {
   LudoPhase_MOVING_instance = new LudoPhase('MOVING', 1);
   LudoPhase_PASSING_instance = new LudoPhase('PASSING', 2);
   LudoPhase_FINISHED_instance = new LudoPhase('FINISHED', 3);
-  Companion_getInstance_43();
+  Companion_getInstance_47();
 }
 function LudoPhase(name, ordinal) {
   Enum.call(this, name, ordinal);
@@ -20612,21 +20812,21 @@ var LudoEvent_PLAYER_FINISHED_instance;
 function values_12() {
   return [LudoEvent_NONE_getInstance(), LudoEvent_ENTERED_getInstance(), LudoEvent_MOVED_getInstance(), LudoEvent_CAPTURED_getInstance(), LudoEvent_REACHED_GOAL_getInstance(), LudoEvent_TRIPLE_SIX_getInstance(), LudoEvent_NO_MOVE_getInstance(), LudoEvent_PLAYER_FINISHED_getInstance()];
 }
-function Companion_44() {
-  Companion_instance_44 = this;
+function Companion_48() {
+  Companion_instance_48 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, LudoEvent$Companion$_anonymous__ibiv9z);
 }
-protoOf(Companion_44).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_48).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_10(this);
 };
-var Companion_instance_44;
-function Companion_getInstance_44() {
+var Companion_instance_48;
+function Companion_getInstance_48() {
   LudoEvent_initEntries();
-  if (Companion_instance_44 == null)
-    new Companion_44();
-  return Companion_instance_44;
+  if (Companion_instance_48 == null)
+    new Companion_48();
+  return Companion_instance_48;
 }
 var LudoEvent_entriesInitialized;
 function LudoEvent_initEntries() {
@@ -20641,16 +20841,16 @@ function LudoEvent_initEntries() {
   LudoEvent_TRIPLE_SIX_instance = new LudoEvent('TRIPLE_SIX', 5);
   LudoEvent_NO_MOVE_instance = new LudoEvent('NO_MOVE', 6);
   LudoEvent_PLAYER_FINISHED_instance = new LudoEvent('PLAYER_FINISHED', 7);
-  Companion_getInstance_44();
+  Companion_getInstance_48();
 }
 function LudoEvent(name, ordinal) {
   Enum.call(this, name, ordinal);
 }
 function LudoMove$Companion$$childSerializers$_anonymous__5dtwf9() {
-  return Companion_getInstance_39().serializer_9w0wvi_k$();
+  return Companion_getInstance_43().serializer_9w0wvi_k$();
 }
-function Companion_45() {
-  Companion_instance_45 = this;
+function Companion_49() {
+  Companion_instance_49 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   // Inline function 'kotlin.arrayOf' call
@@ -20658,14 +20858,14 @@ function Companion_45() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [lazy(tmp_0, LudoMove$Companion$$childSerializers$_anonymous__5dtwf9), null, null, null];
 }
-var Companion_instance_45;
-function Companion_getInstance_45() {
-  if (Companion_instance_45 == null)
-    new Companion_45();
-  return Companion_instance_45;
+var Companion_instance_49;
+function Companion_getInstance_49() {
+  if (Companion_instance_49 == null)
+    new Companion_49();
+  return Companion_instance_49;
 }
-function $serializer_15() {
-  $serializer_instance_15 = this;
+function $serializer_16() {
+  $serializer_instance_16 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.games.ludo.engine.LudoMove', this, 4);
   tmp0_serialDesc.addElement_5pzumi_k$('color', false);
   tmp0_serialDesc.addElement_5pzumi_k$('token', false);
@@ -20673,36 +20873,36 @@ function $serializer_15() {
   tmp0_serialDesc.addElement_5pzumi_k$('to', false);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_15).serialize_r0c4ba_k$ = function (encoder, value) {
+protoOf($serializer_16).serialize_r0c4ba_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_45().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_49().$childSerializers_1;
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 0, tmp2_cached[0].get_value_j01efc_k$(), value.color_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 1, value.token_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 2, value.from_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 3, value.to_1);
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_15).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_16).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_r0c4ba_k$(encoder, value instanceof LudoMove ? value : THROW_CCE());
 };
-protoOf($serializer_15).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_16).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_15).childSerializers_5ghqw5_k$ = function () {
+protoOf($serializer_16).childSerializers_5ghqw5_k$ = function () {
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
-  return [Companion_getInstance_45().$childSerializers_1[0].get_value_j01efc_k$(), IntSerializer_getInstance(), IntSerializer_getInstance(), IntSerializer_getInstance()];
+  return [Companion_getInstance_49().$childSerializers_1[0].get_value_j01efc_k$(), IntSerializer_getInstance(), IntSerializer_getInstance(), IntSerializer_getInstance()];
 };
-var $serializer_instance_15;
-function $serializer_getInstance_15() {
-  if ($serializer_instance_15 == null)
-    new $serializer_15();
-  return $serializer_instance_15;
+var $serializer_instance_16;
+function $serializer_getInstance_16() {
+  if ($serializer_instance_16 == null)
+    new $serializer_16();
+  return $serializer_instance_16;
 }
 function LudoMove(color, token, from, to) {
-  Companion_getInstance_45();
+  Companion_getInstance_49();
   this.color_1 = color;
   this.token_1 = token;
   this.from_1 = from;
@@ -20740,10 +20940,10 @@ protoOf(LudoMove).equals = function (other) {
   return true;
 };
 function LudoCapture$Companion$$childSerializers$_anonymous__tmkqe0() {
-  return Companion_getInstance_39().serializer_9w0wvi_k$();
+  return Companion_getInstance_43().serializer_9w0wvi_k$();
 }
-function Companion_46() {
-  Companion_instance_46 = this;
+function Companion_50() {
+  Companion_instance_50 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   // Inline function 'kotlin.arrayOf' call
@@ -20751,49 +20951,49 @@ function Companion_46() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [lazy(tmp_0, LudoCapture$Companion$$childSerializers$_anonymous__tmkqe0), null, null];
 }
-var Companion_instance_46;
-function Companion_getInstance_46() {
-  if (Companion_instance_46 == null)
-    new Companion_46();
-  return Companion_instance_46;
+var Companion_instance_50;
+function Companion_getInstance_50() {
+  if (Companion_instance_50 == null)
+    new Companion_50();
+  return Companion_instance_50;
 }
-function $serializer_16() {
-  $serializer_instance_16 = this;
+function $serializer_17() {
+  $serializer_instance_17 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.games.ludo.engine.LudoCapture', this, 3);
   tmp0_serialDesc.addElement_5pzumi_k$('color', false);
   tmp0_serialDesc.addElement_5pzumi_k$('token', false);
   tmp0_serialDesc.addElement_5pzumi_k$('trackIndex', false);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_16).serialize_snc9tx_k$ = function (encoder, value) {
+protoOf($serializer_17).serialize_snc9tx_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_46().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_50().$childSerializers_1;
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 0, tmp2_cached[0].get_value_j01efc_k$(), value.color_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 1, value.token_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 2, value.trackIndex_1);
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_16).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_17).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_snc9tx_k$(encoder, value instanceof LudoCapture ? value : THROW_CCE());
 };
-protoOf($serializer_16).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_17).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_16).childSerializers_5ghqw5_k$ = function () {
+protoOf($serializer_17).childSerializers_5ghqw5_k$ = function () {
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
-  return [Companion_getInstance_46().$childSerializers_1[0].get_value_j01efc_k$(), IntSerializer_getInstance(), IntSerializer_getInstance()];
+  return [Companion_getInstance_50().$childSerializers_1[0].get_value_j01efc_k$(), IntSerializer_getInstance(), IntSerializer_getInstance()];
 };
-var $serializer_instance_16;
-function $serializer_getInstance_16() {
-  if ($serializer_instance_16 == null)
-    new $serializer_16();
-  return $serializer_instance_16;
+var $serializer_instance_17;
+function $serializer_getInstance_17() {
+  if ($serializer_instance_17 == null)
+    new $serializer_17();
+  return $serializer_instance_17;
 }
 function LudoCapture(color, token, trackIndex) {
-  Companion_getInstance_46();
+  Companion_getInstance_50();
   this.color_1 = color;
   this.token_1 = token;
   this.trackIndex_1 = trackIndex;
@@ -20820,43 +21020,43 @@ protoOf(LudoCapture).equals = function (other) {
     return false;
   return true;
 };
-function Companion_47() {
+function Companion_51() {
 }
-var Companion_instance_47;
-function Companion_getInstance_47() {
-  return Companion_instance_47;
+var Companion_instance_51;
+function Companion_getInstance_51() {
+  return Companion_instance_51;
 }
-function $serializer_17() {
-  $serializer_instance_17 = this;
+function $serializer_18() {
+  $serializer_instance_18 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.games.ludo.engine.LudoLastMove', this, 2);
   tmp0_serialDesc.addElement_5pzumi_k$('move', false);
   tmp0_serialDesc.addElement_5pzumi_k$('captured', false);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_17).serialize_yojrg4_k$ = function (encoder, value) {
+protoOf($serializer_18).serialize_yojrg4_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 0, $serializer_getInstance_15(), value.move_1);
-  tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 1, $serializer_getInstance_16(), value.captured_1);
+  tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 0, $serializer_getInstance_16(), value.move_1);
+  tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 1, $serializer_getInstance_17(), value.captured_1);
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_17).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_18).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_yojrg4_k$(encoder, value instanceof LudoLastMove ? value : THROW_CCE());
 };
-protoOf($serializer_17).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_18).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_17).childSerializers_5ghqw5_k$ = function () {
+protoOf($serializer_18).childSerializers_5ghqw5_k$ = function () {
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
-  return [$serializer_getInstance_15(), get_nullable($serializer_getInstance_16())];
+  return [$serializer_getInstance_16(), get_nullable($serializer_getInstance_17())];
 };
-var $serializer_instance_17;
-function $serializer_getInstance_17() {
-  if ($serializer_instance_17 == null)
-    new $serializer_17();
-  return $serializer_instance_17;
+var $serializer_instance_18;
+function $serializer_getInstance_18() {
+  if ($serializer_instance_18 == null)
+    new $serializer_18();
+  return $serializer_instance_18;
 }
 function LudoLastMove(move, captured) {
   this.move_1 = move;
@@ -20882,25 +21082,25 @@ protoOf(LudoLastMove).equals = function (other) {
   return true;
 };
 function LudoState$Companion$$childSerializers$_anonymous__saq4s3() {
-  return new ArrayListSerializer($serializer_getInstance_13());
+  return new ArrayListSerializer($serializer_getInstance_14());
 }
 function LudoState$Companion$$childSerializers$_anonymous__saq4s3_0() {
   return new ArrayListSerializer(new ArrayListSerializer(IntSerializer_getInstance()));
 }
 function LudoState$Companion$$childSerializers$_anonymous__saq4s3_1() {
-  return Companion_getInstance_39().serializer_9w0wvi_k$();
-}
-function LudoState$Companion$$childSerializers$_anonymous__saq4s3_2() {
   return Companion_getInstance_43().serializer_9w0wvi_k$();
 }
+function LudoState$Companion$$childSerializers$_anonymous__saq4s3_2() {
+  return Companion_getInstance_47().serializer_9w0wvi_k$();
+}
 function LudoState$Companion$$childSerializers$_anonymous__saq4s3_3() {
-  return new ArrayListSerializer(Companion_getInstance_39().serializer_9w0wvi_k$());
+  return new ArrayListSerializer(Companion_getInstance_43().serializer_9w0wvi_k$());
 }
 function LudoState$Companion$$childSerializers$_anonymous__saq4s3_4() {
-  return Companion_getInstance_44().serializer_9w0wvi_k$();
+  return Companion_getInstance_48().serializer_9w0wvi_k$();
 }
-function Companion_48() {
-  Companion_instance_48 = this;
+function Companion_52() {
+  Companion_instance_52 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, LudoState$Companion$$childSerializers$_anonymous__saq4s3);
@@ -20918,14 +21118,14 @@ function Companion_48() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [tmp_1, null, tmp_3, tmp_5, tmp_7, null, null, tmp_9, lazy(tmp_10, LudoState$Companion$$childSerializers$_anonymous__saq4s3_4), null, null];
 }
-var Companion_instance_48;
-function Companion_getInstance_48() {
-  if (Companion_instance_48 == null)
-    new Companion_48();
-  return Companion_instance_48;
+var Companion_instance_52;
+function Companion_getInstance_52() {
+  if (Companion_instance_52 == null)
+    new Companion_52();
+  return Companion_instance_52;
 }
-function $serializer_18() {
-  $serializer_instance_18 = this;
+function $serializer_19() {
+  $serializer_instance_19 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.games.ludo.engine.LudoState', this, 11);
   tmp0_serialDesc.addElement_5pzumi_k$('seats', false);
   tmp0_serialDesc.addElement_5pzumi_k$('rules', false);
@@ -20940,12 +21140,12 @@ function $serializer_18() {
   tmp0_serialDesc.addElement_5pzumi_k$('gameOver', true);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_18).serialize_s3ocx2_k$ = function (encoder, value) {
+protoOf($serializer_19).serialize_s3ocx2_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_48().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_52().$childSerializers_1;
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 0, tmp2_cached[0].get_value_j01efc_k$(), value.seats_1);
-  tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 1, $serializer_getInstance_14(), value.rules_1);
+  tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 1, $serializer_getInstance_15(), value.rules_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 2, tmp2_cached[2].get_value_j01efc_k$(), value.tokens_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 3, tmp2_cached[3].get_value_j01efc_k$(), value.turn_1);
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 4) ? true : !value.phase_1.equals(LudoPhase_ROLLING_getInstance())) {
@@ -20964,34 +21164,34 @@ protoOf($serializer_18).serialize_s3ocx2_k$ = function (encoder, value) {
     tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 8, tmp2_cached[8].get_value_j01efc_k$(), value.event_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 9) ? true : !(value.lastMove_1 == null)) {
-    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 9, $serializer_getInstance_17(), value.lastMove_1);
+    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 9, $serializer_getInstance_18(), value.lastMove_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 10) ? true : !(value.gameOver_1 === false)) {
     tmp1_output.encodeBooleanElement_ydht7q_k$(tmp0_desc, 10, value.gameOver_1);
   }
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_18).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_19).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_s3ocx2_k$(encoder, value instanceof LudoState ? value : THROW_CCE());
 };
-protoOf($serializer_18).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_19).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_18).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_48().$childSerializers_1;
+protoOf($serializer_19).childSerializers_5ghqw5_k$ = function () {
+  var tmp0_cached = Companion_getInstance_52().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
-  return [tmp0_cached[0].get_value_j01efc_k$(), $serializer_getInstance_14(), tmp0_cached[2].get_value_j01efc_k$(), tmp0_cached[3].get_value_j01efc_k$(), tmp0_cached[4].get_value_j01efc_k$(), get_nullable(IntSerializer_getInstance()), IntSerializer_getInstance(), tmp0_cached[7].get_value_j01efc_k$(), tmp0_cached[8].get_value_j01efc_k$(), get_nullable($serializer_getInstance_17()), BooleanSerializer_getInstance()];
+  return [tmp0_cached[0].get_value_j01efc_k$(), $serializer_getInstance_15(), tmp0_cached[2].get_value_j01efc_k$(), tmp0_cached[3].get_value_j01efc_k$(), tmp0_cached[4].get_value_j01efc_k$(), get_nullable(IntSerializer_getInstance()), IntSerializer_getInstance(), tmp0_cached[7].get_value_j01efc_k$(), tmp0_cached[8].get_value_j01efc_k$(), get_nullable($serializer_getInstance_18()), BooleanSerializer_getInstance()];
 };
-var $serializer_instance_18;
-function $serializer_getInstance_18() {
-  if ($serializer_instance_18 == null)
-    new $serializer_18();
-  return $serializer_instance_18;
+var $serializer_instance_19;
+function $serializer_getInstance_19() {
+  if ($serializer_instance_19 == null)
+    new $serializer_19();
+  return $serializer_instance_19;
 }
 function LudoState(seats, rules, tokens, turn, phase, die, sixStreak, finished, event, lastMove, gameOver) {
-  Companion_getInstance_48();
+  Companion_getInstance_52();
   phase = phase === VOID ? LudoPhase_ROLLING_getInstance() : phase;
   die = die === VOID ? null : die;
   sixStreak = sixStreak === VOID ? 0 : sixStreak;
@@ -22854,11 +23054,11 @@ function ShelemRules_getInstance() {
     new ShelemRules();
   return ShelemRules_instance;
 }
-function Companion_49() {
+function Companion_53() {
 }
-var Companion_instance_49;
-function Companion_getInstance_49() {
-  return Companion_instance_49;
+var Companion_instance_53;
+function Companion_getInstance_53() {
+  return Companion_instance_53;
 }
 function ShelemSettings(targetScore, shelemBonus) {
   targetScore = targetScore === VOID ? 1165 : targetScore;
@@ -22899,21 +23099,21 @@ var ShelemPhase_MATCH_OVER_instance;
 function values_13() {
   return [ShelemPhase_BIDDING_getInstance(), ShelemPhase_DISCARDING_getInstance(), ShelemPhase_PLAYING_getInstance(), ShelemPhase_HAND_OVER_getInstance(), ShelemPhase_MATCH_OVER_getInstance()];
 }
-function Companion_50() {
-  Companion_instance_50 = this;
+function Companion_54() {
+  Companion_instance_54 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, ShelemPhase$Companion$_anonymous__vnvyjc);
 }
-protoOf(Companion_50).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_54).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_11(this);
 };
-var Companion_instance_50;
-function Companion_getInstance_50() {
+var Companion_instance_54;
+function Companion_getInstance_54() {
   ShelemPhase_initEntries();
-  if (Companion_instance_50 == null)
-    new Companion_50();
-  return Companion_instance_50;
+  if (Companion_instance_54 == null)
+    new Companion_54();
+  return Companion_instance_54;
 }
 var ShelemPhase_entriesInitialized;
 function ShelemPhase_initEntries() {
@@ -22925,19 +23125,19 @@ function ShelemPhase_initEntries() {
   ShelemPhase_PLAYING_instance = new ShelemPhase('PLAYING', 2);
   ShelemPhase_HAND_OVER_instance = new ShelemPhase('HAND_OVER', 3);
   ShelemPhase_MATCH_OVER_instance = new ShelemPhase('MATCH_OVER', 4);
-  Companion_getInstance_50();
+  Companion_getInstance_54();
 }
 function ShelemPhase(name, ordinal) {
   Enum.call(this, name, ordinal);
 }
-function Companion_51() {
+function Companion_55() {
 }
-var Companion_instance_51;
-function Companion_getInstance_51() {
-  return Companion_instance_51;
+var Companion_instance_55;
+function Companion_getInstance_55() {
+  return Companion_instance_55;
 }
-function $serializer_19() {
-  $serializer_instance_19 = this;
+function $serializer_20() {
+  $serializer_instance_20 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.games.shelem.engine.ShelemTally', this, 4);
   tmp0_serialDesc.addElement_5pzumi_k$('stacks', true);
   tmp0_serialDesc.addElement_5pzumi_k$('aces', true);
@@ -22945,7 +23145,7 @@ function $serializer_19() {
   tmp0_serialDesc.addElement_5pzumi_k$('fives', true);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_19).serialize_poeirl_k$ = function (encoder, value) {
+protoOf($serializer_20).serialize_poeirl_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 0) ? true : !(value.stacks_1 === 0)) {
@@ -22962,23 +23162,23 @@ protoOf($serializer_19).serialize_poeirl_k$ = function (encoder, value) {
   }
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_19).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_20).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_poeirl_k$(encoder, value instanceof ShelemTally ? value : THROW_CCE());
 };
-protoOf($serializer_19).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_20).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_19).childSerializers_5ghqw5_k$ = function () {
+protoOf($serializer_20).childSerializers_5ghqw5_k$ = function () {
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   return [IntSerializer_getInstance(), IntSerializer_getInstance(), IntSerializer_getInstance(), IntSerializer_getInstance()];
 };
-var $serializer_instance_19;
-function $serializer_getInstance_19() {
-  if ($serializer_instance_19 == null)
-    new $serializer_19();
-  return $serializer_instance_19;
+var $serializer_instance_20;
+function $serializer_getInstance_20() {
+  if ($serializer_instance_20 == null)
+    new $serializer_20();
+  return $serializer_instance_20;
 }
 function ShelemTally(stacks, aces, tens, fives) {
   stacks = stacks === VOID ? 0 : stacks;
@@ -23118,10 +23318,10 @@ function HandResult$Companion$$childSerializers$_anonymous__gh50am_3() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
 function HandResult$Companion$$childSerializers$_anonymous__gh50am_4() {
-  return new ArrayListSerializer($serializer_getInstance_19());
+  return new ArrayListSerializer($serializer_getInstance_20());
 }
-function Companion_52() {
-  Companion_instance_52 = this;
+function Companion_56() {
+  Companion_instance_56 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, HandResult$Companion$$childSerializers$_anonymous__gh50am_1);
@@ -23135,14 +23335,14 @@ function Companion_52() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, null, null, null, tmp_1, tmp_3, null, null, null, null, null, null, null, tmp_5, lazy(tmp_6, HandResult$Companion$$childSerializers$_anonymous__gh50am_4)];
 }
-var Companion_instance_52;
-function Companion_getInstance_52() {
-  if (Companion_instance_52 == null)
-    new Companion_52();
-  return Companion_instance_52;
+var Companion_instance_56;
+function Companion_getInstance_56() {
+  if (Companion_instance_56 == null)
+    new Companion_56();
+  return Companion_instance_56;
 }
-function $serializer_20() {
-  $serializer_instance_20 = this;
+function $serializer_21() {
+  $serializer_instance_21 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.games.shelem.engine.HandResult', this, 15);
   tmp0_serialDesc.addElement_5pzumi_k$('handNumber', false);
   tmp0_serialDesc.addElement_5pzumi_k$('declarer', false);
@@ -23161,10 +23361,10 @@ function $serializer_20() {
   tmp0_serialDesc.addElement_5pzumi_k$('breakdown', true);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_20).serialize_sn6yul_k$ = function (encoder, value) {
+protoOf($serializer_21).serialize_sn6yul_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_52().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_56().$childSerializers_1;
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 0, value.handNumber_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 1, value.declarer_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 2, value.declarerTeam_1);
@@ -23184,27 +23384,27 @@ protoOf($serializer_20).serialize_sn6yul_k$ = function (encoder, value) {
   }
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_20).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_21).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_sn6yul_k$(encoder, value instanceof HandResult_0 ? value : THROW_CCE());
 };
-protoOf($serializer_20).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_21).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_20).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_52().$childSerializers_1;
+protoOf($serializer_21).childSerializers_5ghqw5_k$ = function () {
+  var tmp0_cached = Companion_getInstance_56().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   return [IntSerializer_getInstance(), IntSerializer_getInstance(), IntSerializer_getInstance(), IntSerializer_getInstance(), tmp0_cached[4].get_value_j01efc_k$(), tmp0_cached[5].get_value_j01efc_k$(), IntSerializer_getInstance(), IntSerializer_getInstance(), IntSerializer_getInstance(), IntSerializer_getInstance(), BooleanSerializer_getInstance(), BooleanSerializer_getInstance(), BooleanSerializer_getInstance(), tmp0_cached[13].get_value_j01efc_k$(), tmp0_cached[14].get_value_j01efc_k$()];
 };
-var $serializer_instance_20;
-function $serializer_getInstance_20() {
-  if ($serializer_instance_20 == null)
-    new $serializer_20();
-  return $serializer_instance_20;
+var $serializer_instance_21;
+function $serializer_getInstance_21() {
+  if ($serializer_instance_21 == null)
+    new $serializer_21();
+  return $serializer_instance_21;
 }
 function HandResult_0(handNumber, declarer, declarerTeam, bid, trump, trickPoints, kittyPoints, lastTrickTeam, declarerPoints, opponentPoints, made, shelem, doubled, teamGain, breakdown) {
-  Companion_getInstance_52();
+  Companion_getInstance_56();
   breakdown = breakdown === VOID ? emptyList() : breakdown;
   this.handNumber_1 = handNumber;
   this.declarer_1 = declarer;
@@ -23302,7 +23502,7 @@ protoOf(HandResult_0).equals = function (other) {
   return true;
 };
 function ShelemState$Companion$$childSerializers$_anonymous__stiihv() {
-  return Companion_getInstance_50().serializer_9w0wvi_k$();
+  return Companion_getInstance_54().serializer_9w0wvi_k$();
 }
 function ShelemState$Companion$$childSerializers$_anonymous__stiihv_0() {
   return new ArrayListSerializer(new ArrayListSerializer($serializer_getInstance()));
@@ -23329,7 +23529,7 @@ function ShelemState$Companion$$childSerializers$_anonymous__stiihv_7() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
 function ShelemState$Companion$$childSerializers$_anonymous__stiihv_8() {
-  return new ArrayListSerializer($serializer_getInstance_19());
+  return new ArrayListSerializer($serializer_getInstance_20());
 }
 function ShelemState$Companion$$childSerializers$_anonymous__stiihv_9() {
   return new ArrayListSerializer(IntSerializer_getInstance());
@@ -23341,10 +23541,10 @@ function ShelemState$Companion$$childSerializers$_anonymous__stiihv_11() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
 function ShelemState$Companion$$childSerializers$_anonymous__stiihv_12() {
-  return new ArrayListSerializer($serializer_getInstance_20());
+  return new ArrayListSerializer($serializer_getInstance_21());
 }
-function Companion_53() {
-  Companion_instance_53 = this;
+function Companion_57() {
+  Companion_instance_57 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, ShelemState$Companion$$childSerializers$_anonymous__stiihv);
@@ -23378,14 +23578,14 @@ function Companion_53() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, tmp_1, null, null, tmp_3, tmp_5, tmp_7, null, tmp_9, tmp_11, null, null, null, null, null, tmp_13, null, null, tmp_15, null, null, tmp_17, tmp_19, tmp_21, null, tmp_23, tmp_25, null, lazy(tmp_26, ShelemState$Companion$$childSerializers$_anonymous__stiihv_12), null];
 }
-var Companion_instance_53;
-function Companion_getInstance_53() {
-  if (Companion_instance_53 == null)
-    new Companion_53();
-  return Companion_instance_53;
+var Companion_instance_57;
+function Companion_getInstance_57() {
+  if (Companion_instance_57 == null)
+    new Companion_57();
+  return Companion_instance_57;
 }
 function ShelemState(settings, phase, handNumber, dealer, hands, kitty, discarded, bidTurn, bids, passed, highBid, highBidder, forcedBid, declarer, contract, trump, leader, turn, trick, trickWinner, tricksPlayed, trickPoints, tallies, tricksTaken, lastTrickWinner, playedCards, scores, handResult, history, matchWinner) {
-  Companion_getInstance_53();
+  Companion_getInstance_57();
   settings = settings === VOID ? new ShelemSettings() : settings;
   phase = phase === VOID ? ShelemPhase_BIDDING_getInstance() : phase;
   handNumber = handNumber === VOID ? 1 : handNumber;
@@ -24645,21 +24845,21 @@ function get_entries_6() {
     $ENTRIES_6 = enumEntries(values_14());
   return $ENTRIES_6;
 }
-function Companion_54() {
-  Companion_instance_54 = this;
+function Companion_58() {
+  Companion_instance_58 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, UnoColor$Companion$_anonymous__75ws72);
 }
-protoOf(Companion_54).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_58).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_12(this);
 };
-var Companion_instance_54;
-function Companion_getInstance_54() {
+var Companion_instance_58;
+function Companion_getInstance_58() {
   UnoColor_initEntries();
-  if (Companion_instance_54 == null)
-    new Companion_54();
-  return Companion_instance_54;
+  if (Companion_instance_58 == null)
+    new Companion_58();
+  return Companion_instance_58;
 }
 var UnoColor_entriesInitialized;
 function UnoColor_initEntries() {
@@ -24670,7 +24870,7 @@ function UnoColor_initEntries() {
   UnoColor_YELLOW_instance = new UnoColor('YELLOW', 1);
   UnoColor_GREEN_instance = new UnoColor('GREEN', 2);
   UnoColor_BLUE_instance = new UnoColor('BLUE', 3);
-  Companion_getInstance_54();
+  Companion_getInstance_58();
 }
 var $ENTRIES_6;
 function UnoColor(name, ordinal) {
@@ -24694,21 +24894,21 @@ var UnoKind_ASSIST_instance;
 function values_15() {
   return [UnoKind_NUMBER_getInstance(), UnoKind_SKIP_getInstance(), UnoKind_REVERSE_getInstance(), UnoKind_DRAW_TWO_getInstance(), UnoKind_WILD_getInstance(), UnoKind_WILD_DRAW_FOUR_getInstance(), UnoKind_SHIFT_getInstance(), UnoKind_BATTERY_getInstance(), UnoKind_ASSIST_getInstance()];
 }
-function Companion_55() {
-  Companion_instance_55 = this;
+function Companion_59() {
+  Companion_instance_59 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, UnoKind$Companion$_anonymous__6y5bc5);
 }
-protoOf(Companion_55).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_59).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_13(this);
 };
-var Companion_instance_55;
-function Companion_getInstance_55() {
+var Companion_instance_59;
+function Companion_getInstance_59() {
   UnoKind_initEntries();
-  if (Companion_instance_55 == null)
-    new Companion_55();
-  return Companion_instance_55;
+  if (Companion_instance_59 == null)
+    new Companion_59();
+  return Companion_instance_59;
 }
 var UnoKind_entriesInitialized;
 function UnoKind_initEntries() {
@@ -24724,7 +24924,7 @@ function UnoKind_initEntries() {
   UnoKind_SHIFT_instance = new UnoKind('SHIFT', 6);
   UnoKind_BATTERY_instance = new UnoKind('BATTERY', 7);
   UnoKind_ASSIST_instance = new UnoKind('ASSIST', 8);
-  Companion_getInstance_55();
+  Companion_getInstance_59();
 }
 function UnoKind(name, ordinal) {
   Enum.call(this, name, ordinal);
@@ -24747,21 +24947,21 @@ var UnoMode_RELAY_instance;
 function values_16() {
   return [UnoMode_CLASSIC_getInstance(), UnoMode_SEVEN_ZERO_getInstance(), UnoMode_MERCILESS_getInstance(), UnoMode_DRAW_UNTIL_getInstance(), UnoMode_FORCED_PLAY_getInstance(), UnoMode_MIXED_STACK_getInstance(), UnoMode_ECLIPSE_getInstance(), UnoMode_SPARK_getInstance(), UnoMode_RELAY_getInstance()];
 }
-function Companion_56() {
-  Companion_instance_56 = this;
+function Companion_60() {
+  Companion_instance_60 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, UnoMode$Companion$_anonymous__wpv8kq);
 }
-protoOf(Companion_56).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_60).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_14(this);
 };
-var Companion_instance_56;
-function Companion_getInstance_56() {
+var Companion_instance_60;
+function Companion_getInstance_60() {
   UnoMode_initEntries();
-  if (Companion_instance_56 == null)
-    new Companion_56();
-  return Companion_instance_56;
+  if (Companion_instance_60 == null)
+    new Companion_60();
+  return Companion_instance_60;
 }
 var UnoMode_entriesInitialized;
 function UnoMode_initEntries() {
@@ -24777,7 +24977,7 @@ function UnoMode_initEntries() {
   UnoMode_ECLIPSE_instance = new UnoMode('ECLIPSE', 6, '\u062F\u0648 \u0631\u0648', '\u06A9\u0627\u0631\u062A \u0645\u0627\u0647 \u0647\u0645\u0647\u0654 \u06A9\u0627\u0631\u062A\u200C\u0647\u0627 \u0631\u0648 \u0628\u0631\u0645\u06CC\u200C\u06AF\u0631\u062F\u0648\u0646\u0647. \u0639\u062F\u062F\u0647\u0627 \u0645\u06A9\u0645\u0644 \u06F9 \u0645\u06CC\u200C\u0634\u0646\u060C \u0631\u0646\u06AF\u200C\u0647\u0627 \u062C\u0641\u062A\u06CC \u0639\u0648\u0636 \u0645\u06CC\u200C\u0634\u0646 \u0648 \u0634\u0628 \u0645\u062B\u0628\u062A \u062F\u0648\u060C \u0633\u0647 \u06A9\u0627\u0631\u062A \u062C\u0631\u06CC\u0645\u0647 \u062F\u0627\u0631\u0647.');
   UnoMode_SPARK_instance = new UnoMode('SPARK', 7, '\u062C\u0631\u0642\u0647', '\u0628\u0627 \u0647\u0631 \u0639\u062F\u062F \u06CC\u06A9 \u0634\u0627\u0631\u0698 \u0628\u06AF\u06CC\u0631. \u0628\u0627 \u062F\u0648 \u0634\u0627\u0631\u0698\u060C \u0635\u0627\u0639\u0642\u0647 \u0631\u0648\u06CC \u0647\u0631 \u0631\u0646\u06AF\u06CC \u0628\u0627\u0632\u06CC \u0645\u06CC\u200C\u0634\u0647 \u0648 \u0646\u0641\u0631 \u0628\u0639\u062F \u0633\u0647 \u06A9\u0627\u0631\u062A \u0645\u06CC\u200C\u06A9\u0634\u0647. \u0628\u062F\u0648\u0646 \u0634\u0627\u0631\u0698 \u06A9\u0627\u0645\u0644 \u0641\u0642\u0637 \u06CC\u06A9 \u06A9\u0627\u0631\u062A.');
   UnoMode_RELAY_instance = new UnoMode('RELAY', 8, '\u0647\u0645\u200C\u06CC\u0627\u0631', '\u062F\u0648 \u0628\u0647 \u062F\u0648 \u0628\u0627 \u06CC\u0627\u0631 \u0631\u0648\u0628\u0647\u200C\u0631\u0648. \u06A9\u0627\u0631\u062A \u067E\u0644 \u0646\u0648\u0628\u062A \u0631\u0648 \u0645\u0633\u062A\u0642\u06CC\u0645 \u0628\u0647 \u06CC\u0627\u0631\u062A \u0645\u06CC\u200C\u062F\u0647. \u062E\u0627\u0644\u06CC \u0634\u062F\u0646 \u062F\u0633\u062A \u06CC\u06A9\u06CC \u0627\u0632 \u0634\u0645\u0627 \u06A9\u0627\u0641\u06CC\u0647. \u0627\u0645\u062A\u06CC\u0627\u0632 \u062A\u06CC\u0645 \u0627\u0632 \u06A9\u0627\u0631\u062A\u200C\u0647\u0627\u06CC \u062D\u0631\u06CC\u0641\u0647.');
-  Companion_getInstance_56();
+  Companion_getInstance_60();
 }
 function UnoMode(name, ordinal, title, hint) {
   Enum.call(this, name, ordinal);
@@ -24801,21 +25001,21 @@ var UnoPhase_MATCH_OVER_instance;
 function values_17() {
   return [UnoPhase_CHOOSE_COLOR_getInstance(), UnoPhase_PLAYING_getInstance(), UnoPhase_CHOOSE_SWAP_getInstance(), UnoPhase_ROUND_OVER_getInstance(), UnoPhase_MATCH_OVER_getInstance()];
 }
-function Companion_57() {
-  Companion_instance_57 = this;
+function Companion_61() {
+  Companion_instance_61 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, UnoPhase$Companion$_anonymous__w0xz2u);
 }
-protoOf(Companion_57).serializer_9w0wvi_k$ = function () {
+protoOf(Companion_61).serializer_9w0wvi_k$ = function () {
   return _get_$cachedSerializer__te6jhj_15(this);
 };
-var Companion_instance_57;
-function Companion_getInstance_57() {
+var Companion_instance_61;
+function Companion_getInstance_61() {
   UnoPhase_initEntries();
-  if (Companion_instance_57 == null)
-    new Companion_57();
-  return Companion_instance_57;
+  if (Companion_instance_61 == null)
+    new Companion_61();
+  return Companion_instance_61;
 }
 var UnoPhase_entriesInitialized;
 function UnoPhase_initEntries() {
@@ -24827,19 +25027,19 @@ function UnoPhase_initEntries() {
   UnoPhase_CHOOSE_SWAP_instance = new UnoPhase('CHOOSE_SWAP', 2);
   UnoPhase_ROUND_OVER_instance = new UnoPhase('ROUND_OVER', 3);
   UnoPhase_MATCH_OVER_instance = new UnoPhase('MATCH_OVER', 4);
-  Companion_getInstance_57();
+  Companion_getInstance_61();
 }
 function UnoPhase(name, ordinal) {
   Enum.call(this, name, ordinal);
 }
 function UnoCard$Companion$$childSerializers$_anonymous__yqe24k() {
-  return Companion_getInstance_55().serializer_9w0wvi_k$();
+  return Companion_getInstance_59().serializer_9w0wvi_k$();
 }
 function UnoCard$Companion$$childSerializers$_anonymous__yqe24k_0() {
-  return Companion_getInstance_54().serializer_9w0wvi_k$();
+  return Companion_getInstance_58().serializer_9w0wvi_k$();
 }
-function Companion_58() {
-  Companion_instance_58 = this;
+function Companion_62() {
+  Companion_instance_62 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, UnoCard$Companion$$childSerializers$_anonymous__yqe24k);
@@ -24849,14 +25049,14 @@ function Companion_58() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, tmp_1, lazy(tmp_2, UnoCard$Companion$$childSerializers$_anonymous__yqe24k_0), null];
 }
-var Companion_instance_58;
-function Companion_getInstance_58() {
-  if (Companion_instance_58 == null)
-    new Companion_58();
-  return Companion_instance_58;
+var Companion_instance_62;
+function Companion_getInstance_62() {
+  if (Companion_instance_62 == null)
+    new Companion_62();
+  return Companion_instance_62;
 }
-function $serializer_21() {
-  $serializer_instance_21 = this;
+function $serializer_22() {
+  $serializer_instance_22 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.games.uno.engine.UnoCard', this, 4);
   tmp0_serialDesc.addElement_5pzumi_k$('id', false);
   tmp0_serialDesc.addElement_5pzumi_k$('kind', false);
@@ -24864,10 +25064,10 @@ function $serializer_21() {
   tmp0_serialDesc.addElement_5pzumi_k$('number', true);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_21).serialize_1zd3xr_k$ = function (encoder, value) {
+protoOf($serializer_22).serialize_1zd3xr_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_58().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_62().$childSerializers_1;
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 0, value.id_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 1, tmp2_cached[1].get_value_j01efc_k$(), value.kind_1);
   tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 2, tmp2_cached[2].get_value_j01efc_k$(), value.color_1);
@@ -24876,27 +25076,27 @@ protoOf($serializer_21).serialize_1zd3xr_k$ = function (encoder, value) {
   }
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_21).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_22).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_1zd3xr_k$(encoder, value instanceof UnoCard ? value : THROW_CCE());
 };
-protoOf($serializer_21).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_22).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_21).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_58().$childSerializers_1;
+protoOf($serializer_22).childSerializers_5ghqw5_k$ = function () {
+  var tmp0_cached = Companion_getInstance_62().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   return [IntSerializer_getInstance(), tmp0_cached[1].get_value_j01efc_k$(), get_nullable(tmp0_cached[2].get_value_j01efc_k$()), IntSerializer_getInstance()];
 };
-var $serializer_instance_21;
-function $serializer_getInstance_21() {
-  if ($serializer_instance_21 == null)
-    new $serializer_21();
-  return $serializer_instance_21;
+var $serializer_instance_22;
+function $serializer_getInstance_22() {
+  if ($serializer_instance_22 == null)
+    new $serializer_22();
+  return $serializer_instance_22;
 }
 function UnoCard(id, kind, color, number) {
-  Companion_getInstance_58();
+  Companion_getInstance_62();
   number = number === VOID ? -1 : number;
   this.id_1 = id;
   this.kind_1 = kind;
@@ -24966,10 +25166,10 @@ protoOf(UnoCard).equals = function (other) {
   return true;
 };
 function UnoSettings$Companion$$childSerializers$_anonymous__y1o5yp() {
-  return Companion_getInstance_56().serializer_9w0wvi_k$();
+  return Companion_getInstance_60().serializer_9w0wvi_k$();
 }
-function Companion_59() {
-  Companion_instance_59 = this;
+function Companion_63() {
+  Companion_instance_63 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   // Inline function 'kotlin.arrayOf' call
@@ -24977,14 +25177,14 @@ function Companion_59() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [lazy(tmp_0, UnoSettings$Companion$$childSerializers$_anonymous__y1o5yp), null, null];
 }
-var Companion_instance_59;
-function Companion_getInstance_59() {
-  if (Companion_instance_59 == null)
-    new Companion_59();
-  return Companion_instance_59;
+var Companion_instance_63;
+function Companion_getInstance_63() {
+  if (Companion_instance_63 == null)
+    new Companion_63();
+  return Companion_instance_63;
 }
 function UnoSettings(mode, players, target) {
-  Companion_getInstance_59();
+  Companion_getInstance_63();
   mode = mode === VOID ? UnoMode_CLASSIC_getInstance() : mode;
   players = players === VOID ? 4 : players;
   target = target === VOID ? 200 : target;
@@ -25033,21 +25233,21 @@ function UnoRules_getInstance() {
     new UnoRules();
   return UnoRules_instance;
 }
-function Companion_60() {
+function Companion_64() {
 }
-var Companion_instance_60;
-function Companion_getInstance_60() {
-  return Companion_instance_60;
+var Companion_instance_64;
+function Companion_getInstance_64() {
+  return Companion_instance_64;
 }
-function $serializer_22() {
-  $serializer_instance_22 = this;
+function $serializer_23() {
+  $serializer_instance_23 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.games.uno.engine.UnoPenalty', this, 3);
   tmp0_serialDesc.addElement_5pzumi_k$('seat', false);
   tmp0_serialDesc.addElement_5pzumi_k$('count', false);
   tmp0_serialDesc.addElement_5pzumi_k$('opening', true);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_22).serialize_cgf5he_k$ = function (encoder, value) {
+protoOf($serializer_23).serialize_cgf5he_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 0, value.seat_1);
@@ -25057,23 +25257,23 @@ protoOf($serializer_22).serialize_cgf5he_k$ = function (encoder, value) {
   }
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_22).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_23).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_cgf5he_k$(encoder, value instanceof UnoPenalty ? value : THROW_CCE());
 };
-protoOf($serializer_22).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_23).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_22).childSerializers_5ghqw5_k$ = function () {
+protoOf($serializer_23).childSerializers_5ghqw5_k$ = function () {
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   return [IntSerializer_getInstance(), IntSerializer_getInstance(), BooleanSerializer_getInstance()];
 };
-var $serializer_instance_22;
-function $serializer_getInstance_22() {
-  if ($serializer_instance_22 == null)
-    new $serializer_22();
-  return $serializer_instance_22;
+var $serializer_instance_23;
+function $serializer_getInstance_23() {
+  if ($serializer_instance_23 == null)
+    new $serializer_23();
+  return $serializer_instance_23;
 }
 function UnoPenalty(seat, count, opening) {
   opening = opening === VOID ? false : opening;
@@ -25115,22 +25315,22 @@ protoOf(UnoPenalty).equals = function (other) {
   return true;
 };
 function UnoState$Companion$$childSerializers$_anonymous__71x14f() {
-  return new ArrayListSerializer(new ArrayListSerializer($serializer_getInstance_21()));
+  return new ArrayListSerializer(new ArrayListSerializer($serializer_getInstance_22()));
 }
 function UnoState$Companion$$childSerializers$_anonymous__71x14f_0() {
-  return new ArrayListSerializer($serializer_getInstance_21());
+  return new ArrayListSerializer($serializer_getInstance_22());
 }
 function UnoState$Companion$$childSerializers$_anonymous__71x14f_1() {
-  return new ArrayListSerializer($serializer_getInstance_21());
+  return new ArrayListSerializer($serializer_getInstance_22());
 }
 function UnoState$Companion$$childSerializers$_anonymous__71x14f_2() {
-  return Companion_getInstance_54().serializer_9w0wvi_k$();
+  return Companion_getInstance_58().serializer_9w0wvi_k$();
 }
 function UnoState$Companion$$childSerializers$_anonymous__71x14f_3() {
-  return Companion_getInstance_57().serializer_9w0wvi_k$();
+  return Companion_getInstance_61().serializer_9w0wvi_k$();
 }
 function UnoState$Companion$$childSerializers$_anonymous__71x14f_4() {
-  return Companion_getInstance_55().serializer_9w0wvi_k$();
+  return Companion_getInstance_59().serializer_9w0wvi_k$();
 }
 function UnoState$Companion$$childSerializers$_anonymous__71x14f_5() {
   return new ArrayListSerializer(IntSerializer_getInstance());
@@ -25141,8 +25341,8 @@ function UnoState$Companion$$childSerializers$_anonymous__71x14f_6() {
 function UnoState$Companion$$childSerializers$_anonymous__71x14f_7() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
-function Companion_61() {
-  Companion_instance_61 = this;
+function Companion_65() {
+  Companion_instance_65 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, UnoState$Companion$$childSerializers$_anonymous__71x14f);
@@ -25166,14 +25366,14 @@ function Companion_61() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, tmp_1, tmp_3, tmp_5, tmp_7, null, null, tmp_9, null, tmp_11, null, null, tmp_13, tmp_15, null, null, null, null, null, lazy(tmp_16, UnoState$Companion$$childSerializers$_anonymous__71x14f_7)];
 }
-var Companion_instance_61;
-function Companion_getInstance_61() {
-  if (Companion_instance_61 == null)
-    new Companion_61();
-  return Companion_instance_61;
+var Companion_instance_65;
+function Companion_getInstance_65() {
+  if (Companion_instance_65 == null)
+    new Companion_65();
+  return Companion_instance_65;
 }
 function UnoState(settings, hands, drawPile, discard, currentColor, turn, direction, phase, pendingDraw, chainKind, drawnCard, swapSeat, totals, roundScores, roundWinner, matchWinner, roundNumber, penalty, night, energy) {
-  Companion_getInstance_61();
+  Companion_getInstance_65();
   direction = direction === VOID ? 1 : direction;
   phase = phase === VOID ? UnoPhase_PLAYING_getInstance() : phase;
   pendingDraw = pendingDraw === VOID ? 0 : pendingDraw;
@@ -25553,12 +25753,12 @@ function team(n) {
 function scores(seat, values) {
   return '\u062A\u06CC\u0645 \u062A\u0648 ' + ((seat % 2 | 0) + 1 | 0) + '  \xB7  \u0627\u0645\u062A\u06CC\u0627\u0632 \u062A\u06CC\u0645\u200C\u0647\u0627 ' + joinToString_0(values, ' \u0648 ');
 }
-function Companion_62() {
+function Companion_66() {
   this.REPORT_MS_1 = 14000;
 }
-var Companion_instance_62;
-function Companion_getInstance_62() {
-  return Companion_instance_62;
+var Companion_instance_66;
+function Companion_getInstance_66() {
+  return Companion_instance_66;
 }
 function TrickRound(size) {
   Round.call(this);
@@ -28073,7 +28273,7 @@ protoOf(LocalMatch).get_voting_l04z00_k$ = function () {
 };
 protoOf(LocalMatch).view = function (seat, ms) {
   var scene = ms > 0 ? this.game_1.pausedScene_8ocbcu_k$(seat, ms) : this.game_1.view_p0bjsd_k$(seat);
-  return get_codec().encodeToString_k0apqx_k$(Companion_getInstance_72().serializer_9w0wvi_k$(), scene);
+  return get_codec().encodeToString_k0apqx_k$(Companion_getInstance_76().serializer_9w0wvi_k$(), scene);
 };
 protoOf(LocalMatch).winners = function () {
   var tmp0_safe_receiver = this.game_1.get_winners_nl6g4r_k$();
@@ -28204,18 +28404,18 @@ function valueOf_2(value) {
       break;
   }
 }
-function Companion_63() {
-  Companion_instance_63 = this;
+function Companion_67() {
+  Companion_instance_67 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, GameKind$Companion$_anonymous__axh65l);
 }
-var Companion_instance_63;
-function Companion_getInstance_63() {
+var Companion_instance_67;
+function Companion_getInstance_67() {
   GameKind_initEntries();
-  if (Companion_instance_63 == null)
-    new Companion_63();
-  return Companion_instance_63;
+  if (Companion_instance_67 == null)
+    new Companion_67();
+  return Companion_instance_67;
 }
 var GameKind_entriesInitialized;
 function GameKind_initEntries() {
@@ -28228,14 +28428,14 @@ function GameKind_initEntries() {
   GameKind_UNO_instance = new GameKind('UNO', 3, '\u0627\u0648\u0646\u0648', numberRangeToNumber(2, 4));
   GameKind_HOKM_instance = new GameKind('HOKM', 4, '\u062D\u06A9\u0645', numberRangeToNumber(2, 4), true);
   GameKind_SHELEM_instance = new GameKind('SHELEM', 5, '\u0634\u0644\u0645', numberRangeToNumber(4, 4), true);
-  GameKind_NAMES_instance = new GameKind('NAMES', 6, '\u0627\u0633\u0645\u200C\u0641\u0627\u0645\u06CC\u0644', numberRangeToNumber(2, 8), VOID, true);
+  GameKind_NAMES_instance = new GameKind('NAMES', 6, '\u0627\u0633\u0645\u200C\u0641\u0627\u0645\u06CC\u0644', numberRangeToNumber(2, 12), VOID, true);
   GameKind_MAFIA_instance = new GameKind('MAFIA', 7, '\u0645\u0627\u0641\u06CC\u0627', numberRangeToNumber(5, 10), VOID, true);
   GameKind_SPY_instance = new GameKind('SPY', 8, '\u062C\u0627\u0633\u0648\u0633', numberRangeToNumber(3, 10), VOID, true);
   GameKind_INFILTRATOR_instance = new GameKind('INFILTRATOR', 9, '\u0646\u0641\u0648\u0630\u06CC', numberRangeToNumber(3, 10), VOID, true);
   GameKind_KHAJ_instance = new GameKind('KHAJ', 10, '\u06F7 \u062E\u0627\u062C (\u06F4 \u0628\u0631\u06AF)', numberRangeToNumber(2, 4), true);
   GameKind_HAFT_instance = new GameKind('HAFT', 11, '\u0647\u0641\u062A \u062E\u0628\u06CC\u062B', numberRangeToNumber(2, 6));
   GameKind_JARIME_instance = new GameKind('JARIME', 12, '\u062C\u0631\u06CC\u0645\u0647', numberRangeToNumber(2, 10));
-  Companion_getInstance_63();
+  Companion_getInstance_67();
 }
 function GameKind(name, ordinal, title, seats, teams, party) {
   teams = teams === VOID ? false : teams;
@@ -28368,18 +28568,18 @@ function get_entries_7() {
     $ENTRIES_7 = enumEntries(values_19());
   return $ENTRIES_7;
 }
-function Companion_64() {
-  Companion_instance_64 = this;
+function Companion_68() {
+  Companion_instance_68 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   tmp.$cachedSerializer$delegate_1 = lazy(tmp_0, GameVariant$Companion$_anonymous__6xkbmk);
 }
-var Companion_instance_64;
-function Companion_getInstance_64() {
+var Companion_instance_68;
+function Companion_getInstance_68() {
   GameVariant_initEntries();
-  if (Companion_instance_64 == null)
-    new Companion_64();
-  return Companion_instance_64;
+  if (Companion_instance_68 == null)
+    new Companion_68();
+  return Companion_instance_68;
 }
 var GameVariant_entriesInitialized;
 function GameVariant_initEntries() {
@@ -28404,7 +28604,7 @@ function GameVariant_initEntries() {
   GameVariant_RELAY_instance = new GameVariant('RELAY', 15, GameKind_UNO_getInstance(), UnoMode_RELAY_getInstance().title_1, UnoMode_RELAY_getInstance().hint_1);
   GameVariant_DOUBLE_FINE_instance = new GameVariant('DOUBLE_FINE', 16, GameKind_JARIME_getInstance(), '\u062F\u0648 \u06A9\u0627\u0631\u062A', '\u0627\u0632 \u0647\u0631 \u0646\u0641\u0631 \u062A\u0627 \u062F\u0648 \u06A9\u0627\u0631\u062A \u062C\u0631\u06CC\u0645\u0647 \u0628\u06AF\u06CC\u0631.');
   GameVariant_TRIPLE_FINE_instance = new GameVariant('TRIPLE_FINE', 17, GameKind_JARIME_getInstance(), '\u0633\u0647 \u06A9\u0627\u0631\u062A', '\u0627\u0632 \u0647\u0631 \u0646\u0641\u0631 \u062A\u0627 \u0633\u0647 \u06A9\u0627\u0631\u062A \u062C\u0631\u06CC\u0645\u0647 \u0628\u06AF\u06CC\u0631.');
-  Companion_getInstance_64();
+  Companion_getInstance_68();
 }
 var $ENTRIES_7;
 function GameVariant(name, ordinal, game, title, hint) {
@@ -28416,14 +28616,14 @@ function GameVariant(name, ordinal, game, title, hint) {
 protoOf(GameVariant).fits_f63ecq_k$ = function (size) {
   return !this.equals(GameVariant_RELAY_getInstance()) || size === 4;
 };
-function Companion_65() {
+function Companion_69() {
 }
-var Companion_instance_65;
-function Companion_getInstance_65() {
-  return Companion_instance_65;
+var Companion_instance_69;
+function Companion_getInstance_69() {
+  return Companion_instance_69;
 }
-function $serializer_23() {
-  $serializer_instance_23 = this;
+function $serializer_24() {
+  $serializer_instance_24 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.protocol.Choice', this, 4);
   tmp0_serialDesc.addElement_5pzumi_k$('key', false);
   tmp0_serialDesc.addElement_5pzumi_k$('label', false);
@@ -28431,7 +28631,7 @@ function $serializer_23() {
   tmp0_serialDesc.addElement_5pzumi_k$('to', true);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_23).serialize_isgd9b_k$ = function (encoder, value) {
+protoOf($serializer_24).serialize_isgd9b_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
   tmp1_output.encodeStringElement_1n5wu2_k$(tmp0_desc, 0, value.key_1);
@@ -28444,23 +28644,23 @@ protoOf($serializer_23).serialize_isgd9b_k$ = function (encoder, value) {
   }
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_23).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_24).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_isgd9b_k$(encoder, value instanceof Choice ? value : THROW_CCE());
 };
-protoOf($serializer_23).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_24).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_23).childSerializers_5ghqw5_k$ = function () {
+protoOf($serializer_24).childSerializers_5ghqw5_k$ = function () {
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   return [StringSerializer_getInstance(), StringSerializer_getInstance(), get_nullable(IntSerializer_getInstance()), get_nullable(IntSerializer_getInstance())];
 };
-var $serializer_instance_23;
-function $serializer_getInstance_23() {
-  if ($serializer_instance_23 == null)
-    new $serializer_23();
-  return $serializer_instance_23;
+var $serializer_instance_24;
+function $serializer_getInstance_24() {
+  if ($serializer_instance_24 == null)
+    new $serializer_24();
+  return $serializer_instance_24;
 }
 function Choice(key, label, from, to) {
   from = from === VOID ? null : from;
@@ -28498,8 +28698,8 @@ protoOf(Choice).equals = function (other) {
 function RollProof$Companion$$childSerializers$_anonymous__9td0f1() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
-function Companion_66() {
-  Companion_instance_66 = this;
+function Companion_70() {
+  Companion_instance_70 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   // Inline function 'kotlin.arrayOf' call
@@ -28507,14 +28707,14 @@ function Companion_66() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, null, null, lazy(tmp_0, RollProof$Companion$$childSerializers$_anonymous__9td0f1)];
 }
-var Companion_instance_66;
-function Companion_getInstance_66() {
-  if (Companion_instance_66 == null)
-    new Companion_66();
-  return Companion_instance_66;
+var Companion_instance_70;
+function Companion_getInstance_70() {
+  if (Companion_instance_70 == null)
+    new Companion_70();
+  return Companion_instance_70;
 }
-function $serializer_24() {
-  $serializer_instance_24 = this;
+function $serializer_25() {
+  $serializer_instance_25 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.protocol.RollProof', this, 4);
   tmp0_serialDesc.addElement_5pzumi_k$('commitment', false);
   tmp0_serialDesc.addElement_5pzumi_k$('reveal', false);
@@ -28522,37 +28722,37 @@ function $serializer_24() {
   tmp0_serialDesc.addElement_5pzumi_k$('dice', false);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_24).serialize_hjaj0f_k$ = function (encoder, value) {
+protoOf($serializer_25).serialize_hjaj0f_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_66().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_70().$childSerializers_1;
   tmp1_output.encodeStringElement_1n5wu2_k$(tmp0_desc, 0, value.commitment_1);
   tmp1_output.encodeStringElement_1n5wu2_k$(tmp0_desc, 1, value.reveal_1);
   tmp1_output.encodeStringElement_1n5wu2_k$(tmp0_desc, 2, value.nonce_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 3, tmp2_cached[3].get_value_j01efc_k$(), value.dice_1);
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_24).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_25).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_hjaj0f_k$(encoder, value instanceof RollProof ? value : THROW_CCE());
 };
-protoOf($serializer_24).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_25).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_24).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_66().$childSerializers_1;
+protoOf($serializer_25).childSerializers_5ghqw5_k$ = function () {
+  var tmp0_cached = Companion_getInstance_70().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   return [StringSerializer_getInstance(), StringSerializer_getInstance(), StringSerializer_getInstance(), tmp0_cached[3].get_value_j01efc_k$()];
 };
-var $serializer_instance_24;
-function $serializer_getInstance_24() {
-  if ($serializer_instance_24 == null)
-    new $serializer_24();
-  return $serializer_instance_24;
+var $serializer_instance_25;
+function $serializer_getInstance_25() {
+  if ($serializer_instance_25 == null)
+    new $serializer_25();
+  return $serializer_instance_25;
 }
 function RollProof(commitment, reveal, nonce, dice) {
-  Companion_getInstance_66();
+  Companion_getInstance_70();
   this.commitment_1 = commitment;
   this.reveal_1 = reveal;
   this.nonce_1 = nonce;
@@ -28590,10 +28790,10 @@ function ShelemView$Companion$$childSerializers$_anonymous__er5s1_0() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
 function ShelemView$Companion$$childSerializers$_anonymous__er5s1_1() {
-  return new ArrayListSerializer($serializer_getInstance_20());
+  return new ArrayListSerializer($serializer_getInstance_21());
 }
-function Companion_67() {
-  Companion_instance_67 = this;
+function Companion_71() {
+  Companion_instance_71 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, ShelemView$Companion$$childSerializers$_anonymous__er5s1);
@@ -28605,14 +28805,14 @@ function Companion_67() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, null, tmp_1, tmp_3, lazy(tmp_4, ShelemView$Companion$$childSerializers$_anonymous__er5s1_1)];
 }
-var Companion_instance_67;
-function Companion_getInstance_67() {
-  if (Companion_instance_67 == null)
-    new Companion_67();
-  return Companion_instance_67;
+var Companion_instance_71;
+function Companion_getInstance_71() {
+  if (Companion_instance_71 == null)
+    new Companion_71();
+  return Companion_instance_71;
 }
-function $serializer_25() {
-  $serializer_instance_25 = this;
+function $serializer_26() {
+  $serializer_instance_26 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.protocol.ShelemView', this, 5);
   tmp0_serialDesc.addElement_5pzumi_k$('declarer', false);
   tmp0_serialDesc.addElement_5pzumi_k$('contract', false);
@@ -28621,10 +28821,10 @@ function $serializer_25() {
   tmp0_serialDesc.addElement_5pzumi_k$('history', true);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_25).serialize_wj76cp_k$ = function (encoder, value) {
+protoOf($serializer_26).serialize_wj76cp_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_67().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_71().$childSerializers_1;
   tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 0, IntSerializer_getInstance(), value.declarer_1);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 1, value.contract_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 2, tmp2_cached[2].get_value_j01efc_k$(), value.live_1);
@@ -28634,27 +28834,27 @@ protoOf($serializer_25).serialize_wj76cp_k$ = function (encoder, value) {
   }
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_25).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_26).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_wj76cp_k$(encoder, value instanceof ShelemView ? value : THROW_CCE());
 };
-protoOf($serializer_25).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_26).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_25).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_67().$childSerializers_1;
+protoOf($serializer_26).childSerializers_5ghqw5_k$ = function () {
+  var tmp0_cached = Companion_getInstance_71().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   return [get_nullable(IntSerializer_getInstance()), IntSerializer_getInstance(), tmp0_cached[2].get_value_j01efc_k$(), tmp0_cached[3].get_value_j01efc_k$(), tmp0_cached[4].get_value_j01efc_k$()];
 };
-var $serializer_instance_25;
-function $serializer_getInstance_25() {
-  if ($serializer_instance_25 == null)
-    new $serializer_25();
-  return $serializer_instance_25;
+var $serializer_instance_26;
+function $serializer_getInstance_26() {
+  if ($serializer_instance_26 == null)
+    new $serializer_26();
+  return $serializer_instance_26;
 }
 function ShelemView(declarer, contract, live, tricks, history) {
-  Companion_getInstance_67();
+  Companion_getInstance_71();
   history = history === VOID ? emptyList() : history;
   this.declarer_1 = declarer;
   this.contract_1 = contract;
@@ -28707,8 +28907,8 @@ function HokmReport$Companion$$childSerializers$_anonymous__khui99() {
 function HokmReport$Companion$$childSerializers$_anonymous__khui99_0() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
-function Companion_68() {
-  Companion_instance_68 = this;
+function Companion_72() {
+  Companion_instance_72 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, HokmReport$Companion$$childSerializers$_anonymous__khui99);
@@ -28718,14 +28918,14 @@ function Companion_68() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, null, tmp_1, lazy(tmp_2, HokmReport$Companion$$childSerializers$_anonymous__khui99_0)];
 }
-var Companion_instance_68;
-function Companion_getInstance_68() {
-  if (Companion_instance_68 == null)
-    new Companion_68();
-  return Companion_instance_68;
+var Companion_instance_72;
+function Companion_getInstance_72() {
+  if (Companion_instance_72 == null)
+    new Companion_72();
+  return Companion_instance_72;
 }
-function $serializer_26() {
-  $serializer_instance_26 = this;
+function $serializer_27() {
+  $serializer_instance_27 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.protocol.HokmReport', this, 4);
   tmp0_serialDesc.addElement_5pzumi_k$('number', false);
   tmp0_serialDesc.addElement_5pzumi_k$('result', false);
@@ -28733,37 +28933,37 @@ function $serializer_26() {
   tmp0_serialDesc.addElement_5pzumi_k$('totals', false);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_26).serialize_ohgvpf_k$ = function (encoder, value) {
+protoOf($serializer_27).serialize_ohgvpf_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_68().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_72().$childSerializers_1;
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 0, value.number_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 1, $serializer_getInstance_10(), value.result_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 2, tmp2_cached[2].get_value_j01efc_k$(), value.seats_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 3, tmp2_cached[3].get_value_j01efc_k$(), value.totals_1);
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_26).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_27).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_ohgvpf_k$(encoder, value instanceof HokmReport ? value : THROW_CCE());
 };
-protoOf($serializer_26).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_27).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_26).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_68().$childSerializers_1;
+protoOf($serializer_27).childSerializers_5ghqw5_k$ = function () {
+  var tmp0_cached = Companion_getInstance_72().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   return [IntSerializer_getInstance(), $serializer_getInstance_10(), tmp0_cached[2].get_value_j01efc_k$(), tmp0_cached[3].get_value_j01efc_k$()];
 };
-var $serializer_instance_26;
-function $serializer_getInstance_26() {
-  if ($serializer_instance_26 == null)
-    new $serializer_26();
-  return $serializer_instance_26;
+var $serializer_instance_27;
+function $serializer_getInstance_27() {
+  if ($serializer_instance_27 == null)
+    new $serializer_27();
+  return $serializer_instance_27;
 }
 function HokmReport(number, result, seats, totals) {
-  Companion_getInstance_68();
+  Companion_getInstance_72();
   this.number_1 = number;
   this.result_1 = result;
   this.seats_1 = seats;
@@ -28794,14 +28994,14 @@ protoOf(HokmReport).equals = function (other) {
     return false;
   return true;
 };
-function Companion_69() {
+function Companion_73() {
 }
-var Companion_instance_69;
-function Companion_getInstance_69() {
-  return Companion_instance_69;
+var Companion_instance_73;
+function Companion_getInstance_73() {
+  return Companion_instance_73;
 }
-function $serializer_27() {
-  $serializer_instance_27 = this;
+function $serializer_28() {
+  $serializer_instance_28 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.protocol.SwapView', this, 4);
   tmp0_serialDesc.addElement_5pzumi_k$('collector', false);
   tmp0_serialDesc.addElement_5pzumi_k$('debtor', false);
@@ -28809,7 +29009,7 @@ function $serializer_27() {
   tmp0_serialDesc.addElement_5pzumi_k$('took', false);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_27).serialize_se3auw_k$ = function (encoder, value) {
+protoOf($serializer_28).serialize_se3auw_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 0, value.collector_1);
@@ -28818,23 +29018,23 @@ protoOf($serializer_27).serialize_se3auw_k$ = function (encoder, value) {
   tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 3, $serializer_getInstance(), value.took_1);
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_27).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_28).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_se3auw_k$(encoder, value instanceof SwapView ? value : THROW_CCE());
 };
-protoOf($serializer_27).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_28).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_27).childSerializers_5ghqw5_k$ = function () {
+protoOf($serializer_28).childSerializers_5ghqw5_k$ = function () {
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   return [IntSerializer_getInstance(), IntSerializer_getInstance(), get_nullable($serializer_getInstance()), get_nullable($serializer_getInstance())];
 };
-var $serializer_instance_27;
-function $serializer_getInstance_27() {
-  if ($serializer_instance_27 == null)
-    new $serializer_27();
-  return $serializer_instance_27;
+var $serializer_instance_28;
+function $serializer_getInstance_28() {
+  if ($serializer_instance_28 == null)
+    new $serializer_28();
+  return $serializer_instance_28;
 }
 function SwapView(collector, debtor, gave, took) {
   this.collector_1 = collector;
@@ -28867,14 +29067,14 @@ protoOf(SwapView).equals = function (other) {
     return false;
   return true;
 };
-function Companion_70() {
+function Companion_74() {
 }
-var Companion_instance_70;
-function Companion_getInstance_70() {
-  return Companion_instance_70;
+var Companion_instance_74;
+function Companion_getInstance_74() {
+  return Companion_instance_74;
 }
-function $serializer_28() {
-  $serializer_instance_28 = this;
+function $serializer_29() {
+  $serializer_instance_29 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.protocol.DraftView', this, 5);
   tmp0_serialDesc.addElement_5pzumi_k$('left', false);
   tmp0_serialDesc.addElement_5pzumi_k$('first', true);
@@ -28883,7 +29083,7 @@ function $serializer_28() {
   tmp0_serialDesc.addElement_5pzumi_k$('received', true);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_28).serialize_i29q68_k$ = function (encoder, value) {
+protoOf($serializer_29).serialize_i29q68_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
   tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 0, value.left_1);
@@ -28901,23 +29101,23 @@ protoOf($serializer_28).serialize_i29q68_k$ = function (encoder, value) {
   }
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_28).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_29).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_i29q68_k$(encoder, value instanceof DraftView ? value : THROW_CCE());
 };
-protoOf($serializer_28).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_29).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_28).childSerializers_5ghqw5_k$ = function () {
+protoOf($serializer_29).childSerializers_5ghqw5_k$ = function () {
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   return [IntSerializer_getInstance(), get_nullable($serializer_getInstance()), get_nullable(IntSerializer_getInstance()), BooleanSerializer_getInstance(), get_nullable($serializer_getInstance())];
 };
-var $serializer_instance_28;
-function $serializer_getInstance_28() {
-  if ($serializer_instance_28 == null)
-    new $serializer_28();
-  return $serializer_instance_28;
+var $serializer_instance_29;
+function $serializer_getInstance_29() {
+  if ($serializer_instance_29 == null)
+    new $serializer_29();
+  return $serializer_instance_29;
 }
 function DraftView(left, first, picked, second, received) {
   first = first === VOID ? null : first;
@@ -28965,7 +29165,7 @@ function HokmView$Companion$$childSerializers$_anonymous__iyh8k_0() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
 function HokmView$Companion$$childSerializers$_anonymous__iyh8k_1() {
-  return Companion_getInstance_33().serializer_9w0wvi_k$();
+  return Companion_getInstance_35().serializer_9w0wvi_k$();
 }
 function HokmView$Companion$$childSerializers$_anonymous__iyh8k_2() {
   return Companion_getInstance_11().serializer_9w0wvi_k$();
@@ -28991,8 +29191,8 @@ function HokmView$Companion$$childSerializers$_anonymous__iyh8k_8() {
 function HokmView$Companion$$childSerializers$_anonymous__iyh8k_9() {
   return new ArrayListSerializer($serializer_getInstance_9());
 }
-function Companion_71() {
-  Companion_instance_71 = this;
+function Companion_75() {
+  Companion_instance_75 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, HokmView$Companion$$childSerializers$_anonymous__iyh8k);
@@ -29020,14 +29220,14 @@ function Companion_71() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [tmp_1, tmp_3, tmp_5, null, tmp_7, tmp_9, tmp_11, tmp_13, tmp_15, tmp_17, tmp_19, lazy(tmp_20, HokmView$Companion$$childSerializers$_anonymous__iyh8k_9), null, null, null];
 }
-var Companion_instance_71;
-function Companion_getInstance_71() {
-  if (Companion_instance_71 == null)
-    new Companion_71();
-  return Companion_instance_71;
+var Companion_instance_75;
+function Companion_getInstance_75() {
+  if (Companion_instance_75 == null)
+    new Companion_75();
+  return Companion_instance_75;
 }
-function $serializer_29() {
-  $serializer_instance_29 = this;
+function $serializer_30() {
+  $serializer_instance_30 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.protocol.HokmView', this, 15);
   tmp0_serialDesc.addElement_5pzumi_k$('seats', false);
   tmp0_serialDesc.addElement_5pzumi_k$('counts', false);
@@ -29046,10 +29246,10 @@ function $serializer_29() {
   tmp0_serialDesc.addElement_5pzumi_k$('exchange', true);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_29).serialize_t2iavi_k$ = function (encoder, value) {
+protoOf($serializer_30).serialize_t2iavi_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_71().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_75().$childSerializers_1;
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 0, tmp2_cached[0].get_value_j01efc_k$(), value.seats_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 1, tmp2_cached[1].get_value_j01efc_k$(), value.counts_1);
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 2, tmp2_cached[2].get_value_j01efc_k$(), value.phase_1);
@@ -29064,34 +29264,34 @@ protoOf($serializer_29).serialize_t2iavi_k$ = function (encoder, value) {
   tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 11, tmp2_cached[11].get_value_j01efc_k$(), value.previous_1);
   tmp1_output.encodeBooleanElement_ydht7q_k$(tmp0_desc, 12, value.giving_1);
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 13) ? true : !(value.draft_1 == null)) {
-    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 13, $serializer_getInstance_28(), value.draft_1);
+    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 13, $serializer_getInstance_29(), value.draft_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 14) ? true : !(value.exchange_1 == null)) {
-    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 14, $serializer_getInstance_27(), value.exchange_1);
+    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 14, $serializer_getInstance_28(), value.exchange_1);
   }
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_29).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_30).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_t2iavi_k$(encoder, value instanceof HokmView ? value : THROW_CCE());
 };
-protoOf($serializer_29).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_30).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_29).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_71().$childSerializers_1;
+protoOf($serializer_30).childSerializers_5ghqw5_k$ = function () {
+  var tmp0_cached = Companion_getInstance_75().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
-  return [tmp0_cached[0].get_value_j01efc_k$(), tmp0_cached[1].get_value_j01efc_k$(), tmp0_cached[2].get_value_j01efc_k$(), IntSerializer_getInstance(), get_nullable(tmp0_cached[4].get_value_j01efc_k$()), tmp0_cached[5].get_value_j01efc_k$(), tmp0_cached[6].get_value_j01efc_k$(), tmp0_cached[7].get_value_j01efc_k$(), tmp0_cached[8].get_value_j01efc_k$(), tmp0_cached[9].get_value_j01efc_k$(), tmp0_cached[10].get_value_j01efc_k$(), tmp0_cached[11].get_value_j01efc_k$(), BooleanSerializer_getInstance(), get_nullable($serializer_getInstance_28()), get_nullable($serializer_getInstance_27())];
+  return [tmp0_cached[0].get_value_j01efc_k$(), tmp0_cached[1].get_value_j01efc_k$(), tmp0_cached[2].get_value_j01efc_k$(), IntSerializer_getInstance(), get_nullable(tmp0_cached[4].get_value_j01efc_k$()), tmp0_cached[5].get_value_j01efc_k$(), tmp0_cached[6].get_value_j01efc_k$(), tmp0_cached[7].get_value_j01efc_k$(), tmp0_cached[8].get_value_j01efc_k$(), tmp0_cached[9].get_value_j01efc_k$(), tmp0_cached[10].get_value_j01efc_k$(), tmp0_cached[11].get_value_j01efc_k$(), BooleanSerializer_getInstance(), get_nullable($serializer_getInstance_29()), get_nullable($serializer_getInstance_28())];
 };
-var $serializer_instance_29;
-function $serializer_getInstance_29() {
-  if ($serializer_instance_29 == null)
-    new $serializer_29();
-  return $serializer_instance_29;
+var $serializer_instance_30;
+function $serializer_getInstance_30() {
+  if ($serializer_instance_30 == null)
+    new $serializer_30();
+  return $serializer_instance_30;
 }
 function HokmView(seats, counts, phase, hakem, trump, tricks, scores, quotas, debts, balances, trick, previous, giving, draft, exchange) {
-  Companion_getInstance_71();
+  Companion_getInstance_75();
   draft = draft === VOID ? null : draft;
   exchange = exchange === VOID ? null : exchange;
   this.seats_1 = seats;
@@ -29190,7 +29390,7 @@ protoOf(HokmView).equals = function (other) {
   return true;
 };
 function Scene$Companion$$childSerializers$_anonymous__jyggf6() {
-  return new ArrayListSerializer($serializer_getInstance_23());
+  return new ArrayListSerializer($serializer_getInstance_24());
 }
 function Scene$Companion$$childSerializers$_anonymous__jyggf6_0() {
   return new ArrayListSerializer(StringSerializer_getInstance());
@@ -29205,7 +29405,7 @@ function Scene$Companion$$childSerializers$_anonymous__jyggf6_3() {
   return new ArrayListSerializer($serializer_getInstance());
 }
 function Scene$Companion$$childSerializers$_anonymous__jyggf6_4() {
-  return new ArrayListSerializer($serializer_getInstance_21());
+  return new ArrayListSerializer($serializer_getInstance_22());
 }
 function Scene$Companion$$childSerializers$_anonymous__jyggf6_5() {
   return new ArrayListSerializer($serializer_getInstance());
@@ -29216,8 +29416,8 @@ function Scene$Companion$$childSerializers$_anonymous__jyggf6_6() {
 function Scene$Companion$$childSerializers$_anonymous__jyggf6_7() {
   return new ArrayListSerializer(IntSerializer_getInstance());
 }
-function Companion_72() {
-  Companion_instance_72 = this;
+function Companion_76() {
+  Companion_instance_76 = this;
   var tmp = this;
   var tmp_0 = LazyThreadSafetyMode_PUBLICATION_getInstance();
   var tmp_1 = lazy(tmp_0, Scene$Companion$$childSerializers$_anonymous__jyggf6);
@@ -29241,17 +29441,17 @@ function Companion_72() {
   // Inline function 'kotlin.js.asDynamic' call
   tmp.$childSerializers_1 = [null, tmp_1, tmp_3, tmp_5, tmp_7, null, null, null, null, tmp_9, tmp_11, tmp_13, null, null, null, null, null, null, tmp_15, null, null, null, null, lazy(tmp_16, Scene$Companion$$childSerializers$_anonymous__jyggf6_7), null, null, null, null, null];
 }
-protoOf(Companion_72).serializer_9w0wvi_k$ = function () {
-  return $serializer_getInstance_30();
+protoOf(Companion_76).serializer_9w0wvi_k$ = function () {
+  return $serializer_getInstance_31();
 };
-var Companion_instance_72;
-function Companion_getInstance_72() {
-  if (Companion_instance_72 == null)
-    new Companion_72();
-  return Companion_instance_72;
+var Companion_instance_76;
+function Companion_getInstance_76() {
+  if (Companion_instance_76 == null)
+    new Companion_76();
+  return Companion_instance_76;
 }
-function $serializer_30() {
-  $serializer_instance_30 = this;
+function $serializer_31() {
+  $serializer_instance_31 = this;
   var tmp0_serialDesc = new PluginGeneratedSerialDescriptor('com.navidabbasian.kibord.protocol.Scene', this, 29);
   tmp0_serialDesc.addElement_5pzumi_k$('text', false);
   tmp0_serialDesc.addElement_5pzumi_k$('moves', true);
@@ -29284,10 +29484,10 @@ function $serializer_30() {
   tmp0_serialDesc.addElement_5pzumi_k$('ability', true);
   this.descriptor_1 = tmp0_serialDesc;
 }
-protoOf($serializer_30).serialize_lmh6li_k$ = function (encoder, value) {
+protoOf($serializer_31).serialize_lmh6li_k$ = function (encoder, value) {
   var tmp0_desc = this.descriptor_1;
   var tmp1_output = encoder.beginStructure_yljocp_k$(tmp0_desc);
-  var tmp2_cached = Companion_getInstance_72().$childSerializers_1;
+  var tmp2_cached = Companion_getInstance_76().$childSerializers_1;
   tmp1_output.encodeStringElement_1n5wu2_k$(tmp0_desc, 0, value.text_1);
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 1) ? true : !equals(value.moves_1, emptyList())) {
     tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 1, tmp2_cached[1].get_value_j01efc_k$(), value.moves_1);
@@ -29311,7 +29511,7 @@ protoOf($serializer_30).serialize_lmh6li_k$ = function (encoder, value) {
     tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 7, $serializer_getInstance_5(), value.cube_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 8) ? true : !(value.ludo_1 == null)) {
-    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 8, $serializer_getInstance_18(), value.ludo_1);
+    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 8, $serializer_getInstance_19(), value.ludo_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 9) ? true : !equals(value.cards_1, emptyList())) {
     tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 9, tmp2_cached[9].get_value_j01efc_k$(), value.cards_1);
@@ -29323,16 +29523,16 @@ protoOf($serializer_30).serialize_lmh6li_k$ = function (encoder, value) {
     tmp1_output.encodeSerializableElement_isqxcl_k$(tmp0_desc, 11, tmp2_cached[11].get_value_j01efc_k$(), value.played_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 12) ? true : !(value.top_1 == null)) {
-    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 12, $serializer_getInstance_21(), value.top_1);
+    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 12, $serializer_getInstance_22(), value.top_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 13) ? true : !(value.commitment_1 == null)) {
     tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 13, StringSerializer_getInstance(), value.commitment_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 14) ? true : !(value.proof_1 == null)) {
-    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 14, $serializer_getInstance_24(), value.proof_1);
+    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 14, $serializer_getInstance_25(), value.proof_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 15) ? true : !(value.hokm_1 == null)) {
-    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 15, $serializer_getInstance_29(), value.hokm_1);
+    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 15, $serializer_getInstance_30(), value.hokm_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 16) ? true : !(value.khaj_1 == null)) {
     tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 16, $serializer_getInstance_11(), value.khaj_1);
@@ -29347,10 +29547,10 @@ protoOf($serializer_30).serialize_lmh6li_k$ = function (encoder, value) {
     tmp1_output.encodeIntElement_krhhce_k$(tmp0_desc, 19, value.unoRound_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 20) ? true : !(value.shelem_1 == null)) {
-    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 20, $serializer_getInstance_25(), value.shelem_1);
+    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 20, $serializer_getInstance_26(), value.shelem_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 21) ? true : !(value.hokmReport_1 == null)) {
-    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 21, $serializer_getInstance_26(), value.hokmReport_1);
+    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 21, $serializer_getInstance_27(), value.hokmReport_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 22) ? true : !(value.trickWinner_1 == null)) {
     tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 22, IntSerializer_getInstance(), value.trickWinner_1);
@@ -29362,7 +29562,7 @@ protoOf($serializer_30).serialize_lmh6li_k$ = function (encoder, value) {
     tmp1_output.encodeStringElement_1n5wu2_k$(tmp0_desc, 24, value.transition_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 25) ? true : !(value.unoPenalty_1 == null)) {
-    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 25, $serializer_getInstance_22(), value.unoPenalty_1);
+    tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 25, $serializer_getInstance_23(), value.unoPenalty_1);
   }
   if (tmp1_output.shouldEncodeElementDefault_x8eyid_k$(tmp0_desc, 26) ? true : !(value.seven_1 == null)) {
     tmp1_output.encodeNullableSerializableElement_5lquiv_k$(tmp0_desc, 26, $serializer_getInstance_1(), value.seven_1);
@@ -29375,27 +29575,27 @@ protoOf($serializer_30).serialize_lmh6li_k$ = function (encoder, value) {
   }
   tmp1_output.endStructure_1xqz0n_k$(tmp0_desc);
 };
-protoOf($serializer_30).serialize_5ase3y_k$ = function (encoder, value) {
+protoOf($serializer_31).serialize_5ase3y_k$ = function (encoder, value) {
   return this.serialize_lmh6li_k$(encoder, value instanceof Scene ? value : THROW_CCE());
 };
-protoOf($serializer_30).get_descriptor_wjt6a0_k$ = function () {
+protoOf($serializer_31).get_descriptor_wjt6a0_k$ = function () {
   return this.descriptor_1;
 };
-protoOf($serializer_30).childSerializers_5ghqw5_k$ = function () {
-  var tmp0_cached = Companion_getInstance_72().$childSerializers_1;
+protoOf($serializer_31).childSerializers_5ghqw5_k$ = function () {
+  var tmp0_cached = Companion_getInstance_76().$childSerializers_1;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
-  return [StringSerializer_getInstance(), tmp0_cached[1].get_value_j01efc_k$(), tmp0_cached[2].get_value_j01efc_k$(), tmp0_cached[3].get_value_j01efc_k$(), tmp0_cached[4].get_value_j01efc_k$(), get_nullable(StringSerializer_getInstance()), get_nullable($serializer_getInstance_8()), get_nullable($serializer_getInstance_5()), get_nullable($serializer_getInstance_18()), tmp0_cached[9].get_value_j01efc_k$(), tmp0_cached[10].get_value_j01efc_k$(), tmp0_cached[11].get_value_j01efc_k$(), get_nullable($serializer_getInstance_21()), get_nullable(StringSerializer_getInstance()), get_nullable($serializer_getInstance_24()), get_nullable($serializer_getInstance_29()), get_nullable($serializer_getInstance_11()), IntSerializer_getInstance(), tmp0_cached[18].get_value_j01efc_k$(), IntSerializer_getInstance(), get_nullable($serializer_getInstance_25()), get_nullable($serializer_getInstance_26()), get_nullable(IntSerializer_getInstance()), tmp0_cached[23].get_value_j01efc_k$(), StringSerializer_getInstance(), get_nullable($serializer_getInstance_22()), get_nullable($serializer_getInstance_1()), get_nullable($serializer_getInstance_4()), StringSerializer_getInstance()];
+  return [StringSerializer_getInstance(), tmp0_cached[1].get_value_j01efc_k$(), tmp0_cached[2].get_value_j01efc_k$(), tmp0_cached[3].get_value_j01efc_k$(), tmp0_cached[4].get_value_j01efc_k$(), get_nullable(StringSerializer_getInstance()), get_nullable($serializer_getInstance_8()), get_nullable($serializer_getInstance_5()), get_nullable($serializer_getInstance_19()), tmp0_cached[9].get_value_j01efc_k$(), tmp0_cached[10].get_value_j01efc_k$(), tmp0_cached[11].get_value_j01efc_k$(), get_nullable($serializer_getInstance_22()), get_nullable(StringSerializer_getInstance()), get_nullable($serializer_getInstance_25()), get_nullable($serializer_getInstance_30()), get_nullable($serializer_getInstance_11()), IntSerializer_getInstance(), tmp0_cached[18].get_value_j01efc_k$(), IntSerializer_getInstance(), get_nullable($serializer_getInstance_26()), get_nullable($serializer_getInstance_27()), get_nullable(IntSerializer_getInstance()), tmp0_cached[23].get_value_j01efc_k$(), StringSerializer_getInstance(), get_nullable($serializer_getInstance_23()), get_nullable($serializer_getInstance_1()), get_nullable($serializer_getInstance_4()), StringSerializer_getInstance()];
 };
-var $serializer_instance_30;
-function $serializer_getInstance_30() {
-  if ($serializer_instance_30 == null)
-    new $serializer_30();
-  return $serializer_instance_30;
+var $serializer_instance_31;
+function $serializer_getInstance_31() {
+  if ($serializer_instance_31 == null)
+    new $serializer_31();
+  return $serializer_instance_31;
 }
 function Scene(text, moves, hand, table, inputs, dooz, bg, cube, ludo, cards, colors, played, top, commitment, proof, hokm, khaj, pendingDraw, unoScores, unoRound, shelem, hokmReport, trickWinner, unoGain, transition, unoPenalty, seven, fineTable, ability) {
-  Companion_getInstance_72();
+  Companion_getInstance_76();
   moves = moves === VOID ? emptyList() : moves;
   hand = hand === VOID ? emptyList() : hand;
   table = table === VOID ? emptyList() : table;
@@ -29823,7 +30023,7 @@ function round(kind, names, variant, goal) {
       break;
     case 1:
       var tmp0 = variant.ordinal_1;
-      tmp = new BackgammonRound(tmp0 === 4 ? Companion_getInstance_25().DUTCH_1 : tmp0 === 5 ? Companion_getInstance_25().HYPER_1 : tmp0 === 6 ? Companion_getInstance_25().IRANI_1 : Companion_getInstance_25().STANDARD_1, goal);
+      tmp = new BackgammonRound(tmp0 === 4 ? Companion_getInstance_27().DUTCH_1 : tmp0 === 5 ? Companion_getInstance_27().HYPER_1 : tmp0 === 6 ? Companion_getInstance_27().IRANI_1 : Companion_getInstance_27().STANDARD_1, goal);
       break;
     case 2:
       tmp = new LudoRound(names, new LudoRules(!variant.equals(GameVariant_UNLIMITED_SIX_getInstance()) && !variant.equals(GameVariant_SAFE_UNLIMITED_getInstance()), variant.equals(GameVariant_SAFE_START_getInstance()) || variant.equals(GameVariant_SAFE_UNLIMITED_getInstance())));
@@ -30052,7 +30252,7 @@ function BackgammonRound$view$lambda(this$0) {
   };
 }
 function BackgammonRound(rules, goal) {
-  rules = rules === VOID ? Companion_getInstance_25().STANDARD_1 : rules;
+  rules = rules === VOID ? Companion_getInstance_27().STANDARD_1 : rules;
   goal = goal === VOID ? 3 : goal;
   Round.call(this);
   this.rules_1 = rules;
@@ -30369,11 +30569,11 @@ protoOf($serializer_19).typeParametersSerializers_fr94fx_k$ = typeParametersSeri
 protoOf($serializer_20).typeParametersSerializers_fr94fx_k$ = typeParametersSerializers;
 protoOf($serializer_21).typeParametersSerializers_fr94fx_k$ = typeParametersSerializers;
 protoOf($serializer_22).typeParametersSerializers_fr94fx_k$ = typeParametersSerializers;
+protoOf($serializer_23).typeParametersSerializers_fr94fx_k$ = typeParametersSerializers;
 defineProp(protoOf(LocalMatch), 'turn', protoOf(LocalMatch).get_turn_wov7ie_k$);
 defineProp(protoOf(LocalMatch), 'pause', protoOf(LocalMatch).get_pause_iwqthp_k$);
 defineProp(protoOf(LocalMatch), 'pending', protoOf(LocalMatch).get_pending_a0ua1e_k$);
 defineProp(protoOf(LocalMatch), 'voting', protoOf(LocalMatch).get_voting_l04z00_k$);
-protoOf($serializer_23).typeParametersSerializers_fr94fx_k$ = typeParametersSerializers;
 protoOf($serializer_24).typeParametersSerializers_fr94fx_k$ = typeParametersSerializers;
 protoOf($serializer_25).typeParametersSerializers_fr94fx_k$ = typeParametersSerializers;
 protoOf($serializer_26).typeParametersSerializers_fr94fx_k$ = typeParametersSerializers;
@@ -30381,6 +30581,7 @@ protoOf($serializer_27).typeParametersSerializers_fr94fx_k$ = typeParametersSeri
 protoOf($serializer_28).typeParametersSerializers_fr94fx_k$ = typeParametersSerializers;
 protoOf($serializer_29).typeParametersSerializers_fr94fx_k$ = typeParametersSerializers;
 protoOf($serializer_30).typeParametersSerializers_fr94fx_k$ = typeParametersSerializers;
+protoOf($serializer_31).typeParametersSerializers_fr94fx_k$ = typeParametersSerializers;
 //endregion
 //region block: init
 Companion_instance = new Companion();
@@ -30398,32 +30599,32 @@ Companion_instance_9 = new Companion_9();
 UNINITIALIZED_VALUE_instance = new UNINITIALIZED_VALUE();
 Companion_instance_10 = new Companion_10();
 Deck_instance = new Deck();
-Companion_instance_14 = new Companion_14();
-Companion_instance_19 = new Companion_19();
+Companion_instance_16 = new Companion_16();
+Companion_instance_21 = new Companion_21();
 BgMatchRules_instance = new BgMatchRules();
 BgMoveGenerator_instance = new BgMoveGenerator();
-Companion_instance_27 = new Companion_27();
-Companion_instance_30 = new Companion_30();
+Companion_instance_29 = new Companion_29();
+Companion_instance_32 = new Companion_32();
 HokmBot_instance = new HokmBot();
 HokmRules_instance = new HokmRules();
-Companion_instance_34 = new Companion_34();
-Companion_instance_38 = new Companion_38();
+Companion_instance_36 = new Companion_36();
+Companion_instance_40 = new Companion_40();
 KhajRules_instance = new KhajRules();
 LudoBot_instance = new LudoBot();
 LudoEngine_instance = new LudoEngine();
-Companion_instance_42 = new Companion_42();
-Companion_instance_47 = new Companion_47();
+Companion_instance_46 = new Companion_46();
+Companion_instance_51 = new Companion_51();
 ShelemBot_instance = new ShelemBot();
 ShelemEngine_instance = new ShelemEngine();
-Companion_instance_49 = new Companion_49();
-Companion_instance_51 = new Companion_51();
+Companion_instance_53 = new Companion_53();
+Companion_instance_55 = new Companion_55();
 UnoBot_instance = new UnoBot();
 UnoEngine_instance = new UnoEngine();
-Companion_instance_60 = new Companion_60();
-Companion_instance_62 = new Companion_62();
-Companion_instance_65 = new Companion_65();
+Companion_instance_64 = new Companion_64();
+Companion_instance_66 = new Companion_66();
 Companion_instance_69 = new Companion_69();
-Companion_instance_70 = new Companion_70();
+Companion_instance_73 = new Companion_73();
+Companion_instance_74 = new Companion_74();
 //endregion
 //region block: exports
 export {

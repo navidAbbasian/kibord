@@ -97,6 +97,7 @@ class PlayCatalogTest {
         assertEquals(GameKind.entries.toSet(),playCatalog.mapNotNull { it.kind }.toSet())
         playCatalog.forEach { g ->
             assertTrue(g.modes().isNotEmpty())
+            assertEquals(g.kind!=null || g.id=="who_am_i", PlayMode.LAN in g.modes())
             assertTrue(g.id,gameGuides.any { it.gameId==g.id })
             assertEquals(g.kind!=null,PlayMode.MATCH in g.modes())
             assertEquals(g.kind!=null,PlayMode.PRIVATE in g.modes())
